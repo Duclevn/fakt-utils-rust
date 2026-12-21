@@ -161,13 +161,24 @@ impl RuleSetVersions {
     pub fn latest_version(&self) -> &str {
         &self.versions[0]
     }
+    pub fn default_used(&self) -> bool {
+        self.default_version == self.used_version
+    }
+    pub fn latest_used(&self) -> bool {
+        self.latest_version() == self.used_version
+    }
+    /// Whether the version used comes after the default in the newest-first list.
+    pub fn older_than_default(&self) -> bool {
+        let at = |v: &str| self.versions.iter().position(|x| x == v);
+        matches!((at(&self.used_version), at(&self.default_version)), (Some(u), Some(d)) if u > d)
+    }
     pub fn used_vesid(&self) -> String {
         format!("{}:{}", self.rule_set, self.used_version)
     }
 
     pub fn add_to(&self, report: &mut ValidationReport, system_id: &str) {
-        let latest_used = self.latest_version() == self.used_version;
-        let default_used = self.default_version == self.used_version;
+        let latest_used = self.latest_used();
+        let default_used = self.default_used();
         let mut m = format!("Validated with {} ({})", self.used_name(), self.used_vesid());
         if default_used {
             if !latest_used {

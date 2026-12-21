@@ -157,3 +157,151 @@ fn refuses_what_no_invoice_can_hold() {
     refused("not valid", TestInvoice::new(Country::France, Format::FacturxEn16931, Process::S2, true, "A", day(), "B", day(), sample, vec![]));
     assert!(!is_valid_date(Date::new(1999, 12, 31)));
 }
+
+// --- Every offered document passes its own validation, on the last day of the 2.5 rules and the
+// first day of the 2.6 rules (the reference day is an environment variable: these tests take turns).
+
+static DAY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn on_day(day: &str, check: impl FnOnce()) {
+    let _guard = DAY_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let before = std::env::var(fakt_core::registry::REFERENCE_DATE_ENV).ok();
+    // SAFETY: the tests of this file that read the reference day hold DAY_LOCK.
+    unsafe { std::env::set_var(fakt_core::registry::REFERENCE_DATE_ENV, day) };
+    check();
+    match before {
+        Some(b) => unsafe { std::env::set_var(fakt_core::registry::REFERENCE_DATE_ENV, b) },
+        None => unsafe { std::env::remove_var(fakt_core::registry::REFERENCE_DATE_ENV) },
+    }
+}
+
+/// `ReferenceDays.problems`: the findings that are more than information, and those of the hybrid
+/// container rules without the German relaxation.
+fn problems(report: &fakt_core::ValidationReport, pdf: Option<&std::path::Path>) -> Vec<String> {
+    let mut issues: Vec<fakt_core::ValidationIssue> = report.issues().to_vec();
+    if let Some(pdf) = pdf {
+        issues.extend(fakt_core::pdf::kaltblut_validate(pdf, false).unwrap().issues().iter().cloned());
+    }
+    issues
+        .iter()
+        .filter(|i| i.blocking() || i.fatal() || i.severity != fakt_core::Severity::Info)
+        .map(|i| format!("{:?} {:?} {} {}", i.severity, i.layer, i.code, i.message))
+        .collect()
+}
+
+fn check(invoice: &TestInvoice, name: &str, dir: &std::path::Path, problems_out: &mut Vec<String>) {
+    use fakt_core::identity::HybridIdentity;
+    let ubl = invoice.to_ubl();
+    let profile = invoice.format.validation_profile();
+    let (xml, report, checked_pdf) = if invoice.format.container() == Container::Pdf {
+        let pdf = dir.join("test.pdf");
+        std::fs::write(&pdf, fakt_core::facturx_pdf::convert_to_facturx(&ubl).unwrap()).unwrap();
+        let xml = fakt_core::pdf::extract_primary_xml(&pdf).unwrap();
+        let report = fakt_core::pdf::validate_pdf(&pdf, profile, "", None, None);
+        if invoice.format == Format::ZugferdXrechnung {
+            let opened = fakt_core::document::open(&pdf, false).unwrap();
+            if opened.format_name() != "XRechnung hybrid PDF" {
+                problems_out.push(format!("{name}: opens as {}", opened.format_name()));
+            }
+        }
+        (xml, report, Some(pdf))
+    } else {
+        let xml = if invoice.format.container() == Container::Cii {
+            fakt_core::convert::convert_ubl_to_cii_content(std::path::Path::new("test.xml"), &ubl).unwrap().xml
+        } else {
+            ubl.clone()
+        };
+        let report = fakt_core::validate_xml(&xml, "test.xml", profile, "");
+        (xml, report, None)
+    };
+    for p in problems(&report, checked_pdf.as_deref()) {
+        problems_out.push(format!("{name}: {p}"));
+    }
+    // The conversion must not lose or change what the form shows.
+    let summary = fakt_core::document::summarize(&xml, &HybridIdentity::default()).unwrap();
+    let totals = invoice.totals();
+    let due: Option<Decimal> = summary.due_payable.parse().ok();
+    let tax: Option<Decimal> = summary.tax_total.parse().ok();
+    if due != Some(totals.due)
+        || tax != Some(totals.tax)
+        || summary.currency != invoice.country.currency()
+        || !summary.type_code.starts_with(invoice.format.type_code(invoice.credit_note))
+    {
+        problems_out.push(format!("{name}: summary {} {} {} {}", summary.type_code, summary.currency, summary.tax_total, summary.due_payable));
+    }
+    let text = String::from_utf8_lossy(&xml);
+    let mut values = vec![invoice.process.value().to_string(), invoice.format.specification().to_string(), invoice.number.clone()];
+    for company in [invoice.country.seller(), invoice.country.buyer()] {
+        values.extend([company.name, company.street, company.city, company.postal_code, company.vat_id, company.endpoint_id].map(str::to_string));
+        if !company.legal_id.is_empty() {
+            values.push(company.legal_id.to_string());
+        }
+    }
+    for value in values {
+        if !text.contains(&format!(">{value}<")) {
+            problems_out.push(format!("{name}: without {value}"));
+        }
+    }
+}
+
+#[test]
+fn every_offered_document_is_valid() {
+    let dir = std::env::temp_dir().join(format!("fakt-test-{}-every-offered", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut found: Vec<String> = Vec::new();
+    for day in ["2027-01-03", "2027-01-04"] {
+        on_day(day, || {
+            let mut count = 0;
+            for &country in Country::ALL {
+                for &format in country.formats() {
+                    for credit in [false, true] {
+                        for process in processes(country, format, credit) {
+                            for adjustments in [vec![], all_adjustments(country)] {
+                                let n = adjustments.len();
+                                let invoice = TestInvoice::new(country, format, process, credit, "TEST-20261208-0631", self::day(), "TEST-0000",
+                                    self::day().map(|d| d.plus_days(-30)), country.sample_lines(), adjustments).unwrap();
+                                let name = format!("{day} {country:?} {format:?} {process:?}{}{n}", if credit { " credit note " } else { " " });
+                                check(&invoice, &name, &dir, &mut found);
+                                count += 1;
+                            }
+                        }
+                    }
+                }
+            }
+            assert_eq!(166, count);
+        });
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!(Vec::<String>::new(), found);
+}
+
+/// Letters outside Latin-1 and the characters XML reserves reach the XML and the drawn page unchanged.
+#[test]
+fn text_survives_into_xml_and_page() {
+    let description = "A & B <C> \"ł\" ß";
+    let invoice = TestInvoice::new(Country::Germany, Format::ZugferdEn16931, Process::Billing, false, "T-1", day(), "", None,
+        vec![line(description, "1.125", "12.3456", "19").unwrap()], vec![]).unwrap();
+    let dir = std::env::temp_dir().join(format!("fakt-test-{}-text-survives", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let pdf = dir.join("text.pdf");
+    std::fs::write(&pdf, fakt_core::facturx_pdf::convert_to_facturx(&invoice.to_ubl()).unwrap()).unwrap();
+
+    let xml = fakt_core::pdf::extract_primary_xml(&pdf).unwrap();
+    let text = String::from_utf8(xml).unwrap();
+    let doc = roxmltree::Document::parse(&text).unwrap();
+    let name = doc
+        .descendants()
+        .find(|n| n.tag_name().name() == "Name" && n.parent().is_some_and(|p| p.tag_name().name() == "SpecifiedTradeProduct"))
+        .and_then(|n| n.text())
+        .unwrap();
+    assert_eq!(description, name);
+    // The page text, as poppler's pdftotext reads it (PDFBox's text stripper in the Java test).
+    if let Ok(out) = std::process::Command::new("pdftotext").args([pdf.to_str().unwrap(), "-"]).output() {
+        let page = String::from_utf8_lossy(&out.stdout);
+        assert!(page.contains('ł'), "{page}");
+        assert!(page.contains("Musterstraße 10"), "{page}");
+    } else {
+        eprintln!("pdftotext is not installed: the page text is not checked");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

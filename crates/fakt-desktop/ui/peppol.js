@@ -54,7 +54,10 @@
   async function refreshInvoice(path, xml) {
     peppol.invoice = null;
     $("invoiceParticipants").innerHTML = "";
-    if (!path) return;
+    if (!path) {
+      if (typeof setParties === "function") setParties(null);
+      return;
+    }
     try {
       peppol.invoice = await invoke("peppol_invoice", { path, xml });
     } catch (e) {
@@ -62,6 +65,7 @@
       return;
     }
     const inv = peppol.invoice;
+    if (typeof setParties === "function") setParties(inv.parties);
     const rows = inv.candidates
       .map((c) => {
         const id = c.participantId || [c.scheme, c.address].filter(Boolean).join(":");

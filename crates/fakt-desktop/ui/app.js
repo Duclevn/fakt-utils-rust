@@ -127,6 +127,7 @@ async function confirmDiscard() {
 
 function showDocument(doc) {
   state.ruleVersion = "";
+  state.parties = null;
   state.doc = doc;
   state.path = doc.source;
   state.selected = -1;
@@ -171,6 +172,7 @@ function showDocument(doc) {
 const TYPE_CODES = { "380": "Commercial invoice", "381": "Credit note", "384": "Corrected invoice", "386": "Prepayment invoice", "389": "Self-billed invoice", "751": "Invoice information" };
 
 function renderOverview(s, doc) {
+  state.summary = s;
   const rows = [
     ["Invoice", s.invoiceId, "big"],
     ["Type", s.typeCode ? `${s.typeCode}${TYPE_CODES[s.typeCode] ? " · " + TYPE_CODES[s.typeCode] : ""}` : ""],
@@ -188,9 +190,40 @@ function renderOverview(s, doc) {
   ];
   $("overview").innerHTML = rows
     .filter(([, v]) => v)
-    .map(([k, v, cls]) => `<dt>${esc(k)}</dt><dd class="${cls || ""}">${esc(v)}</dd>`)
+    .map(([k, v, cls]) => `<dt>${esc(k)}</dt><dd class="${cls || ""}">${esc(v)}${partyButton(k)}</dd>`)
     .join("");
 }
+
+// InvoiceOverview: Seller and Buyer carry a Peppol lookup, or a Directory search for a party
+// whose Endpoint ID is no Peppol participant ID but which has a name.
+function partyButton(label) {
+  const party = (state.parties || []).find((p) => p.party === label);
+  if (!party || isOutput()) return "";
+  if (party.searchName) {
+    return `<button class="ghost small party-btn" data-dir-search="${esc(party.searchName)}" title="Search the Peppol Directory for this name">Search Directory</button>`;
+  }
+  return `<button class="ghost small party-btn" data-party-lookup="${esc(party.identifier)}" title="${esc(party.tooltip)}" aria-label="Peppol lookup, ${esc(label)}"${party.lookup ? "" : " disabled"}>Peppol lookup</button>`;
+}
+
+function setParties(parties) {
+  state.parties = parties;
+  if (state.summary && state.doc) renderOverview(state.summary, state.doc);
+}
+
+$("overview").addEventListener("click", (e) => {
+  const lookup = e.target.closest("[data-party-lookup]");
+  if (lookup && lookup.dataset.partyLookup) {
+    window.faktPeppol.open("lookup");
+    window.faktPeppol.lookup(lookup.dataset.partyLookup);
+    return;
+  }
+  const search = e.target.closest("[data-dir-search]");
+  if (search) {
+    window.faktPeppol.open("directory");
+    $("dirQuery").value = search.dataset.dirSearch;
+    $("dirForm").requestSubmit();
+  }
+});
 
 // ---------------------------------------------------------------------------------------------
 // Validation

@@ -317,7 +317,10 @@ async fn peppol_invoice(path: String, xml: Option<String>) -> Result<Value, Stri
             ),
             Err(_) => (String::new(), String::new()),
         };
+        let summary = document::summarize(&text, &Default::default()).ok();
+        let (seller, buyer) = summary.as_ref().map(|s| (s.seller_name.as_str(), s.buyer_name.as_str())).unwrap_or(("", ""));
         Ok(json!({
+            "parties": peppol_view::parties_json(&candidates, seller, buyer),
             "candidates": peppol_view::candidates_json(&candidates),
             "documentType": document_type,
             "documentTypeName": if document_type.is_empty() { String::new() } else { fakt_core::peppol::format_document_type(&document_type) },

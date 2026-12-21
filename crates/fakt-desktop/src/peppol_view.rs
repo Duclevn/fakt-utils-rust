@@ -308,6 +308,57 @@ pub fn lookup_json(result: &LookupResult, compatibility: Option<&Compatibility>)
     })
 }
 
+/// `InvoiceOverview.lookupTarget`: whether a party's Peppol lookup can run and, when not, why.
+pub fn lookup_target(endpoint: Option<&EndpointCandidate>) -> (bool, String, String) {
+    match endpoint {
+        None => (false, String::new(), "No Endpoint ID (electronic address) is declared in the invoice.".into()),
+        Some(c) if c.eligible() => (true, c.participant_id.as_ref().map(|p| p.display_value()).unwrap_or_default(), String::new()),
+        Some(c) => (
+            false,
+            String::new(),
+            if c.message.trim().is_empty() { "This Endpoint ID is not a Peppol participant identifier.".into() } else { c.message.clone() },
+        ),
+    }
+}
+
+/// `InvoiceOverview.directorySearchName` with `LookupPage.isSearchText`: the party's name to search
+/// the Directory for when it has no usable participant ID; empty otherwise.
+pub fn directory_search_name(lookup_enabled: bool, name: &str) -> String {
+    if lookup_enabled {
+        return String::new();
+    }
+    let collapsed = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    let max = fakt_core::peppol_directory::MAX_TEXT_LENGTH;
+    let text = if collapsed.encode_utf16().count() > max {
+        let mut units = 0;
+        let cut: String = collapsed.chars().take_while(|c| { units += c.len_utf16(); units <= max }).collect();
+        cut.trim().to_string()
+    } else {
+        collapsed
+    };
+    if text.trim().is_empty() || fakt_core::peppol_directory::looks_like_participant_id(&text) { String::new() } else { text }
+}
+
+/// The Seller and Buyer rows of the overview: their Peppol lookup or Directory search.
+pub fn parties_json(candidates: &[EndpointCandidate], seller_name: &str, buyer_name: &str) -> Value {
+    Value::Array(
+        [(peppol::Party::Seller, seller_name), (peppol::Party::Buyer, buyer_name)]
+            .iter()
+            .map(|(party, name)| {
+                let endpoint = candidates.iter().find(|c| c.party == *party);
+                let (enabled, identifier, reason) = lookup_target(endpoint);
+                json!({
+                    "party": party.label(),
+                    "lookup": enabled,
+                    "identifier": identifier,
+                    "tooltip": if enabled { format!("Look up {identifier} on the Peppol networks") } else { reason },
+                    "searchName": directory_search_name(enabled, name),
+                })
+            })
+            .collect(),
+    )
+}
+
 /// The participants an invoice names, ready to show.
 pub fn candidates_json(candidates: &[EndpointCandidate]) -> Value {
     Value::Array(
@@ -364,6 +415,19 @@ mod tests {
     //! Ported from `PeppolDocumentPresentationTest`.
     use super::*;
     use std::time::Duration;
+
+    // InvoiceOverview.lookupTarget and directorySearchName.
+    #[test]
+    fn offers_a_directory_search_only_without_a_usable_id() {
+        assert_eq!(directory_search_name(true, "Acme"), "");
+        assert_eq!(directory_search_name(false, "  Acme \n  GmbH "), "Acme GmbH");
+        assert_eq!(directory_search_name(false, "0208:0123456789"), "");
+        assert_eq!(directory_search_name(false, "   "), "");
+        assert_eq!(directory_search_name(false, &"a".repeat(250)).len(), 200);
+        let (enabled, _, reason) = lookup_target(None);
+        assert!(!enabled);
+        assert_eq!(reason, "No Endpoint ID (electronic address) is declared in the invoice.");
+    }
 
     fn endpoint(document_type: &str, process: &str) -> EndpointDetails {
         EndpointDetails { document_type: document_type.into(), process: process.into(), active: true, ..Default::default() }

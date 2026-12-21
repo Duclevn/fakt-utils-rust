@@ -523,3 +523,4 @@ button.link { background: none; border: 0; color: var(--accent); padding: 0; tex
 .finding { position: relative; }
 .finding .copy-finding { position: absolute; right: 10px; top: 5px; display: none; }
 .finding:hover .copy-finding, .finding.selected .copy-finding { display: inline-block; }
+.overview .party-btn { display: block; margin-top: 2px; padding: 0 6px; font-size: 12px; color: var(--accent); }

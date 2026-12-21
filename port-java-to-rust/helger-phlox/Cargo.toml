@@ -8,3 +8,6 @@ license.workspace = true
 [dependencies]
 java-compat.workspace = true
 roxmltree.workspace = true
+helger-pdflayout.workspace = true
+pulldown-cmark.workspace = true
+regex.workspace = true

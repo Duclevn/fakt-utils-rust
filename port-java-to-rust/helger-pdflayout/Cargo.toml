@@ -1,0 +1,9 @@
+[package]
+name = "helger-pdflayout"
+description = "Port of Helger's ph-pdf-layout: lays out boxes, tables and rich text into PDF pages."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lopdf.workspace = true

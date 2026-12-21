@@ -46,3 +46,9 @@ kind = "code"
 maven = ["com.helger.phlox:phlox-ubl", "com.helger.phlox:phlox-cii", "com.helger.phlox:phlox-pdf"]
 version = "0.7.0"
 kind = "code"
+
+[helger-pdflayout]
+maven = "com.helger:ph-pdf-layout"
+version = "8.5.0"
+# The layout engine phlox-pdf uses; writes the PDF itself (lopdf) instead of through PDFBox.
+kind = "code"

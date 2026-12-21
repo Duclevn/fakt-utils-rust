@@ -34,3 +34,13 @@ CLI's `save` and validates the result; `save_compare.py <binary> <dir> files.txt
 Last run (2026-12-21, 213 PDFs): the `save` JSON is identical for all 213 (139 saved, 74 refused
 with the same message). Validating the saved PDFs gives the same findings; in 21 of them a veraPDF
 6.8-4 location names a different object position, because the two writers number objects differently.
+
+## Visualize to PDF
+
+`Oracle.java` (commands `vispdf` and `visast`) and `cargo run --release -p fakt-core --example oracle`
+write one PDF, or one dump of the phlox template's tree, per invoice. `cmppdf.py LIST JAVADIR RUSTDIR`
+compares the words of each page (text and position, 0.02 pt tolerance, with `pdftotext -bbox`);
+`pixcmp.py JAVADIR RUSTDIR DPI` renders both with `pdftoppm` and compares the pixels.
+
+Last run (2026-12-21): 2178 files (1881 PDFs, 297 refusals with the same message) and the 725 newer
+2026 samples (720 PDFs): words and page images identical for every PDF (72 dpi; a 150 dpi sample too).

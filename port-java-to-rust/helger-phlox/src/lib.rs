@@ -12,6 +12,7 @@ pub mod format;
 pub mod jx;
 pub mod model;
 pub mod mustache;
+pub mod pdf;
 pub mod reader;
 pub mod registry;
 pub mod template;

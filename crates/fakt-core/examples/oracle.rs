@@ -61,6 +61,7 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
             .map(|r| String::from_utf8_lossy(&r.xml).to_string())
             .map_err(|e| e.to_string()),
         "vissub" => fakt_core::visualize::substituted_for_oracle(&read()?).map_err(|e| e.to_string()),
+        "visast" => fakt_core::visualize::ast_for_oracle(&read()?).map_err(|e| e.to_string()),
         "anon" => fakt_core::anonymize::anonymize_xml(&read()?).map(|x| String::from_utf8_lossy(&x).to_string()).map_err(|e| e.to_string()),
         "pep" => {
             let xml = read()?;
@@ -102,6 +103,13 @@ fn main() {
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap();
         let p: Vec<&str> = line.split('\t').collect();
+        if p[0] == "vispdf" {
+            match std::fs::read(p[1]).map_err(|e| e.to_string()).and_then(|x| fakt_core::visualize::visualize_xml_into_pdf(&x).map_err(|e| e.to_string())) {
+                Ok(b) => std::fs::write(p[2], b).unwrap(),
+                Err(e) => std::fs::write(p[2], format!("ERROR: {e}")).unwrap(),
+            }
+            continue;
+        }
         let out = match run(p[0], p[1]) {
             Ok(s) => s,
             Err(e) => format!("ERROR: FacturxException: {e}"),

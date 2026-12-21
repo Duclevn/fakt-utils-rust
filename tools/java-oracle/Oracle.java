@@ -18,6 +18,14 @@ public final class Oracle {
         while ((line = in.readLine()) != null) {
             String[] p = line.split("\t");
             String out;
+            if (p[0].equals("vispdf")) {
+                try {
+                    Files.write(Path.of(p[2]), S.visualizeXmlIntoPdf(Files.readAllBytes(Path.of(p[1]))));
+                } catch (Throwable t) {
+                    Files.writeString(Path.of(p[2]), "ERROR: " + t.getMessage(), StandardCharsets.UTF_8);
+                }
+                continue;
+            }
             try {
                 out = run(p);
             } catch (Throwable t) {
@@ -48,6 +56,7 @@ public final class Oracle {
                 return b.toString();
             }
             case "vissub": return visSub(in);
+            case "visast": return visAst(in);
             case "anon": return new String(S.anonymizeXml(in), StandardCharsets.UTF_8);
             case "u2closs": { byte[] c = S.convertUblToCiiContent(Path.of(p[1]), in).xml(); return String.join("\n", S.contentLostByConversion(in, c)); }
             case "c2uloss": { byte[] c = S.convertCiiToUblContent(Path.of(p[1]), in).xml(); return String.join("\n", S.contentLostByConversion(in, c)); }
@@ -82,6 +91,66 @@ public final class Oracle {
         if (err.length() > 0) return "ERRORS\n" + err;
         return ((com.helger.phlox.template.PhloxTemplate) ctx.getTemplate())
             .renderSubstituted((com.helger.phlox.api.model.PhloxInvoice) invoice, ctx);
+    }
+
+
+    static String esc(String s) { return s == null ? "" : s.replace("\n", "\\n").replace("\uFDD0", "\u00a7"); }
+
+    static void dumpNode(com.helger.phlox.template.ast.PhloxTemplateAst ast, org.commonmark.node.Node n, int depth, StringBuilder sb) {
+        sb.append("  ".repeat(depth));
+        String name = n.getClass().getSimpleName();
+        if (n instanceof org.commonmark.node.Text t) sb.append("Text[").append(esc(t.getLiteral())).append("]");
+        else if (n instanceof org.commonmark.node.Code t) sb.append("Code[").append(esc(t.getLiteral())).append("]");
+        else if (n instanceof org.commonmark.node.HtmlInline t) sb.append("HtmlInline[").append(esc(t.getLiteral())).append("]");
+        else if (n instanceof org.commonmark.node.HtmlBlock t) sb.append("HtmlBlock[").append(esc(t.getLiteral())).append("]");
+        else if (n instanceof org.commonmark.node.FencedCodeBlock t) sb.append("FencedCodeBlock[").append(esc(t.getLiteral())).append("]");
+        else if (n instanceof org.commonmark.node.IndentedCodeBlock t) sb.append("IndentedCodeBlock[").append(esc(t.getLiteral())).append("]");
+        else if (n instanceof org.commonmark.node.Heading t) sb.append("Heading[").append(t.getLevel()).append("]");
+        else if (n instanceof org.commonmark.node.OrderedList t) sb.append("OrderedList[").append(t.getMarkerStartNumber() == null ? 1 : t.getMarkerStartNumber()).append("]");
+        else if (n instanceof org.commonmark.ext.gfm.tables.TableCell t) sb.append("TableCell[").append(t.getAlignment() == null ? "null" : t.getAlignment().name()).append("]");
+        else if (n instanceof org.commonmark.node.Link t) sb.append("Link[").append(esc(t.getDestination())).append("|").append(esc(t.getTitle())).append("]");
+        else if (n instanceof org.commonmark.node.Image t) sb.append("Image[").append(esc(t.getDestination())).append("|").append(esc(t.getTitle())).append("]");
+        else if (n instanceof com.helger.phlox.template.ast.PhloxGroupNode t) sb.append("PhloxGroupNode[").append(t.isRow()).append("]");
+        else if (n instanceof com.helger.phlox.template.ast.PhloxPageMarginNode t) sb.append("PhloxPageMarginNode[").append(t.isHeader()).append("]");
+        else if (n instanceof com.helger.phlox.template.ast.PhloxPageNumberNode t) sb.append("PhloxPageNumberNode[").append(t.isPageCount()).append("]");
+        else if (n instanceof com.helger.phlox.template.ast.PhloxSpanNode t) sb.append("PhloxSpanNode[").append(t.getTextColor() == null ? "null" : t.getTextColor()).append("|").append(t.getBackgroundColor() == null ? "null" : t.getBackgroundColor()).append("]");
+        else sb.append(name);
+        var cls = ast.getBlockClasses(n);
+        if (!cls.isEmpty()) sb.append(" {").append(String.join(" ", cls)).append("}");
+        sb.append("\n");
+        for (var c = n.getFirstChild(); c != null; c = c.getNext()) dumpNode(ast, c, depth + 1, sb);
+    }
+
+    static String visAst(byte[] xml) throws Exception {
+        org.w3c.dom.Document document = XmlSupport.parse(xml);
+        String root = document.getDocumentElement().getLocalName();
+        if (!"CrossIndustryInvoice".equals(root) && !"Invoice".equals(root) && !"CreditNote".equals(root))
+            return "NO-OUTPUT";
+        com.helger.phlox.api.watermark.PhloxProgramWatermark.setInstance(null);
+        com.helger.phlox.theme.PhloxTheme theme;
+        try (var input = XmlVisualizationSupport.class.getResourceAsStream("visualization-theme.json")) {
+            theme = com.helger.phlox.theme.PhloxThemeReader.read(input, null);
+        }
+        var ctx = new com.helger.phlox.pdf.PdfRenderContext().applyTheme(theme);
+        var errors = new com.helger.diagnostics.error.list.ErrorList();
+        var m = XmlVisualizationSupport.class.getDeclaredMethod("read", org.w3c.dom.Document.class, String.class,
+            com.helger.diagnostics.error.list.ErrorList.class);
+        m.setAccessible(true);
+        Object invoice;
+        try {
+            invoice = m.invoke(null, document, root, errors);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            return "READ-FAILED: " + e.getCause();
+        }
+        StringBuilder err = new StringBuilder();
+        for (var e : errors) if (e.isError()) err.append(e.getAsString(java.util.Locale.ROOT)).append("\n");
+        if (invoice == null) return "NULL\n" + err;
+        if (err.length() > 0) return "ERRORS\n" + err;
+        var ast = ((com.helger.phlox.template.PhloxTemplate) ctx.getTemplate())
+            .renderAst((com.helger.phlox.api.model.PhloxInvoice) invoice, ctx);
+        StringBuilder sb = new StringBuilder();
+        dumpNode(ast, ast.getRoot(), 0, sb);
+        return sb.toString();
     }
 
     static String testInvAll(Path dir) throws Exception {

@@ -20,6 +20,9 @@ ZUGFeRD, XRechnung). Their JSON is byte-identical to the Java CLI's on 2178 XML 
 213 sample PDFs, and `save` gives the same result as the Java app on all 213 PDFs. A validation takes about 50 ms, against about 2 s for the Java
 app.
 
+Visualizing an invoice as a PDF (phlox's template, ph-pdf-layout and the Source Sans Pro fonts)
+gives the same text, positions and page images as the Java app on all 2178 + 725 test files.
+
 The desktop app (`crates/fakt-desktop`, Tauri 2) opens, validates, edits and saves invoices with the
 same code; its release build is about 11 MB on Linux, as it uses the system's web view.
 

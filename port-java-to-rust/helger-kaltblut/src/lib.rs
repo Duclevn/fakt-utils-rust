@@ -12,6 +12,8 @@ pub mod model;
 pub mod pdf;
 pub mod pdfa;
 pub mod pdfa_content;
+pub mod pdfa_model;
+pub mod pdfa_rules;
 pub mod text;
 pub mod validator;
 

@@ -70,6 +70,9 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
         return out;
     }
     let bytes = &doc.bytes;
+    let pdf = &doc.doc;
+    let catalog = pdf.catalog().ok();
+    // CosDocument: 6.1.2-1, 6.1.3-3, 6.11-1, 6.4.2-2, 6.1.2-2, 6.1.3-1.
     // 6.1.2-1: the header is "%PDF-1.n" (n from 0 to 7) at byte zero.
     let header_at = bytes[..bytes.len().min(1024)].windows(5).position(|w| w == b"%PDF-");
     let header_ok = part != "3" || header_at == Some(0) && {
@@ -83,6 +86,21 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
             "The file header shall begin at byte zero and shall consist of \"%PDF-1.n\" followed by a single EOL marker, where 'n' is a single digit number between 0 (30h) and 7 (37h)",
             Some("root".into()),
         ));
+    }
+    if part == "3" {
+        // 6.1.3-3: nothing after the last %%EOF but one end-of-line marker.
+        if let Some(eof) = bytes.windows(5).rposition(|w| w == b"%%EOF") {
+            let tail = &bytes[eof + 5..];
+            if !matches!(tail, b"" | b"\n" | b"\r" | b"\r\n") {
+                out.push(crate::pdfa_content::rule("6.1.3-3", "root".into()));
+            }
+        }
+        if catalog.is_some_and(|c| c.get(b"Requirements").is_ok()) {
+            out.push(crate::pdfa_content::rule("6.11-1", "root".into()));
+        }
+        if catalog.and_then(|c| dict_get(pdf, c, b"NeedsRendering")).is_some_and(|o| matches!(o, Object::Boolean(true))) {
+            out.push(crate::pdfa_content::rule("6.4.2-2", "root".into()));
+        }
     }
     // 6.1.2-2: the header line is followed by a comment of at least four bytes above 127.
     if let Some(eol) = bytes.iter().position(|&b| b == b'\n' || b == b'\r') {
@@ -107,6 +125,18 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
             Some("root".into()),
         ));
     }
+    let mut model = crate::pdfa_model::Model::new(pdf, bytes);
+    let order = indirect_object_order(pdf);
+    let files = embedded_file_specs(pdf);
+    if part == "3" {
+        // The links of CosDocument: EmbeddedFiles, trailer, indirectObjects.
+        model.embedded_files(&files);
+        model.trailer();
+        model.indirect_objects(&order);
+        // PDDocument: 6.10-1, 6.6.2.1-1, 6.5.2-1.
+        model.document_rules_before();
+    }
+    out.append(&mut model.w.out);
     // 6.6.2.1-1: the catalog's metadata is a stream of /Type /Metadata and /Subtype /XML.
     let contains_metadata = doc.doc.catalog().ok().and_then(|c| dict_get(&doc.doc, c, b"Metadata")).and_then(|o| as_stream(&doc.doc, o)).is_some_and(|s| {
         s.dict.get(b"Type").ok().and_then(|o| o.as_name().ok()) == Some(b"Metadata".as_slice())
@@ -119,9 +149,14 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
             Some("root/document[0]".into()),
         ));
     }
-    // Page content: colour spaces and fonts, in veraPDF's walk order (pages before the metadata).
+    // The pages (their rules, actions, content, annotations and boxes), in veraPDF's walk order
+    // (pages before the metadata).
     if part == "3" {
-        out.extend(crate::pdfa_content::content_findings(&doc.doc));
+        model.document_rules_after();
+        for (i, (_, page_id)) in pdf.get_pages().into_iter().enumerate() {
+            model.page(i, page_id);
+        }
+        out.append(&mut model.w.out);
     }
     // 6.6.4-3: pdfaid:conformance is A, B or U as written.
     if part == "3" && !matches!(conformance.as_deref(), Some("A" | "B" | "U")) {
@@ -132,9 +167,12 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
             Some(format!("root/document[0]/metadata[0]{obj}/XMPPackage[0]/PDFAIdentification[0]")),
         ));
     }
-    // 6.8-4 (deferred, so last): every file specification is associated with the document or
-    // a part of it through an /AF array.
     if part == "3" {
+        // AcroForm, AA, OpenAction, Outlines, OCProperties, Perms.
+        model.after_metadata();
+        out.append(&mut model.w.out);
+        // 6.8-4 (deferred, so last): every file specification is associated with the document or
+        // a part of it through an /AF array.
         out.extend(associated_file_findings(&doc.doc));
     }
     // veraPDF reports at most 100 failed checks of one rule.
@@ -274,7 +312,24 @@ fn is_filespec(d: &lopdf::Dictionary) -> bool {
 fn associated_file_findings(doc: &lopdf::Document) -> Vec<HybridFinding> {
     let keys = associated_keys(doc);
     let mut out = Vec::new();
-    // root/EmbeddedFiles[i]: the values of the name tree, as a LinkedHashMap keeps them per node.
+    let files = embedded_file_specs(doc);
+    for (i, f) in files.iter().enumerate() {
+        let associated = matches!(f, Object::Reference(id) if keys.contains(id));
+        if !associated {
+            out.push(err("VERAPDF-6.8-4", RULE_6_8_4, Some(format!("root/EmbeddedFiles[{i}]"))));
+        }
+    }
+    for (i, id) in indirect_object_order(doc).into_iter().enumerate() {
+        let Ok(Object::Dictionary(d)) = doc.get_object(id) else { continue };
+        if is_filespec(d) && !keys.contains(&id) {
+            out.push(err("VERAPDF-6.8-4", RULE_6_8_4, Some(format!("root/indirectObjects[{i}]({} {})/directObject[0]", id.0, id.1))));
+        }
+    }
+    out
+}
+
+/// root/EmbeddedFiles[i]: the values of the name tree, as a LinkedHashMap keeps them per node.
+fn embedded_file_specs(doc: &lopdf::Document) -> Vec<&Object> {
     let mut files: Vec<&Object> = Vec::new();
     fn walk<'a>(doc: &'a lopdf::Document, node: &'a lopdf::Dictionary, depth: usize, files: &mut Vec<&'a Object>) {
         if depth > 64 {
@@ -300,17 +355,5 @@ fn associated_file_findings(doc: &lopdf::Document) -> Vec<HybridFinding> {
     if let Some(root) = embedded_files_root(doc) {
         walk(doc, root, 0, &mut files);
     }
-    for (i, f) in files.iter().enumerate() {
-        let associated = matches!(f, Object::Reference(id) if keys.contains(id));
-        if !associated {
-            out.push(err("VERAPDF-6.8-4", RULE_6_8_4, Some(format!("root/EmbeddedFiles[{i}]"))));
-        }
-    }
-    for (i, id) in indirect_object_order(doc).into_iter().enumerate() {
-        let Ok(Object::Dictionary(d)) = doc.get_object(id) else { continue };
-        if is_filespec(d) && !keys.contains(&id) {
-            out.push(err("VERAPDF-6.8-4", RULE_6_8_4, Some(format!("root/indirectObjects[{i}]({} {})/directObject[0]", id.0, id.1))));
-        }
-    }
-    out
+    files
 }

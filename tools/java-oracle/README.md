@@ -67,3 +67,13 @@ descriptors and the embedded font file), /AF, /AcroForm and the embedded file na
 
 Last run (2026-12-21, Linux with Liberation fonts): the 213 sample PDFs and the 5 test documents
 are identical, the 5 replaced fonts included.
+
+## veraPDF rules (PDF/A-3)
+
+`cargo run --release -p fakt-core --example vera_corpus -- BASE.pdf OUTDIR` writes about 75 PDFs that
+each break some veraPDF rules (annotations, forms, signatures, actions, graphic states, images,
+COS limits, file specifications). Validate them with `Batch.java` and compare with
+`cmpvera.py <fakt-utils> <java-json-dir> <list>`. veraPDF reports several failed rules of one object
+in an order that depends on the Java VM (a hash set of rules), so the same file can list them in a
+different order in two Java runs; `cmpvera.py` compares such runs as sets. `Links.java` prints the
+links of veraPDF model types (the walk order) and `RuleOrder2.java` the rules per object type.

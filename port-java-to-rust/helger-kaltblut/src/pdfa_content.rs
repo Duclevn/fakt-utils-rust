@@ -37,25 +37,49 @@ struct GState {
     render_mode: i64,
 }
 
-struct Walker<'a> {
+pub(crate) struct Walker<'a> {
     doc: &'a Document,
     /// The colour space of the PDF/A output intent's profile ("RGB ", "CMYK", "GRAY"), if any.
     output_cs: Option<[u8; 4]>,
     seen_fonts: HashSet<ObjectId>,
     seen_images: HashSet<ObjectId>,
+    /// Content streams already walked (a form's, an appearance's), by their stream's id.
     seen_forms: HashSet<ObjectId>,
-    out: Vec<HybridFinding>,
+    seen_gs: HashSet<ObjectId>,
+    pub(crate) out: Vec<HybridFinding>,
+}
+
+const BLEND_MODES: [&[u8]; 17] = [
+    b"Normal", b"Compatible", b"Multiply", b"Screen", b"Overlay", b"Darken", b"Lighten", b"ColorDodge", b"ColorBurn",
+    b"HardLight", b"SoftLight", b"Difference", b"Exclusion", b"Hue", b"Saturation", b"Color", b"Luminosity",
+];
+
+/// The operators of ISO 32000-1 (Annex A).
+pub(crate) fn is_defined_operator(op: &str) -> bool {
+    matches!(
+        op,
+        "b" | "B" | "b*" | "B*" | "BDC" | "BI" | "BMC" | "BT" | "BX" | "c" | "cm" | "CS" | "cs" | "d" | "d0" | "d1" | "Do" | "DP"
+            | "EI" | "EMC" | "ET" | "EX" | "f" | "F" | "f*" | "G" | "g" | "gs" | "h" | "i" | "ID" | "j" | "J" | "K" | "k" | "l"
+            | "m" | "M" | "MP" | "n" | "q" | "Q" | "re" | "RG" | "rg" | "ri" | "s" | "S" | "SC" | "sc" | "SCN" | "scn" | "sh"
+            | "T*" | "Tc" | "Td" | "TD" | "Tf" | "Tj" | "TJ" | "TL" | "Tm" | "Tr" | "Ts" | "Tw" | "Tz" | "v" | "w" | "W" | "W*"
+            | "y" | "'" | "\""
+    )
+}
+
+/// A finding of rule `id` (as "6.3.2-1") with the profile's description.
+pub(crate) fn rule(id: &str, location: String) -> HybridFinding {
+    err(&format!("VERAPDF-{id}"), crate::pdfa_rules::description(id), location)
 }
 
 fn err(rule: &str, message: &str, location: String) -> HybridFinding {
     HybridFinding { rule_id: rule.to_string(), severity: Severity::Error, message: message.to_string(), location: Some(location) }
 }
 
-fn label((n, g): ObjectId, kind: &str) -> String {
+pub(crate) fn label((n, g): ObjectId, kind: &str) -> String {
     format!("({n} {g} obj {kind})")
 }
 
-fn number(o: &Object) -> Option<f64> {
+pub(crate) fn number(o: &Object) -> Option<f64> {
     match o {
         Object::Integer(i) => Some(*i as f64),
         Object::Real(r) => Some(f64::from(*r)),
@@ -84,34 +108,58 @@ fn output_colour_space(doc: &Document) -> Option<[u8; 4]> {
 }
 
 pub fn content_findings(doc: &Document) -> Vec<HybridFinding> {
-    let mut w = Walker {
-        doc,
-        output_cs: output_colour_space(doc),
-        seen_fonts: HashSet::new(),
-        seen_images: HashSet::new(),
-        seen_forms: HashSet::new(),
-        out: Vec::new(),
-    };
+    let mut w = Walker::new(doc);
     for (i, (_, page_id)) in doc.get_pages().into_iter().enumerate() {
-        let Ok(page) = doc.get_dictionary(page_id) else { continue };
-        let Some((content_id, data)) = page_content(doc, page) else { continue };
-        let resources = inherited(doc, page, b"Resources").and_then(|o| as_dict(doc, o));
-        let prefix = format!(
-            "root/document[0]/pages[{i}]{}/contentStream[0]{}",
-            label(page_id, "PDPage"),
-            label(content_id, "PDContentStream")
-        );
-        let gs = GState { fill: Device::Gray, stroke: Device::Gray, font: None, render_mode: 0 };
-        w.walk(&data, resources, &prefix, gs);
+        w.walk_page(i, page_id);
     }
     w.out
 }
 
-/// A page's content: its stream, or the streams of its array joined, under the first one's id.
-fn page_content(doc: &Document, page: &Dictionary) -> Option<(ObjectId, Vec<u8>)> {
+const START: GState = GState { fill: Device::Gray, stroke: Device::Gray, font: None, render_mode: 0 };
+
+impl<'a> Walker<'a> {
+    pub(crate) fn new(doc: &'a Document) -> Self {
+        Walker {
+            doc,
+            output_cs: output_colour_space(doc),
+            seen_fonts: HashSet::new(),
+            seen_images: HashSet::new(),
+            seen_forms: HashSet::new(),
+            seen_gs: HashSet::new(),
+            out: Vec::new(),
+        }
+    }
+
+    /// The content stream of page `i`: `root/document[0]/pages[i](..)/contentStream[0]..`.
+    pub(crate) fn walk_page(&mut self, i: usize, page_id: ObjectId) {
+        let doc = self.doc;
+        let Ok(page) = doc.get_dictionary(page_id) else { return };
+        let Some((content_id, data)) = page_content(doc, page) else { return };
+        let resources = inherited(doc, page, b"Resources").and_then(|o| as_dict(doc, o));
+        let stream_label = content_id.map(|id| label(id, "PDContentStream")).unwrap_or_default();
+        let prefix = format!("root/document[0]/pages[{i}]{}/contentStream[0]{stream_label}", label(page_id, "PDPage"));
+        self.walk(&data, resources, &prefix, START);
+    }
+
+    /// An annotation's appearance stream: `<annot>/appearance[0]/contentStream[0](..)`, walked once.
+    pub(crate) fn walk_appearance(&mut self, annot_path: &str, index: usize, form: &Object) {
+        let Object::Reference(id) = form else { return };
+        let Some(stream) = self.doc.get_object(*id).ok().and_then(|o| o.as_stream().ok()) else { return };
+        if !self.seen_forms.insert(*id) {
+            return;
+        }
+        let Ok(data) = decoded(stream) else { return };
+        let resources = dict_get(self.doc, &stream.dict, b"Resources").and_then(|o| as_dict(self.doc, o));
+        let prefix = format!("{annot_path}/appearance[{index}]/contentStream[0]{}", label(*id, "PDContentStream"));
+        self.walk(&data, resources, &prefix, START);
+    }
+}
+
+/// A page's content: its stream (with its id), or the streams of its array joined (no id).
+fn page_content(doc: &Document, page: &Dictionary) -> Option<(Option<ObjectId>, Vec<u8>)> {
     match page.get(b"Contents").ok()? {
         Object::Reference(id) => match doc.get_object(*id).ok()? {
-            Object::Stream(s) => Some((*id, decoded(s).ok()?)),
+            Object::Stream(s) => Some((Some(*id), decoded(s).ok()?)),
             Object::Array(a) => joined(doc, a),
             _ => None,
         },
@@ -120,8 +168,8 @@ fn page_content(doc: &Document, page: &Dictionary) -> Option<(ObjectId, Vec<u8>)
     }
 }
 
-fn joined(doc: &Document, items: &[Object]) -> Option<(ObjectId, Vec<u8>)> {
-    let first = items.iter().find_map(|o| o.as_reference().ok())?;
+fn joined(doc: &Document, items: &[Object]) -> Option<(Option<ObjectId>, Vec<u8>)> {
+    items.iter().find_map(|o| o.as_reference().ok())?;
     let mut data = Vec::new();
     for item in items {
         if let Some(s) = as_stream(doc, item)
@@ -131,10 +179,10 @@ fn joined(doc: &Document, items: &[Object]) -> Option<(ObjectId, Vec<u8>)> {
             data.push(b'\n');
         }
     }
-    Some((first, data))
+    Some((None, data))
 }
 
-fn inherited<'a>(doc: &'a Document, page: &'a Dictionary, key: &[u8]) -> Option<&'a Object> {
+pub(crate) fn inherited<'a>(doc: &'a Document, page: &'a Dictionary, key: &[u8]) -> Option<&'a Object> {
     let mut node = page;
     for _ in 0..32 {
         if let Ok(v) = node.get(key) {
@@ -192,10 +240,25 @@ impl Walker<'_> {
             let at = format!("{prefix}/operators[{k}]");
             let operands = &op.operands;
             match op.operator.as_str() {
-                "q" => stack.push(gs.clone()),
+                "q" => {
+                    stack.push(gs.clone());
+                    if stack.len() > 28 {
+                        self.out.push(rule("6.1.13-8", at.clone()));
+                    }
+                }
                 "Q" => {
                     if let Some(s) = stack.pop() {
                         gs = s;
+                    }
+                }
+                "gs" => {
+                    if let Some(g) = operands.first().and_then(name_of).and_then(|n| self.resource(resources, b"ExtGState", n)).cloned() {
+                        self.check_ext_gstate(&g, &at);
+                    }
+                }
+                "ri" => {
+                    if let Some(n) = operands.first().and_then(name_of) {
+                        self.check_intent(n, format!("{at}/renderingIntent[0]"));
                     }
                 }
                 "g" => {
@@ -261,28 +324,145 @@ impl Walker<'_> {
                             if !self.seen_images.insert(id) {
                                 continue;
                             }
+                            let loc = format!("{at}/xObject[0]{}", label(id, "PDXImage"));
+                            self.image_rules(&stream.dict, &loc, false);
                             let mask = matches!(dict_get(self.doc, &stream.dict, b"ImageMask"), Some(Object::Boolean(true)));
-                            if mask {
-                                continue;
-                            }
-                            if let Some(n) = dict_get(self.doc, &stream.dict, b"ColorSpace").and_then(name_of) {
+                            if !mask && let Some(n) = dict_get(self.doc, &stream.dict, b"ColorSpace").and_then(name_of) {
                                 let d = self.device_of_name(resources, n);
-                                self.check_device(d, resources, format!("{at}/xObject[0]{}/imageCS[0]", label(id, "PDXImage")));
+                                self.check_device(d, resources, format!("{loc}/imageCS[0]"));
                             }
+                            self.image_links(&stream.dict, &loc, resources);
                         }
                         Some(b"Form") => {
+                            let loc = format!("{at}/xObject[0]");
+                            if stream.dict.get(b"Ref").is_ok() {
+                                self.out.push(rule("6.2.9-2", loc.clone()));
+                            }
+                            let ps2 = dict_get(self.doc, &stream.dict, b"Subtype2").and_then(name_of) == Some(b"PS".as_slice());
+                            if ps2 || stream.dict.get(b"PS").is_ok() || stream.dict.get(b"OPI").is_ok() {
+                                self.out.push(rule("6.2.9-1", loc.clone()));
+                            }
                             if !self.seen_forms.insert(id) {
                                 continue;
                             }
                             let Ok(data) = decoded(stream) else { continue };
                             let form_resources = dict_get(self.doc, &stream.dict, b"Resources").and_then(|o| as_dict(self.doc, o)).or(resources);
-                            let form_prefix = format!("{at}/xObject[0]{}/contentStream[0]{}", label(id, "PDXForm"), label(id, "PDContentStream"));
+                            let form_prefix = format!("{loc}/contentStream[0]{}", label(id, "PDContentStream"));
                             self.walk(&data, form_resources, &form_prefix, gs.clone());
+                        }
+                        Some(b"PS") => {
+                            if self.seen_images.insert(id) {
+                                self.out.push(rule("6.2.9-3", format!("{at}/xObject[0]{}", label(id, "PDXObject"))));
+                            }
                         }
                         _ => {}
                     }
                 }
-                _ => {}
+                other => {
+                    if !is_defined_operator(other) {
+                        self.out.push(rule("6.2.2-1", at.clone()));
+                    }
+                }
+            }
+        }
+    }
+
+    /// `PDExtGState`: 6.2.5-1, -2, -3, then its links HT, bm and RI.
+    fn check_ext_gstate(&mut self, g: &Object, at: &str) {
+        let doc = self.doc;
+        let id = g.as_reference().ok();
+        if let Some(id) = id
+            && !self.seen_gs.insert(id)
+        {
+            return;
+        }
+        let Some(d) = as_dict(doc, g) else { return };
+        let loc = format!("{at}/extGState[0]{}", id.map(|i| label(i, "PDExtGState")).unwrap_or_default());
+        if d.get(b"TR").is_ok() {
+            self.out.push(rule("6.2.5-1", loc.clone()));
+        }
+        if let Some(tr2) = dict_get(doc, d, b"TR2")
+            && name_of(tr2) != Some(b"Default".as_slice())
+        {
+            self.out.push(rule("6.2.5-2", loc.clone()));
+        }
+        if d.get(b"HTP").is_ok() {
+            self.out.push(rule("6.2.5-3", loc.clone()));
+        }
+        if let Some(ht) = d.get(b"HT").ok()
+            && let Some(h) = as_dict(doc, ht).or_else(|| as_stream(doc, ht).map(|s| &s.dict))
+        {
+            let hl = format!("{loc}/HT[0]{}", ht.as_reference().ok().map(|i| label(i, "PDHalftone")).unwrap_or_default());
+            let kind = dict_get(doc, h, b"HalftoneType").and_then(number);
+            if !matches!(kind, Some(t) if t == 1.0 || t == 5.0) {
+                self.out.push(rule("6.2.5-4", hl.clone()));
+            }
+            if h.get(b"HalftoneName").is_ok() {
+                self.out.push(rule("6.2.5-5", hl));
+            }
+        }
+        if let Some(bm) = dict_get(doc, d, b"BM") {
+            let name = match bm {
+                Object::Array(a) => a.first().and_then(name_of),
+                o => name_of(o),
+            };
+            if let Some(n) = name
+                && !BLEND_MODES.contains(&n)
+            {
+                self.out.push(rule("6.2.10-1", format!("{loc}/bm[0]")));
+            }
+        }
+        if let Some(n) = dict_get(doc, d, b"RI").and_then(name_of) {
+            self.check_intent(n, format!("{loc}/RI[0]"));
+        }
+    }
+
+    fn check_intent(&mut self, name: &[u8], location: String) {
+        if !matches!(name, b"RelativeColorimetric" | b"AbsoluteColorimetric" | b"Perceptual" | b"Saturation") {
+            self.out.push(rule("6.2.6-1", location));
+        }
+    }
+
+    /// `PDXImage` (6.2.8-2, -4, -1, -3), after `PDMaskImage`'s 6.2.8-5 for a stencil mask.
+    fn image_rules(&mut self, d: &Dictionary, loc: &str, stencil_mask: bool) {
+        let doc = self.doc;
+        let bpc = dict_get(doc, d, b"BitsPerComponent").and_then(number);
+        if stencil_mask && bpc.is_some_and(|b| b != 1.0) {
+            self.out.push(rule("6.2.8-5", loc.to_string()));
+        }
+        if d.get(b"OPI").is_ok() {
+            self.out.push(rule("6.2.8-2", loc.to_string()));
+        }
+        let is_mask = matches!(dict_get(doc, d, b"ImageMask"), Some(Object::Boolean(true)));
+        if !is_mask && bpc.is_some_and(|b| ![1.0, 2.0, 4.0, 8.0, 16.0].contains(&b)) {
+            self.out.push(rule("6.2.8-4", loc.to_string()));
+        }
+        if d.get(b"Alternates").is_ok() {
+            self.out.push(rule("6.2.8-1", loc.to_string()));
+        }
+        if matches!(dict_get(doc, d, b"Interpolate"), Some(Object::Boolean(true))) {
+            self.out.push(rule("6.2.8-3", loc.to_string()));
+        }
+    }
+
+    /// The links of `PDXImage` after `imageCS`: Intent, SMask and Mask.
+    fn image_links(&mut self, d: &Dictionary, loc: &str, resources: Option<&Dictionary>) {
+        let doc = self.doc;
+        if let Some(n) = dict_get(doc, d, b"Intent").and_then(name_of) {
+            self.check_intent(n, format!("{loc}/Intent[0]"));
+        }
+        for (key, kind) in [(b"SMask".as_slice(), "PDSMaskImage"), (b"Mask", "PDMaskImage")] {
+            let Some(Object::Reference(id)) = d.get(key).ok() else { continue };
+            let Some(s) = doc.get_object(*id).ok().and_then(|o| o.as_stream().ok()) else { continue };
+            if !self.seen_images.insert(*id) {
+                continue;
+            }
+            let ml = format!("{loc}/{}[0]{}", String::from_utf8_lossy(key), label(*id, kind));
+            self.image_rules(&s.dict, &ml, kind == "PDMaskImage");
+            let mask = matches!(dict_get(doc, &s.dict, b"ImageMask"), Some(Object::Boolean(true)));
+            if !mask && let Some(n) = dict_get(doc, &s.dict, b"ColorSpace").and_then(name_of) {
+                let dv = self.device_of_name(resources, n);
+                self.check_device(dv, resources, format!("{ml}/imageCS[0]"));
             }
         }
     }

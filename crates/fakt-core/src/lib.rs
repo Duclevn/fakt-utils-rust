@@ -65,6 +65,10 @@ pub enum FaktError {
     Facturx(String),
     #[error("{0}")]
     Usage(String),
+    /// A save that failed only because the source PDF's digital signature cannot survive the
+    /// re-embedding (the Java `SignedPdfSaveException`): the app may then offer an unsigned copy.
+    #[error("{message}")]
+    SignedPdfSave { source_pdf: std::path::PathBuf, report: Box<report::ValidationReport>, message: String },
     #[error("not implemented yet: {0}")]
     NotImplemented(&'static str),
     #[error(transparent)]

@@ -840,3 +840,134 @@ fn allows_schematron_only_save_but_still_rejects_malformed_xml() {
     assert!(fakt_core::document::overwrite_xml(&source, b"<broken>", SaveOptions::ALLOW_INVALID_SCHEMATRON).is_err());
     assert!(save_xml(&output, b"<broken>", SaveOptions::ALLOW_INVALID_SCHEMATRON, ValidationProfile::Default).is_err());
 }
+
+// --- Digitally signed PDFs: the unsigned test copy
+
+use fakt_core::pdf_save::{has_pdf_digital_signature, is_eligible_signed_recovery, overwrite_pdf, save_unsigned_facturx_copy};
+use fakt_core::{FaktError, IssueDetails, ValidationReport};
+
+#[test]
+fn unsigned_facturx_recovery_removes_signatures_and_preserves_source() {
+    let dir = temp_dir("unsigned-recovery");
+    let original_xml = mustang_invoice_xml("INV-UNSIGNED-RECOVERY");
+    let signed = add_placeholder_signature(&non_compliant_facturx_pdf(&dir, &original_xml));
+    let original_pdf = std::fs::read(&signed).unwrap();
+    assert!(has_pdf_digital_signature(&signed).unwrap());
+
+    let output = signed.with_file_name("invoice-invalid.pdf");
+    let edited = original_xml.replace("INV-UNSIGNED-RECOVERY", "INV-UNSIGNED-EDITED");
+    let result = save_unsigned_facturx_copy(&signed, edited.as_bytes(), &output, SaveOptions::ALLOW_INVALID_SCHEMATRON).unwrap();
+
+    assert_eq!(std::path::absolute(&output).unwrap(), result.output_path);
+    assert!(!has_pdf_digital_signature(&output).unwrap());
+    assert_eq!(original_pdf, std::fs::read(&signed).unwrap());
+    let extracted = String::from_utf8(fakt_core::pdf::extract_primary_xml(&output).unwrap()).unwrap();
+    assert!(extracted.contains("INV-UNSIGNED-EDITED"));
+    let doc = lopdf::Document::load(&output).unwrap();
+    let catalog = doc.get_dictionary(catalog_id(&doc)).unwrap();
+    assert!(catalog.get(b"Perms").is_err());
+    let form = catalog.get(b"AcroForm").ok().map(|o| match o {
+        lopdf::Object::Reference(id) => doc.get_dictionary(*id).unwrap(),
+        o => o.as_dict().unwrap(),
+    });
+    assert!(form.is_none_or(|f| f.get(b"Fields").ok().and_then(|a| a.as_array().ok()).is_none_or(|a| a.is_empty())));
+}
+
+#[test]
+fn unsigned_recovery_rejects_malformed_xml_and_preserves_existing_target() {
+    let dir = temp_dir("unsigned-malformed");
+    let signed = add_placeholder_signature(&non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-UNSIGNED-MALFORMED")));
+    let output = signed.with_file_name("pre-existing-invalid.pdf");
+    std::fs::write(&output, b"pre-existing output").unwrap();
+
+    let failure = save_unsigned_facturx_copy(&signed, b"<broken>", &output, SaveOptions::ALLOW_INVALID_SCHEMATRON);
+    assert!(matches!(failure, Err(FaktError::Facturx(_) | FaktError::SignedPdfSave { .. })), "{failure:?}");
+    assert_eq!(b"pre-existing output".to_vec(), std::fs::read(&output).unwrap());
+}
+
+#[test]
+fn unsigned_recovery_rejects_same_file_without_changing_signed_source() {
+    let dir = temp_dir("unsigned-same-file");
+    let signed = add_placeholder_signature(&non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-UNSIGNED-SAME-FILE")));
+    let original = std::fs::read(&signed).unwrap();
+
+    let failure = save_unsigned_facturx_copy(
+        &signed,
+        mustang_invoice_xml("INV-UNSIGNED-SAME-FILE-EDITED").as_bytes(),
+        &signed,
+        SaveOptions::ALLOW_INVALID_SCHEMATRON,
+    );
+    assert!(matches!(failure, Err(FaktError::Facturx(_))), "{failure:?}");
+    assert_eq!(original, std::fs::read(&signed).unwrap());
+}
+
+#[test]
+fn signed_recovery_classifier_rejects_mixed_unrelated_blockers() {
+    let digest = |r: &mut ValidationReport| {
+        r.add(Severity::Error, ValidationLayer::Kaltblut, "VERAPDF-6.4.3-1", "signature digest failure", "/root/document[0]/AcroForm[0]/formFields[0]")
+    };
+    let mut eligible = ValidationReport::new();
+    digest(&mut eligible);
+    eligible.add_full(
+        Severity::Error,
+        ValidationLayer::FrCtc,
+        "BR-FR-CO-03",
+        "business rule",
+        "invoice.xml",
+        "",
+        IssueDetails { source_location: "invoice.xml".into(), test: "not($typeCode = '262')".into(), role: "fatal".into() },
+    );
+    assert!(is_eligible_signed_recovery(&eligible));
+
+    let mut mixed = ValidationReport::new();
+    digest(&mut mixed);
+    mixed.add(Severity::Error, ValidationLayer::Kaltblut, "BR-HYBRID-03", "unrelated container failure", "/root/document[0]/Catalog[0]");
+    assert!(!is_eligible_signed_recovery(&mixed));
+}
+
+#[test]
+fn unsigned_source_failure_does_not_become_signed_pdf_recovery_failure() {
+    let dir = temp_dir("unsigned-failure");
+    let pdf = non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-UNSIGNED-FAILURE"));
+    let failure = overwrite_pdf(&pdf, b"<broken>", SaveOptions::ALLOW_INVALID_XML);
+    assert!(matches!(failure, Err(FaktError::Facturx(_))), "{failure:?}");
+}
+
+#[test]
+fn signed_placeholder_save_failure_is_not_offered_unsigned_recovery() {
+    // Not in the Java suite; checked against the Java app: the placeholder signature's widget has
+    // no /F and no appearance, so veraPDF also reports 6.3.2-1 and 6.3.3-1, which an unsigned
+    // copy does not address, and the save fails as an ordinary failure.
+    let dir = temp_dir("signed-save-failure");
+    let signed = add_placeholder_signature(&non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-SIGNED-SAVE")));
+    let before = std::fs::read(&signed).unwrap();
+    let failure = overwrite_pdf(&signed, mustang_invoice_xml("INV-SIGNED-SAVE-EDITED").as_bytes(), SaveOptions::ALLOW_INVALID_SCHEMATRON);
+    let Err(FaktError::Facturx(message)) = failure else { panic!("{failure:?}") };
+    for code in ["VERAPDF-6.3.2-1", "VERAPDF-6.3.3-1", "VERAPDF-6.4.3-1"] {
+        assert!(message.contains(code), "{message}");
+    }
+    assert_eq!(before, std::fs::read(&signed).unwrap());
+}
+
+#[test]
+fn signed_source_whose_only_pdf_failure_is_the_signature_offers_unsigned_recovery() {
+    let dir = temp_dir("signed-save-recovery");
+    let pdf = non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-SIGNED-ONLY"));
+    let signed = add_placeholder_signature(&pdf);
+    // A widget with a print flag and no area, so the signature digest is the only PDF failure.
+    edit_pdf(&signed.clone(), &signed, |doc| {
+        let page = *doc.get_pages().values().next().unwrap();
+        let annots = doc.get_dictionary(page).unwrap().get(b"Annots").unwrap().as_array().unwrap().clone();
+        let widget = annots[0].as_reference().unwrap();
+        let w = doc.get_dictionary_mut(widget).unwrap();
+        w.set("F", 4);
+        w.set("Rect", vec![0.into(), 0.into(), 0.into(), 0.into()]);
+    });
+    match overwrite_pdf(&signed, mustang_invoice_xml("INV-SIGNED-ONLY-EDITED").as_bytes(), SaveOptions::ALLOW_INVALID_SCHEMATRON) {
+        Err(FaktError::SignedPdfSave { source_pdf, report, .. }) => {
+            assert_eq!(std::path::absolute(&signed).unwrap(), source_pdf);
+            assert!(is_eligible_signed_recovery(&report));
+        }
+        other => panic!("{other:?}"),
+    }
+}

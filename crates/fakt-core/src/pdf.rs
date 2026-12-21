@@ -36,7 +36,7 @@ pub struct PdfInspection {
 }
 
 /// `requireSourceFileWithinLimit` then the bytes.
-fn read_source(pdf: &Path) -> std::result::Result<Vec<u8>, FaktError> {
+pub(crate) fn read_source(pdf: &Path) -> std::result::Result<Vec<u8>, FaktError> {
     let abs = std::path::absolute(pdf).unwrap_or_else(|_| pdf.to_path_buf());
     match std::fs::metadata(&abs) {
         Ok(m) if m.is_file() => {

@@ -477,3 +477,33 @@ pub fn pdf_with_attachment(xml: &[u8], associated: bool) -> Vec<u8> {
     doc.save_to(&mut out).unwrap();
     out
 }
+
+/// `FacturxServiceTest.addPlaceholderSignature`: a copy of `source` named `signed-<name>` with a
+/// signature field under a parent field, its widget on page 1 and a /DocMDP permission.
+pub fn add_placeholder_signature(source: &std::path::Path) -> std::path::PathBuf {
+    use lopdf::{dictionary, Object, StringFormat};
+    let signed = source.with_file_name(format!("signed-{}", source.file_name().unwrap().to_string_lossy()));
+    edit_pdf(source, &signed, |doc| {
+        let value = doc.add_object(dictionary! {
+            "Type" => "Sig",
+            "ByteRange" => vec![0.into(), 100.into(), 200.into(), 300.into()],
+        });
+        let field = doc.add_object(dictionary! {
+            "FT" => "Sig",
+            "T" => Object::String(b"Signature1".to_vec(), StringFormat::Literal),
+            "V" => value,
+            "Subtype" => "Widget",
+        });
+        let parent = dictionary! {
+            "T" => Object::String(b"SignatureContainer".to_vec(), StringFormat::Literal),
+            "Kids" => vec![field.into()],
+        };
+        let root = catalog_id(doc);
+        let catalog = doc.get_dictionary_mut(root).unwrap();
+        catalog.set("AcroForm", dictionary! { "Fields" => vec![Object::Dictionary(parent)] });
+        catalog.set("Perms", dictionary! { "DocMDP" => value });
+        let page = *doc.get_pages().values().next().unwrap();
+        doc.get_dictionary_mut(page).unwrap().set("Annots", vec![Object::Reference(field)]);
+    });
+    signed
+}

@@ -136,8 +136,8 @@ fn tells_invoice_numbers_codes_and_schemes_apart() {
         assert!(has(&lost_in_cii(&two), &format!("InvoiceDocumentReference/ID: {a}")), "{a}");
         let undated = without_issue_dates(&two, [a, b]);
         assert!(!undated.contains("2025-11-01"), "{a}");
-        // The Java test also checks here that a Factur-X PDF of `undated` is refused for its
-        // several earlier invoices; that check is in the Factur-X tests.
+        let refused = fakt_core::facturx_pdf::convert_to_facturx(undated.as_bytes()).unwrap_err().to_string();
+        assert!(refused.contains("several earlier invoices"), "{refused}");
     }
     assert!(has(&lost_in_cii(&ubl.replace("<cbc:ID>item-seller", "<cbc:ID schemeID=\"ZZ9\">item-seller")), "SellersItemIdentification/ID schemeID: ZZ9"));
     assert!(has(

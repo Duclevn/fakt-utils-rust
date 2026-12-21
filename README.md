@@ -21,7 +21,9 @@ ZUGFeRD, XRechnung). Their JSON is byte-identical to the Java CLI's on 2178 XML 
 app.
 
 Visualizing an invoice as a PDF (phlox's template, ph-pdf-layout and the Source Sans Pro fonts)
-gives the same text, positions and page images as the Java app on all 2178 + 725 test files.
+gives the same text, positions and page images as the Java app on all 2178 + 725 test files. Converting
+to a Factur-X or ZUGFeRD XRECHNUNG PDF, and anonymizing into a Factur-X PDF, give the same attached XML,
+metadata and pages as the Java app on 2903 files.
 
 The desktop app (`crates/fakt-desktop`, Tauri 2) opens, validates, edits and saves invoices with the
 same code; its release build is about 11 MB on Linux, as it uses the system's web view.

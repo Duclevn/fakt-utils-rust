@@ -18,9 +18,16 @@ public final class Oracle {
         while ((line = in.readLine()) != null) {
             String[] p = line.split("\t");
             String out;
-            if (p[0].equals("vispdf")) {
+            if (p[0].equals("vispdf") || p[0].equals("tofx") || p[0].equals("toxr") || p[0].equals("anonfx")) {
                 try {
-                    Files.write(Path.of(p[2]), S.visualizeXmlIntoPdf(Files.readAllBytes(Path.of(p[1]))));
+                    byte[] src = Files.readAllBytes(Path.of(p[1]));
+                    byte[] pdf = switch (p[0]) {
+                        case "tofx" -> S.convertToFacturx(src, null);
+                        case "toxr" -> S.convertToZugferdXRechnung(src, null);
+                        case "anonfx" -> S.anonymizeToFacturx(src);
+                        default -> S.visualizeXmlIntoPdf(src);
+                    };
+                    Files.write(Path.of(p[2]), pdf);
                 } catch (Throwable t) {
                     Files.writeString(Path.of(p[2]), "ERROR: " + t.getMessage(), StandardCharsets.UTF_8);
                 }

@@ -44,3 +44,15 @@ compares the words of each page (text and position, 0.02 pt tolerance, with `pdf
 
 Last run (2026-12-21): 2178 files (1881 PDFs, 297 refusals with the same message) and the 725 newer
 2026 samples (720 PDFs): words and page images identical for every PDF (72 dpi; a 150 dpi sample too).
+
+## Factur-X and ZUGFeRD XRECHNUNG PDFs
+
+Oracle commands `tofx` (`convertToFacturx`), `toxr` (`convertToZugferdXRechnung`) and `anonfx`
+(`anonymizeToFacturx`) write the PDF or the error. `cmpfx.py DIR` compares `DIR/java` with
+`DIR/rust`: the attached XML byte for byte, the XMP and document information (dates, ids and the
+producer name masked), and the words of each page.
+
+Last run (2026-12-21) on 2903 files each: all identical (tofx 690 PDFs, anonfx 742, toxr 205; the
+rest refused with the same message). Known differences: the PDFs name `fakt-utils <version>` as
+producer and creator where Java names Mustang, and in a UBL schema rejection the offending element
+is written in the source's own form (Java writes JAXB's DOM copy of it).

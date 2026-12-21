@@ -399,6 +399,12 @@ fn xml_from_tree(doc: &Document, node: &Dictionary, depth: usize) -> Result<Opti
 
 /// The hybrid container rules as an invoice's recipient applies them (`KaltblutHybridSupport`).
 fn kaltblut_report(pdf: &Path) -> Result<ValidationReport> {
+    kaltblut_validate(pdf, true)
+}
+
+/// `KaltblutHybridSupport.validate`: the hybrid container rules. `german_relaxation` false holds a
+/// German domestic invoice to every rule, as the PDFs this application makes are tested.
+pub fn kaltblut_validate(pdf: &Path, german_relaxation: bool) -> Result<ValidationReport> {
     let bytes = read_source(pdf)?;
     if let Ok(doc) = load(&bytes) {
         require_attachments_within_limits(&doc)?;
@@ -406,7 +412,7 @@ fn kaltblut_report(pdf: &Path) -> Result<ValidationReport> {
     let settings = helger_kaltblut::Settings {
         country: helger_kaltblut::Country::Other,
         check_pdf_a3: true,
-        apply_de_downgrade: true,
+        apply_de_downgrade: german_relaxation,
         read_xml_context: true,
         limits: LIMITS,
         reference_date: registry::reference_date(),

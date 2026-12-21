@@ -153,8 +153,9 @@ fn text_string(s: &str) -> Object {
     }
 }
 
+/// A float as PDFBox's `COSFloat` writes it: the shortest decimal that reads back as the same `f32`.
 fn real(v: f32) -> Object {
-    Object::Real(v as f64)
+    Object::Real(format!("{v}").parse().unwrap_or(v as f64))
 }
 
 fn subset_tag(name: &str, glyphs: &BTreeSet<(u16, u32)>) -> String {
@@ -203,7 +204,7 @@ fn to_unicode(map: &BTreeMap<u16, u32>) -> Vec<u8> {
 
 /// Builds the PDF of the pages.
 pub fn write_pdf(pages: Vec<PageContent>, page_w: f32, page_h: f32, fonts: &[LoadedFont], images: &[RgbImage], info: &DocInfo) -> Vec<u8> {
-    let mut doc = Document::with_version("1.7");
+    let mut doc = Document::with_version("1.6");
     let pages_id = doc.new_object_id();
     // Glyphs of each font over all pages.
     let mut all_glyphs: BTreeMap<usize, BTreeSet<(u16, u32)>> = BTreeMap::new();

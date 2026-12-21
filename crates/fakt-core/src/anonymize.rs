@@ -426,7 +426,7 @@ fn anonymized_document(syntax: Syntax, doc: &Document) -> Document {
 }
 
 /// `String.strip ()`.
-fn strip(s: &str) -> &str {
+pub(crate) fn strip(s: &str) -> &str {
     s.trim_matches(|c: char| {
         matches!(c, '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}')
             || (c.is_whitespace() && !matches!(c, '\u{00A0}' | '\u{2007}' | '\u{202F}' | '\u{0085}'))

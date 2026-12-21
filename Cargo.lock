@@ -858,6 +858,7 @@ dependencies = [
  "helger-phlox",
  "java-compat",
  "lopdf",
+ "regex",
  "roxmltree",
  "thiserror 2.0.21",
 ]

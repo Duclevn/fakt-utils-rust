@@ -103,8 +103,14 @@ fn main() {
     for line in std::io::stdin().lock().lines() {
         let line = line.unwrap();
         let p: Vec<&str> = line.split('\t').collect();
-        if p[0] == "vispdf" {
-            match std::fs::read(p[1]).map_err(|e| e.to_string()).and_then(|x| fakt_core::visualize::visualize_xml_into_pdf(&x).map_err(|e| e.to_string())) {
+        if matches!(p[0], "vispdf" | "tofx" | "toxr" | "anonfx") {
+            let f: fn(&[u8]) -> fakt_core::Result<Vec<u8>> = match p[0] {
+                "tofx" => fakt_core::facturx_pdf::convert_to_facturx,
+                "toxr" => fakt_core::facturx_pdf::convert_to_zugferd_xrechnung,
+                "anonfx" => fakt_core::facturx_pdf::anonymize_to_facturx,
+                _ => fakt_core::visualize::visualize_xml_into_pdf,
+            };
+            match std::fs::read(p[1]).map_err(|e| e.to_string()).and_then(|x| f(&x).map_err(|e| e.to_string())) {
                 Ok(b) => std::fs::write(p[2], b).unwrap(),
                 Err(e) => std::fs::write(p[2], format!("ERROR: {e}")).unwrap(),
             }

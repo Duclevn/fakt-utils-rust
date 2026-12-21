@@ -18,5 +18,6 @@ helger-pdflayout.workspace = true
 java-compat.workspace = true
 roxmltree.workspace = true
 lopdf.workspace = true
+regex.workspace = true
 fakt-xpath.workspace = true
 fakt-xsd.workspace = true

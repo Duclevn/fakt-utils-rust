@@ -8,6 +8,7 @@ pub mod convert;
 pub mod date;
 pub mod decimal;
 pub mod document;
+pub mod facturx_pdf;
 pub mod dom;
 pub mod identity;
 pub mod pdf;

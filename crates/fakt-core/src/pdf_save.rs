@@ -37,6 +37,7 @@ pub struct SaveOptions {
 
 impl SaveOptions {
     pub const STRICT: SaveOptions = SaveOptions { allow_invalid_xml: false, allow_invalid_schematron: false };
+    pub const ALLOW_INVALID_XML: SaveOptions = SaveOptions { allow_invalid_xml: true, allow_invalid_schematron: false };
     pub const ALLOW_INVALID_SCHEMATRON: SaveOptions = SaveOptions { allow_invalid_xml: false, allow_invalid_schematron: true };
 }
 
@@ -193,13 +194,13 @@ fn guideline(xml: &[u8]) -> Option<String> {
         .descendants()
         .find(|n| n.is_element() && n.tag_name().name() == "GuidelineSpecifiedDocumentContextParameter")
         .and_then(|p| p.children().find(|c| c.is_element() && c.tag_name().name() == "ID"))
-        .map(|n| n.descendants().filter_map(|d| d.text()).collect::<String>())
+        .map(|n| n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>())
         .filter(|v| !v.trim().is_empty())
         .or_else(|| {
             matches!(local, "Invoice" | "CreditNote")
                 .then(|| root.children().find(|c| c.is_element() && c.tag_name().name() == "CustomizationID"))
                 .flatten()
-                .map(|n| n.descendants().filter_map(|d| d.text()).collect::<String>())
+                .map(|n| n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>())
                 .filter(|v| !v.trim().is_empty())
         });
     Some(value.unwrap_or_default())
@@ -360,6 +361,12 @@ fn export(pdf_bytes: &[u8], xml: &[u8]) -> Result<Vec<u8>> {
         Ok(b) => Ok(b),
         Err(_) => export_once(&strip_container_metadata(pdf_bytes)?, xml),
     }
+}
+
+/// `FacturxPdfContainerSupport.createFacturxFromRenderedPdf`: the visualized pages with `xml`
+/// attached, as Mustang's `ZUGFeRDExporterFromA3` makes them (no retry).
+pub(crate) fn create_facturx_from_rendered_pdf(pdf_bytes: &[u8], xml: &[u8]) -> Result<Vec<u8>> {
+    export_once(pdf_bytes, xml).map_err(|e| facturx(format!("Could not build the Factur-X PDF: {}", message_of(&e))))
 }
 
 fn export_once(pdf_bytes: &[u8], xml: &[u8]) -> Result<Vec<u8>> {
@@ -636,19 +643,24 @@ fn esc(s: &str) -> String {
 fn build_xmp(input: &InputMetadata, now: &Now, profile: &Profile, filename: &str, version: Option<&str>) -> String {
     let date = now.xmp();
     let mut x = String::new();
-    x.push_str("<?xpacket begin=\"\u{FEFF}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n");
-    x.push_str("<x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n");
-    x.push_str("   <rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n");
-    x.push_str("      <rdf:Description xmlns:pdf=\"http://ns.adobe.com/pdf/1.3/\" rdf:about=\"\">\n");
+    // As XmpBox serializes it for Mustang: the namespaces of the PDF/A schemas on rdf:RDF.
+    x.push_str("<?xpacket begin=\"\u{FEFF}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?><x:xmpmeta xmlns:x=\"adobe:ns:meta/\">\n");
+    x.push_str("   <rdf:RDF xmlns:dc=\"http://purl.org/dc/elements/1.1/\"\n");
+    x.push_str("            xmlns:pdf=\"http://ns.adobe.com/pdf/1.3/\"\n");
+    x.push_str("            xmlns:pdfaProperty=\"http://www.aiim.org/pdfa/ns/property#\"\n");
+    x.push_str("            xmlns:pdfaSchema=\"http://www.aiim.org/pdfa/ns/schema#\"\n");
+    x.push_str("            xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\"\n");
+    x.push_str("            xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">\n");
+    x.push_str("      <rdf:Description rdf:about=\"\">\n");
     x.push_str(&format!("         <pdf:Producer>{}</pdf:Producer>\n", esc(TOOL)));
     if let Some(k) = &input.keywords {
         x.push_str(&format!("         <pdf:Keywords>{}</pdf:Keywords>\n", esc(k)));
     }
     x.push_str("      </rdf:Description>\n");
-    x.push_str("      <rdf:Description xmlns:pdfaid=\"http://www.aiim.org/pdfa/ns/id/\" rdf:about=\"\">\n");
+    x.push_str("      <rdf:Description rdf:about=\"\">\n");
     x.push_str("         <pdfaid:conformance>U</pdfaid:conformance>\n         <pdfaid:part>3</pdfaid:part>\n");
     x.push_str("      </rdf:Description>\n");
-    x.push_str("      <rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\" rdf:about=\"\">\n");
+    x.push_str("      <rdf:Description rdf:about=\"\">\n");
     x.push_str("         <dc:format>application/pdf</dc:format>\n");
     x.push_str(&format!("         <dc:creator>\n            <rdf:Seq>\n               <rdf:li>{}</rdf:li>\n            </rdf:Seq>\n         </dc:creator>\n", esc(TOOL)));
     x.push_str(&format!("         <dc:date>\n            <rdf:Seq>\n               <rdf:li>{date}</rdf:li>\n            </rdf:Seq>\n         </dc:date>\n"));
@@ -663,15 +675,15 @@ fn build_xmp(input: &InputMetadata, now: &Now, profile: &Profile, filename: &str
     x.push_str("      </rdf:Description>\n");
     x.push_str("      <rdf:Description xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" rdf:about=\"\">\n");
     x.push_str(&format!("         <xmp:CreatorTool>{}</xmp:CreatorTool>\n", esc(TOOL)));
-    x.push_str(&format!("         <xmp:CreateDate>{date}</xmp:CreateDate>\n         <xmp:ModifyDate>{date}</xmp:ModifyDate>\n         <xmp:MetadataDate>{date}</xmp:MetadataDate>\n"));
+    x.push_str(&format!("         <xmp:CreateDate>{date}</xmp:CreateDate>\n"));
     x.push_str("      </rdf:Description>\n");
-    x.push_str(&format!("      <rdf:Description xmlns:fx=\"{FACTURX_NS}\" rdf:about=\"\">\n"));
+    x.push_str(&format!("      <rdf:Description xmlns:fx=\"{FACTURX_NS}\"\n                       rdf:about=\"\">\n"));
     x.push_str(&format!("         <fx:ConformanceLevel>{}</fx:ConformanceLevel>\n", profile.xmp_name));
     x.push_str("         <fx:DocumentType>INVOICE</fx:DocumentType>\n");
     x.push_str(&format!("         <fx:DocumentFileName>{filename}</fx:DocumentFileName>\n"));
     x.push_str(&format!("         <fx:Version>{}</fx:Version>\n", esc(version.unwrap_or("1.0"))));
     x.push_str("      </rdf:Description>\n");
-    x.push_str("      <rdf:Description xmlns:pdfaExtension=\"http://www.aiim.org/pdfa/ns/extension/\" xmlns:pdfaSchema=\"http://www.aiim.org/pdfa/ns/schema#\" xmlns:pdfaProperty=\"http://www.aiim.org/pdfa/ns/property#\" rdf:about=\"\">\n");
+    x.push_str("      <rdf:Description xmlns:pdfaExtension=\"http://www.aiim.org/pdfa/ns/extension/\" rdf:about=\"\">\n");
     x.push_str("         <pdfaExtension:schemas>\n            <rdf:Bag>\n               <rdf:li rdf:parseType=\"Resource\">\n");
     x.push_str("                  <pdfaSchema:schema>Factur-X PDFA Extension Schema</pdfaSchema:schema>\n");
     x.push_str(&format!("                  <pdfaSchema:namespaceURI>{FACTURX_NS}</pdfaSchema:namespaceURI>\n"));
@@ -688,7 +700,7 @@ fn build_xmp(input: &InputMetadata, now: &Now, profile: &Profile, filename: &str
         ));
     }
     x.push_str("                     </rdf:Seq>\n                  </pdfaSchema:property>\n               </rdf:li>\n            </rdf:Bag>\n         </pdfaExtension:schemas>\n");
-    x.push_str("      </rdf:Description>\n   </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>");
+    x.push_str("      </rdf:Description>\n   </rdf:RDF>\n</x:xmpmeta>\n<?xpacket end=\"w\"?>\n");
     x
 }
 
@@ -771,6 +783,16 @@ fn is_facturx_spec(doc: &Document, spec: &Dictionary) -> bool {
 
 /// `FacturxPdfInspectionSupport.normalizeAssociatedFacturxFiles`: `/AF` keeps its other entries
 /// and only the current Factur-X file specification.
+/// `FacturxPdfInspectionSupport.normalizeAssociatedFacturxFiles` on a file: rewrites `pdf` with
+/// its invoice XML listed in /AF, with the relationship its profile needs.
+pub fn normalize_associated_facturx_files(pdf: &std::path::Path) -> Result<()> {
+    let mut doc = load(&std::fs::read(pdf)?)?;
+    let root = catalog_id(&doc)?;
+    normalize_associated_files(&mut doc, root)?;
+    std::fs::write(pdf, save(&mut doc)?)?;
+    Ok(())
+}
+
 fn normalize_associated_files(doc: &mut Document, root: ObjectId) -> Result<()> {
     let (existing, current) = {
         let catalog = doc.get_dictionary(root).map_err(lopdf_err)?;

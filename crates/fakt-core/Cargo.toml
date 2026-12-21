@@ -19,5 +19,6 @@ java-compat.workspace = true
 roxmltree.workspace = true
 lopdf.workspace = true
 regex.workspace = true
+flate2 = "1"
 fakt-xpath.workspace = true
 fakt-xsd.workspace = true

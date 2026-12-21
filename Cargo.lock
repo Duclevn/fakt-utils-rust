@@ -848,6 +848,7 @@ version = "0.1.0"
 dependencies = [
  "fakt-xpath",
  "fakt-xsd",
+ "flate2",
  "helger-ddd",
  "helger-en16931-convert",
  "helger-kaltblut",

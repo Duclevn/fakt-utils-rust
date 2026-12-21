@@ -199,12 +199,46 @@ fn tree_filename(doc: &Document, node: &Dictionary, depth: usize) -> String {
 }
 
 /// `BoundedPdfStream.read`: the decoded stream, at most `max` bytes.
-fn bounded(stream: &lopdf::Stream, max: u64, what: &str) -> std::result::Result<Vec<u8>, FaktError> {
+/// A plain FlateDecode stream is inflated only up to `max` bytes, so an attachment that decodes to
+/// far more is refused without being held in memory.
+pub fn bounded(stream: &lopdf::Stream, max: u64, what: &str) -> std::result::Result<Vec<u8>, FaktError> {
+    let too_large = || facturx(format!("{what} exceeds the {} MiB limit.", max / (1024 * 1024)));
+    let flate_only = match stream.dict.get(b"Filter") {
+        Ok(Object::Name(n)) => n == b"FlateDecode",
+        Ok(Object::Array(a)) => a.len() == 1 && a[0].as_name().ok() == Some(b"FlateDecode".as_slice()),
+        _ => false,
+    };
+    if flate_only && stream.dict.get(b"DecodeParms").is_err() {
+        use std::io::Read;
+        let mut out = Vec::new();
+        let mut reader = flate2::read::ZlibDecoder::new(stream.content.as_slice()).take(max + 1);
+        if reader.read_to_end(&mut out).is_ok() {
+            if out.len() as u64 > max {
+                return Err(too_large());
+            }
+            return Ok(out);
+        }
+    }
     let b = decoded(stream).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
     if b.len() as u64 > max {
-        return Err(facturx(format!("{what} exceeds the {} MiB limit.", max / (1024 * 1024))));
+        return Err(too_large());
     }
     Ok(b)
+}
+
+/// `FacturxPdfInspectionSupport.extractPrimaryXmlFromAttachments`: the invoice XML found among the
+/// PDF's attachments (the fallback after Kaltblut's reader).
+pub fn extract_primary_xml_from_attachments(pdf: &Path) -> Result<Vec<u8>> {
+    extract_from_attachments(&read_source(pdf)?)
+}
+
+/// `BoundedPdfStream.requireAttachmentsWithinLimits` for a PDF file.
+pub fn require_pdf_attachments_within_limits(pdf: &Path) -> Result<()> {
+    let bytes = read_source(pdf)?;
+    match load(&bytes) {
+        Ok(doc) => require_attachments_within_limits(&doc),
+        Err(_) => Ok(()),
+    }
 }
 
 /// `BoundedPdfStream.requireAttachmentsWithinLimits`: no embedded XML over 10 MiB and no other

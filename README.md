@@ -1,0 +1,21 @@
+# fakt-utils-rust
+
+Rust port of [Fakt-utils](https://github.com/Duclevn/Fakt-utils-release): open, validate, edit and convert
+e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC) offline.
+
+## Layout
+
+| Path | What it holds |
+| --- | --- |
+| `crates/fakt-core` | The app's own logic, ported from `facturx-core`. Depends only on Rust crates and on `port-java-to-rust`. |
+| `crates/fakt-cli` | The `fakt-utils` command line (`inspect`, `extract`, `validate`, `save`). |
+| `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches. |
+| `xtask` | Maintenance commands, such as `cargo xtask helger-status`. |
+
+## Helger update flow
+
+1. `cargo xtask helger-status` compares `port-java-to-rust/UPSTREAM.toml` with the newest releases on Maven Central.
+2. Rule-data releases (phive-rules) are re-imported by `cargo xtask helger-sync phive-rules <version>`: the XSD and
+   Schematron files are extracted and recompiled; no Rust code changes.
+3. Code releases are ported by hand in the matching crate, its version is bumped in `UPSTREAM.toml`, and the
+   golden tests (same findings as the Java app on the same samples) must pass before the app picks it up.

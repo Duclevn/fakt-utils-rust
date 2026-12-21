@@ -1,0 +1,8 @@
+[package]
+name = "helger-phive"
+description = "Port of phive and ph-schematron: runs XSD and Schematron rule sets and reports findings."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

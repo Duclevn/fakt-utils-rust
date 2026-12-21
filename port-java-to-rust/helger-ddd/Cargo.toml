@@ -1,0 +1,8 @@
+[package]
+name = "helger-ddd"
+description = "Port of Helger's DDD: detects an invoice's syntax, profile and VESID."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

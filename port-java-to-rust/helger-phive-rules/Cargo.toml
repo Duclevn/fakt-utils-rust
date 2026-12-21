@@ -1,0 +1,8 @@
+[package]
+name = "helger-phive-rules"
+description = "Rule sets imported from Helger's phive-rules: XSD and Schematron data plus the VES registry."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

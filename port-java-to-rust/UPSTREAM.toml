@@ -1,0 +1,47 @@
+# Which upstream Java release each port matches. `cargo xtask helger-status` reads this file.
+# kind = "code": logic ported by hand. kind = "data": resources imported by xtask.
+
+[helger-ddd]
+maven = "com.helger:ddd"
+version = "1.0.0"
+kind = "code"
+
+[helger-phive]
+maven = ["com.helger.phive:phive-api", "com.helger.phive:phive-xml", "com.helger.schematron:ph-schematron-xslt"]
+version = "13.0.3"
+kind = "code"
+
+[helger-phive-rules]
+maven = [
+    "com.helger.phive.rules:phive-rules-en16931",
+    "com.helger.phive.rules:phive-rules-peppol",
+    "com.helger.phive.rules:phive-rules-xrechnung",
+    "com.helger.phive.rules:phive-rules-zugferd",
+    "com.helger.phive.rules:phive-rules-france",
+]
+version = "5.1.3"
+kind = "data"
+
+[helger-en16931-convert]
+maven = ["com.helger:en16931-cii2ubl", "com.helger:en16931-ubl2cii"]
+version = { cii2ubl = "4.0.3", ubl2cii = "3.0.1" }
+kind = "code"
+
+[helger-peppol]
+maven = [
+    "com.helger.peppol:peppol-id",
+    "com.helger.peppol:peppol-smp-client",
+    "com.helger.peppol.directory:peppol-directory-searchclient",
+]
+version = { peppol-commons = "13.4.1", peppol-directory = "1.0.2" }
+kind = "code"
+
+[helger-kaltblut]
+maven = "com.helger.kaltblut:kaltblut-core"
+version = "1.1.0"
+kind = "code"
+
+[helger-phlox]
+maven = ["com.helger.phlox:phlox-ubl", "com.helger.phlox:phlox-cii", "com.helger.phlox:phlox-pdf"]
+version = "0.7.0"
+kind = "code"

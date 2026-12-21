@@ -1,0 +1,8 @@
+[package]
+name = "helger-phlox"
+description = "Port of Helger's phlox: renders an EN 16931 invoice as a readable PDF."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

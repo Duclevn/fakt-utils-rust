@@ -1,0 +1,16 @@
+[package]
+name = "fakt-core"
+description = "Core logic of fakt-utils: open, summarize, validate, convert and save e-invoices."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+helger-ddd.workspace = true
+helger-phive.workspace = true
+helger-phive-rules.workspace = true
+helger-en16931-convert.workspace = true
+helger-peppol.workspace = true
+helger-kaltblut.workspace = true
+helger-phlox.workspace = true

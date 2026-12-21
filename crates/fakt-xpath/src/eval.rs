@@ -68,6 +68,8 @@ pub struct Evaluator<'d, 'h> {
     pub host: &'h dyn Host<'d>,
     pub document_uri: Rc<str>,
     pub(crate) regex_cache: HashMap<(String, String), Rc<regex::Regex>>,
+    /// Elements of the document by local name, in document order; built on first use of `//name`.
+    name_index: Option<HashMap<&'d str, Vec<XNode<'d>>>>,
 }
 
 impl<'d, 'h> Evaluator<'d, 'h> {
@@ -79,6 +81,7 @@ impl<'d, 'h> Evaluator<'d, 'h> {
             host,
             document_uri: Rc::from(""),
             regex_cache: HashMap::new(),
+            name_index: None,
         }
     }
 
@@ -292,7 +295,13 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                 };
                 current = vec![Item::Node(root)];
                 if start == PathStart::RootDescendants {
-                    current = self.axis_step(&current, Axis::DescendantOrSelf, &NodeTest::AnyNode, &[])?;
+                    match self.indexed_descendants(root, steps)? {
+                        Some(found) => {
+                            current = found;
+                            rest = &steps[1..];
+                        }
+                        None => current = self.axis_step(&current, Axis::DescendantOrSelf, &NodeTest::AnyNode, &[])?,
+                    }
                 }
             }
             PathStart::Relative => {
@@ -334,6 +343,44 @@ impl<'d, 'h> Evaluator<'d, 'h> {
             current = normalize_nodes(current, last)?;
         }
         Ok(current)
+    }
+
+    /// `//name[preds]` answered from the name index. `None` when the index cannot answer it,
+    /// for example when a predicate depends on the position among siblings.
+    fn indexed_descendants(&mut self, root: XNode<'d>, steps: &[Step]) -> Result<Option<Seq<'d>>, XPathError> {
+        let Some(Step::Axis { axis: Axis::Child, test: NodeTest::Name(nt), preds }) = steps.first() else { return Ok(None) };
+        let Some(local) = &nt.local else { return Ok(None) };
+        if root != self.root {
+            return Ok(None);
+        }
+        if self.name_index.is_none() {
+            let mut ix: HashMap<&'d str, Vec<XNode<'d>>> = HashMap::new();
+            for d in root.node.descendants().filter(|d| d.is_element()) {
+                ix.entry(d.tag_name().name()).or_default().push(XNode::new(d));
+            }
+            self.name_index = Some(ix);
+        }
+        let candidates: Vec<XNode<'d>> = self.name_index.as_ref().unwrap().get(&**local).map(|v| {
+            v.iter().copied().filter(|n| nt.ns.as_ref().is_none_or(|ns| n.namespace_uri() == &**ns)).collect()
+        }).unwrap_or_default();
+        let mut out = Vec::with_capacity(candidates.len());
+        'cand: for n in candidates {
+            let focus = Focus::node(n);
+            for p in preds {
+                if matches!(p, Expr::Int(_) | Expr::Dec(_) | Expr::Dbl(_)) {
+                    return Ok(None);
+                }
+                let v = self.eval(p, &focus)?;
+                if v.len() == 1 && matches!(&v[0], Item::Atomic(a) if a.is_numeric()) {
+                    return Ok(None);
+                }
+                if !ebv(&v)? {
+                    continue 'cand;
+                }
+            }
+            out.push(Item::Node(n));
+        }
+        Ok(Some(out))
     }
 
     fn apply_preds(&mut self, mut seq: Seq<'d>, preds: &[Expr]) -> Result<Seq<'d>, XPathError> {

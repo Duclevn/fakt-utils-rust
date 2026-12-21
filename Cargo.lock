@@ -156,6 +156,11 @@ version = "0.1.0"
 [[package]]
 name = "helger-phive"
 version = "0.1.0"
+dependencies = [
+ "fakt-xpath",
+ "roxmltree",
+ "thiserror",
+]
 
 [[package]]
 name = "helger-phive-rules"

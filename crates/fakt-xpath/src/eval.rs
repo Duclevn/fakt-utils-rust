@@ -70,6 +70,12 @@ pub struct Evaluator<'d, 'h> {
     pub(crate) regex_cache: HashMap<(String, String), Rc<regex::Regex>>,
     /// Elements of the document by local name, in document order; built on first use of `//name`.
     name_index: Option<HashMap<&'d str, Vec<XNode<'d>>>>,
+    /// Attributes of the document by local name, in document order; built on first use of `//@name`.
+    attr_index: Option<HashMap<&'d str, Vec<XNode<'d>>>>,
+    /// Children by local name for elements with many children (an invoice with thousands of lines).
+    child_index: HashMap<usize, Rc<HashMap<&'d str, Vec<XNode<'d>>>>>,
+    /// Elements known to have few children, so that they are not counted again.
+    small_parents: std::collections::HashSet<usize>,
 }
 
 impl<'d, 'h> Evaluator<'d, 'h> {
@@ -82,6 +88,9 @@ impl<'d, 'h> Evaluator<'d, 'h> {
             document_uri: Rc::from(""),
             regex_cache: HashMap::new(),
             name_index: None,
+            attr_index: None,
+            child_index: HashMap::new(),
+            small_parents: std::collections::HashSet::new(),
         }
     }
 
@@ -287,6 +296,9 @@ impl<'d, 'h> Evaluator<'d, 'h> {
     fn path(&mut self, start: PathStart, steps: &[Step], f: &Focus<'d>) -> Result<Seq<'d>, XPathError> {
         let mut current: Seq<'d>;
         let mut rest = steps;
+        // True while `current` is in document order, without duplicates, and no node in it
+        // contains another: a child or attribute step then keeps that order without sorting.
+        let mut flat = true;
         match start {
             PathStart::Root | PathStart::RootDescendants => {
                 let root = match &f.item {
@@ -299,8 +311,13 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                         Some(found) => {
                             current = found;
                             rest = &steps[1..];
+                            // Attributes never contain one another; elements of one name may.
+                            flat = matches!(steps[0], Step::Axis { axis: Axis::Attribute, .. });
                         }
-                        None => current = self.axis_step(&current, Axis::DescendantOrSelf, &NodeTest::AnyNode, &[])?,
+                        None => {
+                            current = self.axis_step(&current, Axis::DescendantOrSelf, &NodeTest::AnyNode, &[], true)?;
+                            flat = false;
+                        }
                     }
                 }
             }
@@ -316,11 +333,13 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                         let Some(item) = &f.item else {
                             return Err(XPathError::Dynamic("context item is undefined for path".into()));
                         };
-                        self.axis_step(std::slice::from_ref(item), *axis, test, preds)?
+                        flat = matches!(axis, Axis::Child | Axis::Attribute | Axis::SelfAxis | Axis::Parent);
+                        self.axis_step(std::slice::from_ref(item), *axis, test, preds, !axis.is_reverse())?
                     }
                 };
-                if !rest.is_empty() || matches!(first, Step::Axis { .. }) {
-                    current = normalize_nodes(current, rest.is_empty())?;
+                if !rest.is_empty() && matches!(first, Step::Filter { .. }) {
+                    current = normalize_nodes(current, false)?;
+                    flat = false;
                 }
             }
         }
@@ -328,7 +347,13 @@ impl<'d, 'h> Evaluator<'d, 'h> {
         for (i, step) in rest.iter().enumerate() {
             let last = i + 1 == n;
             current = match step {
-                Step::Axis { axis, test, preds } => self.axis_step(&current, *axis, test, preds)?,
+                Step::Axis { axis, test, preds } => {
+                    let keeps_order = flat && matches!(axis, Axis::Child | Axis::Attribute | Axis::SelfAxis);
+                    let r = self.axis_step(&current, *axis, test, preds, keeps_order)?;
+                    flat = keeps_order;
+                    current = r;
+                    continue;
+                }
                 Step::Filter { primary, preds } => {
                     let size = current.len();
                     let mut out = Vec::new();
@@ -337,6 +362,7 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                         let v = self.eval(primary, &focus)?;
                         out.extend(self.apply_preds(v, preds)?);
                     }
+                    flat = false;
                     out
                 }
             };
@@ -348,21 +374,36 @@ impl<'d, 'h> Evaluator<'d, 'h> {
     /// `//name[preds]` answered from the name index. `None` when the index cannot answer it,
     /// for example when a predicate depends on the position among siblings.
     fn indexed_descendants(&mut self, root: XNode<'d>, steps: &[Step]) -> Result<Option<Seq<'d>>, XPathError> {
-        let Some(Step::Axis { axis: Axis::Child, test: NodeTest::Name(nt), preds }) = steps.first() else { return Ok(None) };
+        let Some(Step::Axis { axis: axis @ (Axis::Child | Axis::Attribute), test: NodeTest::Name(nt), preds }) = steps.first() else { return Ok(None) };
         let Some(local) = &nt.local else { return Ok(None) };
         if root != self.root {
             return Ok(None);
         }
-        if self.name_index.is_none() {
-            let mut ix: HashMap<&'d str, Vec<XNode<'d>>> = HashMap::new();
-            for d in root.node.descendants().filter(|d| d.is_element()) {
-                ix.entry(d.tag_name().name()).or_default().push(XNode::new(d));
+        let index = if *axis == Axis::Child {
+            if self.name_index.is_none() {
+                let mut ix: HashMap<&'d str, Vec<XNode<'d>>> = HashMap::new();
+                for d in root.node.descendants().filter(|d| d.is_element()) {
+                    ix.entry(d.tag_name().name()).or_default().push(XNode::new(d));
+                }
+                self.name_index = Some(ix);
             }
-            self.name_index = Some(ix);
-        }
-        let candidates: Vec<XNode<'d>> = self.name_index.as_ref().unwrap().get(&**local).map(|v| {
-            v.iter().copied().filter(|n| nt.ns.as_ref().is_none_or(|ns| n.namespace_uri() == &**ns)).collect()
-        }).unwrap_or_default();
+            self.name_index.as_ref().unwrap()
+        } else {
+            if self.attr_index.is_none() {
+                let mut ix: HashMap<&'d str, Vec<XNode<'d>>> = HashMap::new();
+                for d in root.node.descendants().filter(|d| d.is_element()) {
+                    for (i, a) in d.attributes().enumerate() {
+                        ix.entry(a.name()).or_default().push(XNode { node: d, attr: Some(i) });
+                    }
+                }
+                self.attr_index = Some(ix);
+            }
+            self.attr_index.as_ref().unwrap()
+        };
+        let candidates: Vec<XNode<'d>> = index
+            .get(&**local)
+            .map(|v| v.iter().copied().filter(|n| nt.ns.as_ref().is_none_or(|ns| n.namespace_uri() == &**ns)).collect())
+            .unwrap_or_default();
         let mut out = Vec::with_capacity(candidates.len());
         'cand: for n in candidates {
             let focus = Focus::node(n);
@@ -381,6 +422,37 @@ impl<'d, 'h> Evaluator<'d, 'h> {
             out.push(Item::Node(n));
         }
         Ok(Some(out))
+    }
+
+    /// `child::name` of an element with many children, answered from a per-element index.
+    fn indexed_children(&mut self, n: XNode<'d>, axis: Axis, test: &NodeTest) -> Option<Vec<XNode<'d>>> {
+        const MANY: usize = 64;
+        let (Axis::Child, NodeTest::Name(nt)) = (axis, test) else { return None };
+        let local = nt.local.as_ref()?;
+        if n.is_attribute() {
+            return None;
+        }
+        let id = n.node.id().get() as usize;
+        if self.small_parents.contains(&id) {
+            return None;
+        }
+        let ix = match self.child_index.get(&id) {
+            Some(ix) => ix.clone(),
+            None => {
+                if n.node.children().nth(MANY).is_none() {
+                    self.small_parents.insert(id);
+                    return None;
+                }
+                let mut ix: HashMap<&'d str, Vec<XNode<'d>>> = HashMap::new();
+                for c in n.node.children().filter(|c| c.is_element()) {
+                    ix.entry(c.tag_name().name()).or_default().push(XNode::new(c));
+                }
+                let ix = Rc::new(ix);
+                self.child_index.insert(id, ix.clone());
+                ix
+            }
+        };
+        Some(ix.get(&**local).map(|v| v.iter().copied().filter(|c| nt.ns.as_ref().is_none_or(|ns| c.namespace_uri() == &**ns)).collect()).unwrap_or_default())
     }
 
     fn apply_preds(&mut self, mut seq: Seq<'d>, preds: &[Expr]) -> Result<Seq<'d>, XPathError> {
@@ -414,13 +486,18 @@ impl<'d, 'h> Evaluator<'d, 'h> {
         ebv(&v)
     }
 
-    fn axis_step(&mut self, input: &[Item<'d>], axis: Axis, test: &NodeTest, preds: &[Expr]) -> Result<Seq<'d>, XPathError> {
+    /// One axis step from every node of `input`. `ordered` says the result is already in document
+    /// order without duplicates, so it is not sorted again.
+    fn axis_step(&mut self, input: &[Item<'d>], axis: Axis, test: &NodeTest, preds: &[Expr], ordered: bool) -> Result<Seq<'d>, XPathError> {
         let mut out: Vec<XNode<'d>> = Vec::new();
         for item in input {
             let Item::Node(n) = item else {
                 return Err(XPathError::Type("path step applied to an atomic value".into()));
             };
-            let candidates: Vec<XNode<'d>> = axis_nodes(*n, axis).into_iter().filter(|c| node_test(c, test, axis)).collect();
+            let candidates: Vec<XNode<'d>> = match self.indexed_children(*n, axis, test) {
+                Some(c) => c,
+                None => axis_nodes(*n, axis).into_iter().filter(|c| node_test(c, test, axis)).collect(),
+            };
             if preds.is_empty() {
                 out.extend(candidates);
             } else {
@@ -432,7 +509,7 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                 }
             }
         }
-        if input.len() > 1 || axis.is_reverse() {
+        if !(ordered || input.len() <= 1 && !axis.is_reverse()) {
             sort_dedup(&mut out);
         }
         Ok(out.into_iter().map(Item::Node).collect())

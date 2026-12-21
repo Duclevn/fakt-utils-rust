@@ -81,3 +81,11 @@ fn flwor_quantifiers_and_strings() {
     assert_eq!(eval_str("distinct-values(('a', 'b', 'a'))"), "a,b");
     assert_eq!(eval_str("upper-case('eur') = 'EUR'"), "true");
 }
+
+#[test]
+fn reverse_axes_give_document_order() {
+    assert_eq!(eval_str("(//cbc:LineExtensionAmount)[1]/ancestor::*/local-name()"), "Invoice,InvoiceLine");
+    assert_eq!(eval_str("(//cbc:LineExtensionAmount)[1]/ancestor::*[1]/local-name()"), "InvoiceLine");
+    assert_eq!(eval_str("//cac:LegalMonetaryTotal/preceding-sibling::cac:InvoiceLine[1]/cbc:ID"), "2");
+    assert_eq!(eval_str("count(//cac:InvoiceLine/cbc:ID | //cbc:ID)"), "3");
+}

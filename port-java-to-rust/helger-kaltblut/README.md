@@ -14,7 +14,12 @@ Ported:
   the catalog metadata (6.6.2.1-1), the conformance letter case (6.6.4-3) and associated files
   (6.8-4, with veraPDF's `HashMap` order of indirect objects).
 
-Not ported yet: veraPDF's rules on page content (colour spaces, fonts, CIDSet). The app reports them as warnings, so a PDF with such
-findings gets fewer warnings here than in the Java app.
+- of veraPDF's rules on page content: device colour spaces without an output intent
+  (6.2.4.3-2/-3/-4), fonts that are not embedded (6.2.11.4.1-1) and the CIDSet of TrueType CID fonts
+  (6.2.11.4.2-2), with veraPDF's limit of 100 reported failures a rule.
+
+Not ported yet: the rest of veraPDF's PDF/A-3 profile (glyph presence, ICC profile versions,
+annotations, transparency and the like). None of the 213 sample PDFs trips one of them in the
+Java app; a PDF that does gets fewer warnings here.
 
 PDFs are read with [lopdf](https://crates.io/crates/lopdf).

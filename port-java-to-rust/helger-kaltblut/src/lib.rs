@@ -11,6 +11,7 @@ pub mod java_map;
 pub mod model;
 pub mod pdf;
 pub mod pdfa;
+pub mod pdfa_content;
 pub mod text;
 pub mod validator;
 

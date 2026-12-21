@@ -22,10 +22,8 @@ XRechnung and ZUGFeRD samples) and 1201 UBL/CII fragments: `validate` and `inspe
 byte-identical JSON for all 2178 files. Run `inspect` with `java -Dcmd=inspect ... Batch` and
 `compare.py ... inspect`.
 
-PDFs (213 Factur-X / ZUGFeRD samples, same day): `validate` byte-identical for 208. The other 5 lack
-veraPDF findings that the Rust port does not check yet: VERAPDF-6.2.4.3-2/-4 (DeviceRGB/DeviceGray
-without an output intent), 6.2.11.4.1-1 (font not embedded), 6.2.11.4.2-2 (CIDSet), 6.8-4
-(associated files) and 6.6.2.1-1 (catalog metadata).
+PDFs (213 Factur-X / ZUGFeRD samples, same day): `validate` byte-identical for all 213, and for the
+139 PDFs the Java app saved.
 
 ## Save
 

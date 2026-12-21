@@ -119,6 +119,10 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
             Some("root/document[0]".into()),
         ));
     }
+    // Page content: colour spaces and fonts, in veraPDF's walk order (pages before the metadata).
+    if part == "3" {
+        out.extend(crate::pdfa_content::content_findings(&doc.doc));
+    }
     // 6.6.4-3: pdfaid:conformance is A, B or U as written.
     if part == "3" && !matches!(conformance.as_deref(), Some("A" | "B" | "U")) {
         let obj = md_ref.map(|(n, g)| format!("({n} {g} obj PDMetadata)")).unwrap_or_default();
@@ -133,6 +137,13 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
     if part == "3" {
         out.extend(associated_file_findings(&doc.doc));
     }
+    // veraPDF reports at most 100 failed checks of one rule.
+    let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    out.retain(|f| {
+        let n = counts.entry(f.rule_id.clone()).or_default();
+        *n += 1;
+        *n <= 100
+    });
     out
 }
 

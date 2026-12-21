@@ -612,7 +612,8 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
             args.into_iter().next().unwrap()
         }
         "unordered" => args.into_iter().next().unwrap_or_default(),
-        "lang" | "id" | "idref" | "collection" | "doc" | "document" => return Err(XPathError::Unsupported(format!("function {name}"))),
+        // `doc()` and `document()` are left to the host, which knows the documents it may open.
+        "lang" | "id" | "idref" | "collection" => return Err(XPathError::Unsupported(format!("function {name}"))),
         _ => return Ok(None),
     };
     Ok(Some(r))

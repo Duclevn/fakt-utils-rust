@@ -73,9 +73,9 @@ pub struct Evaluator<'d, 'h> {
     /// Attributes of the document by local name, in document order; built on first use of `//@name`.
     attr_index: Option<HashMap<&'d str, Vec<XNode<'d>>>>,
     /// Children by local name for elements with many children (an invoice with thousands of lines).
-    child_index: HashMap<usize, Rc<HashMap<&'d str, Vec<XNode<'d>>>>>,
+    child_index: HashMap<(usize, usize), Rc<HashMap<&'d str, Vec<XNode<'d>>>>>,
     /// Elements known to have few children, so that they are not counted again.
-    small_parents: std::collections::HashSet<usize>,
+    small_parents: std::collections::HashSet<(usize, usize)>,
 }
 
 impl<'d, 'h> Evaluator<'d, 'h> {
@@ -432,7 +432,8 @@ impl<'d, 'h> Evaluator<'d, 'h> {
         if n.is_attribute() {
             return None;
         }
-        let id = n.node.id().get() as usize;
+        // Keyed by document too: the rules may open other documents (code lists), whose ids overlap.
+        let id = (n.node.document() as *const roxmltree::Document<'d> as usize, n.node.id().get() as usize);
         if self.small_parents.contains(&id) {
             return None;
         }

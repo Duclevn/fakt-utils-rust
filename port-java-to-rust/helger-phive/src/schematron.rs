@@ -122,6 +122,9 @@ pub struct CompiledSchematron {
     keys: HashMap<String, Key>,
     patterns: Vec<PatternRun>,
     modes: HashMap<String, Vec<Template>>,
+    /// Documents the rules open with `document('…')`, such as the Factur-X code lists. They are
+    /// parsed once and kept for the life of the process, like the rule set itself.
+    documents: HashMap<String, &'static roxmltree::Document<'static>>,
 }
 
 fn attr<'a>(n: roxmltree::Node<'a, 'a>, name: &str) -> Option<&'a str> {
@@ -155,7 +158,29 @@ fn pattern_to_selection(e: Expr) -> Expr {
 }
 
 impl CompiledSchematron {
+    /// Loads a stylesheet that opens no other documents.
     pub fn load(xslt: &str) -> Result<Self, SchematronError> {
+        Self::load_with_resolver(xslt, &|_| None)
+    }
+
+    /// Loads a stylesheet; `resolve` returns the content of a document it opens with
+    /// `document('name')`, relative to the stylesheet.
+    pub fn load_with_resolver(xslt: &str, resolve: &dyn Fn(&str) -> Option<String>) -> Result<Self, SchematronError> {
+        let mut documents = HashMap::new();
+        for name in document_references(xslt) {
+            let Some(text) = resolve(&name) else {
+                return Err(SchematronError::Unsupported(format!("the rules open '{name}', which was not supplied")));
+            };
+            let text: &'static str = Box::leak(text.into_boxed_str());
+            let doc = roxmltree::Document::parse_with_options(text, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() })?;
+            documents.insert(name, &*Box::leak(Box::new(doc)));
+        }
+        let mut cs = Self::load_inner(xslt)?;
+        cs.documents = documents;
+        Ok(cs)
+    }
+
+    fn load_inner(xslt: &str) -> Result<Self, SchematronError> {
         let doc = roxmltree::Document::parse_with_options(xslt, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() })?;
         let root = doc.root_element();
         let mut ns = Namespaces::new();
@@ -172,6 +197,7 @@ impl CompiledSchematron {
             keys: HashMap::new(),
             patterns: Vec::new(),
             modes: HashMap::new(),
+            documents: HashMap::new(),
         };
         for child in root.children().filter(|c| c.is_element()) {
             if is_xsl(&child, "variable") || is_xsl(&child, "param") {
@@ -695,6 +721,17 @@ impl<'d> Host<'d> for RunHost<'_, 'd> {
         if ns == fakt_xpath::FN_NS && local == "key" {
             return Some(self.key(ev, args));
         }
+        if ns == fakt_xpath::FN_NS && (local == "document" || local == "doc") && args.len() == 1 {
+            let mut out = Vec::new();
+            for a in &args[0] {
+                let name = a.string_value();
+                match self.program.documents.get(&name) {
+                    Some(d) => out.push(Item::Node(XNode::new(d.root()))),
+                    None => return Some(Err(XPathError::Dynamic(format!("document '{name}' is not available")))),
+                }
+            }
+            return Some(Ok(out));
+        }
         let f = self.program.functions.get(&(ns.to_string(), local.to_string(), args.len()))?;
         Some((|| {
             let saved = std::mem::take(&mut ev.vars);
@@ -875,4 +912,28 @@ fn predicates_hold<'d>(
     let e = Expr::Path(PathStart::Relative, vec![step]);
     let sel = ev.eval(&e, &Focus::node(parent))?;
     Ok(sel.iter().any(|i| matches!(i, Item::Node(x) if *x == n)))
+}
+
+/// The literal names passed to `document()` or `doc()` anywhere in the stylesheet.
+fn document_references(xslt: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for func in ["document(", "doc("] {
+        let mut rest = xslt;
+        while let Some(i) = rest.find(func) {
+            let before = rest[..i].chars().last();
+            rest = &rest[i + func.len()..];
+            if before.is_some_and(|c| c.is_alphanumeric() || c == '-' || c == ':') {
+                continue;
+            }
+            let t = rest.trim_start();
+            let Some(q) = t.chars().next().filter(|c| *c == '\'' || *c == '"') else { continue };
+            if let Some(end) = t[1..].find(q) {
+                let name = t[1..1 + end].to_string();
+                if !out.contains(&name) {
+                    out.push(name);
+                }
+            }
+        }
+    }
+    out
 }

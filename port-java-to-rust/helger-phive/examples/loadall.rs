@@ -19,7 +19,8 @@ fn main() {
     let mut bad = 0;
     for f in &files {
         let s = std::fs::read_to_string(f).unwrap();
-        if let Err(e) = helger_phive::CompiledSchematron::load(&s) {
+        let dir = f.parent().unwrap().to_path_buf();
+        if let Err(e) = helger_phive::CompiledSchematron::load_with_resolver(&s, &|n| std::fs::read_to_string(dir.join(n)).ok()) {
             bad += 1;
             println!("{}: {e}", f.display());
         }

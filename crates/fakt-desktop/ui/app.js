@@ -18,7 +18,11 @@ const state = {
   selected: -1,
   validateTimer: 0,
   validateRun: 0,
+  tabs: [],           // the opened invoice first, then the outputs made from it (Converted CII, ...)
+  active: 0,
 };
+
+const MODE_KEY = "fakt.documentMode";
 
 // ---------------------------------------------------------------------------------------------
 // Small helpers
@@ -45,8 +49,27 @@ function xmlText() {
   return $("xml").value;
 }
 
+function activeTab() {
+  return state.tabs[state.active] || null;
+}
+
+function isOutput() {
+  const tab = activeTab();
+  return !!tab && tab.kind === "output";
+}
+
 function isDirty() {
   return state.doc !== null && xmlText() !== state.savedXml;
+}
+
+// A tab's text, the active one's from the editor.
+function tabXml(tab) {
+  return tab === activeTab() ? xmlText() : tab.xml;
+}
+
+function tabDirty(tab) {
+  if (tab.kind === "output") return tab.saved === null || tabXml(tab) !== tab.saved;
+  return tabXml(tab) !== (tab === activeTab() ? state.savedXml : tab.saved);
 }
 
 function busy(on) {
@@ -83,8 +106,12 @@ async function openPath(path) {
 }
 
 async function confirmDiscard() {
-  if (!isDirty()) return true;
-  return await dialog.ask("The XML has changes that are not saved. Discard them?", {
+  if (!state.tabs.some(tabDirty)) return true;
+  const outputs = state.tabs.filter((t) => t.kind === "output" && tabDirty(t)).map((t) => t.title);
+  const text = outputs.length && !tabDirty(state.tabs[0])
+    ? `${outputs.join(", ")} ${outputs.length === 1 ? "is" : "are"} not saved. Discard ${outputs.length === 1 ? "it" : "them"}?`
+    : "The XML has changes that are not saved. Discard them?";
+  return await dialog.ask(text, {
     title: "Unsaved changes",
     kind: "warning",
     okLabel: "Discard",
@@ -96,6 +123,18 @@ function showDocument(doc) {
   state.doc = doc;
   state.path = doc.source;
   state.selected = -1;
+  const remembered = localStorage.getItem(MODE_KEY);
+  state.tabs = [{
+    kind: "invoice",
+    title: doc.name,
+    path: doc.source,
+    xml: doc.xml,
+    saved: null,
+    mode: doc.type === "PDF" ? (remembered || "PDF") : (remembered === "RENDERED" ? "RENDERED" : "XML"),
+  }];
+  state.active = 0;
+  pdfCache.original = null;
+  pdfCache.rendered.clear();
   $("start").hidden = true;
   $("workspace").hidden = false;
   $("docTitle").hidden = false;
@@ -112,6 +151,9 @@ function showDocument(doc) {
   updateDirty();
   updateGutter();
   document.title = `${doc.name} – Fakt-utils`;
+  $("convertBtn").disabled = false;
+  renderTabs();
+  showMode();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -245,6 +287,7 @@ function renderReport() {
 }
 
 function selectFinding(index) {
+  if (activeTab() && activeTab().mode !== "XML") setMode("XML");
   state.selected = index;
   for (const el of document.querySelectorAll(".finding")) {
     el.classList.toggle("selected", Number(el.dataset.index) === index);
@@ -259,7 +302,7 @@ async function validateNow() {
   busy(true);
   status("Validating…");
   try {
-    const report = isDirty()
+    const report = isDirty() || isOutput()
       ? await invoke("validate_text", { path: state.path, xml: xmlText() })
       : await invoke("validate_file", { path: state.path });
     await setReport(report, false);
@@ -292,6 +335,7 @@ function scheduleValidation() {
 // Saving
 
 async function save() {
+  if (isOutput()) return saveOutput();
   if (!state.doc || !isDirty()) return;
   busy(true);
   status("Saving…");
@@ -310,6 +354,8 @@ async function save() {
     } catch (_) {
       /* the save itself succeeded */
     }
+    pdfCache.original = null;
+    if (activeTab() && activeTab().mode === "PDF") showMode();
     toast(`Saved ${state.doc.name}.`);
     status("");
   } catch (e) {
@@ -322,7 +368,7 @@ async function save() {
 
 async function saveXmlAs() {
   if (!state.doc) return;
-  const base = state.doc.name.replace(/\.(pdf|xml)$/i, "");
+  const base = selectedSourceName().replace(/\.(pdf|xml)$/i, "");
   const path = await dialog.save({
     defaultPath: `${base}.xml`,
     filters: [{ name: "XML", extensions: ["xml"] }],
@@ -341,9 +387,16 @@ async function saveXmlAs() {
 }
 
 function updateDirty() {
-  const dirty = isDirty();
+  const tab = activeTab();
+  const dirty = tab ? tabDirty(tab) : false;
   $("dirtyMark").hidden = !dirty;
-  $("saveBtn").disabled = !dirty;
+  $("saveBtn").disabled = !tab || (!isOutput() && !dirty);
+  $("saveBtn").textContent = isOutput() ? "Save…" : "Save";
+  $("saveBtn").title = isOutput() ? "Save this result to a file" : "Save into the invoice file (Ctrl+S)";
+  if (tab) {
+    const el = document.querySelector(`#docTabs [data-tab="${state.active}"] .tab-dirty`);
+    if (el) el.hidden = !dirty;
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -445,6 +498,420 @@ function stepFind(dir) {
   $("findCount").textContent = `${find.index + 1} of ${find.matches.length}`;
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Tabs: the opened invoice and the outputs made from it, as in the Java app. Each keeps its own
+// text, findings and view; switching stashes the active one's.
+
+function stash() {
+  const tab = activeTab();
+  if (!tab) return;
+  tab.xml = xmlText();
+  tab.saved = tab.kind === "invoice" ? state.savedXml : tab.saved;
+  tab.report = state.report;
+  tab.lines = state.lines;
+  tab.stale = state.stale;
+  tab.scroll = $("xml").scrollTop;
+}
+
+async function selectTab(index) {
+  if (index === state.active || !state.tabs[index]) return;
+  clearTimeout(state.validateTimer);
+  stash();
+  state.active = index;
+  const tab = activeTab();
+  $("xml").value = tab.xml;
+  state.savedXml = tab.kind === "invoice" ? tab.saved : tab.saved ?? "";
+  state.path = tab.path || tab.suggestedPath;
+  state.selected = -1;
+  state.validateRun++;
+  state.report = tab.report || null;
+  state.lines = tab.lines || [];
+  state.stale = !!tab.stale;
+  if (tab.report && tab.report.invoice) renderOverview(tab.report.invoice, state.doc);
+  else if (tab.kind === "invoice") renderOverview(state.doc.summary, state.doc);
+  renderReport();
+  updateGutter();
+  $("xml").scrollTop = tab.scroll || 0;
+  syncGutter();
+  updateDirty();
+  renderTabs();
+  showMode();
+  if (!tab.report) validateNow();
+}
+
+function renderTabs() {
+  const box = $("docTabs");
+  box.hidden = state.tabs.length < 2;
+  box.innerHTML = state.tabs
+    .map((tab, i) => `<div class="doc-tab${i === state.active ? " active" : ""}" data-tab="${i}" role="tab" aria-selected="${i === state.active}" tabindex="0">
+        <span class="tab-name">${esc(tab.title)}</span><span class="tab-dirty" title="Not saved"${tabDirty(tab) ? "" : " hidden"}>●</span>
+        ${tab.kind === "output" ? `<button class="tab-close ghost small" title="Close this tab" data-close="${i}">✕</button>` : ""}
+      </div>`)
+    .join("");
+}
+
+async function closeTab(index) {
+  const tab = state.tabs[index];
+  if (!tab || tab.kind !== "output") return;
+  if (tabDirty(tab)) {
+    const ok = await dialog.ask(`${tab.title} is not saved. Close it anyway?`, {
+      title: "Close tab", kind: "warning", okLabel: "Close", cancelLabel: "Keep it",
+    });
+    if (!ok) return;
+  }
+  if (index === state.active) {
+    await selectTab(0);
+  }
+  state.tabs.splice(index, 1);
+  if (state.active > index) state.active--;
+  renderTabs();
+}
+
+function addOutputTab(result) {
+  stash();
+  state.tabs.push({
+    kind: "output",
+    title: result.title,
+    xml: result.xml,
+    saved: null,
+    path: "",
+    suggestedPath: result.suggestedPath,
+    syntax: result.syntax,
+    mode: "XML",
+  });
+  // A second result of the same kind gets a number, as the Java tabs do.
+  const same = state.tabs.filter((t) => t.title === result.title || t.title.startsWith(result.title + " ("));
+  if (same.length > 1) state.tabs[state.tabs.length - 1].title = `${result.title} (${same.length})`;
+  const index = state.tabs.length - 1;
+  state.active = -1;
+  return selectTab(index);
+}
+
+async function saveOutput() {
+  const tab = activeTab();
+  const target = tab.path || tab.suggestedPath;
+  const path = await dialog.save({ defaultPath: target, filters: [{ name: "XML", extensions: ["xml"] }] });
+  if (!path) return;
+  if (state.tabs.some((t) => t !== tab && t.path && samePath(t.path, path))) {
+    toast("Choose another file name: that file is open in Fakt-utils, and a copy is never saved over it.", true);
+    return;
+  }
+  try {
+    const xml = xmlText();
+    const wrote = await invoke("save_xml_as", { path, xml });
+    tab.path = wrote;
+    tab.saved = xml;
+    state.savedXml = xml;
+    state.path = wrote;
+    updateDirty();
+    toast(`Saved ${baseName(wrote)}.`);
+  } catch (e) {
+    toast(String(e), true);
+  }
+}
+
+function baseName(path) {
+  return String(path).split(/[\\/]/).pop();
+}
+
+function samePath(a, b) {
+  const norm = (p) => String(p).replace(/\\/g, "/").replace(/\/+$/, "");
+  return navigator.platform.startsWith("Win") ? norm(a).toLowerCase() === norm(b).toLowerCase() : norm(a) === norm(b);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Views: the original PDF, the XML, and the invoice drawn from its XML.
+
+const pdfCache = { original: null, rendered: new Map(), stale: false };
+
+function availableModes() {
+  const tab = activeTab();
+  if (!tab) return [];
+  const pdf = tab.kind === "invoice" && state.doc && state.doc.type === "PDF";
+  return (pdf ? ["PDF"] : []).concat(["XML", "RENDERED"]);
+}
+
+function setMode(mode) {
+  const tab = activeTab();
+  if (!tab || !availableModes().includes(mode)) return;
+  tab.mode = mode;
+  if (tab.kind === "invoice") localStorage.setItem(MODE_KEY, mode);
+  showMode();
+}
+
+async function showMode() {
+  const tab = activeTab();
+  if (!tab) return;
+  const modes = availableModes();
+  if (!modes.includes(tab.mode)) tab.mode = "XML";
+  for (const b of document.querySelectorAll("#views button")) {
+    b.hidden = !modes.includes(b.dataset.mode);
+    b.classList.toggle("active", b.dataset.mode === tab.mode);
+    b.setAttribute("aria-selected", String(b.dataset.mode === tab.mode));
+  }
+  const xml = tab.mode === "XML";
+  $("editorView").hidden = !xml;
+  $("pdfView").hidden = xml;
+  document.querySelector(".xml-tools").hidden = !xml;
+  document.querySelector(".pdf-tools").hidden = xml;
+  if (xml) return;
+  if (tab.mode === "PDF") {
+    try {
+      if (!pdfCache.original) pdfCache.original = await invoke("read_pdf", { path: state.doc.source });
+      if (activeTab() === tab && tab.mode === "PDF") await window.faktViewer.show(pdfCache.original.slice(0));
+    } catch (e) {
+      window.faktViewer.clear(String(e));
+    }
+    return;
+  }
+  await visualize(tab);
+}
+
+async function visualize(tab) {
+  const xml = tabXml(tab);
+  let bytes = pdfCache.rendered.get(xml);
+  if (!bytes) {
+    window.faktViewer.clear("Visualizing invoice…");
+    busy(true);
+    status("Visualizing invoice…");
+    try {
+      bytes = await invoke("visualize", { xml });
+      pdfCache.rendered.clear();
+      pdfCache.rendered.set(xml, bytes);
+      status("Rendered the invoice from its XML.");
+    } catch (e) {
+      status("");
+      if (activeTab() === tab && tab.mode === "RENDERED") window.faktViewer.clear(`Visualize failed: ${e}`);
+      return;
+    } finally {
+      busy(false);
+    }
+  }
+  if (activeTab() === tab && tab.mode === "RENDERED") await window.faktViewer.show(bytes.slice(0));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Menus: Convert and Tools. An item that cannot run now says why, as the Java menu items do.
+
+let reasons = {};
+
+async function refreshReasons() {
+  const tab = activeTab();
+  if (!tab) {
+    reasons = {};
+    return;
+  }
+  try {
+    reasons = await invoke("conversion_state", {
+      xml: xmlText(),
+      output: tab.kind === "output",
+      pdfSource: !!state.doc && state.doc.type === "PDF",
+    });
+  } catch (_) {
+    reasons = {};
+  }
+}
+
+const NO_INVOICE = "open an invoice first";
+
+function describeItems(menu) {
+  for (const item of menu.querySelectorAll("[data-action]")) {
+    const action = item.dataset.action;
+    let reason = null;
+    if (action === "peppol") reason = null;
+    else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
+    else reason = reasons[action] ?? null;
+    const name = item.dataset.name;
+    item.textContent = reason ? `${name} — ${reason}` : name;
+    if (item.dataset.keys) item.insertAdjacentHTML("beforeend", `<span class="keys">${esc(item.dataset.keys)}</span>`);
+    item.disabled = !!reason;
+  }
+}
+
+function closeMenus() {
+  for (const m of document.querySelectorAll(".menu")) m.hidden = true;
+  for (const b of document.querySelectorAll("[aria-haspopup=menu]")) b.setAttribute("aria-expanded", "false");
+}
+
+async function toggleMenu(button, menu) {
+  const open = menu.hidden;
+  closeMenus();
+  if (!open) return;
+  await refreshReasons();
+  describeItems(menu);
+  menu.hidden = false;
+  button.setAttribute("aria-expanded", "true");
+  const first = menu.querySelector("button:not([disabled])");
+  if (first) first.focus();
+}
+
+function runAction(action) {
+  closeMenus();
+  switch (action) {
+    case "ublToCii": return convertSyntax("CII");
+    case "ciiToUbl": return convertSyntax("UBL");
+    case "toFacturx": return convertToPdf(false);
+    case "toXRechnung": return convertToPdf(true);
+    case "anonymize": return saveAnonymizedCopy();
+    case "copyXml": return copyXml();
+    case "peppol": return window.faktPeppol?.open();
+  }
+}
+
+// The name of the shown XML's file: the invoice's, or the output's file or suggested file.
+function selectedSourceName() {
+  const tab = activeTab();
+  return baseName(tab.kind === "output" ? tab.path || tab.suggestedPath : state.doc.source);
+}
+
+function folderOf(path) {
+  const i = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
+  return i > 0 ? path.slice(0, i) : path;
+}
+
+function joinPath(folder, name) {
+  return `${folder}${folder.includes("\\") ? "\\" : "/"}${name}`;
+}
+
+function openFiles() {
+  return state.tabs.map((t) => t.path).filter(Boolean);
+}
+
+async function convertSyntax(to) {
+  if (!state.doc) return;
+  const from = to === "CII" ? "UBL" : "CII";
+  busy(true);
+  status(`Converting ${from} to ${to}...`);
+  try {
+    const result = await invoke("convert_syntax", { xml: xmlText(), source: state.doc.source, to });
+    await addOutputTab(result);
+    status("");
+    toast(result.announce);
+    if (result.lost.length) {
+      await dialog.message(`${result.lostTitle}\n\n${result.lostText}`, { title: `Convert ${from} to ${to}`, kind: "warning" });
+    }
+  } catch (e) {
+    status("");
+    await dialog.message(String(e), { title: `${from} to ${to} failed`, kind: "error" });
+  } finally {
+    busy(false);
+  }
+}
+
+async function convertToPdf(xrechnung) {
+  if (!state.doc) return;
+  const title = xrechnung ? "Convert to ZUGFeRD XRECHNUNG PDF" : "Convert to Factur-X / ZUGFeRD PDF";
+  const names = await invoke("default_names", { sourceName: selectedSourceName() });
+  const path = await dialog.save({
+    title,
+    defaultPath: joinPath(folderOf(state.doc.source), xrechnung ? names.xrechnung : names.facturx),
+    filters: [{ name: xrechnung ? "ZUGFeRD XRECHNUNG PDF" : "Factur-X / ZUGFeRD PDF", extensions: ["pdf"] }],
+  });
+  if (!path) return;
+  busy(true);
+  status(xrechnung ? "Converting to a ZUGFeRD XRECHNUNG PDF..." : "Converting to a Factur-X / ZUGFeRD PDF...");
+  try {
+    const copy = await invoke("convert_to_pdf", { xml: xmlText(), target: path, xrechnung, openFiles: openFiles() });
+    status(`Saved the PDF as ${copy.name}.`);
+    busy(false);
+    const open = await dialog.ask(`Saved ${copy.name}\n\n${copy.text}`, {
+      title: copy.title,
+      kind: copy.lost.length ? "warning" : "info",
+      okLabel: "Open the PDF",
+      cancelLabel: "Close",
+    });
+    if (open && (await confirmDiscard())) await openPath(copy.path);
+  } catch (e) {
+    status("");
+    await dialog.message(String(e), { title: `${title} failed`, kind: "error" });
+  } finally {
+    busy(false);
+  }
+}
+
+async function saveAnonymizedCopy() {
+  if (!state.doc) return;
+  await refreshReasons();
+  const syntax = reasons.syntax;
+  if (!syntax) {
+    await dialog.message("An anonymized copy can be made of a CII invoice or a UBL invoice or credit note.", {
+      title: "Save anonymized copy", kind: "error",
+    });
+    return;
+  }
+  const pdfPossible = syntax === "CII";
+  const preferPdf = pdfPossible && !isOutput() && state.doc.type === "PDF";
+  const names = await invoke("default_names", { sourceName: selectedSourceName() });
+  const pdfFilter = { name: "Factur-X PDF, pages drawn from the anonymized XML", extensions: ["pdf"] };
+  const xmlFilter = { name: "XML invoice", extensions: ["xml"] };
+  const path = await dialog.save({
+    title: "Save anonymized copy",
+    defaultPath: joinPath(folderOf(state.doc.source), preferPdf ? names.anonymizedPdf : names.anonymizedXml),
+    filters: pdfPossible ? (preferPdf ? [pdfFilter, xmlFilter] : [xmlFilter, pdfFilter]) : [xmlFilter],
+  });
+  if (!path) return;
+  busy(true);
+  status("Anonymizing invoice...");
+  try {
+    const result = await invoke("anonymized_copy", { xml: xmlText(), target: path, pdf: preferPdf, openFiles: openFiles() });
+    status("");
+    toast(result.announce);
+  } catch (e) {
+    status("");
+    await dialog.message(String(e), { title: "Save anonymized copy failed", kind: "error" });
+  } finally {
+    busy(false);
+  }
+}
+
+async function copyXml() {
+  if (!state.doc) return;
+  try {
+    await navigator.clipboard.writeText(xmlText());
+    status("XML copied to the clipboard.");
+  } catch (_) {
+    const ta = $("xml");
+    const [a, b] = [ta.selectionStart, ta.selectionEnd];
+    ta.select();
+    document.execCommand("copy");
+    ta.setSelectionRange(a, b);
+    status("XML copied to the clipboard.");
+  }
+}
+
+$("convertBtn").addEventListener("click", () => toggleMenu($("convertBtn"), $("convertMenu")));
+$("toolsBtn").addEventListener("click", () => toggleMenu($("toolsBtn"), $("toolsMenu")));
+for (const menu of document.querySelectorAll(".menu")) {
+  menu.addEventListener("click", (e) => {
+    const item = e.target.closest("[data-action]");
+    if (item && !item.disabled) runAction(item.dataset.action);
+  });
+  menu.addEventListener("keydown", (e) => {
+    const items = [...menu.querySelectorAll("button:not([disabled])")];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+  });
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".menu-wrap")) closeMenus();
+});
+$("views").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-mode]");
+  if (b) setMode(b.dataset.mode);
+});
+$("docTabs").addEventListener("click", (e) => {
+  const close = e.target.closest("[data-close]");
+  if (close) {
+    e.stopPropagation();
+    closeTab(Number(close.dataset.close));
+    return;
+  }
+  const tab = e.target.closest("[data-tab]");
+  if (tab) selectTab(Number(tab.dataset.tab));
+});
+
 // ---------------------------------------------------------------------------------------------
 // Wiring
 
@@ -470,6 +937,7 @@ $("formatBtn").addEventListener("click", async () => {
 });
 
 function onEdit() {
+  pdfCache.stale = true;
   updateDirty();
   updateGutter();
   scheduleValidation();
@@ -526,6 +994,10 @@ document.addEventListener("keydown", (e) => {
   else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
   else if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); openFind(); }
   else if (e.key === "F5" || (mod && e.key === "Enter")) { e.preventDefault(); validateNow(); }
+  else if (e.ctrlKey && e.key === "Tab" && state.tabs.length > 1) {
+    e.preventDefault();
+    selectTab((state.active + (e.shiftKey ? state.tabs.length - 1 : 1)) % state.tabs.length);
+  } else if (e.key === "Escape" && document.querySelector(".menu:not([hidden])")) { closeMenus(); }
 });
 
 // Drag and drop a file onto the window.

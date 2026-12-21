@@ -292,3 +292,49 @@ button.big { padding: 10px 24px; font-size: 16px; }
 .matches { list-style: none; padding: 0; margin: 0; }
 .match { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .match button { grid-row: 1 / 4; grid-column: 2; align-self: center; }
+
+/* Convert and Tools menus */
+.menu-wrap { position: relative; }
+.menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+  min-width: 260px; max-width: 520px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.18);
+  display: flex; flex-direction: column;
+}
+.menu[hidden] { display: none; }
+.menu button {
+  display: flex; justify-content: space-between; gap: 16px;
+  text-align: left; font: inherit; font-size: 13px; color: var(--text);
+  background: none; border: 0; border-radius: 6px; padding: 7px 10px; cursor: pointer;
+}
+.menu button:hover:not([disabled]), .menu button:focus-visible { background: var(--accent-soft); outline: none; }
+.menu button[disabled] { color: var(--muted); cursor: default; }
+.menu .keys { color: var(--muted); font-size: 12px; }
+
+/* The opened invoice and its outputs */
+.doc-tabs { display: flex; gap: 2px; padding: 6px 8px 0; background: var(--surface-2); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.doc-tabs[hidden] { display: none; }
+.doc-tab {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+  border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; color: var(--muted); white-space: nowrap;
+}
+.doc-tab.active { background: var(--surface); border-color: var(--border); color: var(--text); font-weight: 600; margin-bottom: -1px; }
+.doc-tab .tab-dirty { color: var(--accent); font-size: 10px; }
+.doc-tab .tab-close { padding: 0 4px; line-height: 1; }
+
+/* Document views */
+.views { display: flex; gap: 2px; background: var(--surface-2); border-radius: 8px; padding: 2px; }
+.views button {
+  font: inherit; font-size: 12px; color: var(--muted); background: none; border: 0;
+  border-radius: 6px; padding: 4px 10px; cursor: pointer;
+}
+.views button.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.12); }
+.views button[hidden] { display: none; }
+.xml-tools, .pdf-tools { display: flex; align-items: center; gap: 4px; }
+.xml-tools[hidden], .pdf-tools[hidden] { display: none; }
+.pdf-view { flex: 1; min-height: 0; overflow: auto; background: var(--surface-2); padding: 16px; text-align: center; }
+.pdf-view[hidden] { display: none; }
+.pdf-page { display: inline-block; box-shadow: 0 2px 10px rgba(16, 24, 40, 0.18); background: #fff; line-height: 0; }
+.pdf-page canvas[hidden] { display: none; }
+.pdf-message { margin-top: 40px; }

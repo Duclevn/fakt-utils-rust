@@ -19,6 +19,23 @@
       <button id="validateBtn" class="validate" title="Validate (F5)" disabled>Validate</button>
       <button id="saveBtn" class="primary" title="Save into the invoice file (Ctrl+S)" disabled>Save</button>
       <button id="saveXmlBtn" class="ghost" title="Save the XML to a new file" disabled>Save XML as…</button>
+      <div class="menu-wrap">
+        <button id="convertBtn" class="ghost" aria-haspopup="menu" aria-expanded="false" disabled>Convert ▾</button>
+        <div id="convertMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-action="ublToCii" data-name="UBL to CII"></button>
+          <button role="menuitem" data-action="ciiToUbl" data-name="CII to UBL"></button>
+          <button role="menuitem" data-action="toFacturx" data-name="To Factur-X / ZUGFeRD PDF"></button>
+          <button role="menuitem" data-action="toXRechnung" data-name="To ZUGFeRD XRECHNUNG PDF"></button>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button id="toolsBtn" class="ghost" aria-haspopup="menu" aria-expanded="false">Tools ▾</button>
+        <div id="toolsMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-action="anonymize" data-name="Save anonymized copy"></button>
+          <button role="menuitem" data-action="copyXml" data-name="Copy XML"></button>
+          <button role="menuitem" data-action="peppol" data-name="Peppol lookup" data-keys="Ctrl+L"></button>
+        </div>
+      </div>
       <button id="peppolBtn" class="ghost" title="Peppol lookup (Ctrl+L)">Peppol lookup</button>
     </div>
   </header>
@@ -39,8 +56,13 @@
 
   <main id="workspace" class="workspace" hidden>
     <section class="editor-pane">
+      <div class="doc-tabs" id="docTabs" role="tablist" aria-label="Open documents"></div>
       <div class="pane-head">
-        <span class="pane-title">XML</span>
+        <div class="views" id="views" role="tablist" aria-label="Document view">
+          <button data-mode="PDF" role="tab">PDF</button>
+          <button data-mode="XML" role="tab">XML</button>
+          <button data-mode="RENDERED" role="tab" title="The invoice drawn from its XML">Visualized</button>
+        </div>
         <div class="find" id="findBar" hidden>
           <input id="findInput" type="search" placeholder="Find" aria-label="Find in XML">
           <span id="findCount" class="muted"></span>
@@ -49,12 +71,26 @@
           <button id="findClose" class="ghost small" title="Close (Esc)">✕</button>
         </div>
         <span class="spacer"></span>
-        <button id="findBtn" class="ghost small" title="Find (Ctrl+F)">Find</button>
-        <button id="formatBtn" class="ghost small" title="Indent the XML">Format</button>
+        <span class="xml-tools">
+          <button id="findBtn" class="ghost small" title="Find (Ctrl+F)">Find</button>
+          <button id="formatBtn" class="ghost small" title="Indent the XML">Format</button>
+        </span>
+        <span class="pdf-tools" hidden>
+          <button id="pagePrev" class="ghost small" title="Previous page">‹</button>
+          <span id="pageLabel" class="muted"></span>
+          <button id="pageNext" class="ghost small" title="Next page">›</button>
+          <button id="zoomOut" class="ghost small" title="Zoom out">−</button>
+          <span id="zoomLabel" class="muted"></span>
+          <button id="zoomIn" class="ghost small" title="Zoom in">+</button>
+        </span>
       </div>
-      <div class="editor">
+      <div class="editor" id="editorView">
         <pre class="gutter" id="gutter" aria-hidden="true"></pre>
         <textarea id="xml" spellcheck="false" wrap="off" autocomplete="off" aria-label="Invoice XML"></textarea>
+      </div>
+      <div class="pdf-view" id="pdfView" hidden>
+        <div class="pdf-page"><canvas id="pdfCanvas"></canvas></div>
+        <p id="pdfMessage" class="muted pdf-message" hidden></p>
       </div>
     </section>
 
@@ -126,6 +162,7 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="dropHint" class="drop-hint" hidden>Drop the invoice to open it</div>
 
+  <script src="viewer.js"></script>
   <script src="app.js"></script>
   <script src="peppol.js"></script>
 </body>

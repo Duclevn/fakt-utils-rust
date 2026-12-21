@@ -12,6 +12,7 @@ use fakt_core::registry::RuleSetVersions;
 use fakt_core::{ValidationProfile, ValidationReport};
 use serde_json::{json, Value};
 
+mod actions;
 mod peppol_view;
 
 fn report_json(report: &ValidationReport) -> Value {
@@ -258,6 +259,66 @@ async fn directory_search(text: String, country: Option<String>, billing_only: b
     .await?
 }
 
+/// Why each Convert and Tools item is not available for the shown XML (null: available).
+#[tauri::command]
+async fn conversion_state(xml: String, output: bool, pdf_source: bool) -> Result<Value, String> {
+    blocking(move || actions::conversion_reasons(xml.as_bytes(), output, pdf_source)).await
+}
+
+/// The default names of the Save dialogs, as the Java app makes them.
+#[tauri::command]
+fn default_names(source_name: String) -> Value {
+    json!({
+        "facturx": actions::pdf_copy_name(&source_name, false),
+        "xrechnung": actions::pdf_copy_name(&source_name, true),
+        "anonymizedPdf": actions::anonymized_name(&source_name, true),
+        "anonymizedXml": actions::anonymized_name(&source_name, false),
+    })
+}
+
+/// Convert > To Factur-X / ZUGFeRD PDF and To ZUGFeRD XRECHNUNG PDF.
+#[tauri::command]
+async fn convert_to_pdf(xml: String, target: String, xrechnung: bool, open_files: Vec<String>) -> Result<Value, String> {
+    blocking(move || {
+        let open: Vec<PathBuf> = open_files.iter().map(PathBuf::from).collect();
+        let target = actions::new_file_target(Path::new(&target), ".pdf", &open)?;
+        actions::convert_to_pdf(xml.as_bytes(), &target, xrechnung)
+    })
+    .await?
+}
+
+/// Convert > UBL to CII and CII to UBL: the result for a new tab.
+#[tauri::command]
+async fn convert_syntax(xml: String, source: String, to: String) -> Result<Value, String> {
+    blocking(move || actions::convert_syntax(xml.as_bytes(), Path::new(&source), &to)).await?
+}
+
+/// Tools > Save anonymized copy.
+#[tauri::command]
+async fn anonymized_copy(xml: String, target: String, pdf: bool, open_files: Vec<String>) -> Result<Value, String> {
+    blocking(move || {
+        let open: Vec<PathBuf> = open_files.iter().map(PathBuf::from).collect();
+        let lower = target.to_lowercase();
+        let pdf = lower.ends_with(".pdf") || (!lower.ends_with(".xml") && pdf);
+        let target = actions::new_file_target(Path::new(&target), if pdf { ".pdf" } else { ".xml" }, &open)?;
+        actions::anonymized_copy(xml.as_bytes(), &target, pdf)
+    })
+    .await?
+}
+
+/// Visualize from XML: the PDF whose pages are drawn from the XML, as bytes for the viewer.
+#[tauri::command]
+async fn visualize(xml: String) -> Result<tauri::ipc::Response, String> {
+    blocking(move || fakt_core::visualize::visualize_xml_into_pdf(xml.as_bytes()).map(tauri::ipc::Response::new).map_err(|e| e.to_string()))
+        .await?
+}
+
+/// The original PDF's bytes, for the viewer.
+#[tauri::command]
+async fn read_pdf(path: String) -> Result<tauri::ipc::Response, String> {
+    blocking(move || std::fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| e.to_string())).await?
+}
+
 /// The invoice named on the command line (as "Open with" passes it), if any.
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -332,7 +393,14 @@ fn main() {
             initial_file,
             peppol_invoice,
             peppol_lookup,
-            directory_search
+            directory_search,
+            conversion_state,
+            default_names,
+            convert_to_pdf,
+            convert_syntax,
+            anonymized_copy,
+            visualize,
+            read_pdf
         ])
         .run(tauri::generate_context!())
         .expect("the window could not start");

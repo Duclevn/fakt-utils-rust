@@ -24,6 +24,16 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.png"]
+    "icon": [
+      "icons/icon.png",
+      "icons/256x256.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "Duc Le",
+    "copyright": "Copyright Duc Le. Apache License, Version 2.0.",
+    "category": "Productivity",
+    "shortDescription": "Open, validate, edit and convert e-invoices",
+    "longDescription": "Fakt-utils opens Factur-X, ZUGFeRD and XRechnung PDFs and CII or UBL XML invoices, validates them against EN 16931, Factur-X, Peppol and France CTC rules, and converts, anonymizes and saves them, on this computer."
   }
 }

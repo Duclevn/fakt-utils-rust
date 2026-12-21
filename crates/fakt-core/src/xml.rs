@@ -24,6 +24,10 @@ pub fn decode(bytes: &[u8]) -> std::result::Result<String, String> {
     }
     let head = &bytes[..bytes.len().min(200)];
     let head = String::from_utf8_lossy(head).to_ascii_lowercase();
+    if !declared_encoding_is_legal(&head) {
+        let name = head.split("encoding").nth(1).and_then(|e| e.split(['"', '\'']).nth(1)).unwrap_or("");
+        return Err(format!("Invalid encoding name \"{}\".", name.to_uppercase()));
+    }
     let encoding = head
         .strip_prefix("<?xml")
         .and_then(|d| d.split("?>").next())
@@ -39,6 +43,18 @@ pub fn decode(bytes: &[u8]) -> std::result::Result<String, String> {
             format!("Invalid byte {} of UTF-8 sequence at offset {at}.", bytes.get(at).copied().unwrap_or(0))
         }),
     }
+}
+
+/// Whether the encoding an XML declaration names, if any, is a legal `EncName`
+/// (`[A-Za-z] ([A-Za-z0-9._] | '-')*`); the Java parser refuses the document otherwise.
+pub fn declared_encoding_is_legal(text: &str) -> bool {
+    let text = text.trim_start_matches('\u{FEFF}');
+    let Some(decl) = text.strip_prefix("<?xml").and_then(|d| d.split("?>").next()) else { return true };
+    let Some(after) = decl.split("encoding").nth(1) else { return true };
+    let Some(name) = after.split(['"', '\'']).nth(1) else { return true };
+    let mut chars = name.chars();
+    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic())
+        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 fn cp1252(b: u8) -> char {

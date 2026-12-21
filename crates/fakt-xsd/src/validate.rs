@@ -121,7 +121,8 @@ impl<'s, 'd> Validator<'s, 'd> {
         if n.attribute((XSI, "nil")) == Some("true") {
             if !decl.nillable {
                 self.error(n, format!("cvc-elt.3.1: Attribute 'http://www.w3.org/2001/XMLSchema-instance,nil' must not appear on element '{}', because the {{nillable}} property of '{}' is false.", display(n), display(n)));
-            } else if n.children().any(|c| c.is_element() || c.is_text() && !c.text().unwrap_or("").trim().is_empty()) {
+            } else // Xerces counts any character data here, white space included.
+                if n.children().any(|c| c.is_element() || c.is_text() && !c.text().unwrap_or("").is_empty()) {
                 self.error(n, format!("cvc-elt.3.2.1: Element '{}' cannot have character or element information [children], because 'http://www.w3.org/2001/XMLSchema-instance,nil' is specified.", display(n)));
             }
             return;
@@ -251,7 +252,8 @@ impl<'s, 'd> Validator<'s, 'd> {
         // Content.
         match content {
             Content::Empty => {
-                if n.children().any(|c| c.is_element() || c.is_text() && !c.text().unwrap_or("").trim().is_empty()) {
+                // Xerces counts any character data here, white space included.
+                if n.children().any(|c| c.is_element() || c.is_text() && !c.text().unwrap_or("").is_empty()) {
                     self.error(n, format!("cvc-complex-type.2.1: Element '{}' must have no character or element information item [children], because the type's content type is empty.", display(n)));
                 }
             }
@@ -300,13 +302,17 @@ impl<'s, 'd> Validator<'s, 'd> {
                 }
                 if at < kids.len() {
                     let k = kids[at];
-                    let shown = xerces_qname(k.tag_name().namespace().unwrap_or(""), k.tag_name().name());
+                    // Xerces wraps a qualified name in braces and writes a name in no namespace bare.
+                    let shown = match k.tag_name().namespace().unwrap_or("") {
+                        "" => k.tag_name().name().to_string(),
+                        ns => format!("{{{}}}", xerces_qname(ns, k.tag_name().name())),
+                    };
                     if expected.is_empty() {
                         // Xerces names the element as written here, prefix and all.
                         let raw = raw_name(self.doc, k);
                         self.error(k, format!("cvc-complex-type.2.4.d: Invalid content was found starting with element '{raw}'. No child element is expected at this point."));
                     } else {
-                        self.error(k, format!("cvc-complex-type.2.4.a: Invalid content was found starting with element '{{{shown}}}'. One of '{{{}}}' is expected.", expected.join(", ")));
+                        self.error(k, format!("cvc-complex-type.2.4.a: Invalid content was found starting with element '{shown}'. One of '{{{}}}' is expected.", expected.join(", ")));
                     }
                     for k in kids.iter().skip(at) {
                         self.lax(*k);

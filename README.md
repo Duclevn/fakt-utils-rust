@@ -12,6 +12,14 @@ e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC) offline
 | `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches. |
 | `xtask` | Maintenance commands, such as `cargo xtask helger-status`. |
 
+## Status
+
+`fakt-utils inspect`, `extract` and `validate` work for XML invoices and hybrid PDFs (Factur-X, ZUGFeRD,
+XRechnung). Their JSON is byte-identical to the Java CLI's on 2178 XML files and on 208 of 213 PDFs;
+the other 5 PDFs differ only in veraPDF's PDF/A rules on fonts, colour spaces and associated files, which
+are not ported yet (see `port-java-to-rust/helger-kaltblut`). A validation takes about 50 ms, against
+about 2 s for the Java app. `save` and the desktop app come next.
+
 ## Helger update flow
 
 1. `cargo xtask helger-status` compares `port-java-to-rust/UPSTREAM.toml` with the newest releases on Maven Central.

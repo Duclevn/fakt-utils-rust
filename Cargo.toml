@@ -23,6 +23,7 @@ license = "Apache-2.0"
 rust-version = "1.85"
 
 [workspace.dependencies]
+lopdf = { version = "0.48", default-features = false }
 fakt-core = { path = "crates/fakt-core" }
 fakt-xpath = { path = "crates/fakt-xpath" }
 fakt-xsd = { path = "crates/fakt-xsd" }

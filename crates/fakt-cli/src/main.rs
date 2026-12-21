@@ -52,7 +52,11 @@ fn run(args: &[String], out: &mut String) -> Result<(), String> {
             inspect(&require_path(args, 1)?, out)
         }
         Some("validate") => validate(&require_path(args, 1)?, &rule_set_version(args)?, out),
-        Some("extract" | "save") => Err(format!("The {} command is not ported to Rust yet.", args[0])),
+        Some("extract") => {
+            require_argument_count(args, 3, "extract <invoice.pdf> <xmlOut>")?;
+            extract(&require_path(args, 1)?, &require_path(args, 2)?, out)
+        }
+        Some("save") => Err("The save command is not ported to Rust yet.".into()),
         Some(other) => Err(format!("Unknown command: {other}")),
     }
 }
@@ -96,7 +100,7 @@ fn validate(invoice: &Path, rule_set_version: &str, out: &mut String) -> Result<
     let name = invoice.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let lower = name.to_lowercase();
     let report = if lower.ends_with(".pdf") {
-        return Err("PDF validation is not ported to Rust yet.".into());
+        fakt_core::pdf::validate_pdf(invoice, ValidationProfile::Default, rule_set_version, None, None)
     } else if lower.ends_with(".xml") {
         let xml = fakt_core::xml::read_xml_file(invoice).map_err(message)?;
         fakt_core::validate_xml(&xml, &name, ValidationProfile::Default, rule_set_version)
@@ -109,6 +113,26 @@ fn validate(invoice: &Path, rule_set_version: &str, out: &mut String) -> Result<
     }
     print_report(&report, out);
     Ok(())
+}
+
+fn extract(pdf: &Path, output: &Path, out: &mut String) -> Result<(), String> {
+    if same_file(pdf, output) {
+        return Err("The output file is the input PDF; choose another name for the XML.".into());
+    }
+    let xml = fakt_core::pdf::extract_primary_xml(pdf).map_err(message)?;
+    let wrote = fakt_core::document::save_xml_without_validation(output, &xml).map_err(message)?;
+    out.push_str(&format!("{{\"wrote\":\"{}\"}}\n", escape(&wrote.display().to_string())));
+    Ok(())
+}
+
+fn same_file(first: &Path, second: &Path) -> bool {
+    if first.exists() && second.exists() {
+        if let (Ok(a), Ok(b)) = (std::fs::canonicalize(first), std::fs::canonicalize(second)) {
+            return a == b;
+        }
+    }
+    let norm = |p: &Path| std::path::absolute(p).map(|a| a.components().collect::<PathBuf>()).unwrap_or_else(|_| p.to_path_buf());
+    norm(first) == norm(second)
 }
 
 fn message(e: FaktError) -> String {

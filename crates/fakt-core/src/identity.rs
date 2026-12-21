@@ -27,6 +27,7 @@ pub enum HybridStandard {
     None,
     FacturX,
     Zugferd,
+    Xrechnung,
 }
 
 /// What a PDF's metadata says of its invoice XML; `None` for standalone XML.
@@ -256,7 +257,11 @@ fn facturx_vesid<'d>(doc: &'d Document<'d>, syntax_id: &str, hybrid: &HybridIden
     }
     let explicit_facturx = guideline.contains("factur-x");
     let explicit_zugferd = guideline.contains("zugferd");
-    if !explicit_facturx && !explicit_zugferd && hybrid.standard == HybridStandard::None {
+    if !explicit_facturx
+        && !explicit_zugferd
+        && hybrid.standard != HybridStandard::FacturX
+        && hybrid.standard != HybridStandard::Zugferd
+    {
         return None;
     }
     let zugferd = hybrid.standard == HybridStandard::Zugferd || (hybrid.standard == HybridStandard::None && explicit_zugferd);

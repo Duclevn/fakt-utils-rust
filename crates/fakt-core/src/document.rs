@@ -94,7 +94,22 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
         }
     }
     if has_extension(&source, ".pdf") {
-        return Err(FaktError::Facturx("PDF invoices are not ported to Rust yet.".into()));
+        let inspection = crate::pdf::inspect_pdf(&source)?;
+        let bytes = crate::pdf::extract_primary_xml(&source)?;
+        let summary = summarize(&bytes, &inspection.hybrid)?;
+        let report = if validate {
+            crate::pdf::validate_pdf(&source, ValidationProfile::Default, "", Some(&inspection), Some(&bytes))
+        } else {
+            ValidationReport::new()
+        };
+        return Ok(FacturxDocument {
+            source_path: source,
+            source_type: InvoiceSourceType::Pdf,
+            pdf_page_count: inspection.page_count,
+            original_xml: bytes,
+            summary,
+            validation_report: report,
+        });
     }
     if !has_extension(&source, ".xml") {
         return Err(FaktError::Facturx(OPEN_HINT.into()));
@@ -166,4 +181,39 @@ pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary
         profile_name: id.profile_name,
         ves_id: id.ves_id,
     })
+}
+
+/// `saveXmlWithoutValidation`: writes `xml` to `output` through a temporary sibling file and a
+/// rename, and returns the absolute path written.
+pub fn save_xml_without_validation(output: &Path, xml: &[u8]) -> Result<std::path::PathBuf> {
+    let target = std::path::absolute(output).unwrap_or_else(|_| output.to_path_buf());
+    let wrap = |e: std::io::Error| FaktError::Facturx(format!("Could not save XML file: {e}"));
+    if xml.len() > MAX_XML_BYTES {
+        return Err(FaktError::Facturx(format!(
+            "Could not save XML file: XML content exceeds the {} MiB limit.",
+            MAX_XML_BYTES / (1024 * 1024)
+        )));
+    }
+    let parent = target.parent().map(Path::to_path_buf).unwrap_or_else(|| std::path::PathBuf::from("."));
+    std::fs::create_dir_all(&parent).map_err(wrap)?;
+    let temp = parent.join(format!(".facturx-save-{}-{}.xml", std::process::id(), unique_suffix()));
+    let staged = (|| -> std::io::Result<()> {
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
+        f.write_all(xml)?;
+        f.sync_all()?;
+        if f.metadata()?.len() != xml.len() as u64 {
+            return Err(std::io::Error::other("Staged XML file size does not match the input."));
+        }
+        Ok(())
+    })();
+    if let Err(e) = staged.and_then(|_| std::fs::rename(&temp, &target)) {
+        let _ = std::fs::remove_file(&temp);
+        return Err(wrap(e));
+    }
+    Ok(target)
+}
+
+fn unique_suffix() -> u128 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
 }

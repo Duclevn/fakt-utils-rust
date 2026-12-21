@@ -1,0 +1,522 @@
+//! Hybrid PDF invoices: `FacturxPdfInspectionSupport`, `BoundedPdfStream`, `KaltblutHybridSupport`
+//! and `FacturxValidationSupport.validatePdf` of the Java core.
+
+use std::path::Path;
+
+use helger_kaltblut::pdf::*;
+use helger_kaltblut::{HybridLimits, LayerKind};
+use lopdf::{Dictionary, Document, Object};
+
+use crate::identity::{self, HybridIdentity, HybridStandard};
+use crate::registry;
+use crate::report::{IssueDetails, ValidationLayer, ValidationReport};
+use crate::validate::{self, normalize_location, ValidationProfile};
+use crate::xml::{self, XmlDocument, MAX_SOURCE_FILE_BYTES, MAX_XML_BYTES};
+use crate::{FaktError, Result, Severity};
+
+/// The most pages a PDF the app opens may have.
+pub const MAX_PDF_PAGES: usize = 1_000;
+const MAX_ATTACHMENT_COUNT: usize = 100;
+const LIMITS: HybridLimits = HybridLimits {
+    max_pdf_bytes: MAX_SOURCE_FILE_BYTES,
+    max_attachment_bytes: MAX_SOURCE_FILE_BYTES,
+    max_aggregate_attachment_bytes: MAX_SOURCE_FILE_BYTES,
+    max_attachment_count: MAX_ATTACHMENT_COUNT,
+};
+
+fn facturx(m: impl Into<String>) -> FaktError {
+    FaktError::Facturx(m.into())
+}
+
+/// The page count and hybrid identity of a PDF.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PdfInspection {
+    pub page_count: usize,
+    pub hybrid: HybridIdentity,
+}
+
+/// `requireSourceFileWithinLimit` then the bytes.
+fn read_source(pdf: &Path) -> std::result::Result<Vec<u8>, FaktError> {
+    let abs = std::path::absolute(pdf).unwrap_or_else(|_| pdf.to_path_buf());
+    match std::fs::metadata(&abs) {
+        Ok(m) if m.is_file() => {
+            if m.len() > MAX_SOURCE_FILE_BYTES {
+                return Err(facturx(format!("Invoice file exceeds the {} MiB limit.", MAX_SOURCE_FILE_BYTES / (1024 * 1024))));
+            }
+        }
+        _ => return Err(facturx(format!("Invoice file does not exist or is not a regular file: {}", abs.display()))),
+    }
+    std::fs::read(&abs).map_err(FaktError::Io)
+}
+
+fn load(bytes: &[u8]) -> std::result::Result<Document, String> {
+    Document::load_mem(bytes).map_err(|e| e.to_string())
+}
+
+pub fn inspect_pdf(pdf: &Path) -> Result<PdfInspection> {
+    let bytes = read_source(pdf).map_err(|e| match e {
+        FaktError::Io(io) => facturx(format!("Could not determine PDF page count: {io}")),
+        other => other,
+    })?;
+    let doc = load(&bytes).map_err(|e| facturx(format!("Could not determine PDF page count: {e}")))?;
+    let page_count = page_count(&doc);
+    if page_count > MAX_PDF_PAGES {
+        return Err(facturx(format!("PDF exceeds the {MAX_PDF_PAGES} page limit.")));
+    }
+    let hybrid = hybrid_identity(&doc).map_err(|e| match e {
+        FaktError::Facturx(m) => facturx(m),
+        other => facturx(format!("Could not determine PDF page count: {}", io_message(&other))),
+    })?;
+    Ok(PdfInspection { page_count, hybrid })
+}
+
+/// What the XMP metadata and the invoice attachment's name say of the hybrid standard.
+pub fn detect_hybrid_identity(pdf: &Path) -> HybridIdentity {
+    read_source(pdf).ok().and_then(|b| load(&b).ok()).and_then(|doc| hybrid_identity(&doc).ok()).unwrap_or_default()
+}
+
+fn hybrid_identity(doc: &Document) -> Result<HybridIdentity> {
+    let xmp = pdf_xmp(doc)?;
+    let mut standard = standard_from_xmp(&xmp);
+    if standard == HybridStandard::None {
+        standard = standard_from_filename(&hybrid_attachment_filename(doc));
+    }
+    Ok(HybridIdentity { standard, profile: identity::profile_key_from_guideline(&xmp_conformance_level(&xmp)).to_string() })
+}
+
+fn pdf_xmp(doc: &Document) -> Result<String> {
+    let Ok(catalog) = doc.catalog() else { return Ok(String::new()) };
+    match dict_get(doc, catalog, b"Metadata").and_then(|o| as_stream(doc, o)) {
+        Some(stream) => Ok(String::from_utf8_lossy(&bounded(stream, MAX_XML_BYTES as u64, "PDF XMP metadata")?).to_lowercase()),
+        None => Ok(String::new()),
+    }
+}
+
+fn standard_from_xmp(xmp: &str) -> HybridStandard {
+    if xmp.contains("urn:factur-x:pdfa:crossindustrydocument:invoice:1p0#") || xmp.contains("factur-x.xml") {
+        HybridStandard::FacturX
+    } else if xmp.contains("urn:zugferd:pdfa:crossindustrydocument:invoice:1p0#") || xmp.contains("zugferd-invoice.xml") {
+        HybridStandard::Zugferd
+    } else if xmp.contains("xrechnung.xml") {
+        HybridStandard::Xrechnung
+    } else {
+        HybridStandard::None
+    }
+}
+
+fn standard_from_filename(name: &str) -> HybridStandard {
+    match name.to_lowercase().as_str() {
+        "factur-x.xml" => HybridStandard::FacturX,
+        "zugferd-invoice.xml" => HybridStandard::Zugferd,
+        "xrechnung.xml" => HybridStandard::Xrechnung,
+        _ => HybridStandard::None,
+    }
+}
+
+/// `(?is)(?:conformancelevel[^>]*>\s*|conformancelevel\s*=\s*['"])([^<'"]+)`, group 1 trimmed,
+/// with the backtracking of Java's engine: the first alternative wins even when all it can capture
+/// is one white-space character.
+fn xmp_conformance_level(xmp: &str) -> String {
+    const KEY: &str = "conformancelevel";
+    let java_ws = |c: char| matches!(c, ' ' | '\t' | '\n' | '\u{0B}' | '\u{0C}' | '\r');
+    let stop = |c: char| matches!(c, '<' | '\'' | '"');
+    let run = |t: &str| -> usize { t.find(stop).unwrap_or(t.len()) };
+    let mut from = 0;
+    while let Some(i) = xmp[from..].find(KEY) {
+        let after = &xmp[from + i + KEY.len()..];
+        // First alternative.
+        if let Some(gt) = after.find('>') {
+            let rest = &after[gt + 1..];
+            let ws: usize = rest.chars().take_while(|&c| java_ws(c)).map(char::len_utf8).sum();
+            let tail = &rest[ws..];
+            let n = run(tail);
+            if n > 0 {
+                return java_trim(&tail[..n]);
+            }
+            if ws > 0 {
+                return String::new();
+            }
+        }
+        // Second alternative.
+        let t = after.trim_start_matches(java_ws);
+        if let Some(t) = t.strip_prefix('=') {
+            let t = t.trim_start_matches(java_ws);
+            if let Some(v) = t.strip_prefix(['\'', '"']) {
+                let n = run(v);
+                if n > 0 {
+                    return java_trim(&v[..n]);
+                }
+            }
+        }
+        from += i + KEY.len();
+    }
+    String::new()
+}
+
+fn java_trim(s: &str) -> String {
+    s.trim_matches(|c: char| c <= ' ').to_string()
+}
+
+fn first_non_blank(values: &[Option<String>]) -> String {
+    values.iter().flatten().find(|v| !v.trim().is_empty()).cloned().unwrap_or_default()
+}
+
+fn hybrid_attachment_filename(doc: &Document) -> String {
+    let Ok(catalog) = doc.catalog() else { return String::new() };
+    if let Some(af) = dict_get(doc, catalog, b"AF").and_then(|o| as_array(doc, o)) {
+        for item in af {
+            let Some(spec) = as_dict(doc, item) else { continue };
+            let name = first_non_blank(&[get_string(doc, spec, b"F"), get_string(doc, spec, b"UF")]);
+            if standard_from_filename(&name) != HybridStandard::None {
+                return name;
+            }
+        }
+    }
+    embedded_files_root(doc).map(|root| tree_filename(doc, root, 0)).unwrap_or_default()
+}
+
+fn tree_filename(doc: &Document, node: &Dictionary, depth: usize) -> String {
+    if depth > 32 {
+        return String::new();
+    }
+    let (names, kids) = name_tree_node(doc, node);
+    for (key, value) in names {
+        let name = match as_dict(doc, value) {
+            Some(spec) => first_non_blank(&[file_spec_filename(doc, spec), get_string(doc, spec, b"UF"), Some(key.clone())]),
+            None => key,
+        };
+        if standard_from_filename(&name) != HybridStandard::None {
+            return name;
+        }
+    }
+    for kid in kids {
+        let n = tree_filename(doc, kid, depth + 1);
+        if !n.is_empty() {
+            return n;
+        }
+    }
+    String::new()
+}
+
+/// `BoundedPdfStream.read`: the decoded stream, at most `max` bytes.
+fn bounded(stream: &lopdf::Stream, max: u64, what: &str) -> std::result::Result<Vec<u8>, FaktError> {
+    let b = decoded(stream).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
+    if b.len() as u64 > max {
+        return Err(facturx(format!("{what} exceeds the {} MiB limit.", max / (1024 * 1024))));
+    }
+    Ok(b)
+}
+
+/// `BoundedPdfStream.requireAttachmentsWithinLimits`: no embedded XML over 10 MiB and no other
+/// attachment over 100 MiB. A PDF this cannot read is left to the readers after it.
+fn require_attachments_within_limits(doc: &Document) -> Result<()> {
+    let mut seen: Vec<*const lopdf::Stream> = Vec::new();
+    let mut check = |name: Option<String>, spec: &Dictionary| -> Result<()> {
+        let Some(ef) = dict_get(doc, spec, b"EF").and_then(|o| match o {
+            Object::Dictionary(d) => Some(d),
+            _ => None,
+        }) else {
+            return Ok(());
+        };
+        let filename = first_non_blank(&[get_string(doc, spec, b"UF"), get_string(doc, spec, b"F"), name]);
+        for key in [b"F".as_slice(), b"UF"] {
+            let Some(stream) = dict_get(doc, ef, key).and_then(|o| as_stream(doc, o)) else { continue };
+            if seen.contains(&(stream as *const _)) {
+                continue;
+            }
+            seen.push(stream);
+            let xml = filename.to_lowercase().ends_with(".xml")
+                || get_name_as_string(doc, &stream.dict, b"Subtype").unwrap_or_else(|| "null".into()).to_lowercase().contains("xml");
+            let Ok(b) = decoded(stream) else { continue };
+            let (max, what) = if xml { (MAX_XML_BYTES as u64, "embedded XML attachment") } else { (MAX_SOURCE_FILE_BYTES, "embedded attachment") };
+            if b.len() as u64 > max {
+                return Err(facturx(format!("{what} exceeds the {} MiB limit.", max / (1024 * 1024))));
+            }
+        }
+        Ok(())
+    };
+    if let Ok(catalog) = doc.catalog() {
+        if let Some(af) = dict_get(doc, catalog, b"AF").and_then(|o| as_array(doc, o)) {
+            for item in af {
+                if let Some(spec) = as_dict(doc, item) {
+                    check(None, spec)?;
+                }
+            }
+        }
+        if let Some(root) = embedded_files_root(doc) {
+            let mut stack = vec![(root, 0usize)];
+            while let Some((node, depth)) = stack.pop() {
+                if depth > 32 {
+                    continue;
+                }
+                let (names, kids) = name_tree_node(doc, node);
+                for (k, v) in names {
+                    if let Some(spec) = as_dict(doc, v) {
+                        check(Some(k), spec)?;
+                    }
+                }
+                for kid in kids.into_iter().rev() {
+                    stack.push((kid, depth + 1));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn parses(xml: &[u8]) -> bool {
+    XmlDocument::parse(xml).is_ok()
+}
+
+/// `XmlSupport.decodePrefix(bytes, 512)` in lower case: the start of the XML as the JDK serializer
+/// writes it when it parses, otherwise the raw start as UTF-8.
+fn head(bytes: &[u8]) -> String {
+    let text = match (parses(bytes), xml::decode(bytes)) {
+        (true, Ok(t)) => {
+            let body = t.trim_start_matches('\u{FEFF}');
+            let body = match body.strip_prefix("<?xml") {
+                Some(r) => r.split_once("?>").map(|(_, r)| r).unwrap_or(r),
+                None => body,
+            };
+            format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>{}", body.trim_start())
+        }
+        _ => String::from_utf8_lossy(&bytes[..bytes.len().min(512)]).into_owned(),
+    };
+    text.chars().take(512).collect::<String>().to_lowercase()
+}
+
+fn looks_like_xml(bytes: &[u8]) -> bool {
+    let h = head(bytes);
+    h.contains("<?xml") || h.contains("<rsm:crossindustryinvoice") || h.contains("<invoice") || h.contains("<creditnote")
+}
+
+/// The invoice XML of a hybrid PDF: Kaltblut's choice, else the first Factur-X attachment.
+pub fn extract_primary_xml(pdf: &Path) -> Result<Vec<u8>> {
+    let bytes = read_source(pdf)?;
+    let mut kaltblut_failure: Option<String> = None;
+    if let Ok(doc) = load(&bytes) {
+        require_attachments_within_limits(&doc)?;
+    }
+    match helger_kaltblut::extract_invoice_xml(&bytes, LIMITS) {
+        Ok(Some(xml)) => {
+            if xml.len() > MAX_XML_BYTES {
+                return Err(facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
+            }
+            if !xml.is_empty() && parses(&xml) {
+                return Ok(xml);
+            }
+        }
+        Ok(None) => {}
+        Err(e) => kaltblut_failure = Some(e),
+    }
+    let fallback = match extract_from_attachments(&bytes) {
+        Ok(xml) => return Ok(xml),
+        Err(FaktError::Facturx(m)) => m,
+        Err(other) => format!("Could not read embedded PDF attachments: {}", io_message(&other)),
+    };
+    match kaltblut_failure {
+        None => Err(facturx(fallback)),
+        Some(k) => Err(facturx(format!("Could not extract embedded XML with Kaltblut ({k}); PDFBox fallback also failed: {fallback}"))),
+    }
+}
+
+fn extract_from_attachments(bytes: &[u8]) -> Result<Vec<u8>> {
+    let doc = load(bytes).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
+    let catalog = doc.catalog().map_err(|e| FaktError::Io(std::io::Error::other(e.to_string())))?;
+    if let Some(af) = dict_get(&doc, catalog, b"AF").and_then(|o| as_array(&doc, o)) {
+        for item in af {
+            let Some(spec) = as_dict(&doc, item) else { continue };
+            let name = first_non_blank(&[get_string(&doc, spec, b"F"), get_string(&doc, spec, b"UF")]);
+            if standard_from_filename(&name) == HybridStandard::None {
+                continue;
+            }
+            let stream = match dict_get(&doc, spec, b"EF") {
+                Some(Object::Dictionary(ef)) => {
+                    dict_get(&doc, ef, b"F").and_then(|o| as_stream(&doc, o)).or_else(|| dict_get(&doc, ef, b"UF").and_then(|o| as_stream(&doc, o)))
+                }
+                Some(o) => as_stream(&doc, o),
+                None => None,
+            };
+            let Some(stream) = stream else { continue };
+            let b = bounded(stream, MAX_XML_BYTES as u64, "embedded XML attachment")?;
+            if looks_like_xml(&b) && parses(&b) {
+                return Ok(b);
+            }
+        }
+    }
+    if let Some(root) = embedded_files_root(&doc)
+        && let Some(xml) = xml_from_tree(&doc, root, 0)?
+    {
+        return Ok(xml);
+    }
+    Err(facturx("No embedded Factur-X XML was found in the PDF."))
+}
+
+fn xml_from_tree(doc: &Document, node: &Dictionary, depth: usize) -> Result<Option<Vec<u8>>> {
+    if depth > 64 {
+        return Ok(None);
+    }
+    let (names, kids) = name_tree_node(doc, node);
+    for (key, value) in names {
+        let Some(spec) = as_dict(doc, value) else { continue };
+        let filename = first_non_blank(&[file_spec_filename(doc, spec), get_string(doc, spec, b"UF"), Some(key)]);
+        let Some(stream) = embedded_file(doc, spec, &[b"UF", b"F"]) else { continue };
+        let subtype = get_name_as_string(doc, &stream.dict, b"Subtype").unwrap_or_default().to_lowercase();
+        let b = match bounded(stream, MAX_XML_BYTES as u64, "embedded XML attachment") {
+            Ok(b) => b,
+            Err(e @ FaktError::Facturx(_)) => {
+                if filename.to_lowercase().ends_with(".xml") || subtype.contains("xml") {
+                    return Err(e);
+                }
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        let lower = filename.to_lowercase();
+        let h = head(&b);
+        let xml_attachment = lower.ends_with(".xml")
+            || subtype.contains("xml")
+            || h.contains("<?xml")
+            || h.contains("<rsm:crossindustryinvoice")
+            || h.contains("<invoice")
+            || h.contains("<creditnote");
+        let invoice_attachment = matches!(lower.as_str(), "factur-x.xml" | "zugferd-invoice.xml" | "xrechnung.xml")
+            || h.contains("crossindustryinvoice")
+            || h.contains("urn:factur-x")
+            || h.contains("urn:zugferd")
+            || h.contains("invoice");
+        if xml_attachment && invoice_attachment {
+            return Ok(parses(&b).then_some(b));
+        }
+    }
+    for kid in kids {
+        if let Some(x) = xml_from_tree(doc, kid, depth + 1)? {
+            return Ok(Some(x));
+        }
+    }
+    Ok(None)
+}
+
+/// The hybrid container rules as an invoice's recipient applies them (`KaltblutHybridSupport`).
+fn kaltblut_report(pdf: &Path) -> Result<ValidationReport> {
+    let bytes = read_source(pdf)?;
+    if let Ok(doc) = load(&bytes) {
+        require_attachments_within_limits(&doc)?;
+    }
+    let settings = helger_kaltblut::Settings {
+        country: helger_kaltblut::Country::Other,
+        check_pdf_a3: true,
+        apply_de_downgrade: true,
+        read_xml_context: true,
+        limits: LIMITS,
+        reference_date: registry::reference_date(),
+    };
+    let layers = helger_kaltblut::validate(&bytes, &settings).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
+    let mut report = ValidationReport::new();
+    for layer in layers {
+        let artefact = match layer.kind {
+            LayerKind::BrHybrid => "Kaltblut BR-HYBRID",
+            LayerKind::PdfA3 => "Kaltblut veraPDF PDF/A",
+        };
+        for f in layer.findings {
+            let severity = match f.severity {
+                helger_kaltblut::Severity::Error => Severity::Error,
+                helger_kaltblut::Severity::Warning => Severity::Warning,
+                helger_kaltblut::Severity::Information => Severity::Info,
+            };
+            let details = IssueDetails {
+                source_location: pdf.display().to_string(),
+                test: String::new(),
+                role: layer.kind.display_name().to_string(),
+            };
+            let location = f.location.as_deref().map(normalize_location).unwrap_or_default();
+            report.add_full(severity, ValidationLayer::Kaltblut, &f.rule_id, &f.message, &location, artefact, details);
+        }
+    }
+    Ok(report)
+}
+
+fn io_message(e: &FaktError) -> String {
+    match e {
+        FaktError::Io(io) => io.to_string(),
+        other => other.to_string(),
+    }
+}
+
+/// Validates a hybrid PDF: its invoice XML, then the Kaltblut container rules.
+pub fn validate_pdf(
+    pdf: &Path,
+    profile: ValidationProfile,
+    rule_set_version: &str,
+    known_inspection: Option<&PdfInspection>,
+    known_xml: Option<&[u8]>,
+) -> ValidationReport {
+    let mut report = ValidationReport::new();
+    let shown = pdf.display().to_string();
+    let inspection = match known_inspection {
+        Some(i) => Some(i.clone()),
+        None => match inspect_pdf(pdf) {
+            Ok(i) => Some(i),
+            Err(FaktError::Facturx(m)) => {
+                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "PDF-XML", &m, &shown);
+                None
+            }
+            Err(e) => {
+                let m = format!("Could not validate PDF with Kaltblut: {}", io_message(&e));
+                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown);
+                None
+            }
+        },
+    };
+    if let Some(inspection) = &inspection {
+        let xml = match known_xml {
+            Some(x) => Ok(x.to_vec()),
+            None => extract_primary_xml(pdf),
+        };
+        match xml {
+            Ok(xml) => {
+                let name = pdf.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                report.add_all(validate::validate_xml_with(&xml, &name, profile, &inspection.hybrid, rule_set_version));
+            }
+            Err(FaktError::Facturx(m)) => report.add(Severity::Fatal, ValidationLayer::Kaltblut, "PDF-XML", &m, &shown),
+            Err(e) => {
+                let m = format!("Could not validate embedded XML: {}", io_message(&e));
+                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown);
+            }
+        }
+        match kaltblut_report(pdf) {
+            Ok(r) => report.add_all(r),
+            Err(FaktError::Facturx(m)) => report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown),
+            Err(e) => {
+                let m = format!("Could not validate PDF with Kaltblut: {}", io_message(&e));
+                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown);
+            }
+        }
+    }
+    report.add_ok_if_empty();
+    report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn conformance_level_follows_java_regex_backtracking() {
+        // Element form: the text after the tag.
+        assert_eq!(xmp_conformance_level("<fx:conformancelevel>en 16931</fx:conformancelevel>"), "en 16931");
+        // Attribute form followed by white space: Java's first alternative captures one space.
+        assert_eq!(xmp_conformance_level("<rdf:description fx:conformancelevel=\"basic\">\n <x/>"), "");
+        // Attribute form with no white space after the tag: the second alternative.
+        assert_eq!(xmp_conformance_level("<d fx:conformancelevel=\"basic\"><x/>"), "basic");
+        assert_eq!(xmp_conformance_level("no level here"), "");
+    }
+
+    #[test]
+    fn standards_from_names() {
+        assert_eq!(standard_from_filename("ZUGFeRD-invoice.xml"), HybridStandard::Zugferd);
+        assert_eq!(standard_from_filename("factur-x.xml"), HybridStandard::FacturX);
+        assert_eq!(standard_from_xmp("…xrechnung.xml…"), HybridStandard::Xrechnung);
+        assert_eq!(standard_from_filename("invoice.xml"), HybridStandard::None);
+    }
+}

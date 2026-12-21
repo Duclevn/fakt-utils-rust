@@ -40,3 +40,81 @@ pub fn write_new(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let _ = std::fs::remove_file(&staged);
     result
 }
+
+/// `writeNew` with a writer: `write` fills a staged sibling file, which is then published at
+/// `target` without replacing an existing file. Nothing is left behind when either step fails.
+pub fn write_new_with(target: &Path, write: impl FnOnce(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
+    let target = std::path::absolute(target)?;
+    let parent = target.parent().unwrap_or(Path::new("."));
+    let (staged, file) = temporary_sibling(parent, ".facturx-conversion-", ".tmp")?;
+    drop(file);
+    let result = write(&staged).and_then(|()| {
+        match std::fs::hard_link(&staged, &target) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, target.display().to_string()))
+            }
+            Err(_) if target.exists() => Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, target.display().to_string())),
+            Err(_) => std::fs::rename(&staged, &target),
+        }
+    });
+    let _ = std::fs::remove_file(&staged);
+    result
+}
+
+/// `writeFully`: writes all of `bytes`, also to a writer that takes a few bytes at a time.
+pub fn write_fully(out: &mut impl Write, mut bytes: &[u8]) -> std::io::Result<()> {
+    while !bytes.is_empty() {
+        let n = out.write(bytes)?;
+        if n == 0 {
+            return Err(std::io::Error::other("Could not write all XML bytes to the staged file."));
+        }
+        bytes = &bytes[n..];
+    }
+    Ok(())
+}
+
+/// `replace`: moves `temp` onto `target`. The original is backed up first and put back when the
+/// move fails.
+pub fn replace(temp: &Path, target: &Path) -> std::io::Result<()> {
+    replace_with(temp, target, |from, to| std::fs::copy(from, to).map(|_| ()))
+}
+
+/// [`replace`] with the copy that makes the backup.
+pub fn replace_with(temp: &Path, target: &Path, backup_copier: impl FnOnce(&Path, &Path) -> std::io::Result<()>) -> std::io::Result<()> {
+    let target = std::path::absolute(target)?;
+    let mut backup: Option<PathBuf> = None;
+    // Set only once the whole original is in the backup: a backup that failed mid-copy is
+    // incomplete and must never be written over the original.
+    let mut backup_complete = false;
+    let result = (|| -> std::io::Result<()> {
+        if target.exists() {
+            let (b, f) = temporary_sibling(target.parent().unwrap_or(Path::new(".")), ".facturx-replace-backup-", ".bak")?;
+            drop(f);
+            backup = Some(b.clone());
+            backup_copier(&target, &b)?;
+            backup_complete = true;
+        }
+        std::fs::rename(temp, &target)
+    })();
+    let result = match result {
+        Ok(()) => Ok(()),
+        Err(failure) => {
+            if backup_complete && let Some(b) = &backup {
+                if let Err(restore) = std::fs::copy(b, &target) {
+                    // The complete backup is kept: the message points the user at it.
+                    return Err(std::io::Error::other(format!(
+                        "Could not replace {}. The original invoice is still available at {} ({failure}; {restore})",
+                        target.display(),
+                        b.display()
+                    )));
+                }
+            }
+            Err(failure)
+        }
+    };
+    if let Some(b) = backup {
+        let _ = std::fs::remove_file(b);
+    }
+    result
+}

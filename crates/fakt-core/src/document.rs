@@ -73,9 +73,9 @@ impl FacturxDocument {
     }
 }
 
-const OPEN_HINT: &str = "Open a Factur-X .pdf file or a standalone .xml invoice using CII or UBL syntax.";
+pub(crate) const OPEN_HINT: &str = "Open a Factur-X .pdf file or a standalone .xml invoice using CII or UBL syntax.";
 
-fn has_extension(p: &Path, ext: &str) -> bool {
+pub(crate) fn has_extension(p: &Path, ext: &str) -> bool {
     p.file_name().map(|n| n.to_string_lossy().to_lowercase().ends_with(ext)).unwrap_or(false)
 }
 
@@ -142,12 +142,16 @@ pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary
         return Err(FaktError::Facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
     }
     let parsed = XmlDocument::parse(bytes)?;
-    let doc = parsed.doc();
+    Ok(summarize_doc(parsed.doc(), hybrid))
+}
+
+/// [`summarize`] of a parsed document.
+pub fn summarize_doc<'d>(doc: &'d roxmltree::Document<'d>, hybrid: &HybridIdentity) -> InvoiceSummary {
     let id = identity::document_identity(doc, hybrid);
     let first = |exprs: &[&str]| -> String {
         exprs.iter().map(|e| xml::text(doc, e)).find(|v| !v.is_empty()).unwrap_or_default()
     };
-    Ok(InvoiceSummary {
+    InvoiceSummary {
         invoice_id: first(&[
             "//*[local-name()='ExchangedDocument']/*[local-name()='ID']",
             "/*[local-name()='Invoice']/*[local-name()='ID']",
@@ -184,7 +188,7 @@ pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary
         syntax_id: id.syntax_id,
         profile_name: id.profile_name,
         ves_id: id.ves_id,
-    })
+    }
 }
 
 /// `saveXmlWithoutValidation`: writes `xml` to `output` through a temporary sibling file and a
@@ -254,4 +258,13 @@ pub fn require_xml_within_limit(bytes: &[u8]) -> Result<&[u8]> {
         return Err(FaktError::Facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
     }
     Ok(bytes)
+}
+
+/// `FacturxService.publishStagedFile`: moves an already validated staged file onto `target`; the
+/// previous contents of `target` are put back when that fails.
+pub fn publish_staged_file(staged: &Path, target: &Path) -> Result<()> {
+    crate::atomic::replace(staged, target).map_err(|e| {
+        let target = std::path::absolute(target).unwrap_or_else(|_| target.to_path_buf());
+        FaktError::Facturx(format!("Could not replace {}: {e}", target.display()))
+    })
 }

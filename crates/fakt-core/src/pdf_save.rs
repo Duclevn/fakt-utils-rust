@@ -109,9 +109,14 @@ fn overwrite_inner(source: &Path, edited_xml: &[u8], options: SaveOptions, temp:
             validation_details(&post)
         )));
     }
-    std::fs::rename(&staged, source)?;
+    crate::atomic::replace(&staged, source)?;
     *temp = None;
     Ok(SaveResult { output_path: source.to_path_buf(), report: post })
+}
+
+/// `FacturxPdfContainerSupport.createSaveTempPdf`: an empty temporary PDF next to `source`.
+pub fn create_save_temp_pdf(source: &Path) -> Result<PathBuf> {
+    new_temp(&std::path::absolute(source)?)
 }
 
 fn new_temp(source: &Path) -> Result<PathBuf> {

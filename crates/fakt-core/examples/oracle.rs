@@ -85,6 +85,30 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
             out.push_str(&fakt_core::peppol::format_document_type(&doctype));
             Ok(out)
         }
+        "analyze" => {
+            let a = fakt_core::analyze::analyze_xml(&read()?).map_err(|e| e.to_string())?;
+            let m = &a.summary;
+            let mut out = format!(
+                "InvoiceSummary[invoiceId={}, typeCode={}, issueDate={}, sellerName={}, buyerName={}, currency={}, lineCount={}, taxTotal={}, grandTotal={}, duePayable={}, guidelineId={}, syntaxId={}, profileName={}, vesId={}]\n",
+                m.invoice_id, m.type_code, m.issue_date, m.seller_name, m.buyer_name, m.currency, m.line_count, m.tax_total, m.grand_total, m.due_payable, m.guideline_id, m.syntax_id, m.profile_name, m.ves_id
+            );
+            for e in &a.peppol_endpoints {
+                let state = format!("{:?}", e.state);
+                let mut java = String::new();
+                for (i, c) in state.chars().enumerate() {
+                    if c.is_uppercase() && i > 0 {
+                        java.push('_');
+                    }
+                    java.push(c.to_ascii_uppercase());
+                }
+                out.push_str(&format!("{}|{}|{}|{java}\n", e.party.label(), e.address, e.scheme));
+            }
+            out.push_str(&format!("{}\n{} {} {}\n{}\n", a.peppol_document_type, a.cdar, a.cii, a.ubl, a.peppol_process));
+            for d in &a.parties {
+                out.push_str(&format!("{}|{}|{}|{}\n", format!("{:?}", d.party).to_uppercase(), d.vat_id, d.tax_registration_id, d.country_code));
+            }
+            Ok(out)
+        }
         "u2closs" => {
             let src = read()?;
             let c = fakt_core::convert::convert_ubl_to_cii_content(std::path::Path::new(input), &src).map_err(|e| e.to_string())?;

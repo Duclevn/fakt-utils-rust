@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+pub mod analyze;
 pub mod anonymize;
 pub mod atomic;
 pub mod convert;

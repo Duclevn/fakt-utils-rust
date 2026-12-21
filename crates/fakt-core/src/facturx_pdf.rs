@@ -259,15 +259,9 @@ pub fn convert_to_zugferd_xrechnung(xml: &[u8]) -> Result<Vec<u8>> {
 pub fn anonymize_to_facturx(cii_xml: &[u8]) -> Result<Vec<u8>> {
     crate::document::require_xml_within_limit(cii_xml)?;
     let anonymized = crate::anonymize::anonymize(cii_xml)?;
-    if !is_cii_syntax(&anonymized) {
+    if !crate::analyze::is_cii_syntax(&anonymized) {
         return err("A Factur-X PDF carries CII XML; save the anonymized copy of a UBL invoice as XML.");
     }
     let pages = crate::visualize::visualize_xml_into_pdf(&anonymized)?;
     crate::pdf_save::create_facturx_from_rendered_pdf(&pages, &anonymized)
-}
-
-/// `FacturxXmlSupport.isCiiSyntax`.
-fn is_cii_syntax(xml: &[u8]) -> bool {
-    crate::document::require_xml_within_limit(xml).is_ok()
-        && XmlDocument::parse(xml).map(|p| crate::convert::is_cii_syntax_document(p.doc())).unwrap_or(false)
 }

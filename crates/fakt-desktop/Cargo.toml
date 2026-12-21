@@ -1,0 +1,21 @@
+[package]
+name = "fakt-desktop"
+description = "The Fakt-utils desktop app: open, validate, edit and save e-invoices."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "fakt-utils-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+fakt-core.workspace = true
+roxmltree.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

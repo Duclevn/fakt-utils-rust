@@ -393,3 +393,21 @@ mod tests {
         assert_eq!(normalize_location("/a[1]"), "/a[1]");
     }
 }
+
+/// `validateXmlWithFacturxFormat`: XML validated as the invoice of `source_pdf`, when it is a PDF
+/// (its hybrid identity picks the rules), and the "no findings" line when nothing was found.
+pub fn validate_xml_with_facturx_format(
+    xml_bytes: &[u8],
+    system_id: &str,
+    source_pdf: Option<&std::path::Path>,
+    profile: ValidationProfile,
+    rule_set_version: &str,
+) -> ValidationReport {
+    let hybrid = match source_pdf {
+        Some(p) if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) => crate::pdf::detect_hybrid_identity(p),
+        _ => HybridIdentity::default(),
+    };
+    let mut report = validate_xml_with(xml_bytes, system_id, profile, &hybrid, rule_set_version);
+    report.add_ok_if_empty();
+    report
+}

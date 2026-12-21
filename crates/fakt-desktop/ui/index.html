@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fakt-utils</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="logo.png" alt="" width="22" height="22"><span>Fakt-utils</span></div>
+    <div class="doc-title" id="docTitle" hidden>
+      <span id="docName"></span>
+      <span class="badge" id="docFormat"></span>
+      <span class="dirty" id="dirtyMark" title="Unsaved changes" hidden>●</span>
+    </div>
+    <div class="actions">
+      <button id="openBtn" class="ghost" title="Open an invoice (Ctrl+O)">Open</button>
+      <button id="validateBtn" class="validate" title="Validate (F5)" disabled>Validate</button>
+      <button id="saveBtn" class="primary" title="Save into the invoice file (Ctrl+S)" disabled>Save</button>
+      <button id="saveXmlBtn" class="ghost" title="Save the XML to a new file" disabled>Save XML as…</button>
+    </div>
+  </header>
+
+  <main id="start" class="start">
+    <section class="start-card">
+      <h1>Open an e-invoice</h1>
+      <p class="lead">A Factur-X, ZUGFeRD or XRechnung PDF, or a CII or UBL XML file. Drop it here or pick it.</p>
+      <button id="startOpen" class="primary big">Open invoice</button>
+      <ul class="features">
+        <li><strong>Validate</strong> EN 16931, Factur-X, XRechnung, Peppol BIS and France CTC rules, and the PDF/A-3 container. Each finding points to its line.</li>
+        <li><strong>Edit</strong> the XML, then save it back into the PDF or the XML file. A save is checked before it is written.</li>
+        <li><strong>Extract</strong> the invoice XML from a hybrid PDF with Save XML as.</li>
+      </ul>
+      <p class="hint">Everything runs on this computer. Nothing is sent anywhere.</p>
+    </section>
+  </main>
+
+  <main id="workspace" class="workspace" hidden>
+    <section class="editor-pane">
+      <div class="pane-head">
+        <span class="pane-title">XML</span>
+        <div class="find" id="findBar" hidden>
+          <input id="findInput" type="search" placeholder="Find" aria-label="Find in XML">
+          <span id="findCount" class="muted"></span>
+          <button id="findPrev" class="ghost small" title="Previous (Shift+Enter)">↑</button>
+          <button id="findNext" class="ghost small" title="Next (Enter)">↓</button>
+          <button id="findClose" class="ghost small" title="Close (Esc)">✕</button>
+        </div>
+        <span class="spacer"></span>
+        <button id="findBtn" class="ghost small" title="Find (Ctrl+F)">Find</button>
+        <button id="formatBtn" class="ghost small" title="Indent the XML">Format</button>
+      </div>
+      <div class="editor">
+        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
+        <textarea id="xml" spellcheck="false" wrap="off" autocomplete="off" aria-label="Invoice XML"></textarea>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card overview">
+        <h2>Invoice</h2>
+        <dl id="overview"></dl>
+      </section>
+    </aside>
+
+    <section class="drawer">
+      <div class="drawer-head">
+        <h2>Validation</h2>
+        <span id="verdict" class="verdict"></span>
+        <div class="filters" id="filters">
+          <button data-filter="all" class="chip active">All</button>
+          <button data-filter="blocking" class="chip">Errors</button>
+          <button data-filter="WARNING" class="chip">Warnings</button>
+          <button data-filter="INFO" class="chip">Info</button>
+        </div>
+        <span class="spacer"></span>
+        <span id="ruleSet" class="muted rule-set"></span>
+      </div>
+      <ol id="findings" class="findings"></ol>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusPath" class="muted"></span>
+    <span id="statusMsg"></span>
+    <span id="cursorPos" class="muted"></span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="dropHint" class="drop-hint" hidden>Drop the invoice to open it</div>
+
+  <script src="app.js"></script>
+</body>
+</html>

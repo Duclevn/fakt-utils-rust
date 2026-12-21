@@ -1,0 +1,277 @@
+//! The Fakt-utils desktop app: a Tauri window over `fakt-core`.
+//!
+//! The window is plain HTML, CSS and JavaScript in `ui/`; every action calls one of the commands
+//! below, which run the same code as the `fakt-utils` command line.
+
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::path::{Path, PathBuf};
+
+use fakt_core::document::{self, FacturxDocument, InvoiceSourceType};
+use fakt_core::registry::RuleSetVersions;
+use fakt_core::{ValidationProfile, ValidationReport};
+use serde_json::{json, Value};
+
+fn report_json(report: &ValidationReport) -> Value {
+    let issues: Vec<Value> = report
+        .issues()
+        .iter()
+        .map(|i| {
+            json!({
+                "severity": i.severity.to_string(),
+                "layer": i.layer.name(),
+                "validationLib": i.layer.display_label(),
+                "code": i.code,
+                "message": i.message,
+                "location": i.location,
+                "artefact": i.artefact,
+                "sourceLocation": i.details.source_location,
+                "guidance": i.guidance,
+                "test": i.details.test,
+                "role": i.details.role,
+                "blocking": i.blocking(),
+            })
+        })
+        .collect();
+    let rule_set = RuleSetVersions::of(report).map(|v| {
+        json!({
+            "id": v.rule_set,
+            "name": v.used_name(),
+            "version": v.used_version,
+            "latestVersion": v.latest_version(),
+            "defaultVersion": v.default_version,
+            "versions": v.versions,
+            "names": v.names,
+        })
+    });
+    json!({
+        "summary": report.summary(),
+        "fatalCount": report.fatal_count(),
+        "errorCount": report.error_count(),
+        "blockingCount": report.blocking_count(),
+        "warningCount": report.warning_count(),
+        "issues": issues,
+        "ruleSet": rule_set,
+    })
+}
+
+fn summary_json(s: &document::InvoiceSummary) -> Value {
+    json!({
+        "invoiceId": s.invoice_id,
+        "typeCode": s.type_code,
+        "issueDate": s.issue_date,
+        "seller": s.seller_name,
+        "buyer": s.buyer_name,
+        "currency": s.currency,
+        "lineCount": s.line_count,
+        "taxTotal": s.tax_total,
+        "grandTotal": s.grand_total,
+        "duePayable": s.due_payable,
+        "guideline": s.guideline_id,
+        "syntax": s.syntax_id,
+        "profile": s.profile_name,
+        "vesId": s.ves_id,
+    })
+}
+
+fn document_json(d: &FacturxDocument) -> Value {
+    let s = &d.summary;
+    json!({
+        "source": d.source_path.display().to_string(),
+        "name": d.source_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+        "type": d.source_type.name(),
+        "format": d.format_name(),
+        "pages": d.pdf_page_count,
+        "xml": String::from_utf8_lossy(&d.original_xml).trim_start_matches('\u{FEFF}').to_string(),
+        "summary": summary_json(s),
+        "report": report_json(&d.validation_report),
+    })
+}
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())
+}
+
+/// Opens an invoice (a hybrid PDF or an XML file) and validates it.
+#[tauri::command]
+async fn open_invoice(path: String) -> Result<Value, String> {
+    blocking(move || document::open(Path::new(&path), true).map(|d| document_json(&d)).map_err(|e| e.to_string())).await?
+}
+
+/// Validates the file as it is on disk: a PDF with its container rules, an XML file alone.
+#[tauri::command]
+async fn validate_file(path: String, rule_set_version: Option<String>) -> Result<Value, String> {
+    blocking(move || {
+        let p = PathBuf::from(&path);
+        let version = rule_set_version.unwrap_or_default();
+        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let report = if name.to_lowercase().ends_with(".pdf") {
+            fakt_core::pdf::validate_pdf(&p, ValidationProfile::Default, &version, None, None)
+        } else {
+            let xml = fakt_core::xml::read_xml_file(&p).map_err(|e| e.to_string())?;
+            fakt_core::validate_xml(&xml, &name, ValidationProfile::Default, &version)
+        };
+        Ok(report_json(&report))
+    })
+    .await?
+}
+
+/// Validates edited XML as the invoice of `path` (whose hybrid identity, for a PDF, picks the rules).
+#[tauri::command]
+async fn validate_text(path: String, xml: String, rule_set_version: Option<String>) -> Result<Value, String> {
+    blocking(move || {
+        let p = PathBuf::from(&path);
+        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        let report = fakt_core::validate::validate_xml_with_facturx_format(
+            xml.as_bytes(),
+            &name,
+            Some(&p),
+            ValidationProfile::Default,
+            &rule_set_version.unwrap_or_default(),
+        );
+        let mut out = report_json(&report);
+        let hybrid = if name.to_lowercase().ends_with(".pdf") { fakt_core::pdf::detect_hybrid_identity(&p) } else { Default::default() };
+        if let Ok(s) = document::summarize(xml.as_bytes(), &hybrid) {
+            out["invoice"] = summary_json(&s);
+        }
+        out
+    })
+    .await
+}
+
+/// Saves edited XML into the invoice's own file, with the strict checks of the Java app.
+#[tauri::command]
+async fn save_invoice(path: String, xml: String) -> Result<Value, String> {
+    blocking(move || {
+        let p = PathBuf::from(&path);
+        let source_type = if path.to_lowercase().ends_with(".pdf") { InvoiceSourceType::Pdf } else { InvoiceSourceType::Xml };
+        let result = match source_type {
+            InvoiceSourceType::Pdf => {
+                fakt_core::pdf_save::overwrite_pdf(&p, xml.as_bytes(), fakt_core::pdf_save::SaveOptions::STRICT)
+            }
+            InvoiceSourceType::Xml => document::overwrite_xml(&p, xml.as_bytes(), fakt_core::pdf_save::SaveOptions::STRICT),
+        }
+        .map_err(|e| e.to_string())?;
+        Ok(json!({ "wrote": result.output_path.display().to_string(), "report": report_json(&result.report) }))
+    })
+    .await?
+}
+
+/// Writes XML text to a new file (Save XML as).
+#[tauri::command]
+async fn save_xml_as(path: String, xml: String) -> Result<String, String> {
+    blocking(move || {
+        document::save_xml_without_validation(Path::new(&path), xml.as_bytes())
+            .map(|p| p.display().to_string())
+            .map_err(|e| e.to_string())
+    })
+    .await?
+}
+
+/// The line and column (1-based) of the element a finding's location names.
+#[tauri::command]
+fn locate(xml: String, location: String) -> Option<(usize, usize)> {
+    locate_in(&xml, &location)
+}
+
+/// The line and column of each location, for the findings list and the editor's gutter; the XML is
+/// parsed once.
+#[tauri::command]
+async fn locate_many(xml: String, locations: Vec<String>) -> Result<Vec<Option<(usize, usize)>>, String> {
+    blocking(move || {
+        let Ok(doc) = roxmltree::Document::parse_with_options(&xml, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() }) else {
+            return locations.iter().map(|_| None).collect();
+        };
+        locations.iter().map(|l| if l.starts_with('/') { locate_doc(&doc, l) } else { None }).collect()
+    })
+    .await
+}
+
+/// The invoice named on the command line (as "Open with" passes it), if any.
+#[tauri::command]
+fn initial_file() -> Option<String> {
+    std::env::args_os().skip(1).map(PathBuf::from).find(|p| p.is_file()).map(|p| p.display().to_string())
+}
+
+#[tauri::command]
+fn app_version() -> String {
+    fakt_core::VERSION.to_string()
+}
+
+/// Follows a location such as `/rsm:CrossIndustryInvoice[1]/ram:X[2]/@schemeID` or
+/// `/:Invoice[1]/cac:Y[1]` (`:` for the default namespace) to its element.
+pub fn locate_in(xml: &str, location: &str) -> Option<(usize, usize)> {
+    let doc = roxmltree::Document::parse_with_options(xml, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() }).ok()?;
+    locate_doc(&doc, location)
+}
+
+fn locate_doc(doc: &roxmltree::Document<'_>, location: &str) -> Option<(usize, usize)> {
+    let mut node = doc.root();
+    let mut found = None;
+    for step in location.split('/').filter(|s| !s.is_empty()) {
+        if step.starts_with('@') || step.starts_with("text()") || step.starts_with("namespace::") {
+            break;
+        }
+        let (name, index) = match step.find('[') {
+            Some(i) => (&step[..i], step[i + 1..].trim_end_matches(']').parse::<usize>().unwrap_or(1)),
+            None => (step, 1),
+        };
+        let (prefix, local) = match name.split_once(':') {
+            Some((p, l)) => (Some(p), l),
+            None => (None, name),
+        };
+        let ns: Option<String> = match prefix {
+            Some("") => node.lookup_namespace_uri(None).map(str::to_string).or_else(|| doc.root_element().tag_name().namespace().map(str::to_string)),
+            Some(p) => {
+                let scope = if node.is_root() { doc.root_element() } else { node };
+                scope.lookup_namespace_uri(Some(p)).map(str::to_string)
+            }
+            None => None,
+        };
+        let next = node
+            .children()
+            .filter(|c| {
+                c.is_element()
+                    && c.tag_name().name() == local
+                    && (local == "*" || prefix.is_none() || c.tag_name().namespace().map(str::to_string) == ns)
+            })
+            .nth(index.saturating_sub(1))
+            .or_else(|| node.children().filter(|c| c.is_element() && c.tag_name().name() == local).nth(index.saturating_sub(1)))?;
+        node = next;
+        found = Some(next);
+    }
+    let n = found?;
+    let pos = doc.text_pos_at(n.range().start);
+    Some((pos.row as usize, pos.col as usize))
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            open_invoice,
+            validate_file,
+            validate_text,
+            save_invoice,
+            save_xml_as,
+            locate,
+            locate_many,
+            app_version,
+            initial_file
+        ])
+        .run(tauri::generate_context!())
+        .expect("the window could not start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locates_elements_by_prefixed_and_default_namespace_paths() {
+        let xml = "<Invoice xmlns=\"urn:i\" xmlns:cbc=\"urn:c\">\n  <cbc:ID>1</cbc:ID>\n  <cbc:Note>a</cbc:Note>\n  <cbc:Note>b</cbc:Note>\n</Invoice>";
+        assert_eq!(locate_in(xml, "/:Invoice[1]/cbc:Note[2]"), Some((4, 3)));
+        assert_eq!(locate_in(xml, "/:Invoice[1]/cbc:ID[1]/@schemeID"), Some((2, 3)));
+        assert_eq!(locate_in(xml, "/:Invoice[1]/cbc:Missing[1]"), None);
+    }
+}

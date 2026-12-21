@@ -32,6 +32,11 @@ fn parse_date(s: &str) -> Option<(u16, u8, u8)> {
     (p.next().is_none() && (1..=12).contains(&d.1) && (1..=31).contains(&d.2)).then_some(d)
 }
 
+/// The calendar year (UTC) of seconds since 1970.
+pub fn civil_year_of(unix_seconds: i64) -> i64 {
+    i64::from(civil_from_days(unix_seconds.div_euclid(86_400)).0)
+}
+
 /// Days since 1970-01-01 to a calendar date (Howard Hinnant's algorithm).
 fn civil_from_days(z: i64) -> (u16, u8, u8) {
     let z = z + 719_468;

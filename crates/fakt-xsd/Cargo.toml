@@ -1,0 +1,11 @@
+[package]
+name = "fakt-xsd"
+description = "XML Schema 1.0 validation for the UBL, CII, XMLDSig and XAdES schemas that e-invoices use."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+roxmltree.workspace = true
+regex.workspace = true
+thiserror.workspace = true

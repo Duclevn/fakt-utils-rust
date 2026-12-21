@@ -1,0 +1,685 @@
+//! Validating a document against a [`SchemaSet`], with Xerces' wording.
+
+use std::rc::Rc;
+
+use roxmltree::Node;
+
+use crate::datatypes::{self, Builtin, WhiteSpace};
+use crate::model::*;
+use crate::XSI;
+
+/// One validation error, at the line and column where the element or attribute starts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct XsdError {
+    pub line: u32,
+    pub column: u32,
+    pub message: String,
+}
+
+#[derive(Clone)]
+enum Matched {
+    Decl(Rc<ElementDecl>),
+    Wild(Process),
+}
+
+struct Failure {
+    pos: usize,
+    expected: Vec<String>,
+    /// The children matched on the way to the furthest failure.
+    matched: Vec<(usize, Matched)>,
+}
+
+struct Validator<'s, 'd> {
+    set: &'s SchemaSet,
+    doc: &'d roxmltree::Document<'d>,
+    errors: Vec<XsdError>,
+}
+
+impl SchemaSet {
+    /// Validates `doc` and returns every error found, in document order.
+    pub fn validate(&self, doc: &roxmltree::Document<'_>) -> Vec<XsdError> {
+        let mut v = Validator { set: self, doc, errors: Vec::new() };
+        let root = doc.root_element();
+        let name = qn(root.tag_name().namespace().unwrap_or(""), root.tag_name().name());
+        match self.elements.get(&name) {
+            Some(decl) => v.element(root, decl),
+            None => {
+                v.error(root, format!("cvc-elt.1.a: Cannot find the declaration of element '{}'.", display(root)));
+                v.lax_children(root);
+            }
+        }
+        v.errors
+    }
+}
+
+fn display(n: Node<'_, '_>) -> String {
+    let local = n.tag_name().name();
+    match n.tag_name().namespace() {
+        Some(ns) => match n.lookup_prefix(ns) {
+            Some(p) if !p.is_empty() => format!("{p}:{local}"),
+            _ => local.to_string(),
+        },
+        None => local.to_string(),
+    }
+}
+
+fn xerces_qname(ns: &str, local: &str) -> String {
+    if ns.is_empty() { local.to_string() } else { format!("\"{ns}\":{local}") }
+}
+
+fn attr_display(a: &roxmltree::Attribute<'_, '_>, owner: Node<'_, '_>) -> String {
+    match a.namespace() {
+        Some(ns) => match owner.lookup_prefix(ns) {
+            Some(p) if !p.is_empty() => format!("{p}:{}", a.name()),
+            _ => a.name().to_string(),
+        },
+        None => a.name().to_string(),
+    }
+}
+
+impl<'s, 'd> Validator<'s, 'd> {
+    fn error(&mut self, n: Node<'_, '_>, message: String) {
+        let pos = self.doc.text_pos_at(n.range().start);
+        self.errors.push(XsdError { line: pos.row, column: pos.col, message });
+    }
+
+    fn type_name(&self, r: &TypeRef) -> String {
+        match self.set.lookup(r) {
+            Some((_, TypeDef::Simple(SimpleType { name: Some(q), .. }))) | Some((_, TypeDef::Complex(ComplexType { name: Some(q), .. }))) => q.1.to_string(),
+            Some((id, _)) => format!("#AnonType_{}", id.0),
+            None => "?".into(),
+        }
+    }
+
+    fn element(&mut self, n: Node<'d, 'd>, decl: &ElementDecl) {
+        if decl.is_abstract {
+            self.error(n, format!("cvc-elt.2: The value of {{abstract}} in the element declaration for '{}' must be false.", display(n)));
+            return;
+        }
+        let mut type_ref = decl.type_ref.clone();
+        if let Some(t) = n.attribute((XSI, "type")) {
+            let (p, l) = t.split_once(':').unwrap_or(("", t));
+            let ns = n.lookup_namespace_uri(if p.is_empty() { None } else { Some(p) }).unwrap_or("");
+            let q = qn(ns, l);
+            if self.set.type_names.contains_key(&q) {
+                type_ref = Some(TypeRef::Named(q));
+            } else {
+                self.error(n, format!("cvc-elt.4.2: Cannot resolve '{t}' to a type definition for element '{}'.", display(n)));
+                return;
+            }
+        }
+        if n.attribute((XSI, "nil")) == Some("true") {
+            if !decl.nillable {
+                self.error(n, format!("cvc-elt.3.1: Attribute 'http://www.w3.org/2001/XMLSchema-instance,nil' must not appear on element '{}', because the {{nillable}} property of '{}' is false.", display(n), display(n)));
+            } else if n.children().any(|c| c.is_element() || c.is_text() && !c.text().unwrap_or("").trim().is_empty()) {
+                self.error(n, format!("cvc-elt.3.2.1: Element '{}' cannot have character or element information [children], because 'http://www.w3.org/2001/XMLSchema-instance,nil' is specified.", display(n)));
+            }
+            return;
+        }
+        let type_ref = type_ref.unwrap_or(TypeRef::Id(self.set.any_type.unwrap()));
+        let Some((_, def)) = self.set.lookup(&type_ref) else {
+            self.error(n, format!("src-resolve: Cannot resolve the type of element '{}'.", display(n)));
+            return;
+        };
+        match def {
+            TypeDef::Simple(_) => {
+                for a in n.attributes() {
+                    if a.namespace() == Some(XSI) || a.namespace() == Some("http://www.w3.org/2000/xmlns/") {
+                        continue;
+                    }
+                    self.error(n, format!("cvc-type.3.1.1: Element '{}' is a simple type, so it cannot have attributes, excepting those whose namespace name is identical to 'http://www.w3.org/2001/XMLSchema-instance' and whose [local name] is one of 'type', 'nil', 'schemaLocation' or 'noNamespaceSchemaLocation'. However, the attribute, '{}' was found.", display(n), attr_display(&a, n)));
+                }
+                if n.children().any(|c| c.is_element()) {
+                    self.error(n, format!("cvc-type.3.1.2: Element '{}' is a simple type, so it must have no element information item [children].", display(n)));
+                    return;
+                }
+                let text = text_of(n);
+                if let Err(e) = self.check_simple(&text, &type_ref) {
+                    self.error(n, e);
+                    let shown = self.normalized_for(&text, &type_ref);
+                    self.error(n, format!("cvc-type.3.1.3: The value '{shown}' of element '{}' is not valid.", display(n)));
+                } else if let Some(f) = &decl.fixed {
+                    if text.trim() != f.trim() {
+                        self.error(n, format!("cvc-elt.5.2.2.2.2: The value '{text}' of element '{}' does not match the {{value constraint}} value '{f}'.", display(n)));
+                    }
+                }
+            }
+            TypeDef::Complex(_) => self.complex(n, &type_ref),
+        }
+    }
+
+    /// The attribute uses, attribute wildcard and content of a complex type, following its bases.
+    fn effective(&self, r: &TypeRef) -> (Vec<AttrUse>, Option<(NsConstraint, Process)>, Content) {
+        let Some((_, TypeDef::Complex(t))) = self.set.lookup(r) else {
+            // A simple type used as the base of simple content.
+            return (vec![], None, Content::Simple(Some(r.clone())));
+        };
+        let base = t.base.as_ref().map(|b| self.effective(b));
+        match (t.derivation, base) {
+            (Derivation::None, _) | (_, None) => (t.attrs.clone(), t.any_attr.clone(), t.content.clone()),
+            (Derivation::Extension, Some((mut attrs, any, content))) => {
+                for a in &t.attrs {
+                    attrs.retain(|x| x.name != a.name);
+                    attrs.push(a.clone());
+                }
+                let any = t.any_attr.clone().or(any);
+                let content = match (&t.content, content) {
+                    (Content::Simple(None), base) => base,
+                    (Content::Simple(Some(s)), _) => Content::Simple(Some(s.clone())),
+                    (Content::Elements(p, m), Content::Elements(bp, _)) => {
+                        Content::Elements(Particle { min: 1, max: Some(1), term: Term::Sequence(vec![bp, p.clone()]) }, *m)
+                    }
+                    (Content::Empty, base) => base,
+                    (own, _) => own.clone(),
+                };
+                (attrs, any, content)
+            }
+            (Derivation::Restriction, Some((mut attrs, any, content))) => {
+                for a in &t.attrs {
+                    attrs.retain(|x| x.name != a.name);
+                    if !a.prohibited {
+                        attrs.push(a.clone());
+                    }
+                }
+                let any = if t.any_attr.is_some() { t.any_attr.clone() } else { any.filter(|_| false) };
+                let content = match &t.content {
+                    Content::Simple(None) => content,
+                    other => other.clone(),
+                };
+                (attrs, any, content)
+            }
+        }
+    }
+
+    fn complex(&mut self, n: Node<'d, 'd>, r: &TypeRef) {
+        let (attrs, any_attr, content) = self.effective(r);
+        // Attributes.
+        for a in n.attributes() {
+            let ns = a.namespace().unwrap_or("");
+            if ns == XSI {
+                continue;
+            }
+            let q = qn(ns, a.name());
+            match attrs.iter().find(|u| u.name == q && !u.prohibited) {
+                Some(u) => {
+                    if let Some(t) = &u.type_ref {
+                        if let Err(e) = self.check_simple(a.value(), t) {
+                            self.error(n, e);
+                            let shown = self.normalized_for(a.value(), t);
+                            let tn = self.type_name(t);
+                            self.error(n, format!("cvc-attribute.3: The value '{shown}' of attribute '{}' on element '{}' is not valid with respect to its type, '{tn}'.", attr_display(&a, n), display(n)));
+                            continue;
+                        }
+                    }
+                    if let Some(f) = &u.fixed {
+                        if a.value().trim() != f.trim() {
+                            self.error(n, format!("cvc-complex-type.3.1: Value '{}' of attribute '{}' of element '{}' is not valid with respect to the corresponding attribute use. Attribute '{}' has a fixed value of '{f}'.", a.value(), attr_display(&a, n), display(n), attr_display(&a, n)));
+                        }
+                    }
+                }
+                None => {
+                    let allowed = any_attr.as_ref().is_some_and(|(c, _)| c.allows(ns));
+                    if !allowed {
+                        self.error(n, format!("cvc-complex-type.3.2.2: Attribute '{}' is not allowed to appear in element '{}'.", attr_display(&a, n), display(n)));
+                    } else if let Some((_, Process::Strict)) = &any_attr {
+                        if let Some(g) = self.set.attributes.get(&q) {
+                            if let Some(t) = &g.type_ref {
+                                if let Err(e) = self.check_simple(a.value(), t) {
+                                    self.error(n, e);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for u in attrs.iter().filter(|u| u.required) {
+            if n.attribute((&*u.name.0, &*u.name.1)).is_none() && !(u.name.0.is_empty() && n.attribute(&*u.name.1).is_some()) {
+                self.error(n, format!("cvc-complex-type.4: Attribute '{}' must appear on element '{}'.", u.name.1, display(n)));
+            }
+        }
+        // Content.
+        match content {
+            Content::Empty => {
+                if n.children().any(|c| c.is_element() || c.is_text() && !c.text().unwrap_or("").trim().is_empty()) {
+                    self.error(n, format!("cvc-complex-type.2.1: Element '{}' must have no character or element information item [children], because the type's content type is empty.", display(n)));
+                }
+            }
+            Content::Simple(st) => {
+                if n.children().any(|c| c.is_element()) {
+                    self.error(n, format!("cvc-complex-type.2.2: Element '{}' must have no element [children], and the value must be valid.", display(n)));
+                    return;
+                }
+                if let Some(st) = st {
+                    let text = text_of(n);
+                    if let Err(e) = self.check_simple(&text, &st) {
+                        self.error(n, e);
+                        self.error(n, format!("cvc-complex-type.2.2: Element '{}' must have no element [children], and the value must be valid.", display(n)));
+                    }
+                }
+            }
+            Content::Elements(p, mixed) => {
+                if !mixed {
+                    if let Some(t) = n.children().find(|c| c.is_text() && !c.text().unwrap_or("").trim().is_empty()) {
+                        let _ = t;
+                        self.error(n, format!("cvc-complex-type.2.3: Element '{}' cannot have character [children], because the type's content type is element-only.", display(n)));
+                    }
+                }
+                let kids: Vec<Node<'d, 'd>> = n.children().filter(|c| c.is_element()).collect();
+                let mut matched: Vec<(usize, Matched)> = Vec::new();
+                let mut frontier = Failure { pos: 0, expected: Vec::new(), matched: Vec::new() };
+                let end = self.match_particle(&p, &kids, 0, &mut matched, &mut frontier);
+                let pos = match end {
+                    Some(pos) => pos,
+                    None => frontier.pos,
+                };
+                let failed = end.is_none() || pos < kids.len();
+                if !failed {
+                    for (i, m) in matched {
+                        self.matched_child(kids[i], m);
+                    }
+                    return;
+                }
+                let at = if end.is_none() { frontier.pos } else { pos.max(frontier.pos) };
+                let expected = if frontier.pos == at { dedup(frontier.expected.clone()) } else { Vec::new() };
+                let before: Vec<(usize, Matched)> = if end.is_none() { frontier.matched.clone() } else { matched };
+                // Xerces reports in document order: the children before the failure, the content
+                // error, then the remaining children against their global declarations.
+                for (i, m) in before.into_iter().filter(|(i, _)| *i < at) {
+                    self.matched_child(kids[i], m);
+                }
+                if at < kids.len() {
+                    let k = kids[at];
+                    let shown = xerces_qname(k.tag_name().namespace().unwrap_or(""), k.tag_name().name());
+                    if expected.is_empty() {
+                        self.error(k, format!("cvc-complex-type.2.4.d: Invalid content was found starting with element '{{{shown}}}'. No child element is expected at this point."));
+                    } else {
+                        self.error(k, format!("cvc-complex-type.2.4.a: Invalid content was found starting with element '{{{shown}}}'. One of '{{{}}}' is expected.", expected.join(", ")));
+                    }
+                    for k in kids.iter().skip(at) {
+                        self.lax(*k);
+                    }
+                } else {
+                    self.error(n, format!("cvc-complex-type.2.4.b: The content of element '{}' is not complete. One of '{{{}}}' is expected.", display(n), expected.join(", ")));
+                }
+            }
+        }
+    }
+
+    fn matched_child(&mut self, k: Node<'d, 'd>, m: Matched) {
+        match m {
+            Matched::Decl(d) => self.element(k, &d),
+            Matched::Wild(Process::Skip) => {}
+            Matched::Wild(process) => {
+                let q = qn(k.tag_name().namespace().unwrap_or(""), k.tag_name().name());
+                match self.set.elements.get(&q).cloned() {
+                    Some(d) => self.element(k, &d),
+                    None if process == Process::Strict => {
+                        self.error(k, format!("cvc-complex-type.2.4.c: The matching wildcard is strict, but no declaration can be found for element '{}'.", display(k)));
+                    }
+                    None => {}
+                }
+            }
+        }
+    }
+
+    /// Validates an element by its global declaration, or its children if it has none.
+    fn lax(&mut self, k: Node<'d, 'd>) {
+        let q = qn(k.tag_name().namespace().unwrap_or(""), k.tag_name().name());
+        match self.set.elements.get(&q).cloned() {
+            Some(d) => self.element(k, &d),
+            None => self.lax_children(k),
+        }
+    }
+
+    fn lax_children(&mut self, n: Node<'d, 'd>) {
+        for k in n.children().filter(|c| c.is_element()) {
+            self.lax(k);
+        }
+    }
+
+    fn element_name_of(&self, r: &ElemRef) -> QName {
+        match r {
+            ElemRef::Global(q) => q.clone(),
+            ElemRef::Local(d) => d.name.clone(),
+        }
+    }
+
+    fn decl_of(&self, r: &ElemRef) -> Option<Rc<ElementDecl>> {
+        match r {
+            ElemRef::Global(q) => self.set.elements.get(q).cloned(),
+            ElemRef::Local(d) => Some(d.clone()),
+        }
+    }
+
+    fn note(&self, frontier: &mut Failure, pos: usize, what: String, out: &[(usize, Matched)]) {
+        if pos > frontier.pos || frontier.expected.is_empty() {
+            frontier.pos = pos;
+            frontier.expected = vec![what];
+            frontier.matched = out.to_vec();
+        } else if pos == frontier.pos {
+            frontier.expected.push(what);
+            if out.len() > frontier.matched.len() {
+                frontier.matched = out.to_vec();
+            }
+        }
+    }
+
+    fn nullable(&self, p: &Particle) -> bool {
+        p.min == 0
+            || match &p.term {
+                Term::Sequence(ps) | Term::All(ps) => ps.iter().all(|x| self.nullable(x)),
+                Term::Choice(ps) => ps.iter().any(|x| self.nullable(x)),
+                _ => false,
+            }
+    }
+
+    /// Matches one occurrence of a term; `None` when it cannot match here.
+    fn match_term(&self, t: &Term, kids: &[Node<'d, 'd>], pos: usize, out: &mut Vec<(usize, Matched)>, frontier: &mut Failure) -> Option<usize> {
+        match t {
+            Term::Element(r) => {
+                let name = self.element_name_of(r);
+                if let Some(k) = kids.get(pos) {
+                    if k.tag_name().name() == &*name.1 && k.tag_name().namespace().unwrap_or("") == &*name.0 {
+                        if let Some(d) = self.decl_of(r) {
+                            out.push((pos, Matched::Decl(d)));
+                            return Some(pos + 1);
+                        }
+                    }
+                }
+                self.note(frontier, pos, xerces_qname(&name.0, &name.1), out);
+                None
+            }
+            Term::Any(c, process) => {
+                if let Some(k) = kids.get(pos) {
+                    if c.allows(k.tag_name().namespace().unwrap_or("")) {
+                        out.push((pos, Matched::Wild(*process)));
+                        return Some(pos + 1);
+                    }
+                }
+                let wc = match c {
+                    NsConstraint::Any => "WC[##any]".to_string(),
+                    NsConstraint::Other(t) => format!("WC[##other:\"{t}\"]"),
+                    NsConstraint::List(l) => format!("WC[{}]", l.iter().map(|x| format!("\"{x}\"")).collect::<Vec<_>>().join(", ")),
+                };
+                self.note(frontier, pos, wc, out);
+                None
+            }
+            Term::Sequence(ps) => {
+                let mut cur = pos;
+                let mark = out.len();
+                for p in ps {
+                    match self.match_particle(p, kids, cur, out, frontier) {
+                        Some(n) => cur = n,
+                        None => {
+                            out.truncate(mark);
+                            return None;
+                        }
+                    }
+                }
+                Some(cur)
+            }
+            Term::Choice(ps) => {
+                let mut empty_ok = false;
+                for p in ps {
+                    let mark = out.len();
+                    match self.match_particle(p, kids, pos, out, frontier) {
+                        Some(n) if n > pos => return Some(n),
+                        Some(_) => {
+                            out.truncate(mark);
+                            empty_ok = true;
+                        }
+                        None => out.truncate(mark),
+                    }
+                }
+                if empty_ok { Some(pos) } else { None }
+            }
+            Term::All(ps) => {
+                let mut used = vec![false; ps.len()];
+                let mut cur = pos;
+                'outer: loop {
+                    for (i, p) in ps.iter().enumerate() {
+                        if used[i] {
+                            continue;
+                        }
+                        let mark = out.len();
+                        if let Some(n) = self.match_term(&p.term, kids, cur, out, frontier) {
+                            if n > cur {
+                                used[i] = true;
+                                cur = n;
+                                continue 'outer;
+                            }
+                        }
+                        out.truncate(mark);
+                    }
+                    break;
+                }
+                for (i, p) in ps.iter().enumerate() {
+                    if !used[i] && p.min > 0 {
+                        return None;
+                    }
+                }
+                Some(cur)
+            }
+        }
+    }
+
+    /// Matches a particle with its occurrence bounds, greedily (schemas are deterministic).
+    fn match_particle(&self, p: &Particle, kids: &[Node<'d, 'd>], pos: usize, out: &mut Vec<(usize, Matched)>, frontier: &mut Failure) -> Option<usize> {
+        let mut cur = pos;
+        let mut count = 0u32;
+        while p.max.is_none_or(|m| count < m) {
+            let mark = out.len();
+            match self.match_term(&p.term, kids, cur, out, frontier) {
+                Some(n) if n > cur => {
+                    cur = n;
+                    count += 1;
+                }
+                Some(_) => {
+                    out.truncate(mark);
+                    // The term matched nothing: it is satisfied as often as needed.
+                    count = count.max(p.min);
+                    break;
+                }
+                None => {
+                    out.truncate(mark);
+                    break;
+                }
+            }
+        }
+        if count < p.min && !self.nullable(&Particle { min: 1, max: Some(1), term: p.term.clone() }) {
+            return None;
+        }
+        Some(cur)
+    }
+
+    fn normalized_for(&self, v: &str, r: &TypeRef) -> String {
+        datatypes::normalize(v, self.white_space(r))
+    }
+
+    fn white_space(&self, r: &TypeRef) -> WhiteSpace {
+        let mut cur = Some(r.clone());
+        let mut guard = 0;
+        while let Some(t) = cur {
+            guard += 1;
+            if guard > 64 {
+                break;
+            }
+            match self.set.lookup(&t) {
+                Some((_, TypeDef::Simple(st))) => {
+                    if let Some(ws) = st.facets.white_space {
+                        return ws;
+                    }
+                    match &st.variety {
+                        Some(Variety::Atomic(b)) => return b.white_space(),
+                        Some(_) => return WhiteSpace::Collapse,
+                        None => cur = st.base.clone(),
+                    }
+                }
+                Some((_, TypeDef::Complex(_))) => match self.effective(&t).2 {
+                    Content::Simple(Some(s)) => cur = Some(s),
+                    _ => return WhiteSpace::Preserve,
+                },
+                None => return WhiteSpace::Preserve,
+            }
+        }
+        WhiteSpace::Preserve
+    }
+
+    /// The built-in type at the root of a simple type's derivation.
+    fn primitive(&self, r: &TypeRef) -> Option<Builtin> {
+        let mut cur = Some(r.clone());
+        let mut guard = 0;
+        while let Some(t) = cur {
+            guard += 1;
+            if guard > 64 {
+                return None;
+            }
+            match self.set.lookup(&t)? {
+                (_, TypeDef::Simple(st)) => match &st.variety {
+                    Some(Variety::Atomic(b)) => return Some(*b),
+                    Some(_) => return None,
+                    None => cur = st.base.clone(),
+                },
+                (_, TypeDef::Complex(_)) => match self.effective(&t).2 {
+                    Content::Simple(Some(s)) => cur = Some(s),
+                    _ => return None,
+                },
+            }
+        }
+        None
+    }
+
+    /// Checks a value against a simple type: the base first, then this type's own facets.
+    fn check_simple(&self, raw: &str, r: &TypeRef) -> Result<(), String> {
+        let Some((_, def)) = self.set.lookup(r) else { return Ok(()) };
+        let st = match def {
+            TypeDef::Simple(st) => st,
+            TypeDef::Complex(_) => {
+                return match self.effective(r).2 {
+                    Content::Simple(Some(s)) => self.check_simple(raw, &s),
+                    _ => Ok(()),
+                };
+            }
+        };
+        let ws = self.white_space(r);
+        let v = datatypes::normalize(raw, ws);
+        match &st.variety {
+            Some(Variety::Atomic(b)) => {
+                if !b.lexical_ok(&v) {
+                    return Err(format!("cvc-datatype-valid.1.2.1: '{v}' is not a valid value for '{}'.", b.name()));
+                }
+            }
+            Some(Variety::List(item)) => {
+                if let Some(item) = item {
+                    for tok in v.split(' ').filter(|t| !t.is_empty()) {
+                        self.check_simple(tok, item)?;
+                    }
+                }
+            }
+            Some(Variety::Union(members)) => {
+                if !members.iter().any(|m| self.check_simple(&v, m).is_ok()) {
+                    return Err(format!("cvc-datatype-valid.1.2.3: '{v}' is not a valid value of union type '{}'.", self.type_name(r)));
+                }
+            }
+            None => {
+                if let Some(b) = &st.base {
+                    self.check_simple(&v, b)?;
+                }
+            }
+        }
+        self.check_facets(&v, st, r)
+    }
+
+    fn check_facets(&self, v: &str, st: &SimpleType, r: &TypeRef) -> Result<(), String> {
+        let f = &st.facets;
+        let tn = self.type_name(r);
+        let prim = self.primitive(r);
+        if let Some(en) = &f.enumeration {
+            let ok = if prim.is_some_and(Builtin::is_numeric) {
+                en.iter().any(|e| datatypes::compare_numbers(e, v) == Some(std::cmp::Ordering::Equal))
+            } else {
+                en.iter().any(|e| e == v)
+            };
+            if !ok {
+                return Err(format!("cvc-enumeration-valid: Value '{v}' is not facet-valid with respect to enumeration '[{}]'. It must be a value from the enumeration.", en.join(", ")));
+            }
+        }
+        for (alts, re) in &f.patterns {
+            if !re.is_match(v) {
+                return Err(format!("cvc-pattern-valid: Value '{v}' is not facet-valid with respect to pattern '{}' for type '{tn}'.", alts.join("|")));
+            }
+        }
+        let len = match prim {
+            Some(b) if b.length_in_octets() => datatypes::octet_length(b, v),
+            _ => v.chars().count(),
+        };
+        if let Some(l) = f.length {
+            if len != l {
+                return Err(format!("cvc-length-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to length '{l}' for type '{tn}'."));
+            }
+        }
+        if let Some(l) = f.min_length {
+            if len < l {
+                return Err(format!("cvc-minLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to minLength '{l}' for type '{tn}'."));
+            }
+        }
+        if let Some(l) = f.max_length {
+            if len > l {
+                return Err(format!("cvc-maxLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to maxLength '{l}' for type '{tn}'."));
+            }
+        }
+        let cmp = |bound: &str| -> Option<std::cmp::Ordering> {
+            if prim.is_some_and(Builtin::is_numeric) { datatypes::compare_numbers(v, bound) } else { Some(v.cmp(bound)) }
+        };
+        use std::cmp::Ordering::*;
+        if let Some(b) = &f.min_inclusive {
+            if cmp(b) == Some(Less) {
+                return Err(format!("cvc-minInclusive-valid: Value '{v}' is not facet-valid with respect to minInclusive '{b}' for type '{tn}'."));
+            }
+        }
+        if let Some(b) = &f.max_inclusive {
+            if cmp(b) == Some(Greater) {
+                return Err(format!("cvc-maxInclusive-valid: Value '{v}' is not facet-valid with respect to maxInclusive '{b}' for type '{tn}'."));
+            }
+        }
+        if let Some(b) = &f.min_exclusive {
+            if matches!(cmp(b), Some(Less | Equal)) {
+                return Err(format!("cvc-minExclusive-valid: Value '{v}' is not facet-valid with respect to minExclusive '{b}' for type '{tn}'."));
+            }
+        }
+        if let Some(b) = &f.max_exclusive {
+            if matches!(cmp(b), Some(Greater | Equal)) {
+                return Err(format!("cvc-maxExclusive-valid: Value '{v}' is not facet-valid with respect to maxExclusive '{b}' for type '{tn}'."));
+            }
+        }
+        if f.total_digits.is_some() || f.fraction_digits.is_some() {
+            let (total, frac) = datatypes::digits(v);
+            if let Some(t) = f.total_digits {
+                if total > t {
+                    return Err(format!("cvc-totalDigits-valid: Value '{v}' has {total} total digits, but the number of total digits has been limited to {t}."));
+                }
+            }
+            if let Some(fd) = f.fraction_digits {
+                if frac > fd {
+                    return Err(format!("cvc-fractionDigits-valid: Value '{v}' has {frac} fraction digits, but the number of fraction digits has been limited to {fd}."));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn text_of(n: Node<'_, '_>) -> String {
+    n.children().filter(|c| c.is_text()).map(|c| c.text().unwrap_or("")).collect()
+}
+
+fn dedup(v: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for x in v {
+        if !out.contains(&x) {
+            out.push(x);
+        }
+    }
+    out
+}

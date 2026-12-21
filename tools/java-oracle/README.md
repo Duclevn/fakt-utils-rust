@@ -17,5 +17,7 @@ tools check that on a corpus of invoices.
 
 3. Compare: `tools/java-oracle/compare.py target/release/fakt-utils java-json files.txt`.
 
-Last run (2026-12-21, phive-rules 5.1.3): 977 of 977 whole invoices (EN 16931 test files,
-Mustang, XRechnung, ZUGFeRD samples) gave byte-identical JSON.
+Last run (2026-12-21, phive-rules 5.1.3), on 977 whole invoices (EN 16931 test files, Mustang,
+XRechnung and ZUGFeRD samples) and 1201 UBL/CII fragments: `validate` and `inspect` gave
+byte-identical JSON for all 2178 files. Run `inspect` with `java -Dcmd=inspect ... Batch` and
+`compare.py ... inspect`.

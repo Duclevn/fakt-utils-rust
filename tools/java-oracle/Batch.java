@@ -1,5 +1,6 @@
 package com.facturxutils.cli;
-// Runs the Java CLI's validate on many files in one JVM: Batch <outdir> <file>...
+// Runs a Java CLI command (-Dcmd=validate, the default, or inspect) on many files in one JVM:
+// Batch <outdir> <file>...
 // One JSON file per input, named after its path below "corpus/".
 import java.io.*; import java.nio.file.*;
 public class Batch { public static void main(String[] a) throws Exception {
@@ -7,7 +8,7 @@ public class Batch { public static void main(String[] a) throws Exception {
   for (int i = 1; i < a.length; i++) {
     Path f = Path.of(a[i]); String name = a[i].replaceAll("^.*?/corpus/", "").replace("/", "__") + ".json";
     var bo = new ByteArrayOutputStream(); var ps = new PrintStream(bo, true, "UTF-8");
-    int rc = FacturxCli.run(new String[]{"validate", a[i]}, ps, ps);
+    int rc = FacturxCli.run(new String[]{System.getProperty("cmd", "validate"), a[i]}, ps, ps);
     ps.flush(); Files.write(out.resolve(name), bo.toByteArray());
   }
 }}

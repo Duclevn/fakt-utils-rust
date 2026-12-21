@@ -84,12 +84,23 @@ fn parse_message(e: &roxmltree::Error) -> String {
     }
 }
 
-/// `string(expr)` of an XPath 1.0 expression, trimmed; empty when it fails.
+/// The string value of `expr` as XPath 1.0 gives it (the first node of a node set), trimmed;
+/// empty when it fails. `expr` may be wrapped in `string(...)`.
 pub fn text<'d>(doc: &'d roxmltree::Document<'d>, expr: &str) -> String {
+    let inner = expr.strip_prefix("string(").and_then(|e| e.strip_suffix(')')).unwrap_or(expr);
     let ns = fakt_xpath::Namespaces::new();
-    match fakt_xpath::evaluate(doc, &format!("string({expr})"), &ns) {
+    match fakt_xpath::evaluate(doc, inner, &ns) {
         Ok(seq) => seq.first().map(|i| i.string_value()).unwrap_or_default().trim_matches(|c: char| c <= ' ').to_string(),
         Err(_) => String::new(),
+    }
+}
+
+/// The number `expr` (a `count(...)`) gives, as an integer; 0 when it fails.
+pub fn count<'d>(doc: &'d roxmltree::Document<'d>, expr: &str) -> usize {
+    let ns = fakt_xpath::Namespaces::new();
+    match fakt_xpath::evaluate(doc, expr, &ns) {
+        Ok(seq) => seq.first().map(|i| i.string_value()).and_then(|s| s.parse::<f64>().ok()).map(|f| f as usize).unwrap_or(0),
+        Err(_) => 0,
     }
 }
 

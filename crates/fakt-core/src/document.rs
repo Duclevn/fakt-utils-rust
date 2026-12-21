@@ -1,0 +1,169 @@
+//! Opening an invoice and summarizing it: `FacturxXmlSupport.open`/`summarize`,
+//! `FacturxDocument` and `InvoiceSummary` of the Java core (XML so far).
+
+use std::path::{Path, PathBuf};
+
+use crate::identity::{self, HybridIdentity};
+use crate::report::ValidationReport;
+use crate::validate::{self, ValidationProfile};
+use crate::xml::{self, XmlDocument, MAX_XML_BYTES};
+use crate::{FaktError, Result};
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct InvoiceSummary {
+    pub invoice_id: String,
+    pub type_code: String,
+    pub issue_date: String,
+    pub seller_name: String,
+    pub buyer_name: String,
+    pub currency: String,
+    pub line_count: usize,
+    pub tax_total: String,
+    pub grand_total: String,
+    pub due_payable: String,
+    pub guideline_id: String,
+    pub syntax_id: String,
+    pub profile_name: String,
+    pub ves_id: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InvoiceSourceType {
+    Xml,
+    Pdf,
+}
+
+impl InvoiceSourceType {
+    pub fn name(self) -> &'static str {
+        match self {
+            InvoiceSourceType::Xml => "XML",
+            InvoiceSourceType::Pdf => "PDF",
+        }
+    }
+}
+
+/// An opened invoice.
+#[derive(Debug, Clone)]
+pub struct FacturxDocument {
+    pub source_path: PathBuf,
+    pub source_type: InvoiceSourceType,
+    pub pdf_page_count: usize,
+    pub original_xml: Vec<u8>,
+    pub summary: InvoiceSummary,
+    pub validation_report: ValidationReport,
+}
+
+impl FacturxDocument {
+    pub fn format_name(&self) -> &'static str {
+        if self.source_type == InvoiceSourceType::Xml {
+            return "Standalone XML";
+        }
+        let p = &self.summary.profile_name;
+        if p.starts_with("Factur-X") {
+            "Factur-X / ZUGFeRD hybrid PDF"
+        } else if p.starts_with("ZUGFeRD") {
+            "ZUGFeRD hybrid PDF"
+        } else if p.starts_with("XRechnung") {
+            "XRechnung hybrid PDF"
+        } else {
+            "Hybrid PDF invoice"
+        }
+    }
+}
+
+const OPEN_HINT: &str = "Open a Factur-X .pdf file or a standalone .xml invoice using CII or UBL syntax.";
+
+fn has_extension(p: &Path, ext: &str) -> bool {
+    p.file_name().map(|n| n.to_string_lossy().to_lowercase().ends_with(ext)).unwrap_or(false)
+}
+
+/// Opens an invoice and, when `validate`, validates it with the default profile.
+pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
+    let source = std::path::absolute(invoice).unwrap_or_else(|_| invoice.to_path_buf());
+    match std::fs::metadata(&source) {
+        Ok(m) if m.is_file() => {
+            if m.len() > xml::MAX_SOURCE_FILE_BYTES {
+                return Err(FaktError::Facturx(format!(
+                    "Invoice file exceeds the {} MiB limit.",
+                    xml::MAX_SOURCE_FILE_BYTES / (1024 * 1024)
+                )));
+            }
+        }
+        _ => {
+            return Err(FaktError::Facturx(format!("Invoice file does not exist or is not a regular file: {}", source.display())));
+        }
+    }
+    if has_extension(&source, ".pdf") {
+        return Err(FaktError::Facturx("PDF invoices are not ported to Rust yet.".into()));
+    }
+    if !has_extension(&source, ".xml") {
+        return Err(FaktError::Facturx(OPEN_HINT.into()));
+    }
+    let bytes = xml::read_xml_file(&source)?;
+    let summary = summarize(&bytes, &HybridIdentity::default())?;
+    let name = source.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let report = if validate {
+        validate::validate_xml(&bytes, &name, ValidationProfile::Default, "")
+    } else {
+        ValidationReport::new()
+    };
+    Ok(FacturxDocument {
+        source_path: source,
+        source_type: InvoiceSourceType::Xml,
+        pdf_page_count: 0,
+        original_xml: bytes,
+        summary,
+        validation_report: report,
+    })
+}
+
+/// The key facts of invoice XML (CII or UBL).
+pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary> {
+    if bytes.len() > MAX_XML_BYTES {
+        return Err(FaktError::Facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
+    }
+    let parsed = XmlDocument::parse(bytes)?;
+    let doc = parsed.doc();
+    let id = identity::document_identity(doc, hybrid);
+    let first = |exprs: &[&str]| -> String {
+        exprs.iter().map(|e| xml::text(doc, e)).find(|v| !v.is_empty()).unwrap_or_default()
+    };
+    Ok(InvoiceSummary {
+        invoice_id: first(&[
+            "//*[local-name()='ExchangedDocument']/*[local-name()='ID']",
+            "/*[local-name()='Invoice']/*[local-name()='ID']",
+            "/*[local-name()='CreditNote']/*[local-name()='ID']",
+        ]),
+        type_code: first(&[
+            "//*[local-name()='ExchangedDocument']/*[local-name()='TypeCode']",
+            "/*[local-name()='Invoice']/*[local-name()='InvoiceTypeCode']",
+            "/*[local-name()='CreditNote']/*[local-name()='CreditNoteTypeCode']",
+        ]),
+        issue_date: first(&[
+            "//*[local-name()='IssueDateTime']//*[local-name()='DateTimeString']",
+            "/*[local-name()='Invoice']/*[local-name()='IssueDate']",
+            "/*[local-name()='CreditNote']/*[local-name()='IssueDate']",
+        ]),
+        seller_name: first(&[
+            "//*[local-name()='SellerTradeParty']/*[local-name()='Name']",
+            "//*[local-name()='AccountingSupplierParty']//*[local-name()='PartyName']/*[local-name()='Name']",
+            "//*[local-name()='AccountingSupplierParty']//*[local-name()='PartyLegalEntity']/*[local-name()='RegistrationName']",
+        ]),
+        buyer_name: first(&[
+            "//*[local-name()='BuyerTradeParty']/*[local-name()='Name']",
+            "//*[local-name()='AccountingCustomerParty']//*[local-name()='PartyName']/*[local-name()='Name']",
+            "//*[local-name()='AccountingCustomerParty']//*[local-name()='PartyLegalEntity']/*[local-name()='RegistrationName']",
+        ]),
+        currency: first(&["//*[local-name()='InvoiceCurrencyCode']", "//*[local-name()='DocumentCurrencyCode']"]),
+        line_count: xml::count(doc, "count(//*[local-name()='IncludedSupplyChainTradeLineItem'])")
+            .max(xml::count(doc, "count(//*[local-name()='InvoiceLine' or local-name()='CreditNoteLine'])")),
+        tax_total: first(&["//*[local-name()='TaxTotalAmount']", "//*[local-name()='TaxTotal']/*[local-name()='TaxAmount']"]),
+        // UBL BT-112 is the tax-inclusive total; PayableAmount (BT-115) is the due amount below.
+        grand_total: first(&["//*[local-name()='GrandTotalAmount']", "//*[local-name()='LegalMonetaryTotal']/*[local-name()='TaxInclusiveAmount']"]),
+        due_payable: first(&["//*[local-name()='DuePayableAmount']", "//*[local-name()='LegalMonetaryTotal']/*[local-name()='PayableAmount']"]),
+        guideline_id: identity::summarize_guideline(doc),
+        syntax_id: id.syntax_id,
+        profile_name: id.profile_name,
+        ves_id: id.ves_id,
+    })
+}

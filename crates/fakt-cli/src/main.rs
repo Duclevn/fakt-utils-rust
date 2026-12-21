@@ -47,9 +47,48 @@ fn run(args: &[String], out: &mut String) -> Result<(), String> {
             out.push_str(&format!("Fakt-utils CLI {}\n", fakt_core::VERSION));
             Ok(())
         }
+        Some("inspect") => {
+            require_argument_count(args, 2, "inspect <invoice.pdf|invoice.xml>")?;
+            inspect(&require_path(args, 1)?, out)
+        }
         Some("validate") => validate(&require_path(args, 1)?, &rule_set_version(args)?, out),
-        Some("inspect" | "extract" | "save") => Err(format!("The {} command is not ported to Rust yet.", args[0])),
+        Some("extract" | "save") => Err(format!("The {} command is not ported to Rust yet.", args[0])),
         Some(other) => Err(format!("Unknown command: {other}")),
+    }
+}
+
+fn inspect(invoice: &Path, out: &mut String) -> Result<(), String> {
+    let d = fakt_core::document::open(invoice, true).map_err(message)?;
+    let (s, r) = (&d.summary, &d.validation_report);
+    out.push_str(&format!(
+        "{{\"source\":\"{}\",\"type\":\"{}\",\"format\":\"{}\",\"pages\":{},\"invoiceId\":\"{}\",\"seller\":\"{}\",\"buyer\":\"{}\",\"currency\":\"{}\",\"grandTotal\":\"{}\",\"syntax\":\"{}\",\"profile\":\"{}\",\"guideline\":\"{}\",\"vesId\":\"{}\",\"validation\":\"{}\",\"fatalCount\":{},\"errorCount\":{},\"blockingCount\":{},\"warningCount\":{}}}\n",
+        escape(&d.source_path.display().to_string()),
+        d.source_type.name(),
+        escape(d.format_name()),
+        d.pdf_page_count,
+        escape(&s.invoice_id),
+        escape(&s.seller_name),
+        escape(&s.buyer_name),
+        escape(&s.currency),
+        escape(&s.grand_total),
+        escape(&s.syntax_id),
+        escape(&s.profile_name),
+        escape(&s.guideline_id),
+        escape(&s.ves_id),
+        escape(&r.summary()),
+        r.fatal_count(),
+        r.error_count(),
+        r.blocking_count(),
+        r.warning_count(),
+    ));
+    Ok(())
+}
+
+/// Refuses more arguments than `usage` takes, before any file is read.
+fn require_argument_count(args: &[String], count: usize, usage: &str) -> Result<(), String> {
+    match args.get(count) {
+        Some(extra) => Err(format!("Unexpected argument: {extra}. Usage: {usage}")),
+        None => Ok(()),
     }
 }
 

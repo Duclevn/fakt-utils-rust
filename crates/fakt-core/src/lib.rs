@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+pub mod document;
 pub mod identity;
 pub mod registry;
 pub mod report;

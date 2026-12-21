@@ -36,10 +36,52 @@ public final class Oracle {
             case "decode": return XmlSupport.decode(in);
             case "u2c": return new String(S.convertUblToCiiContent(Path.of(p[1]), in).xml(), StandardCharsets.UTF_8);
             case "c2u": return new String(S.convertCiiToUblContent(Path.of(p[1]), in).xml(), StandardCharsets.UTF_8);
+            case "pep": {
+                PeppolService P = new PeppolService();
+                StringBuilder b = new StringBuilder();
+                for (PeppolEndpointCandidate e : P.findEndpoints(in)) {
+                    String st = switch (e.state()) { case ELIGIBLE -> "Eligible"; case MISSING -> "Missing"; case MISSING_SCHEME -> "MissingScheme"; case EMAIL -> "Email"; case INVALID_SCHEME -> "InvalidScheme"; case NON_REGISTRABLE -> "NonRegistrable"; case INVALID_VALUE -> "InvalidValue"; };
+                    b.append(e.party().label()).append('|').append(e.address()).append('|').append(e.scheme()).append('|').append(e.schemeName()).append('|').append(st).append('|').append(e.participantId() == null ? "" : e.participantId().displayValue()).append('|').append(e.message()).append('\n');
+                }
+                String dt = P.determineDocumentTypeIdentifier(in);
+                b.append(dt).append('\n').append(P.determineProcessIdentifier(in)).append('\n').append(PeppolDocumentTypeFormatter.format(dt));
+                return b.toString();
+            }
+            case "vissub": return visSub(in);
+            case "anon": return new String(S.anonymizeXml(in), StandardCharsets.UTF_8);
             case "u2closs": { byte[] c = S.convertUblToCiiContent(Path.of(p[1]), in).xml(); return String.join("\n", S.contentLostByConversion(in, c)); }
             case "c2uloss": { byte[] c = S.convertCiiToUblContent(Path.of(p[1]), in).xml(); return String.join("\n", S.contentLostByConversion(in, c)); }
             default: throw new IllegalArgumentException(cmd);
         }
+    }
+
+    static String visSub(byte[] xml) throws Exception {
+        org.w3c.dom.Document document = XmlSupport.parse(xml);
+        String root = document.getDocumentElement().getLocalName();
+        if (!"CrossIndustryInvoice".equals(root) && !"Invoice".equals(root) && !"CreditNote".equals(root))
+            return "NO-OUTPUT";
+        com.helger.phlox.api.watermark.PhloxProgramWatermark.setInstance(null);
+        com.helger.phlox.theme.PhloxTheme theme;
+        try (var input = XmlVisualizationSupport.class.getResourceAsStream("visualization-theme.json")) {
+            theme = com.helger.phlox.theme.PhloxThemeReader.read(input, null);
+        }
+        var ctx = new com.helger.phlox.pdf.PdfRenderContext().applyTheme(theme);
+        var errors = new com.helger.diagnostics.error.list.ErrorList();
+        var m = XmlVisualizationSupport.class.getDeclaredMethod("read", org.w3c.dom.Document.class, String.class,
+            com.helger.diagnostics.error.list.ErrorList.class);
+        m.setAccessible(true);
+        Object invoice;
+        try {
+            invoice = m.invoke(null, document, root, errors);
+        } catch (java.lang.reflect.InvocationTargetException e) {
+            return "READ-FAILED: " + e.getCause();
+        }
+        StringBuilder err = new StringBuilder();
+        for (var e : errors) if (e.isError()) err.append(e.getAsString(java.util.Locale.ROOT)).append("\n");
+        if (invoice == null) return "NULL\n" + err;
+        if (err.length() > 0) return "ERRORS\n" + err;
+        return ((com.helger.phlox.template.PhloxTemplate) ctx.getTemplate())
+            .renderSubstituted((com.helger.phlox.api.model.PhloxInvoice) invoice, ctx);
     }
 
     static String testInvAll(Path dir) throws Exception {

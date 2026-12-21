@@ -12,6 +12,7 @@ members = [
     "port-java-to-rust/helger-peppol",
     "port-java-to-rust/helger-kaltblut",
     "port-java-to-rust/helger-phlox",
+    "port-java-to-rust/java-compat",
     "xtask",
     "crates/fakt-desktop",
 ]
@@ -29,6 +30,7 @@ default-members = [
     "port-java-to-rust/helger-peppol",
     "port-java-to-rust/helger-kaltblut",
     "port-java-to-rust/helger-phlox",
+    "port-java-to-rust/java-compat",
     "xtask",
 ]
 
@@ -50,6 +52,7 @@ helger-en16931-convert = { path = "port-java-to-rust/helger-en16931-convert" }
 helger-peppol = { path = "port-java-to-rust/helger-peppol" }
 helger-kaltblut = { path = "port-java-to-rust/helger-kaltblut" }
 helger-phlox = { path = "port-java-to-rust/helger-phlox" }
+java-compat = { path = "port-java-to-rust/java-compat" }
 thiserror = "2"
 roxmltree = "0.21"
 rust_decimal = { version = "1", default-features = false, features = ["std"] }

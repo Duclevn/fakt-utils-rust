@@ -14,6 +14,7 @@ helger-en16931-convert.workspace = true
 helger-peppol.workspace = true
 helger-kaltblut.workspace = true
 helger-phlox.workspace = true
+java-compat.workspace = true
 roxmltree.workspace = true
 lopdf.workspace = true
 fakt-xpath.workspace = true

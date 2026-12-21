@@ -17,6 +17,7 @@ pub mod registry;
 pub mod report;
 pub mod test_invoice;
 pub mod validate;
+pub mod visualize;
 pub mod xml;
 
 pub use report::{IssueDetails, ValidationIssue, ValidationLayer, ValidationReport};

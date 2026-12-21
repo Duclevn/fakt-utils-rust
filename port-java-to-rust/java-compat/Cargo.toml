@@ -1,0 +1,8 @@
+[package]
+name = "java-compat"
+description = "Java value types (BigDecimal, LocalDate) with the JDK's arithmetic and text forms, shared by the ports."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

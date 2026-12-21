@@ -12,6 +12,8 @@ use fakt_core::registry::RuleSetVersions;
 use fakt_core::{ValidationProfile, ValidationReport};
 use serde_json::{json, Value};
 
+mod peppol_view;
+
 fn report_json(report: &ValidationReport) -> Value {
     let issues: Vec<Value> = report
         .issues()
@@ -193,6 +195,69 @@ async fn locate_many(xml: String, locations: Vec<String>) -> Result<Vec<Option<(
     .await
 }
 
+/// The participants the open invoice names, and its Peppol document type and process.
+#[tauri::command]
+async fn peppol_invoice(path: String, xml: Option<String>) -> Result<Value, String> {
+    blocking(move || {
+        let p = PathBuf::from(&path);
+        let text = match xml {
+            Some(x) => x.into_bytes(),
+            None => document::open(&p, false).map_err(|e| e.to_string())?.xml_text.into_bytes(),
+        };
+        let candidates = fakt_core::peppol::find_endpoints(&text).map_err(|e| e.to_string())?;
+        let (document_type, process) = match document::open(&p, false) {
+            Ok(d) => (
+                fakt_core::peppol::determine_document_type_for(&d).unwrap_or_default(),
+                fakt_core::peppol::determine_process_for(&d).unwrap_or_default(),
+            ),
+            Err(_) => (String::new(), String::new()),
+        };
+        Ok(json!({
+            "candidates": peppol_view::candidates_json(&candidates),
+            "documentType": document_type,
+            "documentTypeName": if document_type.is_empty() { String::new() } else { fakt_core::peppol::format_document_type(&document_type) },
+            "process": process,
+        }))
+    })
+    .await?
+}
+
+/// Looks a participant up in Production and Test, live; with the invoice's document type and
+/// process, also whether the participant can take it.
+#[tauri::command]
+async fn peppol_lookup(participant: String, document_type: Option<String>, process: Option<String>) -> Result<Value, String> {
+    blocking(move || {
+        let id = fakt_core::peppol::parse_participant_id(&participant).map_err(|e| e.to_string())?;
+        let service = fakt_core::peppol::Service::new(fakt_core::peppol_network::HelgerNetworkClient::default());
+        let results = service.lookup_both(&id);
+        let document_type = document_type.unwrap_or_default();
+        let process = process.unwrap_or_default();
+        let environments: Vec<Value> = fakt_core::peppol::Environment::ALL
+            .iter()
+            .filter_map(|env| results.get(env))
+            .map(|r| {
+                let compatibility = (!document_type.is_empty())
+                    .then(|| fakt_core::peppol::compatibility(&document_type, &process, &[Some(r.clone())], false));
+                peppol_view::lookup_json(r, compatibility.as_ref())
+            })
+            .collect();
+        Ok(json!({ "participant": id.display_value(), "environments": environments }))
+    })
+    .await?
+}
+
+/// Searches the Peppol Directory (`directory.peppol.eu` or its test twin).
+#[tauri::command]
+async fn directory_search(text: String, country: Option<String>, billing_only: bool, page: i64, environment: String) -> Result<Value, String> {
+    blocking(move || {
+        let query = fakt_core::peppol_directory::DirectoryQuery::new(&text, &country.unwrap_or_default(), billing_only, page).map_err(|e| e.to_string())?;
+        let env = if environment == "Test" { fakt_core::peppol::Environment::Test } else { fakt_core::peppol::Environment::Production };
+        let result = fakt_core::peppol_directory::DirectoryService::default().search(&query, env);
+        Ok(peppol_view::directory_json(&result))
+    })
+    .await?
+}
+
 /// The invoice named on the command line (as "Open with" passes it), if any.
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -264,7 +329,10 @@ fn main() {
             locate,
             locate_many,
             app_version,
-            initial_file
+            initial_file,
+            peppol_invoice,
+            peppol_lookup,
+            directory_search
         ])
         .run(tauri::generate_context!())
         .expect("the window could not start");

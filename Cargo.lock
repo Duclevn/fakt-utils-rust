@@ -871,6 +871,7 @@ name = "fakt-desktop"
 version = "0.1.0"
 dependencies = [
  "fakt-core",
+ "java-compat",
  "roxmltree",
  "serde",
  "serde_json",

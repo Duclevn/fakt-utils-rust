@@ -73,6 +73,7 @@ async function openPath(path) {
     const doc = await invoke("open_invoice", { path });
     showDocument(doc);
     status("");
+    window.faktPeppol?.refreshInvoice(doc.source, null);
   } catch (e) {
     status("");
     toast(String(e), true);

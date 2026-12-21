@@ -27,6 +27,10 @@ names of participants match `PeppolNaptrURLProvider`. What only the live network
 SML answers, the real SMPs' TLS, signatures and certificates, real CRL and OCSP responders, and the
 Windows name servers.
 
+In the build sandbox itself, the DNS server answers every SML name with NXDOMAIN and the Directory
+host is blocked: there both the Java app and the Rust app report `0208:0105477107` as not
+registered in Production and Test, the same answer.
+
 ## Running the Rust checks on a machine with internet
 
 ```

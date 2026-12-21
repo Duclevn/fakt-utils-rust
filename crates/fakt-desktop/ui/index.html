@@ -19,6 +19,7 @@
       <button id="validateBtn" class="validate" title="Validate (F5)" disabled>Validate</button>
       <button id="saveBtn" class="primary" title="Save into the invoice file (Ctrl+S)" disabled>Save</button>
       <button id="saveXmlBtn" class="ghost" title="Save the XML to a new file" disabled>Save XML as…</button>
+      <button id="peppolBtn" class="ghost" title="Peppol lookup (Ctrl+L)">Peppol lookup</button>
     </div>
   </header>
 
@@ -87,9 +88,45 @@
     <span id="cursorPos" class="muted"></span>
   </footer>
 
+  <aside id="peppolPanel" class="peppol-panel" aria-label="Peppol lookup" hidden>
+    <div class="peppol-head">
+      <h2>Peppol lookup</h2>
+      <div class="tabs" id="peppolTabs" role="tablist">
+        <button data-tab="lookup" role="tab" class="active">Participant</button>
+        <button data-tab="directory" role="tab">Directory</button>
+      </div>
+      <span class="spacer"></span>
+      <button id="peppolClose" class="ghost small" title="Close (Esc)">✕</button>
+    </div>
+    <div id="lookupTab" class="peppol-body">
+      <form id="lookupForm" class="peppol-form">
+        <input id="participantInput" type="search" placeholder="Participant ID, for example 0208:0123456789" aria-label="Peppol participant ID" autocomplete="off" spellcheck="false">
+        <button id="lookupBtn" class="primary" type="submit">Look up</button>
+      </form>
+      <p class="muted hint">Each lookup asks the Peppol network (SML and SMP) now, in Production and in Test.</p>
+      <div id="invoiceParticipants"></div>
+      <div id="lookupResults" class="env-grid"></div>
+    </div>
+    <div id="directoryTab" class="peppol-body" hidden>
+      <form id="dirForm" class="peppol-form">
+        <input id="dirQuery" type="search" placeholder="Name, participant ID or VAT number" aria-label="Directory search" autocomplete="off" spellcheck="false">
+        <input id="dirCountry" class="country" maxlength="2" placeholder="Country" aria-label="Country code">
+        <button class="primary" type="submit">Search</button>
+      </form>
+      <div class="peppol-options">
+        <label><input type="checkbox" id="dirBilling"> Billing invoice</label>
+        <label><input type="radio" name="dirEnv" value="Production" checked> Production</label>
+        <label><input type="radio" name="dirEnv" value="Test"> Test</label>
+      </div>
+      <div id="dirResults"></div>
+      <button id="dirMore" class="ghost" hidden>More results</button>
+    </div>
+  </aside>
+
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="dropHint" class="drop-hint" hidden>Drop the invoice to open it</div>
 
   <script src="app.js"></script>
+  <script src="peppol.js"></script>
 </body>
 </html>

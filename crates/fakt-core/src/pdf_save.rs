@@ -19,7 +19,7 @@ use crate::{FaktError, Result};
 const SRGB_ICC: &[u8] = include_bytes!("../data/sRGB2014.icc");
 const XML_DESCRIPTION: &str = "Invoice metadata conforming to ZUGFeRD standard (https://www.ferd-net.de/en/standards/zugferd/factur-x)";
 const FACTURX_NS: &str = "urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#";
-const TOOL: &str = concat!("fakt-utils ", env!("CARGO_PKG_VERSION"));
+const TOOL: &str = concat!("fakt-utils R", env!("CARGO_PKG_VERSION"));
 
 /// The file written and the validation of what was written.
 #[derive(Debug)]

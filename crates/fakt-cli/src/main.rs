@@ -44,7 +44,7 @@ fn run(args: &[String], out: &mut String) -> Result<(), String> {
             Ok(())
         }
         Some("--version" | "version") => {
-            out.push_str(&format!("Fakt-utils CLI {}\n", fakt_core::VERSION));
+            out.push_str(&format!("Fakt-utils CLI {}\n", fakt_core::DISPLAY_VERSION));
             Ok(())
         }
         Some("inspect") => {

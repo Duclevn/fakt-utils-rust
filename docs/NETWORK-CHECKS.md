@@ -38,11 +38,12 @@ cargo test -p fakt-core --test peppol_network looks_up_live_participants -- --no
 cargo test -p fakt-core --test peppol_directory searches_the_live_directory               # with FAKT_PEPPOL_DIRECTORY_LIVE=true
 ```
 
-The update check has no live test: run the desktop app, choose About > Check for updates, and
-compare the message with the Java app's. In the sandbox github.com is blocked, so both apps say
-"GitHub could not be reached. Check the internet connection and try again." The Rust app reports
-its own version (0.1.0 for now), so on a machine with internet it offers the newest Java release
-until the Rust app is given the product's version number. The offline Peppol parts (endpoints in an invoice,
+The update check has no live test: run the desktop app and choose About > Check for updates. The
+Rust app is Fakt-utils R2.4.7 (the Java app's number with an R in front) and reads its own releases
+at `https://github.com/Duclevn/fakt-utils-rust/releases/latest`, whose tags must look like `R2.4.8`.
+While that repository has no release, or is private, GitHub names no release and the app says
+"GitHub did not name the newest release (HTTP status ...)". In the sandbox github.com is blocked, so
+the app says "GitHub could not be reached. Check the internet connection and try again." The offline Peppol parts (endpoints in an invoice,
 document type, process, compatibility, document type names) need no network and already match the
 Java app on 2178 files.
 
@@ -54,7 +55,7 @@ Java app on 2178 files.
 - The SMP host that the NAPTR record names (HTTPS), and its business card at `<smp>/businesscard/<participant>`.
 - The CRL and OCSP hosts named inside the SMP's certificates (plain HTTP).
 - `https://directory.peppol.eu/` and `https://test-directory.peppol.eu/`.
-- `https://github.com/Duclevn/Fakt-utils-release/releases/latest` (update check, redirect only).
+- `https://github.com/Duclevn/fakt-utils-rust/releases/latest` (update check, redirect only; the Rust app's own releases, tagged like `R2.4.7`).
 
 ## How to compare with the Java app
 

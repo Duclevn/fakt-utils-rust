@@ -464,7 +464,7 @@ async fn code_lists() -> Result<Value, String> {
 fn about_info() -> Value {
     let libraries: Vec<&str> = include_str!(concat!(env!("OUT_DIR"), "/libraries.txt")).lines().filter(|l| !l.is_empty()).collect();
     json!({
-        "version": fakt_core::VERSION,
+        "version": fakt_core::DISPLAY_VERSION,
         "runtime": format!("Native executable, Tauri {} ({})", tauri::VERSION, std::env::consts::OS),
         "libraries": libraries,
     })
@@ -506,7 +506,7 @@ fn initial_file() -> Option<String> {
 
 #[tauri::command]
 fn app_version() -> String {
-    fakt_core::VERSION.to_string()
+    fakt_core::DISPLAY_VERSION.to_string()
 }
 
 /// Follows a location such as `/rsm:CrossIndustryInvoice[1]/ram:X[2]/@schemeID` or
@@ -625,7 +625,7 @@ mod tests {
 
     #[test]
     fn opens_only_https_links() {
-        assert!(is_https_link("https://github.com/Duclevn/Fakt-utils-release/releases/latest"));
+        assert!(is_https_link("https://github.com/Duclevn/fakt-utils-rust/releases/latest"));
         assert!(is_https_link("https://apps.microsoft.com/detail/9n5h0wng3qsj"));
         assert!(!is_https_link("http://example.com/"));
         assert!(!is_https_link("file:///etc/passwd"));

@@ -4,15 +4,19 @@
 //! One HEAD request to a fixed address. GitHub answers it with a redirect to the newest release,
 //! whose version is read from that address; the redirect is not followed. Nothing about the user,
 //! the installed version or an invoice is sent, and nothing is downloaded.
+//!
+//! The Rust app has its own releases, in the fakt-utils-rust repository. It carries the Java app's
+//! numbers with an R in front: release R2.4.7 is the tag `R2.4.7`. Versions here are the numbers
+//! alone (`2.4.7`); the R is added where a version is shown.
 
 use std::time::Duration;
 
-pub const RELEASE_PAGE: &str = "https://github.com/Duclevn/Fakt-utils-release/releases/latest";
+pub const RELEASE_PAGE: &str = "https://github.com/Duclevn/fakt-utils-rust/releases/latest";
 pub const STORE_PAGE: &str = "https://apps.microsoft.com/detail/9n5h0wng3qsj";
-const RELEASE_TAG: &str = "https://github.com/Duclevn/Fakt-utils-release/releases/tag/v";
+const RELEASE_TAG: &str = "https://github.com/Duclevn/fakt-utils-rust/releases/tag/R";
 const TIMEOUT: Duration = Duration::from_millis(10_000);
 
-/// The newest released version, such as `2.3.0`, asked for now.
+/// The newest released version, such as `2.3.0` for release R2.3.0, asked for now.
 pub fn newest_release() -> Result<String, String> {
     newest_release_at(RELEASE_PAGE)
 }
@@ -92,22 +96,22 @@ impl UpdateNotice {
         if known && !is_newer(released, installed) {
             return Ok(UpdateNotice {
                 header: "Fakt-utils is up to date".into(),
-                text: format!("You have {installed}. The newest release is {released}."),
+                text: format!("You have R{installed}. The newest release is R{released}."),
                 button: String::new(),
                 page: None,
             });
         }
-        let have = if known { format!("You have {installed}.") } else { "This is a development build.".into() };
+        let have = if known { format!("You have R{installed}.") } else { "This is a development build.".into() };
         Ok(if store {
             UpdateNotice {
-                header: format!("Fakt-utils {released} is available"),
+                header: format!("Fakt-utils R{released} is available"),
                 text: format!("{have} Your copy comes from the Microsoft Store, which can offer a new version some days later."),
                 button: "Open the Store page".into(),
                 page: Some(STORE_PAGE),
             }
         } else {
             UpdateNotice {
-                header: format!("Fakt-utils {released} is available"),
+                header: format!("Fakt-utils R{released} is available"),
                 text: format!("{have} Nothing is downloaded until you choose a file on the download page."),
                 button: "Open the download page".into(),
                 page: Some(RELEASE_PAGE),

@@ -1,4 +1,5 @@
-//! Ported from `UpdateCheckTest` and `UpdateNoticeTest` (Java desktop).
+//! Ported from `UpdateCheckTest` and `UpdateNoticeTest` (Java desktop), with the Rust app's own
+//! releases: the fakt-utils-rust repository and tags such as `R2.4.7`.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -6,23 +7,26 @@ use std::sync::{Arc, Mutex};
 
 use fakt_core::update_check::*;
 
-const TAG: &str = "https://github.com/Duclevn/Fakt-utils-release/releases/tag/";
+const TAG: &str = "https://github.com/Duclevn/fakt-utils-rust/releases/tag/";
 
 #[test]
 fn reads_the_version_from_the_release_address_only() {
-    assert_eq!(release_version(302, Some(&format!("{TAG}v2.3.0"))).as_deref(), Some("2.3.0"));
-    assert_eq!(release_version(301, Some(&format!("{TAG}v10.20.30"))).as_deref(), Some("10.20.30"));
-    assert_eq!(release_version(200, Some(&format!("{TAG}v2.3.0"))), None);
+    assert_eq!(release_version(302, Some(&format!("{TAG}R2.3.0"))).as_deref(), Some("2.3.0"));
+    assert_eq!(release_version(301, Some(&format!("{TAG}R10.20.30"))).as_deref(), Some("10.20.30"));
+    assert_eq!(release_version(200, Some(&format!("{TAG}R2.3.0"))), None);
     assert_eq!(release_version(302, None), None);
     for other in [
-        "https://github.com/Duclevn/Fakt-utils-release/releases".to_string(),
-        format!("{TAG}v2.3"),
+        "https://github.com/Duclevn/fakt-utils-rust/releases".to_string(),
+        format!("{TAG}R2.3"),
         format!("{TAG}2.3.0"),
-        format!("{TAG}v2.3.0-rc1"),
-        format!("{TAG}v2.3.0/../x"),
-        format!("{TAG}v99999.0.0"),
-        format!("{}v2.3.0", TAG.replace("https", "http")),
-        "https://example.com/Duclevn/Fakt-utils-release/releases/tag/v2.3.0".to_string(),
+        format!("{TAG}v2.3.0"),
+        format!("{TAG}R2.3.0-rc1"),
+        format!("{TAG}R2.3.0/../x"),
+        format!("{TAG}R99999.0.0"),
+        format!("{}R2.3.0", TAG.replace("https", "http")),
+        // The Java app's releases are not the Rust app's.
+        "https://github.com/Duclevn/Fakt-utils-release/releases/tag/v2.3.0".to_string(),
+        "https://example.com/Duclevn/fakt-utils-rust/releases/tag/R2.3.0".to_string(),
         "https://github.com/login".to_string(),
     ] {
         assert_eq!(release_version(302, Some(&other)), None, "{other}");
@@ -76,7 +80,7 @@ fn sends_one_head_request_without_details_and_does_not_follow_the_redirect() {
             let (method, path) = (parts.next().unwrap().to_string(), parts.next().unwrap().to_string());
             seen.lock().unwrap().push(format!("{method} {path} {agent} {cookie}"));
             let answer = if path == "/latest" {
-                format!("HTTP/1.1 302 Found\r\nLocation: {TAG}v2.4.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                format!("HTTP/1.1 302 Found\r\nLocation: {TAG}R2.4.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             } else {
                 "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
             };
@@ -100,5 +104,11 @@ fn offers_a_page_only_for_a_newer_release() {
     assert_eq!(development.page, Some(RELEASE_PAGE));
     assert!(development.text.starts_with("This is a development build."));
     assert!(RELEASE_PAGE.starts_with("https://") && STORE_PAGE.starts_with("https://"));
-    assert_eq!(UpdateNotice::of("2.3.0", "2.3.0", false).unwrap().header, "Fakt-utils is up to date");
+    let up_to_date = UpdateNotice::of("2.3.0", "2.3.0", false).unwrap();
+    assert_eq!(up_to_date.header, "Fakt-utils is up to date");
+    assert_eq!(up_to_date.text, "You have R2.3.0. The newest release is R2.3.0.");
+    let newer = UpdateNotice::of("2.4.8", "2.4.7", false).unwrap();
+    assert_eq!(newer.header, "Fakt-utils R2.4.8 is available");
+    assert!(newer.text.starts_with("You have R2.4.7."));
+    assert_eq!(RELEASE_PAGE, "https://github.com/Duclevn/fakt-utils-rust/releases/latest");
 }

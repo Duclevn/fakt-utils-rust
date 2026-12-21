@@ -57,7 +57,8 @@ enum TextPart {
 struct Check {
     kind: FindingKind,
     test: Expr,
-    test_text: String,
+    /// The `test` attribute of the SVRL element: an attribute value template.
+    test_text: Vec<TextPart>,
     attrs: Vec<(String, Vec<TextPart>)>,
     location: bool,
     text: Vec<TextPart>,
@@ -349,12 +350,50 @@ impl CompiledSchematron {
                 text = self.text_parts(c)?;
             }
         }
+        let mut test_text = vec![TextPart::Lit(test.to_string())];
         for a in svrl.attributes() {
-            if a.name() != "test" {
-                attrs.push((a.name().to_string(), vec![TextPart::Lit(a.value().to_string())]));
+            if a.name() == "test" {
+                test_text = self.avt(a.value())?;
+            } else {
+                attrs.push((a.name().to_string(), self.avt(a.value())?));
             }
         }
-        Ok(Check { kind, test: xp(test, &self.ns)?, test_text: test.to_string(), attrs, location, text })
+        Ok(Check { kind, test: xp(test, &self.ns)?, test_text, attrs, location, text })
+    }
+
+    /// An attribute value template: `{expr}` parts are evaluated, `{{` and `}}` stand for braces.
+    fn avt(&self, v: &str) -> Result<Vec<TextPart>, SchematronError> {
+        let mut parts = Vec::new();
+        let mut lit = String::new();
+        let mut chars = v.char_indices().peekable();
+        while let Some((i, c)) = chars.next() {
+            match c {
+                '{' if chars.peek().map(|p| p.1) == Some('{') => {
+                    chars.next();
+                    lit.push('{');
+                }
+                '}' if chars.peek().map(|p| p.1) == Some('}') => {
+                    chars.next();
+                    lit.push('}');
+                }
+                '{' => {
+                    let rest = &v[i + 1..];
+                    let end = avt_expr_end(rest).ok_or_else(|| SchematronError::Unsupported(format!("attribute value template '{v}'")))?;
+                    if !lit.is_empty() {
+                        parts.push(TextPart::Lit(std::mem::take(&mut lit)));
+                    }
+                    parts.push(TextPart::ValueOf(xp(&rest[..end], &self.ns)?));
+                    for _ in 0..rest[..=end].chars().count() {
+                        chars.next();
+                    }
+                }
+                c => lit.push(c),
+            }
+        }
+        if !lit.is_empty() || parts.is_empty() {
+            parts.push(TextPart::Lit(lit));
+        }
+        Ok(parts)
     }
 
     fn compile_op(&self, c: roxmltree::Node<'_, '_>, out: &mut Vec<Op>) -> Result<(), SchematronError> {
@@ -579,7 +618,7 @@ impl<'p, 'd> Run<'p, 'd> {
                             flag,
                             role,
                             location: if c.location { full_path(n) } else { String::new() },
-                            test: c.test_text.clone(),
+                            test: text_value(ev, &c.test_text, &focus).map_err(|e| rt(&id, e))?,
                             text,
                             pattern: self.pattern.clone(),
                         });
@@ -936,4 +975,19 @@ fn document_references(xslt: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// The end of an attribute value template's expression: its closing `}`, skipping string literals.
+fn avt_expr_end(s: &str) -> Option<usize> {
+    let mut quote: Option<char> = None;
+    for (i, c) in s.char_indices() {
+        match (quote, c) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), _) => {}
+            (None, '\'' | '"') => quote = Some(c),
+            (None, '}') => return Some(i),
+            _ => {}
+        }
+    }
+    None
 }

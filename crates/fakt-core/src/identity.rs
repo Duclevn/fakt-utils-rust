@@ -1,0 +1,330 @@
+//! What a document is and which rule set validates it: `FacturxDocumentIdentitySupport` of the
+//! Java core. DDD names most documents; Factur-X/ZUGFeRD, France PPF Flux 1/10 and France CTC
+//! documents are routed here first.
+
+use roxmltree::{Document, Node};
+
+use crate::registry::{self, FRANCE_CTC_GROUP};
+use crate::report::{ValidationLayer, ValidationReport};
+use crate::{xml, Severity};
+
+const NS_CII: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
+const NS_RAM: &str = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
+const NS_UBL_INVOICE: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
+const NS_UBL_CREDIT_NOTE: &str = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2";
+const NS_CBC: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
+
+const FRANCE_FLUX1_GROUP: &str = "fr.ctc.flux1";
+const FRANCE_FLUX10_GROUP: &str = "fr.ctc.flux10";
+const FRANCE_CTC_CIUS_PREFIX: &str = "urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:";
+const FRANCE_FLUX1_BASE_PROFILE: &str = "urn.cpro.gouv.fr:1p0:einvoicingextract#Base";
+const FRANCE_FLUX1_FULL_PROFILE: &str = "urn.cpro.gouv.fr:1p0:einvoicingextract#Full";
+
+/// The standard a hybrid PDF declares in its XMP metadata.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HybridStandard {
+    #[default]
+    None,
+    FacturX,
+    Zugferd,
+}
+
+/// What a PDF's metadata says of its invoice XML; `None` for standalone XML.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HybridIdentity {
+    pub standard: HybridStandard,
+    /// A profile key: minimum, basicwl, basic, en16931, extended (or empty).
+    pub profile: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DocumentIdentity {
+    pub syntax_id: String,
+    pub profile_name: String,
+    pub ves_id: String,
+}
+
+/// A rule set chosen for a document, with a label for it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChosenVesid {
+    pub ves_id: String,
+    pub profile_name: String,
+}
+
+thread_local! {
+    static DDD: helger_ddd::Determinator = helger_ddd::Determinator::new().expect("embedded DDD data");
+}
+
+pub fn determine_document_details(doc: &Document<'_>) -> Option<helger_ddd::DocumentDetails> {
+    DDD.with(|d| d.find(doc))
+}
+
+pub fn summarize_guideline<'d>(doc: &'d Document<'d>) -> String {
+    for e in [
+        "//*[local-name()='GuidelineSpecifiedDocumentContextParameter']/*[local-name()='ID']",
+        "/*[local-name()='Invoice']/*[local-name()='CustomizationID']",
+        "/*[local-name()='CreditNote']/*[local-name()='CustomizationID']",
+    ] {
+        let v = xml::text(doc, e);
+        if !v.is_empty() {
+            return v;
+        }
+    }
+    String::new()
+}
+
+/// The Factur-X profile key named by a guideline id or conformance level, or "".
+pub fn profile_key_from_guideline(guideline: &str) -> &'static str {
+    let v = guideline.to_lowercase();
+    if v.contains("xrechnung") {
+        "xrechnung"
+    } else if v.contains("minimum") {
+        "minimum"
+    } else if v.contains("basicwl") || v.contains("basic-wl") || v.contains("basic wl") {
+        "basicwl"
+    } else if v.contains("basic") {
+        "basic"
+    } else if v.contains("extended") {
+        "extended"
+    } else if v.contains("en16931") || v.contains("en 16931") || v.contains("comfort") {
+        "en16931"
+    } else {
+        ""
+    }
+}
+
+pub fn document_identity<'d>(doc: &'d Document<'d>, hybrid: &HybridIdentity) -> DocumentIdentity {
+    let details = determine_document_details(doc);
+    let syntax_id = details.as_ref().map(|d| d.syntax_id.clone()).unwrap_or_default();
+    let profile_name = details.as_ref().and_then(|d| d.profile_name.clone()).unwrap_or_default();
+    let ddd_ves_id = details.as_ref().and_then(|d| d.vesid.clone()).unwrap_or_default();
+
+    if let Some((syntax, profile, ves_id)) = france_flux_vesid(doc) {
+        return DocumentIdentity { syntax_id: syntax.into(), profile_name: profile, ves_id };
+    }
+    if let Some(fx) = facturx_vesid(doc, &syntax_id, hybrid) {
+        let syntax_id = if syntax_id.is_empty() { "cii".to_string() } else { syntax_id };
+        return DocumentIdentity { syntax_id, profile_name: fx.profile_name, ves_id: fx.ves_id };
+    }
+    if !ddd_ves_id.is_empty() {
+        return DocumentIdentity { syntax_id, profile_name, ves_id: ddd_ves_id };
+    }
+    if let Some(fr) = france_ctc_fallback_vesid(doc, &syntax_id) {
+        return DocumentIdentity { syntax_id, profile_name: fr.profile_name, ves_id: fr.ves_id };
+    }
+    DocumentIdentity { syntax_id, profile_name, ves_id: String::new() }
+}
+
+fn first_direct_child<'a, 'd>(parent: Option<Node<'a, 'd>>, ns: &str, local: &str) -> Option<Node<'a, 'd>> {
+    parent?.children().find(|c| c.is_element() && c.tag_name().name() == local && c.tag_name().namespace().unwrap_or("") == ns)
+}
+
+fn text_content(n: Option<Node<'_, '_>>) -> String {
+    n.map(|n| n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>().trim().to_string())
+        .unwrap_or_default()
+}
+
+fn root_ns<'a>(doc: &'a Document<'_>) -> &'a str {
+    doc.root_element().tag_name().namespace().unwrap_or("")
+}
+
+/// Flux 1 (CII BT-24 / UBL CustomizationID trajectory) and Flux 10 (the namespace-less Report).
+fn france_flux_vesid<'d>(doc: &'d Document<'d>) -> Option<(&'static str, String, String)> {
+    let root = doc.root_element();
+    let name = root.tag_name().name();
+    if name == "Report" && root_ns(doc).is_empty() {
+        return Some(("report", "France PPF Flux 10 e-reporting".into(), latest_flux(FRANCE_FLUX10_GROUP, "report")));
+    }
+    let profile = match name {
+        "CrossIndustryInvoice" => {
+            let ctx = first_direct_child(Some(root), NS_CII, "ExchangedDocumentContext");
+            let gl = first_direct_child(ctx, NS_RAM, "GuidelineSpecifiedDocumentContextParameter");
+            text_content(first_direct_child(gl, NS_RAM, "ID"))
+        }
+        "Invoice" | "CreditNote" => text_content(first_direct_child(Some(root), NS_CBC, "CustomizationID")),
+        _ => String::new(),
+    };
+    if profile != FRANCE_FLUX1_BASE_PROFILE && profile != FRANCE_FLUX1_FULL_PROFILE {
+        return None;
+    }
+    let (traj, label) = if profile == FRANCE_FLUX1_BASE_PROFILE { ("demarrage", "Démarrage") } else { ("cible", "Cible") };
+    let ns = root_ns(doc);
+    match name {
+        "CrossIndustryInvoice" if ns == NS_CII => {
+            Some(("cii", format!("France PPF Flux 1 CII {label}"), latest_flux(FRANCE_FLUX1_GROUP, &format!("cii-{traj}"))))
+        }
+        "Invoice" if ns == NS_UBL_INVOICE => Some((
+            "ubl",
+            format!("France PPF Flux 1 UBL Invoice {label}"),
+            latest_flux(FRANCE_FLUX1_GROUP, &format!("ubl-invoice-{traj}")),
+        )),
+        "CreditNote" if ns == NS_UBL_CREDIT_NOTE => Some((
+            "ubl",
+            format!("France PPF Flux 1 UBL Credit Note {label}"),
+            latest_flux(FRANCE_FLUX1_GROUP, &format!("ubl-creditnote-{traj}")),
+        )),
+        _ => None,
+    }
+}
+
+fn latest_flux(group: &str, artifact: &str) -> String {
+    let id = registry::latest_ves_id(group, artifact);
+    if id.is_empty() { format!("{group}:{artifact}") } else { id }
+}
+
+pub fn is_france_flux_ves_id(ves_id: &str) -> bool {
+    ves_id.starts_with(&format!("{FRANCE_FLUX1_GROUP}:")) || ves_id.starts_with(&format!("{FRANCE_FLUX10_GROUP}:"))
+}
+
+pub fn is_france_composite_profile(artifact_id: &str) -> bool {
+    artifact_id.starts_with("extended-") || artifact_id == "facturx-extended" || artifact_id == "cdar"
+}
+
+fn france_ctc_fallback_vesid<'d>(doc: &'d Document<'d>, syntax_id: &str) -> Option<ChosenVesid> {
+    let extended = is_extended_profile(&summarize_guideline(doc));
+    if !extended && !is_cdar(doc, syntax_id) {
+        return None;
+    }
+    let artifact = france_ctc_artifact_id_for(doc, extended);
+    let ves_id = registry::latest_ves_id(FRANCE_CTC_GROUP, &artifact);
+    if ves_id.is_empty() {
+        return None;
+    }
+    let label = match artifact.as_str() {
+        "extended-cii" => "France CTC Extended CII",
+        "extended-ubl-invoice" => "France CTC Extended UBL Invoice",
+        "extended-ubl-creditnote" => "France CTC Extended UBL Credit Note",
+        "cdar" => "France CTC CDAR",
+        _ => "France CTC",
+    };
+    Some(ChosenVesid { ves_id, profile_name: label.into() })
+}
+
+pub fn france_ctc_cius_compliance_vesid(doc: &Document<'_>, guideline: &str) -> Option<ChosenVesid> {
+    if !guideline.to_lowercase().starts_with(FRANCE_CTC_CIUS_PREFIX) {
+        return None;
+    }
+    let root = doc.root_element();
+    let (id, label) = match (root.tag_name().name(), root_ns(doc)) {
+        ("Invoice", NS_UBL_INVOICE) => ("eu.cen.en16931:ubl:latest", "France CTC UBL Invoice"),
+        ("CreditNote", NS_UBL_CREDIT_NOTE) => ("eu.cen.en16931:ubl-creditnote:latest", "France CTC UBL Credit Note"),
+        ("CrossIndustryInvoice", NS_CII) => ("eu.cen.en16931:cii:latest", "France CTC CII"),
+        _ => return None,
+    };
+    Some(ChosenVesid { ves_id: id.into(), profile_name: label.into() })
+}
+
+pub fn add_ddd_profile_info(report: &mut ValidationReport, identity: &DocumentIdentity, system_id: &str) {
+    let context = if !identity.profile_name.is_empty() {
+        identity.profile_name.as_str()
+    } else if !identity.syntax_id.is_empty() {
+        identity.syntax_id.as_str()
+    } else {
+        system_id
+    };
+    if !identity.ves_id.is_empty() {
+        report.add(Severity::Info, ValidationLayer::Ddd, "VESID", &identity.ves_id, context);
+        return;
+    }
+    if identity.syntax_id.is_empty() && identity.profile_name.is_empty() {
+        return;
+    }
+    let message = if identity.profile_name.is_empty() {
+        identity.syntax_id.clone()
+    } else if identity.syntax_id.is_empty() {
+        identity.profile_name.clone()
+    } else {
+        format!("{} / {}", identity.syntax_id, identity.profile_name)
+    };
+    report.add(Severity::Info, ValidationLayer::Ddd, "DOCUMENT-DETAILS", &message, context);
+}
+
+fn facturx_vesid<'d>(doc: &'d Document<'d>, syntax_id: &str, hybrid: &HybridIdentity) -> Option<ChosenVesid> {
+    if !is_cii(doc, syntax_id) {
+        return None;
+    }
+    let guideline = summarize_guideline(doc).to_lowercase();
+    let mut profile = match profile_key_from_guideline(&guideline) {
+        p @ ("minimum" | "basicwl" | "basic" | "extended" | "en16931") => p.to_string(),
+        _ => String::new(),
+    };
+    if profile.is_empty() {
+        profile = hybrid.profile.clone();
+    }
+    if profile.is_empty() {
+        return None;
+    }
+    let explicit_facturx = guideline.contains("factur-x");
+    let explicit_zugferd = guideline.contains("zugferd");
+    if !explicit_facturx && !explicit_zugferd && hybrid.standard == HybridStandard::None {
+        return None;
+    }
+    let zugferd = hybrid.standard == HybridStandard::Zugferd || (hybrid.standard == HybridStandard::None && explicit_zugferd);
+    let group = if zugferd { "de.zugferd" } else { "fr.factur-x" };
+    let ves_id = registry::latest_ves_id(group, &profile);
+    if ves_id.is_empty() {
+        return None;
+    }
+    let label = if zugferd { "ZUGFeRD" } else { "Factur-X" };
+    let profile_label = match profile.as_str() {
+        "minimum" => "Minimum",
+        "basicwl" => "Basic WL",
+        "basic" => "Basic",
+        "extended" => "Extended",
+        _ => "EN 16931",
+    };
+    Some(ChosenVesid { ves_id, profile_name: format!("{label} {profile_label}") })
+}
+
+pub fn france_ctc_artifact_id<'d>(doc: &'d Document<'d>, identity: &DocumentIdentity) -> String {
+    let facturx = france_ctc_facturx_artifact_id(&identity.ves_id);
+    if !facturx.is_empty() && !registry::latest_ves_id(FRANCE_CTC_GROUP, &facturx).is_empty() {
+        return facturx;
+    }
+    let extended = is_extended_profile(&identity.profile_name) || is_extended_profile(&summarize_guideline(doc));
+    france_ctc_artifact_id_for(doc, extended)
+}
+
+/// The France CTC set that releases older than a Factur-X profile's own set run on its XML.
+pub fn france_ctc_older_release_artifact_id(doc: &Document<'_>, france_artifact_id: &str) -> String {
+    if !france_artifact_id.starts_with("facturx-") {
+        return String::new();
+    }
+    france_ctc_artifact_id_for(doc, france_artifact_id == "facturx-extended")
+}
+
+fn france_ctc_facturx_artifact_id(ves_id: &str) -> String {
+    let Some((g, a, _)) = registry::split_vesid(ves_id) else { return String::new() };
+    if g != "fr.factur-x" && g != "de.zugferd" {
+        return String::new();
+    }
+    match a {
+        "basicwl" | "en16931" | "extended" => format!("facturx-{a}"),
+        _ => String::new(),
+    }
+}
+
+pub fn france_ctc_artifact_id_for(doc: &Document<'_>, extended: bool) -> String {
+    let name = doc.root_element().tag_name().name();
+    let id = match name {
+        "CrossIndustryInvoice" => if extended { "extended-cii" } else { "cii" },
+        "Invoice" => if extended { "extended-ubl-invoice" } else { "ubl-invoice" },
+        "CreditNote" => if extended { "extended-ubl-creditnote" } else { "ubl-creditnote" },
+        _ if is_cdar(doc, "") => "cdar",
+        _ => "",
+    };
+    id.to_string()
+}
+
+fn is_extended_profile(v: &str) -> bool {
+    v.to_lowercase().contains("extended")
+}
+
+pub fn is_cii(doc: &Document<'_>, syntax_id: &str) -> bool {
+    syntax_id == "cii" || doc.root_element().tag_name().name() == "CrossIndustryInvoice"
+}
+
+pub fn is_cdar(doc: &Document<'_>, syntax_id: &str) -> bool {
+    let name = doc.root_element().tag_name().name();
+    syntax_id.eq_ignore_ascii_case("cdar") || name == "CrossDomainAcknowledgementAndResponse" || name.to_uppercase().contains("CDAR")
+}

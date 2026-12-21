@@ -14,6 +14,8 @@ pub struct XsdError {
     pub line: u32,
     pub column: u32,
     pub message: String,
+    /// The element the error is about, as Xerces' current element node names it.
+    pub node: roxmltree::NodeId,
 }
 
 #[derive(Clone)]
@@ -63,6 +65,14 @@ fn display(n: Node<'_, '_>) -> String {
     }
 }
 
+/// The element's name as written in the document (`prefix:local`).
+fn raw_name(doc: &roxmltree::Document<'_>, n: Node<'_, '_>) -> String {
+    let text = &doc.input_text()[n.range().start..];
+    let text = text.strip_prefix('<').unwrap_or(text);
+    let end = text.find(|c: char| c.is_whitespace() || c == '>' || c == '/').unwrap_or(text.len());
+    text[..end].to_string()
+}
+
 fn xerces_qname(ns: &str, local: &str) -> String {
     if ns.is_empty() { local.to_string() } else { format!("\"{ns}\":{local}") }
 }
@@ -80,7 +90,7 @@ fn attr_display(a: &roxmltree::Attribute<'_, '_>, owner: Node<'_, '_>) -> String
 impl<'s, 'd> Validator<'s, 'd> {
     fn error(&mut self, n: Node<'_, '_>, message: String) {
         let pos = self.doc.text_pos_at(n.range().start);
-        self.errors.push(XsdError { line: pos.row, column: pos.col, message });
+        self.errors.push(XsdError { line: pos.row, column: pos.col, message, node: n.id() });
     }
 
     fn type_name(&self, r: &TypeRef) -> String {
@@ -292,7 +302,9 @@ impl<'s, 'd> Validator<'s, 'd> {
                     let k = kids[at];
                     let shown = xerces_qname(k.tag_name().namespace().unwrap_or(""), k.tag_name().name());
                     if expected.is_empty() {
-                        self.error(k, format!("cvc-complex-type.2.4.d: Invalid content was found starting with element '{{{shown}}}'. No child element is expected at this point."));
+                        // Xerces names the element as written here, prefix and all.
+                        let raw = raw_name(self.doc, k);
+                        self.error(k, format!("cvc-complex-type.2.4.d: Invalid content was found starting with element '{raw}'. No child element is expected at this point."));
                     } else {
                         self.error(k, format!("cvc-complex-type.2.4.a: Invalid content was found starting with element '{{{shown}}}'. One of '{{{}}}' is expected.", expected.join(", ")));
                     }

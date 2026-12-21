@@ -2,6 +2,15 @@
 
 use std::fmt;
 
+pub mod identity;
+pub mod registry;
+pub mod report;
+pub mod validate;
+pub mod xml;
+
+pub use report::{IssueDetails, ValidationIssue, ValidationLayer, ValidationReport};
+pub use validate::{validate_xml, ValidationProfile};
+
 /// Severity of a validation finding, as in the Java `Severity` enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Severity {
@@ -34,6 +43,9 @@ impl fmt::Display for Severity {
 /// Errors the core reports to its callers.
 #[derive(Debug, thiserror::Error)]
 pub enum FaktError {
+    /// A failure the app reports to the user as is (the Java `FacturxException`).
+    #[error("{0}")]
+    Facturx(String),
     #[error("{0}")]
     Usage(String),
     #[error("not implemented yet: {0}")]

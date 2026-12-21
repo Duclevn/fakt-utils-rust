@@ -9,3 +9,5 @@ license.workspace = true
 fakt-xpath.workspace = true
 roxmltree.workspace = true
 thiserror.workspace = true
+fakt-xsd.workspace = true
+helger-phive-rules.workspace = true

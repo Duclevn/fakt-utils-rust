@@ -7,5 +7,7 @@
 //! runs them with `fakt-xpath`, producing the same SVRL findings Saxon would.
 
 pub mod schematron;
+pub mod ves;
 
 pub use schematron::{CompiledSchematron, FindingKind, SchematronError, SvrlFinding};
+pub use ves::{execute, ExecutorResult, PhiveError, Validity, VesError};

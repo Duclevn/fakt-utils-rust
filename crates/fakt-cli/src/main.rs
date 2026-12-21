@@ -1,6 +1,12 @@
-//! `fakt-utils` command line, mirroring the Java `FacturxCli`.
+//! `fakt-utils` command line, mirroring the Java `FacturxCli`: results as one line of JSON on
+//! standard output, failures as `{"error":"…"}` on standard error with exit code 2.
 
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+
+use fakt_core::registry::{RuleSetVersions, UNAVAILABLE_CODE};
+use fakt_core::{FaktError, ValidationProfile, ValidationReport};
 
 const USAGE: &str = "\
 Usage:
@@ -8,31 +14,153 @@ Usage:
   fakt-utils extract <invoice.pdf> <xmlOut>
   fakt-utils validate <invoice.pdf|invoice.xml> [--rule-set-version <version>]
   fakt-utils save <invoice.pdf|invoice.xml> <editedXml>
-  fakt-utils --version";
+  fakt-utils --version
+";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    match args.first().map(String::as_str) {
-        None | Some("--help" | "-h") => {
-            println!("{USAGE}");
+    let mut out = String::new();
+    match run(&args, &mut out) {
+        Ok(()) => {
+            let mut stdout = std::io::stdout().lock();
+            if stdout.write_all(out.as_bytes()).and_then(|()| stdout.flush()).is_err() {
+                eprintln!("{}", json_error("Could not write the result to standard output."));
+                return ExitCode::from(2);
+            }
             ExitCode::SUCCESS
         }
-        Some("--version") => {
-            println!("fakt-utils {}", fakt_core::VERSION);
-            ExitCode::SUCCESS
-        }
-        Some(cmd @ ("inspect" | "extract" | "validate" | "save")) => {
-            eprintln!("{}", fakt_core::FaktError::NotImplemented(match cmd {
-                "inspect" => "inspect",
-                "extract" => "extract",
-                "validate" => "validate",
-                _ => "save",
-            }));
-            ExitCode::from(2)
-        }
-        Some(other) => {
-            eprintln!("Unknown command: {other}\n{USAGE}");
+        Err(message) => {
+            eprintln!("{}", json_error(&message));
             ExitCode::from(2)
         }
     }
+}
+
+fn run(args: &[String], out: &mut String) -> Result<(), String> {
+    match args.first().map(String::as_str) {
+        None | Some("help" | "--help") => {
+            out.push_str(USAGE);
+            out.push('\n');
+            Ok(())
+        }
+        Some("--version" | "version") => {
+            out.push_str(&format!("Fakt-utils CLI {}\n", fakt_core::VERSION));
+            Ok(())
+        }
+        Some("validate") => validate(&require_path(args, 1)?, &rule_set_version(args)?, out),
+        Some("inspect" | "extract" | "save") => Err(format!("The {} command is not ported to Rust yet.", args[0])),
+        Some(other) => Err(format!("Unknown command: {other}")),
+    }
+}
+
+fn validate(invoice: &Path, rule_set_version: &str, out: &mut String) -> Result<(), String> {
+    let name = invoice.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let lower = name.to_lowercase();
+    let report = if lower.ends_with(".pdf") {
+        return Err("PDF validation is not ported to Rust yet.".into());
+    } else if lower.ends_with(".xml") {
+        let xml = fakt_core::xml::read_xml_file(invoice).map_err(message)?;
+        fakt_core::validate_xml(&xml, &name, ValidationProfile::Default, rule_set_version)
+    } else {
+        return Err("Open a Factur-X .pdf file or a standalone .xml invoice using CII or UBL syntax.".into());
+    };
+    // A version the rule set does not register is a mistake in the command line, not a finding.
+    if let Some(issue) = report.issues().iter().find(|i| i.code == UNAVAILABLE_CODE) {
+        return Err(issue.message.clone());
+    }
+    print_report(&report, out);
+    Ok(())
+}
+
+fn message(e: FaktError) -> String {
+    e.to_string()
+}
+
+/// The optional `--rule-set-version <version>` after the invoice; empty when absent.
+fn rule_set_version(args: &[String]) -> Result<String, String> {
+    if args.len() <= 2 {
+        return Ok(String::new());
+    }
+    if args.len() == 4 && args[2] == "--rule-set-version" && !args[3].trim().is_empty() {
+        return Ok(args[3].trim().to_string());
+    }
+    Err("Unknown validate option. Usage: validate <invoice> [--rule-set-version <version>]".into())
+}
+
+fn require_path(args: &[String], index: usize) -> Result<PathBuf, String> {
+    args.get(index).map(PathBuf::from).ok_or_else(|| "Missing required argument.".to_string())
+}
+
+fn print_report(report: &ValidationReport, out: &mut String) {
+    let mut s = format!(
+        "{{\"fatalCount\":{},\"errorCount\":{},\"blockingCount\":{},\"warningCount\":{},\"summary\":\"{}\",\"issues\":[",
+        report.fatal_count(),
+        report.error_count(),
+        report.blocking_count(),
+        report.warning_count(),
+        escape(&report.summary())
+    );
+    for (i, issue) in report.issues().iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s += &format!(
+            "{{\"severity\":\"{}\",\"layer\":\"{}\",\"validationLib\":\"{}\",\"code\":\"{}\",\"message\":\"{}\",\"location\":\"{}\",\"artefact\":\"{}\",\"sourceLocation\":\"{}\",\"guidance\":\"{}\",\"test\":\"{}\",\"role\":\"{}\"}}",
+            issue.severity,
+            issue.layer.name(),
+            escape(issue.layer.display_label()),
+            escape(&issue.code),
+            escape(&issue.message),
+            escape(&issue.location),
+            escape(&issue.artefact),
+            escape(&issue.details.source_location),
+            escape(&issue.guidance),
+            escape(&issue.details.test),
+            escape(&issue.details.role),
+        );
+    }
+    s.push(']');
+    if let Some(v) = RuleSetVersions::of(report) {
+        s += &format!(
+            ",\"ruleSet\":{{\"id\":\"{}\",\"name\":\"{}\",\"version\":\"{}\",\"latestVersion\":\"{}\",\"defaultVersion\":\"{}\",\"versions\":[{}],\"names\":[{}]}}",
+            escape(&v.rule_set),
+            escape(&v.used_name()),
+            escape(&v.used_version),
+            escape(v.latest_version()),
+            escape(&v.default_version),
+            v.versions.iter().map(|x| format!("\"{}\"", escape(x))).collect::<Vec<_>>().join(","),
+            v.names.iter().map(|x| format!("\"{}\"", escape(x))).collect::<Vec<_>>().join(","),
+        );
+    }
+    s.push_str("}\n");
+    out.push_str(&s);
+}
+
+fn json_error(message: &str) -> String {
+    format!("{{\"error\":\"{}\"}}", escape(message))
+}
+
+/// JSON string escaping as the Java CLI does it: everything outside printable ASCII becomes
+/// `\uXXXX` (UTF-16 units), so the output survives any console code page.
+fn escape(value: &str) -> String {
+    let mut s = String::with_capacity(value.len());
+    for c in value.chars() {
+        match c {
+            '\\' => s.push_str("\\\\"),
+            '"' => s.push_str("\\\""),
+            '\u{8}' => s.push_str("\\b"),
+            '\u{c}' => s.push_str("\\f"),
+            '\n' => s.push_str("\\n"),
+            '\r' => s.push_str("\\r"),
+            '\t' => s.push_str("\\t"),
+            ' '..='~' => s.push(c),
+            _ => {
+                let mut units = [0u16; 2];
+                for u in c.encode_utf16(&mut units) {
+                    s += &format!("\\u{u:04x}");
+                }
+            }
+        }
+    }
+    s
 }

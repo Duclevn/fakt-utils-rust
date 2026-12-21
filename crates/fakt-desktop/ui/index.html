@@ -104,6 +104,8 @@
         <span class="spacer"></span>
         <span class="xml-tools">
           <button id="findBtn" class="ghost small" title="Find (Ctrl+F)">Find</button>
+          <button id="foldAllBtn" class="ghost small" title="Collapse all elements">Collapse all</button>
+          <button id="unfoldAllBtn" class="ghost small" title="Expand all elements">Expand all</button>
           <button id="formatBtn" class="ghost small" title="Indent the XML">Format</button>
         </span>
         <span class="pdf-tools" hidden>
@@ -115,10 +117,7 @@
           <button id="zoomIn" class="ghost small" title="Zoom in">+</button>
         </span>
       </div>
-      <div class="editor" id="editorView">
-        <pre class="gutter" id="gutter" aria-hidden="true"></pre>
-        <textarea id="xml" spellcheck="false" wrap="off" autocomplete="off" aria-label="Invoice XML"></textarea>
-      </div>
+      <div class="editor" id="editorView"></div>
       <div class="pdf-view" id="pdfView" hidden>
         <div class="pdf-page"><canvas id="pdfCanvas"></canvas></div>
         <p id="pdfMessage" class="muted pdf-message" hidden></p>
@@ -345,6 +344,7 @@
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="dropHint" class="drop-hint" hidden>Drop the invoice to open it</div>
 
+  <script src="vendor/codemirror/editor.js"></script>
   <script src="viewer.js"></script>
   <script src="app.js"></script>
   <script src="peppol.js"></script>

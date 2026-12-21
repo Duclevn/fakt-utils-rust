@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "description": "The XML editor bundle of the desktop app: ui/vendor/codemirror/editor.js",
+  "dependencies": {
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lang-xml": "6.1.0",
+    "@lezer/highlight": "1.2.5"
+  },
+  "devDependencies": {
+    "esbuild": ""
+  }
+}

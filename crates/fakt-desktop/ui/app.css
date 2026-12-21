@@ -28,10 +28,22 @@
   --ok-soft: #ecfdf3;
   --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, sans-serif;
+  --syn-tag: #1d4f91;
+  --syn-attr: #7a3e9d;
+  --syn-value: #0f7b6c;
+  --syn-comment: #6b7785;
+  --syn-meta: #8a5a00;
+  --syn-entity: #b42318;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
+  --syn-tag: #e06c75;
+  --syn-attr: #d19a66;
+  --syn-value: #98c379;
+  --syn-comment: #7f848e;
+  --syn-meta: #c678dd;
+  --syn-entity: #56b6c2;
   --band: #21252b;
   --on-band: #d7dae0;
   --accent: #6d9ccc;
@@ -61,6 +73,12 @@
 
 /* Dimmed: Monokai Dimmed, as the Java app's dimmed theme. */
 :root[data-theme="dimmed"] {
+  --syn-tag: #f92672;
+  --syn-attr: #a6e22e;
+  --syn-value: #e6db74;
+  --syn-comment: #88846f;
+  --syn-meta: #ae81ff;
+  --syn-entity: #66d9ef;
   --band: #353535;
   --on-band: #d8d8d8;
   --accent: #e9b970;
@@ -194,25 +212,22 @@ button.big { padding: 10px 24px; font-size: 16px; }
   background: var(--surface); color: var(--text);
 }
 .editor { position: relative; display: flex; flex: 1; min-height: 0; }
-.gutter {
-  margin: 0; padding: 10px 8px 10px 12px;
-  min-width: 48px; text-align: right;
-  font: 13px/20px var(--mono);
-  color: var(--gutter);
-  background: var(--surface-2);
-  border-right: 1px solid var(--border);
-  overflow: hidden; user-select: none;
-}
-.gutter .mark-error { color: var(--error); font-weight: 700; }
-.gutter .mark-warning { color: var(--warning); font-weight: 700; }
-#xml {
-  flex: 1; margin: 0; padding: 10px 12px;
-  border: 0; outline: none; resize: none;
-  font: 13px/20px var(--mono);
-  tab-size: 2;
-  color: var(--text); background: var(--surface);
-  white-space: pre; overflow: auto;
-}
+/* The XML editor (CodeMirror) */
+.editor .cm-editor { flex: 1; min-width: 0; height: 100%; background: var(--surface); color: var(--text); }
+.editor .cm-editor.cm-focused { outline: none; }
+.editor .cm-scroller { font: 13px/20px var(--mono); }
+.editor .cm-content { padding: 10px 0; caret-color: var(--text); }
+.editor .cm-cursor { border-left-color: var(--text); }
+.editor .cm-gutters { background: var(--surface-2); color: var(--gutter); border-right: 1px solid var(--border); }
+.editor .cm-lineNumbers .cm-gutterElement { padding: 0 8px 0 12px; min-width: 40px; }
+.editor .cm-gutterElement.mark-error { color: var(--error); font-weight: 700; }
+.editor .cm-gutterElement.mark-warning { color: var(--warning); font-weight: 700; }
+.editor .cm-foldGutter .cm-gutterElement { padding: 0 4px; cursor: pointer; color: var(--muted); }
+.editor .cm-activeLine { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.editor .cm-activeLineGutter { background: var(--accent-soft); }
+.editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--accent) 28%, transparent) !important; }
+.editor .cm-foldPlaceholder { background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--muted); padding: 0 4px; border-radius: 4px; }
+.editor .cm-matchingBracket { background: var(--accent-soft); outline: 1px solid var(--accent); }
 
 .side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; }
 .card { padding: 14px 16px; }

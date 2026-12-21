@@ -48,6 +48,10 @@
     add("Next tab", "switch", "Ctrl+Tab", invoice, () => selectTab((state.active + 1) % state.tabs.length));
     add("Find in XML", "search", "Ctrl+F", invoice, () => { setMode("XML"); openFind(); });
     add("Replace in XML", "search", "Ctrl+H", invoice, () => openFind(true));
+    add("Collapse element", "xml fold close", "Ctrl+Shift+[", invoice, () => { setMode("XML"); xmlEditor.foldHere(); xmlEditor.focus(); });
+    add("Expand element", "xml unfold open", "Ctrl+Shift+]", invoice, () => { setMode("XML"); xmlEditor.unfoldHere(); xmlEditor.focus(); });
+    add("Collapse all elements", "xml fold close", "", invoice, () => { setMode("XML"); xmlEditor.foldAll(); });
+    add("Expand all elements", "xml unfold open", "", invoice, () => { setMode("XML"); xmlEditor.unfoldAll(); });
     add("Pretty print XML", "format indent beautify", "", invoice, () => { setMode("XML"); $("formatBtn").click(); });
     add("Copy XML", "clipboard", "", invoice, () => copyXml());
     add("Peppol lookup", "open panel search participant directory smp", "Ctrl+L", () => null, () => window.faktPeppol.open("lookup"));

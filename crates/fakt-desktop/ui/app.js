@@ -6,7 +6,9 @@ const invoke = tauri.core.invoke;
 const dialog = tauri.dialog;
 const $ = (id) => document.getElementById(id);
 
-const LINE_HEIGHT = 20;
+// The XML editor (CodeMirror 6, ui/vendor/codemirror): highlighting, element folding, line numbers
+// with the findings' marks. It is created at the end of this file, once onEdit exists.
+let xmlEditor = null;
 const state = {
   doc: null,          // what open_invoice returned
   path: "",
@@ -48,7 +50,7 @@ function status(message) {
 }
 
 function xmlText() {
-  return $("xml").value;
+  return xmlEditor.value;
 }
 
 function activeTab() {
@@ -146,10 +148,10 @@ function showDocument(doc) {
   $("docName").textContent = doc.name;
   $("docFormat").textContent = doc.type === "PDF" ? `${doc.format} · ${doc.pages} page${doc.pages === 1 ? "" : "s"}` : doc.format;
   $("statusPath").textContent = doc.source;
-  $("xml").value = doc.xml;
+  xmlEditor.value = doc.xml;
   // The editor keeps line ends as LF; compare edits with what it holds, not with the file's bytes.
-  state.savedXml = $("xml").value;
-  $("xml").scrollTop = 0;
+  state.savedXml = xmlEditor.value;
+  xmlEditor.scrollTop = 0;
   ["validateBtn", "saveXmlBtn"].forEach((id) => ($(id).disabled = false));
   renderOverview(doc.summary, doc);
   setReport(doc.report, false);
@@ -428,9 +430,6 @@ function updateDirty() {
 // The editor
 
 function updateGutter() {
-  const text = xmlText();
-  let count = 1;
-  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) count++;
   const marks = new Map();
   if (state.report && !state.stale) {
     state.report.issues.forEach((issue, i) => {
@@ -440,47 +439,20 @@ function updateGutter() {
       if (cls && marks.get(line[0]) !== "mark-error") marks.set(line[0], cls);
     });
   }
-  let html = "";
-  for (let n = 1; n <= count; n++) {
-    const cls = marks.get(n);
-    html += cls ? `<span class="${cls}">${n}</span>\n` : `${n}\n`;
-  }
-  $("gutter").innerHTML = html;
-  syncGutter();
+  xmlEditor.setMarks(marks);
 }
 
 function syncGutter() {
-  $("gutter").scrollTop = $("xml").scrollTop;
-}
-
-function lineStart(text, line) {
-  let pos = 0;
-  for (let n = 1; n < line; n++) {
-    const next = text.indexOf("\n", pos);
-    if (next < 0) return text.length;
-    pos = next + 1;
-  }
-  return pos;
+  /* the editor keeps its own line numbers in step */
 }
 
 function goToLine(line, column = 1) {
-  const ta = $("xml");
-  const text = ta.value;
-  const start = lineStart(text, line);
-  let end = text.indexOf("\n", start);
-  if (end < 0) end = text.length;
-  ta.focus();
-  ta.setSelectionRange(Math.min(start + column - 1, end), end);
-  ta.scrollTop = Math.max(0, (line - 1) * LINE_HEIGHT - ta.clientHeight / 3);
-  syncGutter();
+  xmlEditor.goToLine(line, column);
   updateCursor();
 }
 
 function updateCursor() {
-  const ta = $("xml");
-  const before = ta.value.slice(0, ta.selectionStart);
-  const line = before.split("\n").length;
-  const col = ta.selectionStart - before.lastIndexOf("\n");
+  const [line, col] = xmlEditor.cursorLineColumn();
   $("cursorPos").textContent = state.doc ? `Ln ${line}, Col ${col}` : "";
 }
 
@@ -495,7 +467,7 @@ function openFind(replace = false) {
   if (activeTab() && activeTab().mode !== "XML") setMode("XML");
   $("findBar").hidden = false;
   for (const id of ["replaceInput", "replaceOne", "replaceAll"]) $(id).hidden = !replace;
-  const ta = $("xml");
+  const ta = xmlEditor;
   const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
   if (sel && !sel.includes("\n")) $("findInput").value = sel;
   $("findInput").focus();
@@ -516,12 +488,7 @@ function stepFind(dir) {
   if (!find.matches.length) return;
   find.index = (find.index + dir + find.matches.length) % find.matches.length;
   const at = find.matches[find.index];
-  const ta = $("xml");
-  const line = ta.value.slice(0, at).split("\n").length;
-  ta.focus();
-  ta.setSelectionRange(at, at + $("findInput").value.length);
-  ta.scrollTop = Math.max(0, (line - 1) * LINE_HEIGHT - ta.clientHeight / 3);
-  syncGutter();
+  xmlEditor.setSelectionRange(at, at + $("findInput").value.length);
   $("findCount").textContent = `${find.index + 1} of ${find.matches.length}`;
 }
 
@@ -538,7 +505,7 @@ function stash() {
   tab.report = state.report;
   tab.lines = state.lines;
   tab.stale = state.stale;
-  tab.scroll = $("xml").scrollTop;
+  tab.scroll = xmlEditor.scrollTop;
 }
 
 async function selectTab(index) {
@@ -547,7 +514,7 @@ async function selectTab(index) {
   stash();
   state.active = index;
   const tab = activeTab();
-  $("xml").value = tab.xml;
+  xmlEditor.value = tab.xml;
   state.savedXml = tab.kind === "invoice" ? tab.saved : tab.saved ?? "";
   state.path = tab.path || tab.suggestedPath;
   state.selected = -1;
@@ -559,7 +526,7 @@ async function selectTab(index) {
   else if (tab.kind === "invoice") renderOverview(state.doc.summary, state.doc);
   renderReport();
   updateGutter();
-  $("xml").scrollTop = tab.scroll || 0;
+  xmlEditor.scrollTop = tab.scroll || 0;
   syncGutter();
   updateDirty();
   renderTabs();
@@ -908,12 +875,7 @@ async function copyXml() {
     await navigator.clipboard.writeText(xmlText());
     status("XML copied to the clipboard.");
   } catch (_) {
-    const ta = $("xml");
-    const [a, b] = [ta.selectionStart, ta.selectionEnd];
-    ta.select();
-    document.execCommand("copy");
-    ta.setSelectionRange(a, b);
-    status("XML copied to the clipboard.");
+    copyText(xmlText(), "XML copied to the clipboard.");
   }
 }
 
@@ -997,7 +959,7 @@ async function closeInvoice() {
   state.active = 0;
   state.report = null;
   state.path = "";
-  $("xml").value = "";
+  xmlEditor.value = "";
   $("workspace").hidden = true;
   $("start").hidden = false;
   $("docTitle").hidden = true;
@@ -1043,14 +1005,12 @@ document.addEventListener("click", (e) => {
 function replaceOne() {
   const q = $("findInput").value;
   if (!q || !find.matches.length) return;
-  const ta = $("xml");
+  const ta = xmlEditor;
   if (find.index < 0 || ta.value.slice(ta.selectionStart, ta.selectionEnd).toLowerCase() !== q.toLowerCase()) {
     stepFind(1);
     return;
   }
-  ta.focus();
-  document.execCommand("insertText", false, $("replaceInput").value);
-  onEdit();
+  ta.insertText($("replaceInput").value);
   const keep = find.index;
   runFind();
   find.index = keep - 1;
@@ -1060,7 +1020,7 @@ function replaceOne() {
 function replaceAll() {
   const q = $("findInput").value;
   if (!q || !find.matches.length) return;
-  const ta = $("xml");
+  const ta = xmlEditor;
   const lower = ta.value.toLowerCase();
   const needle = q.toLowerCase();
   let out = "";
@@ -1072,10 +1032,8 @@ function replaceAll() {
     count++;
   }
   out += ta.value.slice(from);
-  ta.focus();
-  ta.select();
-  if (!document.execCommand("insertText", false, out)) ta.value = out;
-  onEdit();
+  // One edit, so a single Ctrl+Z undoes them all.
+  ta.replaceAll(out);
   runFind();
   status(`Replaced ${count} match${count === 1 ? "" : "es"}.`);
 }
@@ -1135,7 +1093,7 @@ $("replaceOne").addEventListener("click", replaceOne);
 $("replaceAll").addEventListener("click", replaceAll);
 $("replaceInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); replaceOne(); }
-  else if (e.key === "Escape") { $("findBar").hidden = true; $("xml").focus(); }
+  else if (e.key === "Escape") { $("findBar").hidden = true; xmlEditor.focus(); }
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -1146,17 +1104,15 @@ $("startOpen").addEventListener("click", pickAndOpen);
 $("validateBtn").addEventListener("click", validateNow);
 $("saveBtn").addEventListener("click", save);
 $("saveXmlBtn").addEventListener("click", saveXmlAs);
-$("findBtn").addEventListener("click", openFind);
+$("findBtn").addEventListener("click", () => openFind());
+$("foldAllBtn").addEventListener("click", () => xmlEditor.foldAll());
+$("unfoldAllBtn").addEventListener("click", () => xmlEditor.unfoldAll());
 $("formatBtn").addEventListener("click", async () => {
   try {
-    const ta = $("xml");
-    // The same indentation as the Java app's Format command.
-    const formatted = await invoke("pretty_print", { xml: ta.value });
-    ta.focus();
-    ta.select();
-    // execCommand keeps the change on the editor's undo stack.
-    if (!document.execCommand("insertText", false, formatted)) ta.value = formatted;
-    onEdit();
+    // The same indentation as the Java app's Format command, as one step of undo.
+    const formatted = await invoke("pretty_print", { xml: xmlEditor.value });
+    xmlEditor.replaceAll(formatted);
+    xmlEditor.focus();
   } catch (e) {
     toast(String(e), true);
   }
@@ -1169,17 +1125,7 @@ function onEdit() {
   scheduleValidation();
 }
 
-const ta = $("xml");
-ta.addEventListener("input", onEdit);
-ta.addEventListener("scroll", syncGutter);
-ta.addEventListener("keyup", updateCursor);
-ta.addEventListener("click", updateCursor);
-ta.addEventListener("keydown", (e) => {
-  if (e.key === "Tab" && !e.ctrlKey && !e.metaKey) {
-    e.preventDefault();
-    document.execCommand("insertText", false, "  ");
-  }
-});
+xmlEditor = window.FaktCM.create($("editorView"), { onChange: onEdit, onCursor: updateCursor });
 
 $("copyReport").addEventListener("click", () => {
   if (!state.report) return;
@@ -1248,7 +1194,7 @@ $("findInput").addEventListener("keydown", (e) => {
     stepFind(e.shiftKey ? -1 : 1);
   } else if (e.key === "Escape") {
     $("findBar").hidden = true;
-    $("xml").focus();
+    xmlEditor.focus();
   }
 });
 $("findNext").addEventListener("click", () => stepFind(1));

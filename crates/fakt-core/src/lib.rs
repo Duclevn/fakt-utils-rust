@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+pub mod anonymize;
 pub mod atomic;
 pub mod convert;
 pub mod date;

@@ -56,3 +56,14 @@ Last run (2026-12-21) on 2903 files each: all identical (tofx 690 PDFs, anonfx 7
 rest refused with the same message). Known differences: the PDFs name `fakt-utils <version>` as
 producer and creator where Java names Mustang, and in a UBL schema rejection the offending element
 is written in the source's own form (Java writes JAXB's DOM copy of it).
+
+## PDF repair before saving again
+
+`SanitizeOracle.java` (compile it in package `com.facturxutils.core`) and
+`cargo run --release -p fakt-core --example sanitize` read `IN<TAB>OUT` lines and run
+`sanitizePdfForReembedding`. `cmpsan.py JAVADIR RUSTDIR` compares the fonts (with their
+descriptors and the embedded font file), /AF, /AcroForm and the embedded file names.
+`FAKT_REPAIR_INPUTS=<dir> cargo test -p fakt-core --test pdf_repair` writes the test documents.
+
+Last run (2026-12-21, Linux with Liberation fonts): the 213 sample PDFs and the 5 test documents
+are identical, the 5 replaced fonts included.

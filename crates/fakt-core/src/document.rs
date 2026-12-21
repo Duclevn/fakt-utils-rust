@@ -229,9 +229,14 @@ fn unique_suffix() -> u128 {
 /// `FacturxService.saveInvoice` with the strict options: the edited XML into the document's own
 /// file, a PDF or an XML file.
 pub fn save_invoice(document: &FacturxDocument, edited_xml: &[u8]) -> Result<crate::pdf_save::SaveResult> {
+    save_invoice_with(document, edited_xml, crate::pdf_save::SaveOptions::STRICT)
+}
+
+/// `FacturxService.saveInvoice` with `options`.
+pub fn save_invoice_with(document: &FacturxDocument, edited_xml: &[u8], options: crate::pdf_save::SaveOptions) -> Result<crate::pdf_save::SaveResult> {
     match document.source_type {
-        InvoiceSourceType::Pdf => crate::pdf_save::overwrite_pdf(&document.source_path, edited_xml, crate::pdf_save::SaveOptions::STRICT),
-        InvoiceSourceType::Xml => overwrite_xml(&document.source_path, edited_xml, crate::pdf_save::SaveOptions::STRICT),
+        InvoiceSourceType::Pdf => crate::pdf_save::overwrite_pdf(&document.source_path, edited_xml, options),
+        InvoiceSourceType::Xml => overwrite_xml(&document.source_path, edited_xml, options),
     }
 }
 

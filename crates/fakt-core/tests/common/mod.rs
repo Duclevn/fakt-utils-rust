@@ -422,3 +422,33 @@ pub fn blank_pdf(pages: usize) -> Vec<u8> {
     doc.save_to(&mut out).unwrap();
     out
 }
+
+/// `FacturxServiceTest.withEmptyHeaderDelivery`.
+pub fn with_empty_header_delivery(xml: &str) -> String {
+    let (open, close) = ("<ram:ApplicableHeaderTradeDelivery>", "</ram:ApplicableHeaderTradeDelivery>");
+    let start = xml.find(open).unwrap();
+    let end = xml[start..].find(close).unwrap() + start;
+    format!("{}<ram:ApplicableHeaderTradeDelivery/>{}", &xml[..start], &xml[end + close.len()..])
+}
+
+/// `FacturxServiceTest.createNonCompliantFacturxPdf`: a Factur-X PDF of `xml` without its output
+/// intent, so that its pages break PDF/A-3.
+pub fn non_compliant_facturx_pdf(dir: &std::path::Path, xml: &str) -> std::path::PathBuf {
+    let pdf = dir.join("invoice.pdf");
+    let mut doc = lopdf::Document::load_mem(&fakt_core::facturx_pdf::convert_to_facturx(xml.as_bytes()).unwrap()).unwrap();
+    let root = doc.trailer.get(b"Root").unwrap().as_reference().unwrap();
+    doc.get_dictionary_mut(root).unwrap().remove(b"OutputIntents");
+    doc.save(&pdf).unwrap();
+    pdf
+}
+
+/// Changes a PDF with lopdf and saves it as `to`.
+pub fn edit_pdf(from: &std::path::Path, to: &std::path::Path, f: impl FnOnce(&mut lopdf::Document)) {
+    let mut doc = lopdf::Document::load(from).unwrap();
+    f(&mut doc);
+    doc.save(to).unwrap();
+}
+
+pub fn catalog_id(doc: &lopdf::Document) -> lopdf::ObjectId {
+    doc.trailer.get(b"Root").unwrap().as_reference().unwrap()
+}

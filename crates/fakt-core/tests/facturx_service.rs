@@ -455,3 +455,132 @@ fn maps_ddd_en16931_latest_vesid_to_registered_phive_rules() {
     assert!(report.issues().iter().any(|i| i.layer == ValidationLayer::Ddd && i.code == "VESID" && i.message == "eu.cen.en16931:cii:latest"));
     assert!(!report.issues().iter().any(|i| i.code == "VESID-NOT-REGISTERED"));
 }
+
+// --- Validation of hybrid PDFs
+
+fn has(report: &fakt_core::ValidationReport, f: impl Fn(&fakt_core::ValidationIssue) -> bool) -> bool {
+    report.issues().iter().any(f)
+}
+
+#[test]
+fn detects_facturx_hybrid_pdf_and_selects_facturx_validation_rules() {
+    let dir = temp_dir("hybrid-rules");
+    let xml = mustang_invoice_xml("INV-HYBRID");
+    let pdf = non_compliant_facturx_pdf(&dir, &xml);
+    let document = open(&pdf, false).unwrap();
+    let default_report = fakt_core::pdf::validate_pdf(&pdf, ValidationProfile::Default, "", None, None);
+    let france = fakt_core::pdf::validate_pdf(&pdf, ValidationProfile::FranceCtc, "", None, None);
+    let edited = fakt_core::validate::validate_xml_with_facturx_format(xml.as_bytes(), "invoice.pdf", Some(&pdf), ValidationProfile::FranceCtc, "");
+    assert_eq!(InvoiceSourceType::Pdf, document.source_type);
+    assert_eq!("cii", document.summary.syntax_id);
+    assert_eq!("Factur-X EN 16931", document.summary.profile_name);
+    assert_eq!("fr.factur-x:en16931:1.0.9-2", document.summary.ves_id);
+    assert_eq!("Factur-X / ZUGFeRD hybrid PDF", document.format_name());
+    assert!(has(&default_report, |i| i.layer == ValidationLayer::Ddd && i.code == "VESID" && i.message == "fr.factur-x:en16931:1.0.9-2"));
+    assert!(has(&france, |i| i.layer == ValidationLayer::Phive && i.code == "COMPLIANCE-VESID" && i.message == "fr.factur-x:en16931:1.0.9-2"));
+    assert!(has(&france, |i| i.layer == ValidationLayer::FrCtc && i.code == "FR-CTC-VESID" && i.message.starts_with("fr.ctc:facturx-en16931:")));
+    assert!(!has(&france, |i| i.message == "fr.ctc:cii:1.3.1"));
+    assert!(has(&edited, |i| i.layer == ValidationLayer::FrCtc && i.artefact.contains("BR-FR-Flux2-Schematron-CII")));
+    assert!(!has(&edited, |i| i.artefact.contains("V1.3.1")));
+}
+
+#[test]
+fn validates_cii_with_france_ctc_profile() {
+    let report = validate_xml(valid_invoice_xml("FR-CTC-1").as_bytes(), "fr-ctc.xml", ValidationProfile::FranceCtc, "");
+    assert_eq!(1, report.issues().iter().filter(|i| i.layer == ValidationLayer::Ddd).count());
+    assert!(has(&report, |i| i.layer == ValidationLayer::Ddd && (i.code == "VESID" || i.code == "DOCUMENT-DETAILS")));
+    assert!(!has(&report, |i| i.layer == ValidationLayer::Ddd && i.code.starts_with("FR-RFE-")));
+    assert!(has(&report, |i| i.layer == ValidationLayer::Phive && i.code == "COMPLIANCE-VESID" && i.message == "fr.factur-x:en16931:1.0.9-2"));
+    assert!(has(&report, |i| i.layer == ValidationLayer::FrCtc && i.code == "FR-CTC-VESID" && i.message.starts_with("fr.ctc:facturx-en16931:")));
+    assert!(!has(&report, |i| i.message == "fr.ctc:cii:1.3.1"));
+    assert!(!has(&report, |i| i.code == "VESID-NOT-REGISTERED"));
+}
+
+#[test]
+fn validates_standalone_xml_with_phive_without_running_hybrid_pdf_checks() {
+    let report =
+        fakt_core::validate::validate_xml_with_facturx_format(valid_invoice_xml("INV-PHIVE").as_bytes(), "factur-x.xml", None, ValidationProfile::Default, "");
+    assert!(has(&report, |i| i.layer == ValidationLayer::Phive));
+    assert!(!has(&report, |i| i.layer == ValidationLayer::Kaltblut));
+}
+
+#[test]
+fn preserves_phive_findings_when_using_facturx_format_entry_point() {
+    let xml = with_empty_header_delivery(&mustang_invoice_xml("INV-PHIVE-FINDING"));
+    let report = fakt_core::validate::validate_xml_with_facturx_format(xml.as_bytes(), "factur-x.xml", None, ValidationProfile::Default, "");
+    assert!(has(&report, |i| i.layer == ValidationLayer::Phive && i.code == "BR-S-02"), "{:?}", report.issues());
+}
+
+#[test]
+fn reports_pdf_a3_conformance_failures_from_kaltblut() {
+    let dir = temp_dir("pdfa-failures");
+    let pdf = non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-PDFA"));
+    for profile in [ValidationProfile::Default, ValidationProfile::FranceCtc] {
+        let report = fakt_core::pdf::validate_pdf(&pdf, profile, "", None, None);
+        assert!(has(&report, |i| i.layer == ValidationLayer::Kaltblut && i.blocking() && i.code.starts_with("VERAPDF-")), "{:?}", report.issues());
+    }
+}
+
+#[test]
+fn reports_missing_facturx_xmp_metadata() {
+    let dir = temp_dir("no-xmp");
+    let pdf = non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-XMP"));
+    let without = dir.join("invoice-without-xmp.pdf");
+    edit_pdf(&pdf, &without, |doc| {
+        let root = catalog_id(doc);
+        doc.get_dictionary_mut(root).unwrap().remove(b"Metadata");
+    });
+    let report = fakt_core::pdf::validate_pdf(&without, ValidationProfile::Default, "", None, None);
+    let opened = open(&without, false).unwrap();
+    assert!(has(&report, |i| i.layer == ValidationLayer::Kaltblut && i.blocking() && i.code == "BR-HYBRID-03"), "{:?}", report.issues());
+    assert_eq!("Factur-X EN 16931", opened.summary.profile_name);
+    assert_eq!("fr.factur-x:en16931:1.0.9-2", opened.summary.ves_id);
+}
+
+#[test]
+fn runs_kaltblut_checks_when_embedded_xml_extraction_fails() {
+    let dir = temp_dir("broken-attachment");
+    let source = non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-MALFORMED-XML"));
+    let malformed = dir.join("invoice-malformed-xml.pdf");
+    edit_pdf(&source, &malformed, |doc| {
+        for o in doc.objects.values_mut() {
+            if let lopdf::Object::Stream(s) = o
+                && s.dict.get(b"Type").and_then(|t| t.as_name()).ok() == Some(b"EmbeddedFile".as_slice())
+            {
+                s.dict.remove(b"Filter");
+                s.dict.remove(b"Params");
+                s.set_plain_content(b"<broken>".to_vec());
+            }
+        }
+    });
+    let report = fakt_core::pdf::validate_pdf(&malformed, ValidationProfile::Default, "", None, None);
+    assert!(has(&report, |i| i.layer == ValidationLayer::Kaltblut && i.code == "PDF-XML"), "{:?}", report.issues());
+    assert!(has(&report, |i| i.layer == ValidationLayer::Kaltblut && i.code.starts_with("VERAPDF-")), "{:?}", report.issues());
+}
+
+#[test]
+fn saving_unchanged_xml_repairs_malformed_hybrid_pdf_metadata() {
+    let dir = temp_dir("repair-xmp");
+    let pdf = non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-REPAIR"));
+    let malformed = dir.join("invoice-to-repair.pdf");
+    edit_pdf(&pdf, &malformed, |doc| {
+        let mut meta = lopdf::Dictionary::new();
+        meta.set("Type", lopdf::Object::Name(b"Metadata".to_vec()));
+        meta.set("Subtype", lopdf::Object::Name(b"XML".to_vec()));
+        let id = doc.add_object(lopdf::Object::Stream(lopdf::Stream::new(meta, b"<x:xmpmeta><broken>".to_vec())));
+        let root = catalog_id(doc);
+        doc.get_dictionary_mut(root).unwrap().set("Metadata", lopdf::Object::Reference(id));
+    });
+    let before = fakt_core::pdf::validate_pdf(&malformed, ValidationProfile::Default, "", None, None);
+    let staged = dir.join(".peppol-utils-copy-repair.pdf");
+    std::fs::copy(&malformed, &staged).unwrap();
+    let opened = open(&staged, false).unwrap();
+    let result = fakt_core::document::save_invoice_with(&opened, &opened.original_xml, fakt_core::pdf_save::SaveOptions::ALLOW_INVALID_XML).unwrap();
+    assert!(has(&before, |i| i.layer == ValidationLayer::Kaltblut && i.code == "BR-HYBRID-03"), "{:?}", before.issues());
+    assert!(!has(&result.report, |i| i.layer == ValidationLayer::Kaltblut && i.blocking()), "{:?}", result.report.issues());
+    let repaired = lopdf::Document::load(&staged).unwrap();
+    let catalog = repaired.catalog().unwrap();
+    assert!(catalog.get(b"Metadata").is_ok());
+    assert!(catalog.get(b"OutputIntents").is_ok());
+    assert!(repaired.trailer.get(b"ID").is_ok());
+}

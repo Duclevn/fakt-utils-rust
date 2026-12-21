@@ -890,12 +890,11 @@ fn strip_container_metadata(pdf_bytes: &[u8]) -> Result<Vec<u8>> {
         catalog.remove(b"Metadata");
         catalog.remove(b"OutputIntents");
     }
-    remove_facturx_attachment_references(&mut doc, root)?;
-    remove_empty_acro_form(&mut doc, root)?;
+    crate::pdf_repair::sanitize_pdf_for_reembedding(&mut doc)?;
     save(&mut doc)
 }
 
-fn remove_facturx_attachment_references(doc: &mut Document, root: ObjectId) -> Result<()> {
+pub(crate) fn remove_facturx_attachment_references(doc: &mut Document, root: ObjectId) -> Result<()> {
     let af = {
         let catalog = doc.get_dictionary(root).map_err(lopdf_err)?;
         dict_get(doc, catalog, b"AF").and_then(|o| as_array(doc, o)).cloned()
@@ -989,7 +988,7 @@ fn prune_tree(doc: &mut Document, node_id: ObjectId, depth: usize) -> Result<boo
     Ok(!kept_names.is_empty() || !kept_kids.is_empty())
 }
 
-fn remove_empty_acro_form(doc: &mut Document, root: ObjectId) -> Result<()> {
+pub(crate) fn remove_empty_acro_form(doc: &mut Document, root: ObjectId) -> Result<()> {
     let remove = {
         let catalog = doc.get_dictionary(root).map_err(lopdf_err)?;
         match dict_get(doc, catalog, b"AcroForm").and_then(|o| as_dict(doc, o)) {

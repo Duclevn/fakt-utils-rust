@@ -69,6 +69,10 @@
         <button class="ghost" data-run="codeLists">Peppol code lists</button>
         <button class="ghost" data-run="palette" title="Ctrl+Shift+P">All commands</button>
       </div>
+      <div class="recent">
+        <div class="recent-head"><h2>Recent files</h2><span class="spacer"></span><button id="recentClear" class="ghost small" title="Clear recent files" hidden>Clear</button></div>
+        <ul id="recentFiles" class="recent-files"></ul>
+      </div>
       <ul class="features">
         <li><strong>Validate</strong> EN 16931, Factur-X, XRechnung, Peppol BIS and France CTC rules, and the PDF/A-3 container. Each finding points to its line.</li>
         <li><strong>Edit</strong> the XML, then save it back into the PDF or the XML file. A save is checked before it is written.</li>
@@ -92,6 +96,9 @@
           <span id="findCount" class="muted"></span>
           <button id="findPrev" class="ghost small" title="Previous (Shift+Enter)">↑</button>
           <button id="findNext" class="ghost small" title="Next (Enter)">↓</button>
+          <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace with" hidden>
+          <button id="replaceOne" class="ghost small" title="Replace this match and go to the next (Enter)" hidden>Replace</button>
+          <button id="replaceAll" class="ghost small" title="Replace every match" hidden>Replace all</button>
           <button id="findClose" class="ghost small" title="Close (Esc)">✕</button>
         </div>
         <span class="spacer"></span>

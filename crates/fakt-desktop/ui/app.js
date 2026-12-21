@@ -98,6 +98,7 @@ async function openPath(path) {
   try {
     const doc = await invoke("open_invoice", { path });
     showDocument(doc);
+    rememberRecent(doc.source);
     status("");
     window.faktPeppol?.refreshInvoice(doc.source, null);
   } catch (e) {
@@ -487,9 +488,11 @@ function updateCursor() {
 
 const find = { matches: [], index: -1 };
 
-function openFind() {
+function openFind(replace = false) {
   if (!state.doc) return;
+  if (activeTab() && activeTab().mode !== "XML") setMode("XML");
   $("findBar").hidden = false;
+  for (const id of ["replaceInput", "replaceOne", "replaceAll"]) $(id).hidden = !replace;
   const ta = $("xml");
   const sel = ta.value.slice(ta.selectionStart, ta.selectionEnd);
   if (sel && !sel.includes("\n")) $("findInput").value = sel;
@@ -623,6 +626,7 @@ async function saveOutput() {
     const xml = xmlText();
     const wrote = await invoke("save_xml_as", { path, xml });
     tab.path = wrote;
+    rememberRecent(wrote);
     tab.saved = xml;
     state.savedXml = xml;
     state.path = wrote;
@@ -843,6 +847,7 @@ async function convertToPdf(xrechnung) {
   try {
     const copy = await invoke("convert_to_pdf", { xml: xmlText(), target: path, xrechnung, openFiles: openFiles() });
     status(`Saved the PDF as ${copy.name}.`);
+    rememberRecent(copy.path);
     busy(false);
     const open = await dialog.ask(`Saved ${copy.name}\n\n${copy.text}`, {
       title: copy.title,
@@ -885,6 +890,7 @@ async function saveAnonymizedCopy() {
   try {
     const result = await invoke("anonymized_copy", { xml: xmlText(), target: path, pdf: preferPdf, openFiles: openFiles() });
     status("");
+    rememberRecent(result.path);
     toast(result.announce);
   } catch (e) {
     status("");
@@ -1031,6 +1037,105 @@ document.addEventListener("click", (e) => {
   if (run) runAction(run.dataset.run);
 });
 
+// Replace this match and go to the next; Replace all is one edit, so one Ctrl+Z undoes it.
+function replaceOne() {
+  const q = $("findInput").value;
+  if (!q || !find.matches.length) return;
+  const ta = $("xml");
+  if (find.index < 0 || ta.value.slice(ta.selectionStart, ta.selectionEnd).toLowerCase() !== q.toLowerCase()) {
+    stepFind(1);
+    return;
+  }
+  ta.focus();
+  document.execCommand("insertText", false, $("replaceInput").value);
+  onEdit();
+  const keep = find.index;
+  runFind();
+  find.index = keep - 1;
+  stepFind(1);
+}
+
+function replaceAll() {
+  const q = $("findInput").value;
+  if (!q || !find.matches.length) return;
+  const ta = $("xml");
+  const lower = ta.value.toLowerCase();
+  const needle = q.toLowerCase();
+  let out = "";
+  let from = 0;
+  let count = 0;
+  for (let i = lower.indexOf(needle); i >= 0; i = lower.indexOf(needle, i + needle.length)) {
+    out += ta.value.slice(from, i) + $("replaceInput").value;
+    from = i + needle.length;
+    count++;
+  }
+  out += ta.value.slice(from);
+  ta.focus();
+  ta.select();
+  if (!document.execCommand("insertText", false, out)) ta.value = out;
+  onEdit();
+  runFind();
+  status(`Replaced ${count} match${count === 1 ? "" : "es"}.`);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Recent files: the last three invoices opened or saved, as the Java start screen shows them.
+
+const RECENT_KEY = "fakt.recent";
+const RECENT_LIMIT = 3;
+
+function recentPaths() {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").filter((p) => typeof p === "string");
+  } catch (_) {
+    return [];
+  }
+}
+
+function rememberRecent(path) {
+  const list = recentPaths().filter((p) => !samePath(p, path));
+  list.unshift(path);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, RECENT_LIMIT)));
+  renderRecent();
+}
+
+function renderRecent() {
+  const list = recentPaths();
+  $("recentClear").hidden = list.length === 0;
+  $("recentFiles").innerHTML = list.length
+    ? list.map((p, i) => {
+        const name = baseName(p);
+        return `<li><button class="ghost recent-open" data-recent="${i}" title="${esc(p)}"><span class="recent-name">${esc(name)}</span><span class="muted recent-folder">${esc(folderOf(p))}</span></button>
+          <button class="ghost small" data-forget="${i}" title="Remove ${esc(name)} from recent files" aria-label="Remove ${esc(name)} from recent files">✕</button></li>`;
+      }).join("")
+    : `<li class="muted">Invoices you open or save appear here.</li>`;
+}
+
+$("recentFiles").addEventListener("click", async (e) => {
+  const list = recentPaths();
+  const forget = e.target.closest("[data-forget]");
+  if (forget) {
+    list.splice(Number(forget.dataset.forget), 1);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    renderRecent();
+    return;
+  }
+  const open = e.target.closest("[data-recent]");
+  if (open && (await confirmDiscard())) openPath(list[Number(open.dataset.recent)]);
+});
+$("recentClear").addEventListener("click", () => {
+  localStorage.removeItem(RECENT_KEY);
+  renderRecent();
+});
+renderRecent();
+
+$("replaceOne").addEventListener("click", replaceOne);
+$("replaceAll").addEventListener("click", replaceAll);
+$("replaceInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); replaceOne(); }
+  else if (e.key === "Escape") { $("findBar").hidden = true; $("xml").focus(); }
+});
+
 // ---------------------------------------------------------------------------------------------
 // Wiring
 
@@ -1131,6 +1236,7 @@ document.addEventListener("keydown", (e) => {
   else if (mod && e.key.toLowerCase() === "w" && isOutput()) { e.preventDefault(); closeTab(state.active); }
   else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
   else if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); openFind(); }
+  else if (mod && e.key.toLowerCase() === "h") { e.preventDefault(); openFind(true); }
   else if (mod && e.key.toLowerCase() === "n") { e.preventDefault(); window.faktTestInvoice?.open(); }
   else if (e.key === "Escape" && openPage && !document.querySelector(".menu:not([hidden])")) { e.preventDefault(); closePage(); }
   else if (e.key === "F5" || (mod && e.key === "Enter")) { e.preventDefault(); validateNow(); }

@@ -11,6 +11,7 @@ pub mod document;
 pub mod dom;
 pub mod identity;
 pub mod pdf;
+pub mod peppol;
 pub mod pdf_save;
 pub mod registry;
 pub mod report;

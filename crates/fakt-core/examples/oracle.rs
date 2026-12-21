@@ -61,6 +61,28 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
             .map(|r| String::from_utf8_lossy(&r.xml).to_string())
             .map_err(|e| e.to_string()),
         "anon" => fakt_core::anonymize::anonymize_xml(&read()?).map(|x| String::from_utf8_lossy(&x).to_string()).map_err(|e| e.to_string()),
+        "pep" => {
+            let xml = read()?;
+            let mut out = String::new();
+            let endpoints = fakt_core::peppol::find_endpoints(&xml).map_err(|e| e.to_string())?;
+            for e in endpoints {
+                out.push_str(&format!(
+                    "{}|{}|{}|{}|{:?}|{}|{}\n",
+                    e.party.label(),
+                    e.address,
+                    e.scheme,
+                    e.scheme_name,
+                    e.state,
+                    e.participant_id.map(|p| p.display_value()).unwrap_or_default(),
+                    e.message
+                ));
+            }
+            let doctype = fakt_core::peppol::determine_document_type_identifier(&xml).map_err(|e| e.to_string())?;
+            out.push_str(&format!("{doctype}\n"));
+            out.push_str(&format!("{}\n", fakt_core::peppol::determine_process_identifier(&xml).map_err(|e| e.to_string())?));
+            out.push_str(&fakt_core::peppol::format_document_type(&doctype));
+            Ok(out)
+        }
         "u2closs" => {
             let src = read()?;
             let c = fakt_core::convert::convert_ubl_to_cii_content(std::path::Path::new(input), &src).map_err(|e| e.to_string())?;

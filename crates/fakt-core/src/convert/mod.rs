@@ -6,6 +6,7 @@ pub mod jaxb;
 pub mod jaxb_in;
 pub mod ubl2cii;
 pub mod cii2ubl;
+pub mod loss;
 
 #[allow(clippy::all)]
 mod cii_d16b_order;

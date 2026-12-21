@@ -4,7 +4,8 @@
 [helger-ddd]
 maven = "com.helger:ddd"
 version = "1.0.0"
-kind = "code"
+# Logic ported by hand; data/syntaxes.xml and data/value-providers.xml are copied unchanged.
+kind = "code+data"
 
 [helger-phive]
 maven = ["com.helger.phive:phive-api", "com.helger.phive:phive-xml", "com.helger.schematron:ph-schematron-xslt"]

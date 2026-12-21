@@ -1,3 +1,361 @@
-//! Port of Helger's DDD: detects an invoice's syntax, profile and VESID.
+//! Port of Helger's DDD (Document Details Determinator): finds the syntax of an XML document from
+//! its root element, reads identifiers with the XPath getters of that syntax, and maps them to a
+//! profile name and a validation rule set (VESID) with the value providers.
 //!
+//! The logic follows `DocumentDetailsDeterminator` of DDD 1.0.0. The two data files, which carry
+//! nearly all of DDD's updates, are Helger's own and are embedded unchanged from `data/`.
 //! Upstream version: see `port-java-to-rust/UPSTREAM.toml`.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use fakt_xpath::{parse, Expr, Namespaces};
+
+const SYNTAXES_XML: &str = include_str!("../data/syntaxes.xml");
+const VALUE_PROVIDERS_XML: &str = include_str!("../data/value-providers.xml");
+
+#[derive(Debug, thiserror::Error)]
+pub enum DddError {
+    #[error("DDD data is not well-formed: {0}")]
+    Xml(#[from] roxmltree::Error),
+    #[error("DDD data: {0}")]
+    Data(String),
+}
+
+/// The fields DDD reads from a document (`EDDDSourceField`), in the order it consults them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum SourceField {
+    CustomizationId,
+    ProcessId,
+    BusinessDocumentId,
+    SenderIdScheme,
+    SenderIdValue,
+    SenderName,
+    SenderCountryCode,
+    ReceiverIdScheme,
+    ReceiverIdValue,
+    ReceiverName,
+    ReceiverCountryCode,
+}
+
+impl SourceField {
+    const ALL: [SourceField; 11] = [
+        SourceField::CustomizationId,
+        SourceField::ProcessId,
+        SourceField::BusinessDocumentId,
+        SourceField::SenderIdScheme,
+        SourceField::SenderIdValue,
+        SourceField::SenderName,
+        SourceField::SenderCountryCode,
+        SourceField::ReceiverIdScheme,
+        SourceField::ReceiverIdValue,
+        SourceField::ReceiverName,
+        SourceField::ReceiverCountryCode,
+    ];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            SourceField::CustomizationId => "CustomizationID",
+            SourceField::ProcessId => "ProcessID",
+            SourceField::BusinessDocumentId => "BusinessDocumentID",
+            SourceField::SenderIdScheme => "SenderIDScheme",
+            SourceField::SenderIdValue => "SenderIDValue",
+            SourceField::SenderName => "SenderName",
+            SourceField::SenderCountryCode => "SenderCountryCode",
+            SourceField::ReceiverIdScheme => "ReceiverIDScheme",
+            SourceField::ReceiverIdValue => "ReceiverIDValue",
+            SourceField::ReceiverName => "ReceiverName",
+            SourceField::ReceiverCountryCode => "ReceiverCountryCode",
+        }
+    }
+
+    fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|f| f.id() == id)
+    }
+}
+
+/// The fields DDD can deduce (`EDDDDeterminedField`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum DeterminedField {
+    ProcessId,
+    SyntaxVersion,
+    VesId,
+    ProfileName,
+}
+
+impl DeterminedField {
+    fn from_id(id: &str) -> Option<Self> {
+        Some(match id {
+            "ProcessID" => DeterminedField::ProcessId,
+            "SyntaxVersion" => DeterminedField::SyntaxVersion,
+            "VESID" => DeterminedField::VesId,
+            "ProfileName" => DeterminedField::ProfileName,
+            _ => return None,
+        })
+    }
+}
+
+#[derive(Debug)]
+struct Syntax {
+    id: String,
+    ns: String,
+    root: String,
+    name: String,
+    version: String,
+    getters: BTreeMap<SourceField, Vec<(String, Expr)>>,
+}
+
+#[derive(Debug, Default)]
+struct If {
+    values: BTreeMap<DeterminedField, String>,
+    flags: BTreeSet<String>,
+    nested: BTreeMap<SourceField, Select>,
+}
+
+#[derive(Debug, Default)]
+struct Select {
+    ifs: BTreeMap<String, If>,
+}
+
+/// What DDD found out about a document.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DocumentDetails {
+    pub syntax_id: String,
+    pub syntax_name: String,
+    pub syntax_version: Option<String>,
+    pub customization_id: Option<String>,
+    pub process_id: Option<String>,
+    pub business_document_id: Option<String>,
+    pub sender_id_scheme: Option<String>,
+    pub sender_id_value: Option<String>,
+    pub sender_name: Option<String>,
+    pub sender_country_code: Option<String>,
+    pub receiver_id_scheme: Option<String>,
+    pub receiver_id_value: Option<String>,
+    pub receiver_name: Option<String>,
+    pub receiver_country_code: Option<String>,
+    pub vesid: Option<String>,
+    pub profile_name: Option<String>,
+    pub flags: BTreeSet<String>,
+}
+
+/// The determinator with Helger's built-in syntaxes and value providers.
+#[derive(Debug)]
+pub struct Determinator {
+    syntaxes: Vec<Syntax>,
+    providers: BTreeMap<String, BTreeMap<SourceField, Select>>,
+}
+
+fn child_elems<'a, 'i>(n: roxmltree::Node<'a, 'i>, name: &'a str) -> impl Iterator<Item = roxmltree::Node<'a, 'i>> + 'a {
+    n.children().filter(move |c| c.is_element() && c.tag_name().name() == name)
+}
+
+impl Determinator {
+    /// The determinator built from the data files DDD ships.
+    pub fn new() -> Result<Self, DddError> {
+        Self::from_data(SYNTAXES_XML, VALUE_PROVIDERS_XML)
+    }
+
+    pub fn from_data(syntaxes_xml: &str, value_providers_xml: &str) -> Result<Self, DddError> {
+        let ns = Namespaces::new();
+        let sdoc = roxmltree::Document::parse(syntaxes_xml)?;
+        let mut syntaxes = Vec::new();
+        for s in child_elems(sdoc.root_element(), "syntax") {
+            let text = |name: &str| s.children().find(|c| c.is_element() && c.tag_name().name() == name).and_then(|c| c.text()).map(|t| t.trim().to_string());
+            let mut getters: BTreeMap<SourceField, Vec<(String, Expr)>> = BTreeMap::new();
+            for g in child_elems(s, "get") {
+                let id = g.attribute("id").unwrap_or_default();
+                let field = SourceField::from_id(id).ok_or_else(|| DddError::Data(format!("unknown getter '{id}'")))?;
+                for x in child_elems(g, "xpath") {
+                    let src = x.text().unwrap_or_default().trim().to_string();
+                    let e = parse(&src, &ns).map_err(|e| DddError::Data(format!("getter xpath '{src}': {e}")))?;
+                    getters.entry(field).or_default().push((src, e));
+                }
+            }
+            syntaxes.push(Syntax {
+                id: s.attribute("id").unwrap_or_default().to_string(),
+                ns: s.attribute("nsuri").unwrap_or_default().to_string(),
+                root: s.attribute("root").unwrap_or_default().to_string(),
+                name: text("name").unwrap_or_default(),
+                version: text("version").unwrap_or_default(),
+                getters,
+            });
+        }
+        let vdoc = roxmltree::Document::parse(value_providers_xml)?;
+        let mut providers = BTreeMap::new();
+        for s in child_elems(vdoc.root_element(), "syntax") {
+            let mut selects = BTreeMap::new();
+            for sel in child_elems(s, "select") {
+                let (f, select) = read_select(sel)?;
+                selects.insert(f, select);
+            }
+            providers.insert(s.attribute("id").unwrap_or_default().to_string(), selects);
+        }
+        Ok(Determinator { syntaxes, providers })
+    }
+
+    /// Finds the details of `doc`, or `None` when no syntax matches its root element.
+    pub fn find(&self, doc: &roxmltree::Document<'_>) -> Option<DocumentDetails> {
+        let root = doc.root_element();
+        let ns = root.tag_name().namespace().unwrap_or("");
+        let local = root.tag_name().name();
+        let syntax = self.syntaxes.iter().find(|s| s.ns == ns && s.root == local)?;
+        let mut values: BTreeMap<SourceField, Option<String>> = BTreeMap::new();
+        for f in SourceField::ALL {
+            values.insert(f, self.get_value(syntax, f, doc));
+        }
+        let mut det = DocumentDetails {
+            syntax_id: syntax.id.clone(),
+            syntax_name: syntax.name.clone(),
+            syntax_version: Some(syntax.version.clone()).filter(|v| !v.is_empty()),
+            customization_id: values[&SourceField::CustomizationId].clone(),
+            process_id: values[&SourceField::ProcessId].clone(),
+            business_document_id: values[&SourceField::BusinessDocumentId].clone(),
+            sender_id_scheme: values[&SourceField::SenderIdScheme].clone(),
+            sender_id_value: values[&SourceField::SenderIdValue].clone(),
+            sender_name: values[&SourceField::SenderName].clone(),
+            sender_country_code: values[&SourceField::SenderCountryCode].clone(),
+            receiver_id_scheme: values[&SourceField::ReceiverIdScheme].clone(),
+            receiver_id_value: values[&SourceField::ReceiverIdValue].clone(),
+            receiver_name: values[&SourceField::ReceiverName].clone(),
+            receiver_country_code: values[&SourceField::ReceiverCountryCode].clone(),
+            ..Default::default()
+        };
+        let mut determined = BTreeMap::new();
+        let mut flags = BTreeSet::new();
+        if let Some(selects) = self.providers.get(&syntax.id) {
+            deduce(selects, &values, &mut determined, &mut flags);
+        }
+        for (k, v) in determined {
+            match k {
+                DeterminedField::ProcessId => det.process_id = Some(v),
+                DeterminedField::SyntaxVersion => det.syntax_version = Some(v),
+                DeterminedField::VesId => det.vesid = Some(v),
+                DeterminedField::ProfileName => det.profile_name = Some(v),
+            }
+        }
+        if flags.remove("Action-SwapSenderAndReceiver") {
+            std::mem::swap(&mut det.sender_id_scheme, &mut det.receiver_id_scheme);
+            std::mem::swap(&mut det.sender_id_value, &mut det.receiver_id_value);
+            std::mem::swap(&mut det.sender_name, &mut det.receiver_name);
+            std::mem::swap(&mut det.sender_country_code, &mut det.receiver_country_code);
+        }
+        det.flags = flags;
+        Some(det)
+    }
+
+    /// `DDDSyntax.getValue`: the first getter that yields a value, trimmed.
+    fn get_value(&self, syntax: &Syntax, field: SourceField, doc: &roxmltree::Document<'_>) -> Option<String> {
+        let getters = syntax.getters.get(&field)?;
+        let mut ev = fakt_xpath::Evaluator::new(doc, &fakt_xpath::NoHost);
+        let focus = fakt_xpath::Focus::node(fakt_xpath::XNode::new(doc.root_element()));
+        for (_, e) in getters {
+            if let Some(v) = getter_value(&mut ev, e, &focus) {
+                return Some(v.trim().to_string());
+            }
+        }
+        None
+    }
+}
+
+/// `DDDGetterXPath.getValue`: one node gives its text unless it is a structured element; no node
+/// falls back to the expression's string value.
+fn getter_value<'d>(ev: &mut fakt_xpath::Evaluator<'d, '_>, e: &Expr, focus: &fakt_xpath::Focus<'d>) -> Option<String> {
+    let v = ev.eval(e, focus).ok()?;
+    let nodes: Vec<_> = v.iter().filter_map(|i| if let fakt_xpath::Item::Node(n) = i { Some(*n) } else { None }).collect();
+    if nodes.len() == v.len() {
+        match nodes.len() {
+            1 => {
+                let n = nodes[0];
+                if n.is_element() && n.node.children().any(|c| c.is_element()) {
+                    return None;
+                }
+                return Some(n.string_value());
+            }
+            0 => {}
+            _ => return None,
+        }
+    }
+    let s: String = match v.first() {
+        Some(i) => i.string_value(),
+        None => String::new(),
+    };
+    if s.is_empty() { None } else { Some(s) }
+}
+
+fn read_select(sel: roxmltree::Node<'_, '_>) -> Result<(SourceField, Select), DddError> {
+    let id = sel.attribute("id").unwrap_or_default();
+    let field = SourceField::from_id(id).ok_or_else(|| DddError::Data(format!("unknown selector '{id}'")))?;
+    let mut select = Select::default();
+    for i in child_elems(sel, "if") {
+        let value = i.attribute("value").unwrap_or_default().to_string();
+        let mut vif = If::default();
+        for s in child_elems(i, "set") {
+            let sid = s.attribute("id").unwrap_or_default();
+            let f = DeterminedField::from_id(sid).ok_or_else(|| DddError::Data(format!("unknown setter '{sid}'")))?;
+            vif.values.insert(f, s.text().unwrap_or_default().trim().to_string());
+        }
+        for f in child_elems(i, "flag") {
+            vif.flags.insert(f.text().unwrap_or_default().trim().to_string());
+        }
+        for n in child_elems(i, "select") {
+            let (f, s) = read_select(n)?;
+            vif.nested.insert(f, s);
+        }
+        select.ifs.insert(value, vif);
+    }
+    Ok((field, select))
+}
+
+/// `DDDValueProviderPerSyntax._getAllDeducedValuesRecursive`.
+fn deduce(
+    selects: &BTreeMap<SourceField, Select>,
+    values: &BTreeMap<SourceField, Option<String>>,
+    out: &mut BTreeMap<DeterminedField, String>,
+    flags: &mut BTreeSet<String>,
+) -> bool {
+    for (field, select) in selects {
+        let Some(Some(v)) = values.get(field) else { continue };
+        let Some(vif) = select.ifs.get(v) else { continue };
+        if !vif.values.is_empty() || !vif.flags.is_empty() {
+            out.extend(vif.values.iter().map(|(k, v)| (*k, v.clone())));
+            flags.extend(vif.flags.iter().cloned());
+            return true;
+        }
+        if deduce(&vif.nested, values, out, flags) {
+            return true;
+        }
+    }
+    false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn peppol_ubl_invoice() {
+        let xml = r#"<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+            xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+            <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>
+            <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
+            <cbc:ID>INV-1</cbc:ID></Invoice>"#;
+        let doc = roxmltree::Document::parse(xml).unwrap();
+        let d = Determinator::new().unwrap().find(&doc).unwrap();
+        assert_eq!(d.syntax_id, "ubl2-invoice");
+        assert_eq!(d.business_document_id.as_deref(), Some("INV-1"));
+        assert!(d.vesid.as_deref().unwrap().starts_with("eu.peppol.bis3:invoice:"), "{:?}", d.vesid);
+    }
+
+    #[test]
+    fn en16931_cii() {
+        let xml = r#"<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+            xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100">
+            <rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>
+            </rsm:CrossIndustryInvoice>"#;
+        let doc = roxmltree::Document::parse(xml).unwrap();
+        let d = Determinator::new().unwrap().find(&doc).unwrap();
+        assert_eq!(d.syntax_id, "cii");
+        assert_eq!(d.vesid.as_deref(), Some("eu.cen.en16931:cii:latest"));
+        assert!(d.flags.contains("IsEN16931-2017CIUS"));
+    }
+}

@@ -39,6 +39,13 @@
         </div>
       </div>
       <button id="peppolBtn" class="ghost" title="Peppol lookup (Ctrl+L)">Peppol lookup</button>
+      <div class="menu-wrap">
+        <button id="aboutBtn" class="ghost" aria-haspopup="menu" aria-expanded="false">About ▾</button>
+        <div id="aboutMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-action="updates" data-name="Check for updates"></button>
+          <button role="menuitem" data-action="about" data-name="About Fakt-utils"></button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -214,6 +221,60 @@
     </div>
   </main>
 
+  <main id="aboutPage" class="page about" hidden aria-label="About Fakt-utils">
+    <header class="page-head">
+      <h1>About Fakt-utils</h1>
+      <span class="spacer"></span>
+      <span class="muted">Esc</span>
+      <button class="ghost" data-close-page title="Close About (Esc)">✕ Close</button>
+    </header>
+    <div class="tabs" id="aboutTabs" role="tablist">
+      <button data-tab="about" class="active" role="tab">About</button>
+      <button data-tab="libraries" role="tab">Libraries</button>
+    </div>
+    <section class="card about-card" id="aboutContent">
+      <div class="about-identity"><img src="logo.png" alt="" width="40" height="40"><span class="about-name">Fakt-utils</span></div>
+      <dl class="ti-facts"><dt>Version</dt><dd id="aboutVersion"></dd><dt>Runtime</dt><dd id="aboutRuntime"></dd></dl>
+      <h2>What this app does</h2>
+      <p>A local-first desktop app for Factur-X PDFs and standalone CII or UBL XML invoices: open, inspect and edit them, validate them against the EN 16931, Factur-X, Peppol and France CTC rule sets, convert between UBL and CII, visualize the invoice, look up the Seller or Buyer on the Peppol network, search the Peppol Directory, and save, also as an anonymized copy.</p>
+      <h2>Author</h2>
+      <p>Created by <button class="link" data-link="https://ducle.uk/">Duc Le</button></p>
+      <h2>License</h2>
+      <p>Fakt-utils is distributed under the Apache License, Version 2.0.</p>
+      <h2>How it was made</h2>
+      <p>Development used OpenAI Codex and Claude Code. The author reviews changes and publishes releases. This build is the Rust port of the Java app.</p>
+      <h2>Quick start</h2>
+      <p class="pre">1. Open a Factur-X PDF or standalone XML invoice.
+2. The Invoice card sits beside the document, which has its own views: PDF (Factur-X only), XML to edit the XML, and Visualized from XML. Each generated output is a tab in the row above, after your file.
+3. Choose a rule set under Validation, or click Validate.
+4. Use Peppol lookup only when you need participant information.
+5. Use Convert for UBL to CII, CII to UBL, or a Factur-X PDF.
+6. Save changes to the source file, or save generated XML to a new file.
+7. Tools has the Peppol code lists and Save anonymized copy, for sharing an invoice without its identities.</p>
+      <p>Release notes, downloads and issue reports: <button class="link" data-link="https://github.com/Duclevn/Fakt-utils-release">github.com/Duclevn/Fakt-utils-release</button></p>
+      <h2>Privacy and network use</h2>
+      <p>Invoice processing and validation run locally. Network access occurs only when you start a Peppol lookup, a Peppol Directory search or Check for updates. A lookup asks the Peppol SML, through DNS, for a name made from a hash of the participant ID, sends the ID to the participant's SMP and, to check the SMP certificates, downloads revocation lists over plain HTTP. A Directory search sends the text you typed and its filters to the Peppol Directory (directory.peppol.eu and test-directory.peppol.eu). Check for updates asks github.com for the number of the newest release and sends nothing else. This page makes no network request; a link opens your browser only when you click it.</p>
+      <h2>Built with</h2>
+      <ul class="about-links">
+        <li>Rust ports of Kaltblut (hybrid Factur-X/ZUGFeRD extraction and validation), phlox (EN 16931 invoice visualization), veraPDF rules (PDF/A validation), en16931-ubl2cii and en16931-cii2ubl, ph-redact, peppol-directory-client and the Helger DDD, phive and Peppol libraries</li>
+        <li><button class="link" data-link="https://tauri.app/">Tauri — desktop window</button></li>
+        <li><button class="link" data-link="https://mozilla.github.io/pdf.js/">pdf.js — PDF pages in the window</button></li>
+        <li><button class="link" data-link="https://github.com/phax">Helger ecosystem — the originals of the ported rules and libraries</button></li>
+      </ul>
+      <p>France CTC Flux 1, Flux 2, Flux 10 and CDAR validation rules are supplied by Helger phive-rules-france. The Peppol code lists are the OpenPeppol eDEC code lists v9.8.</p>
+    </section>
+    <section class="card about-card" id="librariesContent" hidden>
+      <div class="lib-head">
+        <input id="libFilter" type="search" placeholder="Filter libraries" aria-label="Filter libraries">
+        <span id="libCount" class="muted"></span>
+        <span class="spacer"></span>
+        <button id="libCopy" class="ghost small" title="Copy every library as name version lines">Copy list</button>
+      </div>
+      <p id="libNote" class="muted"></p>
+      <ul id="libList" class="lib-list"></ul>
+    </section>
+  </main>
+
   <footer class="statusbar">
     <span id="statusPath" class="muted"></span>
     <span id="statusMsg"></span>
@@ -263,5 +324,6 @@
   <script src="peppol.js"></script>
   <script src="testinvoice.js"></script>
   <script src="codelists.js"></script>
+  <script src="about.js"></script>
 </body>
 </html>

@@ -741,7 +741,7 @@ function describeItems(menu) {
   for (const item of menu.querySelectorAll("[data-action]")) {
     const action = item.dataset.action;
     let reason = null;
-    if (["peppol", "testInvoice", "codeLists"].includes(action)) reason = null;
+    if (["peppol", "testInvoice", "codeLists", "about", "updates"].includes(action)) reason = null;
     else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
     else reason = reasons[action] ?? null;
     const name = item.dataset.name;
@@ -780,6 +780,8 @@ function runAction(action) {
     case "peppol": return window.faktPeppol?.open();
     case "testInvoice": return window.faktTestInvoice?.open();
     case "codeLists": return window.faktCodeLists?.open();
+    case "about": return window.faktAbout?.open();
+    case "updates": return window.faktAbout?.checkForUpdates();
   }
 }
 
@@ -906,6 +908,7 @@ async function copyXml() {
 
 $("convertBtn").addEventListener("click", () => toggleMenu($("convertBtn"), $("convertMenu")));
 $("toolsBtn").addEventListener("click", () => toggleMenu($("toolsBtn"), $("toolsMenu")));
+$("aboutBtn").addEventListener("click", () => toggleMenu($("aboutBtn"), $("aboutMenu")));
 for (const menu of document.querySelectorAll(".menu")) {
   menu.addEventListener("click", (e) => {
     const item = e.target.closest("[data-action]");

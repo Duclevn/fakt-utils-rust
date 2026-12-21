@@ -15,7 +15,7 @@ not yet run live.
 | 3 | Certificate revocation (CRL, then OCSP) | library default of the SMP client | `helger-peppol/src/smp/pkix.rs` | fakes only |
 | 4 | Peppol business card | `PeppolBusinessCardReader` | `fakt-core/src/peppol_network.rs` | fakes only |
 | 5 | Peppol Directory search | `HelgerPeppolDirectoryClient`, `PeppolDirectoryService` | `fakt-core/src/peppol_directory.rs` | fakes only |
-| 6 | Update check (newest release on GitHub) | desktop `worker/UpdateCheck` | `fakt-desktop` | todo |
+| 6 | Update check (newest release on GitHub) | desktop `worker/UpdateCheck`, `UpdateNotice` | `fakt-core/src/update_check.rs`, desktop About > Check for updates | fakes only |
 
 This file is updated as each row is ported.
 
@@ -36,7 +36,13 @@ registered in Production and Test, the same answer.
 ```
 cargo test -p fakt-core --test peppol_network looks_up_live_participants -- --nocapture   # with FAKT_PEPPOL_LIVE=true
 cargo test -p fakt-core --test peppol_directory searches_the_live_directory               # with FAKT_PEPPOL_DIRECTORY_LIVE=true
-``` The offline Peppol parts (endpoints in an invoice,
+```
+
+The update check has no live test: run the desktop app, choose About > Check for updates, and
+compare the message with the Java app's. In the sandbox github.com is blocked, so both apps say
+"GitHub could not be reached. Check the internet connection and try again." The Rust app reports
+its own version (0.1.0 for now), so on a machine with internet it offers the newest Java release
+until the Rust app is given the product's version number. The offline Peppol parts (endpoints in an invoice,
 document type, process, compatibility, document type names) need no network and already match the
 Java app on 2178 files.
 

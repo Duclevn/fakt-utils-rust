@@ -532,7 +532,7 @@ pub(crate) fn https_agent(timeout: Duration) -> ureq::Agent {
 }
 
 /// The TLS setup every HTTPS client of the core uses: rustls on ring.
-pub(crate) fn tls_config() -> ureq::tls::TlsConfig {
+pub fn tls_config() -> ureq::tls::TlsConfig {
     ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
         // ring keeps the binary small; its provider lacks only the post-quantum key exchange.

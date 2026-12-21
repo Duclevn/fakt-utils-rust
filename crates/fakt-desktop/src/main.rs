@@ -370,6 +370,45 @@ async fn code_lists() -> Result<Value, String> {
     blocking(code_lists::load).await?
 }
 
+/// About: the version, the runtime and the crates this build is made of.
+#[tauri::command]
+fn about_info() -> Value {
+    let libraries: Vec<&str> = include_str!(concat!(env!("OUT_DIR"), "/libraries.txt")).lines().filter(|l| !l.is_empty()).collect();
+    json!({
+        "version": fakt_core::VERSION,
+        "runtime": format!("Native executable, Tauri {} ({})", tauri::VERSION, std::env::consts::OS),
+        "libraries": libraries,
+    })
+}
+
+/// About > Check for updates: one HEAD request to GitHub, only now; the download stays the user's own step.
+#[tauri::command]
+async fn check_for_updates() -> Result<Value, String> {
+    blocking(|| {
+        let released = fakt_core::update_check::newest_release()?;
+        let notice = fakt_core::update_check::UpdateNotice::of(&released, fakt_core::VERSION, fakt_core::update_check::is_store_install())?;
+        Ok(json!({ "header": notice.header, "text": notice.text, "button": notice.button, "page": notice.page }))
+    })
+    .await?
+}
+
+/// Opens one of the app's own https links in the browser, only when the user clicks it.
+#[tauri::command]
+fn open_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    if !is_https_link(&url) {
+        return Err("Only https links can be opened.".into());
+    }
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// `FacturxDesktopApp.isHttpsLink`: an https address with a host and nothing that could run.
+fn is_https_link(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    !host.is_empty() && !host.contains('@') && url.chars().all(|c| c.is_ascii_graphic())
+}
+
 /// The invoice named on the command line (as "Open with" passes it), if any.
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -431,6 +470,7 @@ fn locate_doc(doc: &roxmltree::Document<'_>, location: &str) -> Option<(usize, u
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             open_invoice,
             pretty_print,
@@ -455,7 +495,10 @@ fn main() {
             test_invoice_view,
             test_invoice_defaults,
             create_test_invoice,
-            code_lists
+            code_lists,
+            about_info,
+            check_for_updates,
+            open_link
         ])
         .run(tauri::generate_context!())
         .expect("the window could not start");
@@ -464,6 +507,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opens_only_https_links() {
+        assert!(is_https_link("https://github.com/Duclevn/Fakt-utils-release/releases/latest"));
+        assert!(is_https_link("https://apps.microsoft.com/detail/9n5h0wng3qsj"));
+        assert!(!is_https_link("http://example.com/"));
+        assert!(!is_https_link("file:///etc/passwd"));
+        assert!(!is_https_link("https://user@host/"));
+        assert!(!is_https_link("https:///path"));
+        assert!(!is_https_link("https://a b/"));
+    }
 
     #[test]
     fn locates_elements_by_prefixed_and_default_namespace_paths() {

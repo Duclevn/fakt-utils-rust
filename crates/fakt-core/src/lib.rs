@@ -24,6 +24,7 @@ pub mod encodings;
 pub mod report;
 pub mod test_invoice;
 pub mod validate;
+pub mod update_check;
 pub mod visualize;
 pub mod xml;
 

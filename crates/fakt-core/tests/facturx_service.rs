@@ -971,3 +971,86 @@ fn signed_source_whose_only_pdf_failure_is_the_signature_offers_unsigned_recover
         other => panic!("{other:?}"),
     }
 }
+
+#[test]
+fn save_anyway_reembeds_well_formed_email_uriid_despite_xml_findings() {
+    let dir = temp_dir("uriid-em");
+    let original = mustang_invoice_xml("INV-URIID-EM");
+    let pdf = non_compliant_facturx_pdf(&dir, &original);
+    let edited = with_empty_header_delivery(&original.replace(
+        "<ram:ID>SELLER-PRIVATE</ram:ID>",
+        "<ram:URIUniversalCommunication><ram:URIID schemeID=\"EM\">billing@example.com</ram:URIID></ram:URIUniversalCommunication>",
+    ));
+    let edited_report = validate_xml(edited.as_bytes(), "edited.xml", ValidationProfile::Default, "");
+    assert!(edited_report.has_blocking_errors(), "{}", edited_report.summary());
+
+    let result = overwrite_pdf(&pdf, edited.as_bytes(), SaveOptions::ALLOW_INVALID_XML).unwrap();
+
+    let embedded = String::from_utf8(fakt_core::pdf::extract_primary_xml(&pdf).unwrap()).unwrap();
+    assert!(embedded.contains("schemeID=\"EM\""), "{embedded}");
+    assert!(embedded.contains("billing@example.com"), "{embedded}");
+    assert!(!has(&result.report, |i| i.layer == ValidationLayer::Kaltblut && i.blocking()), "{:?}", result.report.issues());
+}
+
+// --- The official samples, when a path to them is set (as the Java -Dfacturx.*.sample.pdf)
+
+/// The sample named by `env` (as `FAKT_FACTURX_SAMPLE_PDF`), else `local-test-fixtures/<name>`;
+/// `None` (the test passes without running) when the file is not there.
+fn configured_sample(env: &str, name: &str) -> Option<std::path::PathBuf> {
+    let path = std::env::var_os(env).filter(|v| !v.is_empty()).map(std::path::PathBuf::from).unwrap_or_else(|| Path::new("local-test-fixtures").join(name));
+    if path.exists() {
+        Some(path)
+    } else {
+        eprintln!("Set {env}=<path> to run this sample test.");
+        None
+    }
+}
+
+fn reembed_edited_id(sample: &Path, dir_name: &str, copy_name: &str, only_the_id_element: bool) {
+    let dir = temp_dir(dir_name);
+    let copy = dir.join(copy_name);
+    std::fs::copy(sample, &copy).unwrap();
+    let document = open(&copy, true).unwrap();
+    let original = String::from_utf8(document.original_xml.clone()).unwrap();
+    let id = document.summary.invoice_id.clone();
+    let (edited, expected) = if only_the_id_element {
+        let edited_id = format!("{id}-EDIT");
+        let tag = format!("<ram:ID>{edited_id}</ram:ID>");
+        (original.replace(&format!("<ram:ID>{id}</ram:ID>"), &tag), tag)
+    } else {
+        (original.replace(&id, "INV-EDITED"), "INV-EDITED".to_string())
+    };
+    let result = fakt_core::document::save_invoice(&document, edited.as_bytes()).unwrap();
+    assert_eq!(copy, result.output_path);
+    assert!(!result.report.has_blocking_errors(), "{}", result.report.summary());
+    let extracted = String::from_utf8(fakt_core::pdf::extract_primary_xml(&copy).unwrap()).unwrap();
+    assert!(extracted.contains(&expected));
+}
+
+#[test]
+fn validates_official_facturx_sample_with_kaltblut_when_available() {
+    let Some(sample) = configured_sample("FAKT_FACTURX_SAMPLE_PDF", "official-en16931-sample.pdf") else { return };
+    let extracted = fakt_core::pdf::extract_primary_xml(&sample).unwrap();
+    let report = fakt_core::pdf::validate_pdf(&sample, ValidationProfile::Default, "", None, None);
+    assert!(!extracted.is_empty());
+    assert!(has(&report, |i| i.layer == ValidationLayer::Kaltblut && i.code == "BR-HYBRID-01"), "{:?}", report.issues());
+    assert!(!has(&report, |i| i.layer == ValidationLayer::Kaltblut && i.blocking()), "{:?}", report.issues());
+}
+
+#[test]
+fn reembeds_edited_xml_in_official_sample_copy_when_available() {
+    let Some(sample) = configured_sample("FAKT_FACTURX_SAMPLE_PDF", "official-en16931-sample.pdf") else { return };
+    reembed_edited_id(&sample, "official-sample", "sample.pdf", false);
+}
+
+#[test]
+fn saves_edited_xml_in_french_pilot_sample_when_mustang_cannot_rewrite_pdf() {
+    let Some(sample) = configured_sample("FAKT_FACTURX_FRENCH_PILOT_SAMPLE_PDF", "french-pilot-sample.pdf") else { return };
+    reembed_edited_id(&sample, "french-pilot-sample", "french-pilot-sample.pdf", true);
+}
+
+#[test]
+fn reembeds_edited_xml_in_extended_sample_copy_when_available() {
+    let Some(sample) = configured_sample("FAKT_FACTURX_EXTENDED_SAMPLE_PDF", "official-extended-sample.pdf") else { return };
+    reembed_edited_id(&sample, "extended-sample", "extended-sample.pdf", true);
+}

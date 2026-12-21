@@ -25,11 +25,11 @@ Giới hạn:
    - Clone:
        git clone https://github.com/Duclevn/fakt-utils-rust.git
        git clone https://github.com/Duclevn/Fakt-utils-release.git
-     Trong fakt-utils-rust: `git checkout scaffold/workspace` (commit 2a77de0 trở về sau).
+     Trong fakt-utils-rust: `git checkout scaffold/workspace` (commit c0ddf46 trở về sau).
 
 1. Bản cài đặt trên GitHub
    - Xem tag: `git ls-remote origin refs/tags/R2.4.7` trong fakt-utils-rust.
-   - Nếu chưa có tag: `git tag -a R2.4.7 -m "Fakt-utils R2.4.7" 2a77de0 && git push origin R2.4.7`.
+   - Nếu chưa có tag: `git tag -a R2.4.7 -m "Fakt-utils R2.4.7" origin/scaffold/workspace && git push origin R2.4.7`.
      Việc này chạy quy trình .github/workflows/release.yml, build 3 bản cài vào release nháp R2.4.7:
      Windows `*_x64-setup.exe`, macOS `*_universal.dmg`, Linux `*_amd64.AppImage`.
    - Theo dõi: `gh run list -R Duclevn/fakt-utils-rust --workflow Release` và

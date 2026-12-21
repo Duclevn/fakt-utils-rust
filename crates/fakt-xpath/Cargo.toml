@@ -1,0 +1,12 @@
+[package]
+name = "fakt-xpath"
+description = "A small XPath 2.0 engine over roxmltree, sized for the compiled Schematron rules of EN 16931, Peppol, XRechnung, ZUGFeRD and France CTC."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+roxmltree.workspace = true
+rust_decimal.workspace = true
+regex.workspace = true
+thiserror.workspace = true

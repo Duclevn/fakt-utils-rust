@@ -1,0 +1,83 @@
+use super::*;
+
+const DOC: &str = r#"<?xml version="1.0"?>
+<ubl:Invoice xmlns:ubl="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+  xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+  xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2">
+  <cbc:ID>INV-1</cbc:ID>
+  <cbc:IssueDate>2026-12-21</cbc:IssueDate>
+  <cac:InvoiceLine><cbc:ID>1</cbc:ID><cbc:LineExtensionAmount currencyID="EUR">10.10</cbc:LineExtensionAmount></cac:InvoiceLine>
+  <cac:InvoiceLine><cbc:ID>2</cbc:ID><cbc:LineExtensionAmount currencyID="EUR">20.20</cbc:LineExtensionAmount></cac:InvoiceLine>
+  <cac:LegalMonetaryTotal><cbc:LineExtensionAmount currencyID="EUR">30.30</cbc:LineExtensionAmount></cac:LegalMonetaryTotal>
+</ubl:Invoice>"#;
+
+fn ns() -> Namespaces {
+    let mut n = Namespaces::new();
+    n.bind("ubl", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2");
+    n.bind("cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2");
+    n.bind("cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2");
+    n
+}
+
+fn eval_str(expr: &str) -> String {
+    let doc = roxmltree::Document::parse(DOC).unwrap();
+    let v = evaluate(&doc, expr, &ns()).unwrap_or_else(|e| panic!("{expr}: {e}"));
+    v.iter().map(|i| i.string_value()).collect::<Vec<_>>().join(",")
+}
+
+#[test]
+fn paths_and_predicates() {
+    assert_eq!(eval_str("/ubl:Invoice/cbc:ID"), "INV-1");
+    assert_eq!(eval_str("count(//cac:InvoiceLine)"), "2");
+    assert_eq!(eval_str("//cac:InvoiceLine[2]/cbc:ID"), "2");
+    assert_eq!(eval_str("//cac:InvoiceLine[cbc:ID = '1']/cbc:LineExtensionAmount/@currencyID"), "EUR");
+    assert_eq!(eval_str("(//cbc:ID)[last()]"), "2");
+    assert_eq!(eval_str("name(/*)"), "ubl:Invoice");
+    assert_eq!(eval_str("local-name((//cbc:ID)[1]/..)"), "Invoice");
+    assert_eq!(eval_str("count(//*:InvoiceLine/ancestor::*)"), "1");
+}
+
+#[test]
+fn numbers_and_decimals() {
+    assert_eq!(eval_str("sum(//cac:InvoiceLine/xs:decimal(cbc:LineExtensionAmount))"), "30.3");
+    assert_eq!(
+        eval_str("xs:decimal(//cac:LegalMonetaryTotal/cbc:LineExtensionAmount) = round(sum(//cac:InvoiceLine/xs:decimal(cbc:LineExtensionAmount)) * 10 * 10) div 100"),
+        "true"
+    );
+    assert_eq!(eval_str("round(2.5)"), "3");
+    assert_eq!(eval_str("round(-2.5)"), "-2");
+    assert_eq!(eval_str("round-half-to-even(2.5)"), "2");
+    assert_eq!(eval_str("10 div 4"), "2.5");
+    assert_eq!(eval_str("7 idiv 2"), "3");
+    assert_eq!(eval_str("-7 mod 3"), "-1");
+    assert_eq!(eval_str("1 to 3"), "1,2,3");
+    assert_eq!(eval_str("0.1 + 0.2"), "0.3");
+    assert_eq!(eval_str("number('abc') = number('abc')"), "false");
+}
+
+#[test]
+fn comparisons_with_untyped() {
+    assert_eq!(eval_str("//cbc:LineExtensionAmount > 15"), "true");
+    assert_eq!(eval_str("//cbc:ID = 'INV-1'"), "true");
+    assert_eq!(eval_str("xs:date(//cbc:IssueDate) < xs:date('2027-01-04')"), "true");
+    assert_eq!(eval_str("'abc' castable as xs:integer"), "false");
+    assert_eq!(eval_str("'12' castable as xs:integer"), "true");
+}
+
+#[test]
+fn flwor_quantifiers_and_strings() {
+    assert_eq!(eval_str("for $i in (1, 2, 3) return $i * 2"), "2,4,6");
+    assert_eq!(eval_str("every $l in //cac:InvoiceLine satisfies exists($l/cbc:ID)"), "true");
+    assert_eq!(eval_str("some $l in //cac:InvoiceLine satisfies $l/cbc:ID = '3'"), "false");
+    assert_eq!(eval_str("if (1 = 1) then 'y' else 'n'"), "y");
+    assert_eq!(eval_str("normalize-space('  a   b ')"), "a b");
+    assert_eq!(eval_str("substring('12345', 2, 3)"), "234");
+    assert_eq!(eval_str("substring('12345', 0, 3)"), "12");
+    assert_eq!(eval_str("translate('abc', 'abc', 'AB')"), "AB");
+    assert_eq!(eval_str("tokenize('a,b,,c', ',')"), "a,b,,c");
+    assert_eq!(eval_str("matches('DE123', '^[A-Z]{2}[0-9]+$')"), "true");
+    assert_eq!(eval_str("reverse(string-to-codepoints('ab'))"), "98,97");
+    assert_eq!(eval_str("format-integer(5, '00')"), "05");
+    assert_eq!(eval_str("distinct-values(('a', 'b', 'a'))"), "a,b");
+    assert_eq!(eval_str("upper-case('eur') = 'EUR'"), "true");
+}

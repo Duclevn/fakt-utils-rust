@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/fakt-core",
     "crates/fakt-cli",
+    "crates/fakt-xpath",
     "port-java-to-rust/helger-ddd",
     "port-java-to-rust/helger-phive",
     "port-java-to-rust/helger-phive-rules",
@@ -22,6 +23,7 @@ rust-version = "1.85"
 
 [workspace.dependencies]
 fakt-core = { path = "crates/fakt-core" }
+fakt-xpath = { path = "crates/fakt-xpath" }
 helger-ddd = { path = "port-java-to-rust/helger-ddd" }
 helger-phive = { path = "port-java-to-rust/helger-phive" }
 helger-phive-rules = { path = "port-java-to-rust/helger-phive-rules" }
@@ -30,6 +32,9 @@ helger-peppol = { path = "port-java-to-rust/helger-peppol" }
 helger-kaltblut = { path = "port-java-to-rust/helger-kaltblut" }
 helger-phlox = { path = "port-java-to-rust/helger-phlox" }
 thiserror = "2"
+roxmltree = "0.21"
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+regex = { version = "1", default-features = false, features = ["std", "unicode", "perf"] }
 
 # Small, fast release binaries.
 [profile.release]

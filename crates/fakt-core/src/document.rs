@@ -49,6 +49,8 @@ pub struct FacturxDocument {
     pub source_type: InvoiceSourceType,
     pub pdf_page_count: usize,
     pub original_xml: Vec<u8>,
+    /// The XML as the editor shows it: parsed and written again, as the Java `XmlSupport.decode`.
+    pub xml_text: String,
     pub summary: InvoiceSummary,
     pub validation_report: ValidationReport,
 }
@@ -106,7 +108,8 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
             source_path: source,
             source_type: InvoiceSourceType::Pdf,
             pdf_page_count: inspection.page_count,
-            original_xml: bytes,
+            xml_text: crate::dom::reserialize(&bytes, false)?,
+        original_xml: bytes,
             summary,
             validation_report: report,
         });
@@ -126,6 +129,7 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
         source_path: source,
         source_type: InvoiceSourceType::Xml,
         pdf_page_count: 0,
+        xml_text: crate::dom::reserialize(&bytes, false)?,
         original_xml: bytes,
         summary,
         validation_report: report,
@@ -242,4 +246,12 @@ pub fn overwrite_xml(target: &Path, edited_xml: &[u8], options: crate::pdf_save:
         other => other,
     })?;
     Ok(crate::pdf_save::SaveResult { output_path: wrote, report })
+}
+
+/// `FacturxService.requireXmlWithinLimit`: the bytes back, or the limit's error.
+pub fn require_xml_within_limit(bytes: &[u8]) -> Result<&[u8]> {
+    if bytes.len() > MAX_XML_BYTES {
+        return Err(FaktError::Facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
+    }
+    Ok(bytes)
 }

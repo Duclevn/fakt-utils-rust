@@ -82,7 +82,7 @@ fn document_json(d: &FacturxDocument) -> Value {
         "type": d.source_type.name(),
         "format": d.format_name(),
         "pages": d.pdf_page_count,
-        "xml": String::from_utf8_lossy(&d.original_xml).trim_start_matches('\u{FEFF}').to_string(),
+        "xml": d.xml_text.clone(),
         "summary": summary_json(s),
         "report": report_json(&d.validation_report),
     })
@@ -114,6 +114,12 @@ async fn validate_file(path: String, rule_set_version: Option<String>) -> Result
         Ok(report_json(&report))
     })
     .await?
+}
+
+/// The XML indented as the Java app's Format command does it.
+#[tauri::command]
+async fn pretty_print(xml: String) -> Result<String, String> {
+    blocking(move || fakt_core::dom::pretty_print_xml(xml.as_bytes()).map_err(|e| e.to_string())).await?
 }
 
 /// Validates edited XML as the invoice of `path` (whose hybrid identity, for a PDF, picks the rules).
@@ -250,6 +256,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             open_invoice,
+            pretty_print,
             validate_file,
             validate_text,
             save_invoice,

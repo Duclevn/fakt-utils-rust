@@ -2,12 +2,16 @@
 
 use std::fmt;
 
+pub mod date;
+pub mod decimal;
 pub mod document;
+pub mod dom;
 pub mod identity;
 pub mod pdf;
 pub mod pdf_save;
 pub mod registry;
 pub mod report;
+pub mod test_invoice;
 pub mod validate;
 pub mod xml;
 

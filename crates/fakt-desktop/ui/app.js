@@ -405,41 +405,6 @@ function updateCursor() {
   $("cursorPos").textContent = state.doc ? `Ln ${line}, Col ${col}` : "";
 }
 
-// Indents the XML: one element a line, text kept as it is.
-function formatXml(text) {
-  const doc = new DOMParser().parseFromString(text, "application/xml");
-  if (doc.getElementsByTagName("parsererror").length) throw new Error("The XML is not well-formed, so it cannot be formatted.");
-  const attrEsc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  const textEsc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const out = [];
-  const decl = text.match(/^\uFEFF?\s*(<\?xml[^?]*\?>)/);
-  if (decl) out.push(decl[1]);
-  const walk = (node, depth) => {
-    const pad = "  ".repeat(depth);
-    switch (node.nodeType) {
-      case Node.ELEMENT_NODE: {
-        const attrs = Array.from(node.attributes).map((a) => ` ${a.name}="${attrEsc(a.value)}"`).join("");
-        const kids = Array.from(node.childNodes).filter((c) => !(c.nodeType === Node.TEXT_NODE && !c.nodeValue.trim()));
-        if (kids.length === 0) out.push(`${pad}<${node.tagName}${attrs}/>`);
-        else if (kids.every((c) => c.nodeType === Node.TEXT_NODE || c.nodeType === Node.CDATA_SECTION_NODE)) {
-          const inner = kids.map((c) => (c.nodeType === Node.CDATA_SECTION_NODE ? `<![CDATA[${c.nodeValue}]]>` : textEsc(c.nodeValue))).join("");
-          out.push(`${pad}<${node.tagName}${attrs}>${inner}</${node.tagName}>`);
-        } else {
-          out.push(`${pad}<${node.tagName}${attrs}>`);
-          kids.forEach((c) => walk(c, depth + 1));
-          out.push(`${pad}</${node.tagName}>`);
-        }
-        break;
-      }
-      case Node.TEXT_NODE: out.push(pad + textEsc(node.nodeValue.trim())); break;
-      case Node.CDATA_SECTION_NODE: out.push(`${pad}<![CDATA[${node.nodeValue}]]>`); break;
-      case Node.COMMENT_NODE: out.push(`${pad}<!--${node.nodeValue}-->`); break;
-      case Node.PROCESSING_INSTRUCTION_NODE: out.push(`${pad}<?${node.target} ${node.data}?>`); break;
-    }
-  };
-  Array.from(doc.childNodes).forEach((c) => walk(c, 0));
-  return out.join("\n") + "\n";
-}
 
 // ---------------------------------------------------------------------------------------------
 // Find
@@ -488,16 +453,18 @@ $("validateBtn").addEventListener("click", validateNow);
 $("saveBtn").addEventListener("click", save);
 $("saveXmlBtn").addEventListener("click", saveXmlAs);
 $("findBtn").addEventListener("click", openFind);
-$("formatBtn").addEventListener("click", () => {
+$("formatBtn").addEventListener("click", async () => {
   try {
     const ta = $("xml");
+    // The same indentation as the Java app's Format command.
+    const formatted = await invoke("pretty_print", { xml: ta.value });
     ta.focus();
     ta.select();
     // execCommand keeps the change on the editor's undo stack.
-    if (!document.execCommand("insertText", false, formatXml(ta.value))) ta.value = formatXml(ta.value);
+    if (!document.execCommand("insertText", false, formatted)) ta.value = formatted;
     onEdit();
   } catch (e) {
-    toast(e.message, true);
+    toast(String(e), true);
   }
 });
 

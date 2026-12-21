@@ -1,0 +1,71 @@
+//! Reads `command<TAB>input<TAB>output` lines and writes what the core returns, in the format of
+//! `tools/java-oracle/Oracle.java`, so the two can be compared file by file.
+
+use std::io::BufRead;
+
+fn test_inv_all(dir: &str) -> Result<String, String> {
+    use fakt_core::date::Date;
+    use fakt_core::test_invoice::*;
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let d = |s: &str| s.parse::<fakt_core::decimal::Decimal>().unwrap();
+    let mut log = String::new();
+    for &c in Country::ALL {
+        for &f in c.formats() {
+            for cn in [false, true] {
+                for p in processes(c, f, cn) {
+                    for variant in 0..3 {
+                        let rates = c.vat_rates();
+                        let mut lines = c.sample_lines();
+                        let mut adj = Vec::new();
+                        let r = (|| -> fakt_core::Result<TestInvoice> {
+                            if variant >= 1 {
+                                adj.push(Adjustment::new(false, 0, d("12.5"), None)?);
+                                adj.push(Adjustment::new(true, WHOLE_INVOICE, d("7.35"), Some(*rates.last().unwrap()))?);
+                            }
+                            if variant == 2 {
+                                lines.push(Line::new("Odd & <item> \"q\"", d("1.125"), d("3.3333"), rates[1])?);
+                                adj.push(Adjustment::new(false, WHOLE_INVOICE, d("1"), Some(rates[0]))?);
+                                adj.push(Adjustment::new(true, 2, d("0.99"), None)?);
+                            }
+                            TestInvoice::new(c, f, p, cn, &format!("TI-{variant}/A"), Date::new(2026, 12, 8),
+                                if cn { "ORIG-1" } else { "" }, if cn { Date::new(2026, 11, 2) } else { None }, lines.clone(), adj.clone())
+                        })();
+                        let name = format!("{}_{}_{}_{}_{}", c.java_name(), f.java_name(), p.java_name(), if cn { "CN" } else { "INV" }, variant);
+                        match r {
+                            Ok(t) => {
+                                std::fs::write(format!("{dir}/{name}.xml"), t.to_ubl()).map_err(|e| e.to_string())?;
+                                log.push_str(&format!("{name} ok\n"));
+                            }
+                            Err(e) => log.push_str(&format!("{name} ERROR: {e}\n")),
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(log)
+}
+
+fn run(cmd: &str, input: &str) -> Result<String, String> {
+    if cmd == "testinvall" {
+        return test_inv_all(input);
+    }
+    let read = || std::fs::read(input).map_err(|e| e.to_string());
+    match cmd {
+        "pretty" => fakt_core::dom::pretty_print_xml(&read()?).map_err(|e| e.to_string()),
+        "decode" => fakt_core::dom::reserialize(&read()?, false).map_err(|e| e.to_string()),
+        _ => Err(format!("unknown command {cmd}")),
+    }
+}
+
+fn main() {
+    for line in std::io::stdin().lock().lines() {
+        let line = line.unwrap();
+        let p: Vec<&str> = line.split('\t').collect();
+        let out = match run(p[0], p[1]) {
+            Ok(s) => s,
+            Err(e) => format!("ERROR: FacturxException: {e}"),
+        };
+        std::fs::write(p[2], out).unwrap();
+    }
+}

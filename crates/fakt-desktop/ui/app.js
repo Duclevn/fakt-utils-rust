@@ -742,6 +742,7 @@ function describeItems(menu) {
     const action = item.dataset.action;
     let reason = null;
     if (["peppol", "testInvoice", "codeLists", "about", "updates"].includes(action)) reason = null;
+    else if (action.startsWith("theme:")) reason = action.slice(6) === theme() ? "In use" : null;
     else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
     else reason = reasons[action] ?? null;
     const name = item.dataset.name;
@@ -770,6 +771,7 @@ async function toggleMenu(button, menu) {
 
 function runAction(action) {
   closeMenus();
+  if (action.startsWith("theme:")) return setTheme(action.slice(6));
   switch (action) {
     case "ublToCii": return convertSyntax("CII");
     case "ciiToUbl": return convertSyntax("UBL");
@@ -782,6 +784,7 @@ function runAction(action) {
     case "codeLists": return window.faktCodeLists?.open();
     case "about": return window.faktAbout?.open();
     case "updates": return window.faktAbout?.checkForUpdates();
+    case "palette": return window.faktPalette?.toggle();
   }
 }
 
@@ -909,6 +912,7 @@ async function copyXml() {
 $("convertBtn").addEventListener("click", () => toggleMenu($("convertBtn"), $("convertMenu")));
 $("toolsBtn").addEventListener("click", () => toggleMenu($("toolsBtn"), $("toolsMenu")));
 $("aboutBtn").addEventListener("click", () => toggleMenu($("aboutBtn"), $("aboutMenu")));
+$("themeBtn").addEventListener("click", () => toggleMenu($("themeBtn"), $("themeMenu")));
 for (const menu of document.querySelectorAll(".menu")) {
   menu.addEventListener("click", (e) => {
     const item = e.target.closest("[data-action]");
@@ -938,6 +942,64 @@ $("docTabs").addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab]");
   if (tab) selectTab(Number(tab.dataset.tab));
 });
+
+// ---------------------------------------------------------------------------------------------
+// Theme and interface zoom, kept between runs (the Java app keeps them in its preferences).
+
+const THEME_KEY = "fakt.theme";
+const ZOOM_KEY = "fakt.zoom";
+const ZOOM_MIN = 0.8;
+const ZOOM_MAX = 1.6;
+let appZoom = 1;
+
+function theme() {
+  return localStorage.getItem(THEME_KEY) || "light";
+}
+
+function setTheme(name) {
+  localStorage.setItem(THEME_KEY, name);
+  applyTheme();
+}
+
+function applyTheme() {
+  const t = theme();
+  if (t === "light") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  $("themeBtn").title = `Theme: ${t[0].toUpperCase()}${t.slice(1)}`;
+}
+
+function setAppZoom(requested, announce) {
+  appZoom = Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, requested)) * 10) / 10;
+  document.documentElement.style.zoom = String(appZoom);
+  if (announce) {
+    localStorage.setItem(ZOOM_KEY, String(appZoom));
+    status(`Interface zoom ${Math.round(appZoom * 100)}%. Ctrl+= / Ctrl+- change it, Ctrl+0 resets.`);
+  }
+}
+
+applyTheme();
+setAppZoom(Number(localStorage.getItem(ZOOM_KEY)) || 1, false);
+
+// File > Close invoice: back to the start screen, after asking about unsaved changes.
+async function closeInvoice() {
+  if (!state.doc || !(await confirmDiscard())) return;
+  clearTimeout(state.validateTimer);
+  state.doc = null;
+  state.tabs = [];
+  state.active = 0;
+  state.report = null;
+  state.path = "";
+  $("xml").value = "";
+  $("workspace").hidden = true;
+  $("start").hidden = false;
+  $("docTitle").hidden = true;
+  ["validateBtn", "saveXmlBtn", "convertBtn", "saveBtn"].forEach((id) => ($(id).disabled = true));
+  $("statusPath").textContent = "";
+  document.title = "Fakt-utils";
+  window.faktViewer.clear("");
+  window.faktPeppol?.refreshInvoice(null, null);
+  status("Closed the invoice.");
+}
 
 // ---------------------------------------------------------------------------------------------
 // Pages in place of the work area (New test invoice, Peppol code lists, About); Esc closes them.
@@ -1061,6 +1123,12 @@ $("findClose").addEventListener("click", () => ($("findBar").hidden = true));
 document.addEventListener("keydown", (e) => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); pickAndOpen(); }
+  else if (mod && e.shiftKey && e.key.toLowerCase() === "s") { e.preventDefault(); saveXmlAs(); }
+  else if (mod && e.shiftKey && e.key.toLowerCase() === "p") { e.preventDefault(); window.faktPalette?.toggle(); }
+  else if (mod && (e.key === "=" || e.key === "+")) { e.preventDefault(); setAppZoom(appZoom + 0.1, true); }
+  else if (mod && e.key === "-") { e.preventDefault(); setAppZoom(appZoom - 0.1, true); }
+  else if (mod && e.key === "0") { e.preventDefault(); setAppZoom(1, true); }
+  else if (mod && e.key.toLowerCase() === "w" && isOutput()) { e.preventDefault(); closeTab(state.active); }
   else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
   else if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); openFind(); }
   else if (mod && e.key.toLowerCase() === "n") { e.preventDefault(); window.faktTestInvoice?.open(); }

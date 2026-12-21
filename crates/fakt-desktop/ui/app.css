@@ -31,32 +31,69 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: #6d9ccc;
-    --accent-hover: #8bb3dc;
-    --accent-soft: #1d2b3a;
-    --on-accent: #0d1520;
-    --canvas: #12161c;
-    --surface: #1a2029;
-    --surface-2: #222a35;
-    --border: #2c3542;
-    --border-strong: #3a4554;
-    --sheet-edge: #3a4554;
-    --text: #e4e8ee;
-    --muted: #9aa6b6;
-    --gutter: #6c7889;
-    --fatal: #ff8f86;
-    --error: #ff8f86;
-    --error-soft: #3a1d1b;
-    --warning: #f5c26b;
-    --warning-soft: #352a14;
-    --info: #84b4ff;
-    --info-soft: #182a44;
-    --ok: #6ee7a8;
-    --ok-soft: #133024;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  --band: #21252b;
+  --on-band: #d7dae0;
+  --accent: #6d9ccc;
+  --accent-hover: #8bb3dc;
+  --accent-soft: #1d2b3a;
+  --on-accent: #0d1520;
+  --canvas: #12161c;
+  --surface: #1a2029;
+  --surface-2: #222a35;
+  --border: #2c3542;
+  --border-strong: #3a4554;
+  --sheet-edge: #3a4554;
+  --text: #e4e8ee;
+  --muted: #9aa6b6;
+  --gutter: #6c7889;
+  --fatal: #ff8f86;
+  --error: #ff8f86;
+  --error-soft: #3a1d1b;
+  --warning: #f5c26b;
+  --warning-soft: #352a14;
+  --info: #84b4ff;
+  --info-soft: #182a44;
+  --ok: #6ee7a8;
+  --ok-soft: #133024;
+  color-scheme: dark;
+}
+
+/* Dimmed: Monokai Dimmed, as the Java app's dimmed theme. */
+:root[data-theme="dimmed"] {
+  --band: #353535;
+  --on-band: #d8d8d8;
+  --accent: #e9b970;
+  --accent-hover: #f3cf93;
+  --accent-soft: #434548;
+  --on-accent: #1f1f1f;
+  --canvas: #282828;
+  --surface: #1f1f1f;
+  --surface-2: #272727;
+  --border: #303030;
+  --border-strong: #505050;
+  --sheet-edge: #505050;
+  --text: #b9bcba;
+  --muted: #b5b6b4;
+  --gutter: #7d7e7c;
+  --fatal: #ff7361;
+  --error: #ff7361;
+  --error-soft: #382627;
+  --warning: #e0b83a;
+  --warning-soft: #383222;
+  --info: #8fb6e0;
+  --info-soft: #24313d;
+  --ok: #9ccc78;
+  --ok-soft: #26321f;
+  color-scheme: dark;
+}
+
+/* Christmas: the Light theme with the season's red band. */
+:root[data-theme="christmas"] {
+  --accent: #a4161a;
+  --accent-hover: #7f1114;
+  --accent-soft: #fbeaea;
+  --validate: #f2c14e;
 }
 
 * { box-sizing: border-box; }
@@ -97,8 +134,8 @@ button.big { padding: 10px 24px; font-size: 16px; }
 .topbar {
   display: flex; align-items: center; gap: 16px;
   padding: 8px 14px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--band, var(--accent));
+  color: var(--on-band, var(--on-accent));
 }
 .topbar .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .topbar .brand img { border-radius: 5px; }
@@ -107,7 +144,7 @@ button.big { padding: 10px 24px; font-size: 16px; }
 .topbar .badge { background: rgba(255,255,255,.18); border-radius: 999px; padding: 1px 9px; font-size: 12px; white-space: nowrap; }
 .topbar .dirty { color: var(--validate); }
 .topbar .actions { display: flex; gap: 6px; margin-left: auto; }
-.topbar button.ghost { color: var(--on-accent); }
+.topbar button.ghost { color: var(--on-band, var(--on-accent)); }
 .topbar button.ghost:hover:not(:disabled) { background: rgba(255,255,255,.14); }
 .topbar button.primary { background: var(--surface); color: var(--accent); }
 .topbar button.primary:hover:not(:disabled) { background: var(--accent-soft); }
@@ -442,3 +479,16 @@ button.link { background: none; border: 0; color: var(--accent); padding: 0; tex
 .lib-head { display: flex; align-items: center; gap: 10px; }
 .lib-head input { font: inherit; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); width: 280px; }
 .lib-list { columns: 3 240px; font-family: var(--mono); font-size: 12px; padding-left: 18px; margin: 0; }
+
+/* Command palette */
+.palette-backdrop { position: fixed; inset: 0; background: rgba(16, 24, 40, .25); z-index: 50; display: flex; justify-content: center; align-items: flex-start; padding-top: 10vh; }
+.palette { width: min(640px, 92vw); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 20px 50px rgba(16, 24, 40, .3); overflow: hidden; }
+.palette input { width: 100%; font: inherit; font-size: 15px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); color: var(--text); outline: none; }
+.palette-rows { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow: auto; }
+.palette-rows li { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.palette-rows li.sel { background: var(--accent-soft); }
+.palette-rows li.off { color: var(--muted); cursor: default; }
+.palette-rows .p-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-rows .p-detail, .palette-rows .p-reason { font-size: 12px; white-space: nowrap; }
+.palette-rows kbd { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; }
+.palette-message { padding: 10px 14px; margin: 0; }

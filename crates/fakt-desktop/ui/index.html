@@ -18,7 +18,7 @@
       <button id="openBtn" class="ghost" title="Open an invoice (Ctrl+O)">Open</button>
       <button id="validateBtn" class="validate" title="Validate (F5)" disabled>Validate</button>
       <button id="saveBtn" class="primary" title="Save into the invoice file (Ctrl+S)" disabled>Save</button>
-      <button id="saveXmlBtn" class="ghost" title="Save the XML to a new file" disabled>Save XML as…</button>
+      <button id="saveXmlBtn" class="ghost" title="Save the XML to a new file (Ctrl+Shift+S)" disabled>Save XML as…</button>
       <div class="menu-wrap">
         <button id="convertBtn" class="ghost" aria-haspopup="menu" aria-expanded="false" disabled>Convert ▾</button>
         <div id="convertMenu" class="menu" role="menu" hidden>
@@ -40,6 +40,15 @@
       </div>
       <button id="peppolBtn" class="ghost" title="Peppol lookup (Ctrl+L)">Peppol lookup</button>
       <div class="menu-wrap">
+        <button id="themeBtn" class="ghost" aria-haspopup="menu" aria-expanded="false" title="Theme">◐</button>
+        <div id="themeMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-action="theme:light" data-name="Light"></button>
+          <button role="menuitem" data-action="theme:dark" data-name="Dark"></button>
+          <button role="menuitem" data-action="theme:dimmed" data-name="Dimmed"></button>
+          <button role="menuitem" data-action="theme:christmas" data-name="Christmas"></button>
+        </div>
+      </div>
+      <div class="menu-wrap">
         <button id="aboutBtn" class="ghost" aria-haspopup="menu" aria-expanded="false">About ▾</button>
         <div id="aboutMenu" class="menu" role="menu" hidden>
           <button role="menuitem" data-action="updates" data-name="Check for updates"></button>
@@ -58,6 +67,7 @@
         <button class="ghost" data-run="testInvoice" title="Ctrl+N">New test invoice (beta)</button>
         <button class="ghost" data-run="peppol" title="Ctrl+L">Peppol lookup</button>
         <button class="ghost" data-run="codeLists">Peppol code lists</button>
+        <button class="ghost" data-run="palette" title="Ctrl+Shift+P">All commands</button>
       </div>
       <ul class="features">
         <li><strong>Validate</strong> EN 16931, Factur-X, XRechnung, Peppol BIS and France CTC rules, and the PDF/A-3 container. Each finding points to its line.</li>
@@ -316,6 +326,14 @@
     </div>
   </aside>
 
+  <div id="palette" class="palette-backdrop" hidden>
+    <div class="palette" role="dialog" aria-label="Command palette">
+      <input id="paletteInput" type="text" placeholder="Type a command, # for a Peppol code, @ to search Peppol" autocomplete="off" spellcheck="false" aria-label="Command palette">
+      <ol id="paletteRows" class="palette-rows" role="listbox"></ol>
+      <p id="paletteMessage" class="muted palette-message" hidden></p>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="dropHint" class="drop-hint" hidden>Drop the invoice to open it</div>
 
@@ -325,5 +343,6 @@
   <script src="testinvoice.js"></script>
   <script src="codelists.js"></script>
   <script src="about.js"></script>
+  <script src="palette.js"></script>
 </body>
 </html>

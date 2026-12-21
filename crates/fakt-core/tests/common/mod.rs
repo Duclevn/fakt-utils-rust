@@ -452,3 +452,28 @@ pub fn edit_pdf(from: &std::path::Path, to: &std::path::Path, f: impl FnOnce(&mu
 pub fn catalog_id(doc: &lopdf::Document) -> lopdf::ObjectId {
     doc.trailer.get(b"Root").unwrap().as_reference().unwrap()
 }
+
+/// A one-page PDF with `xml` attached as factur-x.xml, only in the embedded files (and in /AF
+/// when `associated`), as the Java tests build it with PDFBox.
+pub fn pdf_with_attachment(xml: &[u8], associated: bool) -> Vec<u8> {
+    use lopdf::{dictionary, Document, Object, Stream};
+    let mut doc = Document::with_version("1.4");
+    let pages_id = doc.new_object_id();
+    let page = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id, "MediaBox" => vec![0.into(), 0.into(), 612.into(), 792.into()] });
+    doc.objects.insert(pages_id, Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => vec![page.into()], "Count" => 1 }));
+    let file = doc.add_object(Stream::new(dictionary! { "Type" => "EmbeddedFile", "Subtype" => "text/xml" }, xml.to_vec()));
+    let spec = doc.add_object(dictionary! {
+        "Type" => "Filespec", "F" => Object::string_literal("factur-x.xml"), "UF" => Object::string_literal("factur-x.xml"),
+        "EF" => dictionary! { "F" => file, "UF" => file }
+    });
+    let tree = doc.add_object(dictionary! { "Names" => vec![Object::string_literal("factur-x.xml"), spec.into()] });
+    let mut catalog = dictionary! { "Type" => "Catalog", "Pages" => pages_id, "Names" => dictionary! { "EmbeddedFiles" => tree } };
+    if associated {
+        catalog.set("AF", vec![Object::Reference(spec)]);
+    }
+    let catalog = doc.add_object(catalog);
+    doc.trailer.set("Root", catalog);
+    let mut out = Vec::new();
+    doc.save_to(&mut out).unwrap();
+    out
+}

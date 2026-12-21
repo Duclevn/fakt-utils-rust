@@ -141,7 +141,7 @@ fn signature_rule_code(code: &str, location: &str) -> bool {
         || (c.starts_with("VERAPDF-") && l.contains("ACROFORM") && l.contains("FORMFIELD"))
 }
 
-fn is_repairable_container_finding(issue: &crate::ValidationIssue) -> bool {
+pub fn is_repairable_container_finding(issue: &crate::ValidationIssue) -> bool {
     if !issue.blocking() || issue.layer != ValidationLayer::Kaltblut || signature_rule_code(&issue.code, &issue.location) {
         return false;
     }

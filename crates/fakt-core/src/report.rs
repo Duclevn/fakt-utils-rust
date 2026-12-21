@@ -90,6 +90,125 @@ impl ValidationIssue {
     pub fn warning(&self) -> bool {
         self.severity == Severity::Warning
     }
+
+    /// A finding with no artefact, details or guidance (the Java five-argument constructor).
+    pub fn new(severity: Severity, layer: ValidationLayer, code: &str, message: &str, location: &str) -> ValidationIssue {
+        ValidationIssue {
+            severity,
+            layer,
+            code: code.into(),
+            message: message.into(),
+            location: location.into(),
+            artefact: String::new(),
+            details: IssueDetails::default(),
+            guidance: String::new(),
+        }
+    }
+
+    /// `ValidationIssue.displayLocation`: the location, or what the finding is about when the
+    /// location is empty or only names the source document.
+    pub fn display_location(&self) -> String {
+        let value = crate::anonymize::strip(&self.location);
+        if value.is_empty() {
+            return self.default_context().into();
+        }
+        if is_source_document_location(value) {
+            return self.source_document_context(value);
+        }
+        value.to_string()
+    }
+
+    fn default_context(&self) -> &'static str {
+        match self.layer {
+            ValidationLayer::Input => "Input document",
+            ValidationLayer::Xml => "XML document",
+            ValidationLayer::Ddd => "Document profile",
+            ValidationLayer::Phive => "Validation rule",
+            ValidationLayer::FrCtc => "France CTC rule",
+            ValidationLayer::FrRfeXsd => "Official FNFE structural schema",
+            ValidationLayer::FrRfeProfile | ValidationLayer::FrRfeExtended => "Official FNFE profile artefact",
+            ValidationLayer::FrRfe | ValidationLayer::FrRfeWarning => "Official FNFE French reform artefact",
+            ValidationLayer::Kaltblut => "Hybrid PDF check",
+            ValidationLayer::Mustang => "Mustang report",
+            ValidationLayer::Save => "Save operation",
+        }
+    }
+
+    fn source_document_context(&self, value: &str) -> String {
+        match self.layer {
+            ValidationLayer::Kaltblut | ValidationLayer::Mustang => {
+                if value.to_lowercase().ends_with(".pdf") { "PDF / embedded XML check" } else { "XML format check" }.into()
+            }
+            ValidationLayer::Phive => self.phive_rule_context(),
+            ValidationLayer::FrCtc => {
+                let bt = first_match(&BUSINESS_TERM, &[&self.code, &self.message]);
+                if !bt.is_empty() {
+                    format!("Business term {bt}")
+                } else if !self.artefact.trim().is_empty() {
+                    self.artefact.clone()
+                } else {
+                    "France CTC rule".into()
+                }
+            }
+            ValidationLayer::FrRfeXsd
+            | ValidationLayer::FrRfeProfile
+            | ValidationLayer::FrRfe
+            | ValidationLayer::FrRfeExtended
+            | ValidationLayer::FrRfeWarning => {
+                let bt = first_match(&BUSINESS_TERM, &[&self.code, &self.message]);
+                if !bt.is_empty() {
+                    format!("Business term {bt}")
+                } else if self.code.to_uppercase().starts_with("BR-FR-") {
+                    "France RFE rule".into()
+                } else if !self.artefact.trim().is_empty() {
+                    self.artefact.clone()
+                } else {
+                    "Official FNFE validation artefact".into()
+                }
+            }
+            ValidationLayer::Xml => "XML document".into(),
+            ValidationLayer::Ddd => "Document profile".into(),
+            _ => value.into(),
+        }
+    }
+
+    fn phive_rule_context(&self) -> String {
+        let bt = first_match(&BUSINESS_TERM, &[&self.code, &self.message]);
+        if !bt.is_empty() {
+            return format!("Business term {bt}");
+        }
+        let iso = first_match(&ISO_CODE_LIST, &[&self.message, &self.code]);
+        if !iso.is_empty() {
+            return format!("Code list {}", iso.replace("ISO code list ", "ISO "));
+        }
+        let code = self.code.to_uppercase();
+        if code == XSD_CODE {
+            "XML schema"
+        } else if code.starts_with("BR-CL-") {
+            "Code list rule"
+        } else if code.starts_with("BR-FR-") {
+            "France CTC rule"
+        } else if code.starts_with("BR-") {
+            "Business rule"
+        } else {
+            "Validation rule"
+        }
+        .into()
+    }
+}
+
+static BUSINESS_TERM: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)(?-u:\b)BT-[0-9]+(?-u:\b)").unwrap());
+static ISO_CODE_LIST: std::sync::LazyLock<regex::Regex> =
+    std::sync::LazyLock::new(|| regex::Regex::new(r"(?i)(?-u:\b)ISO(?: code list)? [0-9]{3,5}(?:-[0-9]+)?(?-u:\b)").unwrap());
+
+fn first_match(re: &regex::Regex, values: &[&str]) -> String {
+    values.iter().find_map(|v| re.find(v).map(|m| m.as_str().to_string())).unwrap_or_default()
+}
+
+fn is_source_document_location(value: &str) -> bool {
+    let name = value.replace('\\', "/");
+    let name = name.rsplit('/').next().unwrap_or("").to_lowercase();
+    name.ends_with(".pdf") || name.ends_with(".xml")
 }
 
 /// Code of an XML Schema error, which names no rule of its own.

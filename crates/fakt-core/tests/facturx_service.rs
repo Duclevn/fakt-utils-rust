@@ -584,3 +584,259 @@ fn saving_unchanged_xml_repairs_malformed_hybrid_pdf_metadata() {
     assert!(catalog.get(b"OutputIntents").is_ok());
     assert!(repaired.trailer.get(b"ID").is_ok());
 }
+
+#[test]
+fn skips_kaltblut_when_validating_standalone_xml_with_france_ctc_profile() {
+    let report = fakt_core::validate::validate_xml_with_facturx_format(
+        valid_invoice_xml("INV-FRANCE-CTC").as_bytes(),
+        "factur-x.xml",
+        None,
+        ValidationProfile::FranceCtc,
+        "",
+    );
+    assert!(has(&report, |i| i.layer == ValidationLayer::FrCtc));
+    assert!(!has(&report, |i| i.layer == ValidationLayer::Kaltblut));
+}
+
+// --- How a finding names its place
+
+use fakt_core::{Severity, ValidationIssue};
+
+#[test]
+fn displays_kaltblut_source_filename_as_validation_context() {
+    let issue = ValidationIssue::new(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", "PDF validation failed.", "ZUGFeRD-Example.pdf");
+    assert_eq!("PDF / embedded XML check", issue.display_location());
+}
+
+#[test]
+fn preserves_specific_xml_validation_location_for_display() {
+    let issue = ValidationIssue::new(
+        Severity::Fatal,
+        ValidationLayer::Phive,
+        "BR-CO-10",
+        "Business rule failed.",
+        "/rsm:CrossIndustryInvoice/ram:SupplyChainTradeTransaction",
+    );
+    assert_eq!("/rsm:CrossIndustryInvoice/ram:SupplyChainTradeTransaction", issue.display_location());
+}
+
+#[test]
+fn preserves_phive_schematron_element_xpath_test_source_and_artefact() {
+    let report = validate_xml(convertible_invoice_xml("INV-DETAILS").as_bytes(), "invoice.xml", ValidationProfile::Default, "");
+    let issue = report
+        .issues()
+        .iter()
+        .find(|i| i.layer == ValidationLayer::Phive && !i.details.test.trim().is_empty())
+        .unwrap_or_else(|| panic!("{:?}", report.issues()));
+    assert!(issue.location.starts_with("/rsm:CrossIndustryInvoice"), "{}", issue.location);
+    assert!(!issue.artefact.trim().is_empty());
+    assert!(issue.details.source_location.contains("invoice.xml"), "{}", issue.details.source_location);
+}
+
+#[test]
+fn displays_phive_source_filename_as_rule_context() {
+    let country = ValidationIssue::new(
+        Severity::Fatal,
+        ValidationLayer::Phive,
+        "BR-CL-14",
+        "[BR-CL-14]-Country codes in an invoice MUST be coded using ISO code list 3166-1",
+        "facturx_BR_FR_error.xml",
+    );
+    let term = ValidationIssue::new(
+        Severity::Warning,
+        ValidationLayer::Phive,
+        "BR-FR-05_BT-22_PMD",
+        "BR-FR-05/BT-22 : La mention relative aux penalites de retard (code PMD) est absente.",
+        "facturx_BR_FR_error.xml",
+    );
+    assert_eq!("Code list ISO 3166-1", country.display_location());
+    assert_eq!("Business term BT-22", term.display_location());
+}
+
+// --- Opening
+
+#[test]
+fn opens_standalone_xml_invoice() {
+    let dir = temp_dir("open-xml");
+    let xml = dir.join("invoice.xml");
+    std::fs::write(&xml, valid_invoice_xml("XML-1")).unwrap();
+    let document = open(&xml, true).unwrap();
+    assert_eq!(InvoiceSourceType::Xml, document.source_type);
+    assert_eq!("XML-1", document.summary.invoice_id);
+    assert_eq!(0, document.pdf_page_count);
+}
+
+#[test]
+fn opens_standalone_xml_invoice_without_validation() {
+    let dir = temp_dir("open-xml-noval");
+    let xml = dir.join("invoice.xml");
+    std::fs::write(&xml, valid_invoice_xml("XML-NOVAL")).unwrap();
+    let document = open(&xml, false).unwrap();
+    assert_eq!(InvoiceSourceType::Xml, document.source_type);
+    assert_eq!("XML-NOVAL", document.summary.invoice_id);
+    assert!(document.validation_report.issues().is_empty());
+}
+
+#[test]
+fn normalizes_utf16_and_single_byte_editor_xml_to_utf8() {
+    let dir = temp_dir("open-encodings");
+    let unicode = valid_invoice_xml("INV-É")
+        .replace("<ram:Name>Seller</ram:Name>", "<ram:Name>Société Éclair</ram:Name>")
+        .replace("<ram:Name>Buyer</ram:Name>", "<ram:Name>München Käufer</ram:Name>");
+    let utf16le = utf16_with_bom(&unicode.replace("UTF-8", "UTF-16"), true);
+    let file = dir.join("invoice.cii.xml");
+    std::fs::write(&file, &utf16le).unwrap();
+    let document = open(&file, false).unwrap();
+    assert_eq!(utf16le, document.original_xml);
+    assert!(document.xml_text.contains("Société Éclair"));
+    assert!(document.xml_text.contains("encoding=\"UTF-8\""));
+    assert_eq!("INV-É", summarize(document.xml_text.as_bytes(), &HybridIdentity::default()).unwrap().invoice_id);
+
+    let be = dir.join("invoice-be.xml");
+    std::fs::write(&be, utf16_with_bom(&unicode.replace("UTF-8", "UTF-16"), false)).unwrap();
+    assert!(open(&be, false).unwrap().xml_text.contains("München Käufer"));
+
+    let latin_file = dir.join("invoice.ubl.xml");
+    let latin = valid_invoice_xml("INV-À").replace("UTF-8", "ISO-8859-1").replace("<ram:Name>Seller</ram:Name>", "<ram:Name>Société À</ram:Name>");
+    let bytes: Vec<u8> = latin.chars().map(|c| c as u32 as u8).collect();
+    std::fs::write(&latin_file, bytes).unwrap();
+    assert!(open(&latin_file, false).unwrap().xml_text.contains("Société À"));
+}
+
+#[test]
+fn opening_a_pdf_reports_the_same_findings_as_validating_it_again() {
+    let dir = temp_dir("open-once");
+    let pdf = dir.join("open-validates-once.pdf");
+    std::fs::write(&pdf, pdf_with_attachment(mustang_invoice_xml("INV-OPEN-ONCE").as_bytes(), false)).unwrap();
+    let opened = open(&pdf, true).unwrap();
+    let again = fakt_core::pdf::validate_pdf(&pdf, ValidationProfile::Default, "", None, None);
+    assert_eq!(InvoiceSourceType::Pdf, opened.source_type);
+    assert_eq!("INV-OPEN-ONCE", opened.summary.invoice_id);
+    assert!(!opened.validation_report.issues().is_empty());
+    assert_eq!(format!("{:?}", again.issues()), format!("{:?}", opened.validation_report.issues()));
+}
+
+#[test]
+fn extracts_utf16_xml_from_canonical_associated_file_fallback() {
+    let dir = temp_dir("utf16-af");
+    let pdf = dir.join("utf16-associated-file.pdf");
+    let xml = utf16_with_bom(&mustang_invoice_xml("INV-UTF16-AF").replace("UTF-8", "UTF-16"), true);
+    std::fs::write(&pdf, pdf_with_attachment(&xml, true)).unwrap();
+    assert_eq!(xml, fakt_core::pdf::extract_primary_xml(&pdf).unwrap());
+}
+
+#[test]
+fn accepts_compound_xml_names_and_rejects_bare_syntax_suffixes() {
+    let dir = temp_dir("compound-names");
+    let accepted = dir.join("invoice.ubl.xml");
+    std::fs::write(&accepted, valid_invoice_xml("XML-COMPOUND")).unwrap();
+    assert_eq!("XML-COMPOUND", open(&accepted, false).unwrap().summary.invoice_id);
+    let rejected = dir.join("invoice.cii");
+    std::fs::write(&rejected, valid_invoice_xml("XML-REJECT")).unwrap();
+    let e = open(&rejected, true).unwrap_err().to_string();
+    assert!(e.contains("standalone .xml"), "{e}");
+}
+
+// --- Saving XML
+
+use fakt_core::document::{overwrite_xml_with, save_invoice_with, save_xml};
+use fakt_core::pdf_save::SaveOptions;
+
+#[test]
+fn blocks_invalid_standalone_xml_save_by_default() {
+    let dir = temp_dir("strict-xml");
+    let xml = dir.join("invoice.xml");
+    let original = valid_invoice_xml("XML-STRICT");
+    std::fs::write(&xml, &original).unwrap();
+    let document = open(&xml, true).unwrap();
+    assert!(fakt_core::document::save_invoice(&document, b"<broken>").is_err());
+    assert_eq!(original, std::fs::read_to_string(&xml).unwrap());
+}
+
+#[test]
+fn validator_backed_xml_save_writes_exactly_the_bytes_it_validated() {
+    let dir = temp_dir("validator-save");
+    let xml = dir.join("invoice.xml");
+    std::fs::write(&xml, valid_invoice_xml("XML-VALIDATOR-ORIGINAL")).unwrap();
+    let edited = valid_invoice_xml("XML-VALIDATOR-EDITED").into_bytes();
+    let mut ids = Vec::new();
+    let saved = overwrite_xml_with(
+        &xml,
+        &edited,
+        SaveOptions::STRICT,
+        Some(|candidate: &[u8], id: &str| {
+            assert_eq!(edited.as_slice(), candidate);
+            ids.push(id.to_string());
+            Some(fakt_core::ValidationReport::new())
+        }),
+    )
+    .unwrap();
+    assert!(saved.report.issues().is_empty());
+    assert_eq!(vec!["invoice.xml".to_string()], ids);
+    assert_eq!(edited, std::fs::read(&xml).unwrap());
+
+    let blocking = || {
+        let mut r = fakt_core::ValidationReport::new();
+        r.add(Severity::Error, ValidationLayer::Phive, "BR-01", "Blocked.", "/Invoice");
+        r
+    };
+    let next = valid_invoice_xml("XML-VALIDATOR-BLOCKED").into_bytes();
+    assert!(overwrite_xml_with(&xml, &next, SaveOptions::STRICT, Some(|_: &[u8], _: &str| Some(blocking()))).is_err());
+    assert!(overwrite_xml_with(&xml, &next, SaveOptions::STRICT, Some(|_: &[u8], _: &str| None)).is_err());
+    assert!(overwrite_xml_with(&xml, &next, SaveOptions::STRICT, None::<fn(&[u8], &str) -> Option<fakt_core::ValidationReport>>).is_err());
+    assert_eq!(edited, std::fs::read(&xml).unwrap());
+    overwrite_xml_with(&xml, &next, SaveOptions::ALLOW_INVALID_XML, Some(|_: &[u8], _: &str| Some(blocking()))).unwrap();
+    assert_eq!(next, std::fs::read(&xml).unwrap());
+}
+
+#[test]
+fn saves_invalid_standalone_xml_when_explicitly_allowed() {
+    let dir = temp_dir("allow-invalid");
+    let xml = dir.join("invoice.xml");
+    std::fs::write(&xml, valid_invoice_xml("XML-ALLOW-INVALID")).unwrap();
+    let document = open(&xml, true).unwrap();
+    let result = save_invoice_with(&document, b"<broken>", SaveOptions::ALLOW_INVALID_XML).unwrap();
+    assert_eq!(std::path::absolute(&xml).unwrap(), result.output_path);
+    assert!(result.report.fatal_count() > 0);
+    assert_eq!("<broken>", std::fs::read_to_string(&xml).unwrap());
+}
+
+#[test]
+fn allows_well_formed_xml_with_schema_or_business_rule_findings_when_explicitly_allowed() {
+    let dir = temp_dir("allow-findings");
+    let xml = dir.join("invoice.xml");
+    std::fs::write(&xml, valid_invoice_xml("XML-ALLOW-FINDINGS")).unwrap();
+    let edited = with_empty_header_delivery(&mustang_invoice_xml("XML-ALLOW-FINDINGS-EDITED"));
+    let document = open(&xml, true).unwrap();
+    let result = save_invoice_with(&document, edited.as_bytes(), SaveOptions::ALLOW_INVALID_XML).unwrap();
+    assert_eq!(std::path::absolute(&xml).unwrap(), result.output_path);
+    assert!(result.report.has_blocking_errors(), "{}", result.report.summary());
+    assert!(std::fs::read_to_string(&xml).unwrap().contains("XML-ALLOW-FINDINGS-EDITED"));
+}
+
+#[test]
+fn classifies_pdfa_and_hybrid_container_findings_for_metadata_repair_retry() {
+    let issue = |code: &str, message: &str, location: &str, artefact: &str| ValidationIssue {
+        artefact: artefact.into(),
+        ..ValidationIssue::new(Severity::Error, ValidationLayer::Kaltblut, code, message, location)
+    };
+    use fakt_core::pdf_save::is_repairable_container_finding as repairable;
+    assert!(repairable(&issue("VERAPDF-6.2.11-1", "Output intent is missing.", "/root/document[0]/Catalog[0]", "Kaltblut veraPDF PDF/A")));
+    assert!(repairable(&issue("BR-HYBRID-03", "Factur-X XMP metadata is invalid.", "/root/document[0]/Catalog[0]", "Kaltblut BR-HYBRID")));
+    assert!(!repairable(&issue("VERAPDF-6.4.3-1", "Signature digest is invalid.", "/root/document[0]/AcroForm[0]/formFields[0]", "Kaltblut veraPDF PDF/A")));
+}
+
+#[test]
+fn allows_schematron_only_save_but_still_rejects_malformed_xml() {
+    let dir = temp_dir("schematron-only");
+    let (source, output) = (dir.join("invoice.xml"), dir.join("invoice-copy.xml"));
+    let invalid = with_empty_header_delivery(&mustang_invoice_xml("XML-SCHEMATRON-ONLY"));
+    std::fs::write(&source, valid_invoice_xml("XML-SCHEMATRON-SOURCE")).unwrap();
+    let overwritten = fakt_core::document::overwrite_xml(&source, invalid.as_bytes(), SaveOptions::ALLOW_INVALID_SCHEMATRON).unwrap();
+    assert!(overwritten.report.issues().iter().any(|i| !i.details.test.trim().is_empty()));
+    assert_eq!(invalid, std::fs::read_to_string(&source).unwrap());
+    let copied = save_xml(&output, invalid.as_bytes(), SaveOptions::ALLOW_INVALID_SCHEMATRON, ValidationProfile::Default).unwrap();
+    assert!(copied.report.issues().iter().any(|i| !i.details.test.trim().is_empty()));
+    assert!(fakt_core::document::overwrite_xml(&source, b"<broken>", SaveOptions::ALLOW_INVALID_SCHEMATRON).is_err());
+    assert!(save_xml(&output, b"<broken>", SaveOptions::ALLOW_INVALID_SCHEMATRON, ValidationProfile::Default).is_err());
+}

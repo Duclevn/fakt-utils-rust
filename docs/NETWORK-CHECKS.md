@@ -33,6 +33,9 @@ registered in Production and Test, the same answer.
 
 ## Running the Rust checks on a machine with internet
 
+`docs/LOCAL-AGENT-PROMPT.md` is a ready prompt for an agent on such a machine: it runs the whole
+test suite, these live checks, the Java comparison and a smoke test of the R2.4.7 installers.
+
 ```
 cargo test -p fakt-core --test peppol_network looks_up_live_participants -- --nocapture   # with FAKT_PEPPOL_LIVE=true
 cargo test -p fakt-core --test peppol_directory searches_the_live_directory               # with FAKT_PEPPOL_DIRECTORY_LIVE=true

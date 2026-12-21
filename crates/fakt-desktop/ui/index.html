@@ -33,6 +33,7 @@
         <div id="toolsMenu" class="menu" role="menu" hidden>
           <button role="menuitem" data-action="testInvoice" data-name="New test invoice (beta)" data-keys="Ctrl+N"></button>
           <button role="menuitem" data-action="anonymize" data-name="Save anonymized copy"></button>
+          <button role="menuitem" data-action="codeLists" data-name="Peppol code lists"></button>
           <button role="menuitem" data-action="copyXml" data-name="Copy XML"></button>
           <button role="menuitem" data-action="peppol" data-name="Peppol lookup" data-keys="Ctrl+L"></button>
         </div>
@@ -49,6 +50,7 @@
       <div class="start-more">
         <button class="ghost" data-run="testInvoice" title="Ctrl+N">New test invoice (beta)</button>
         <button class="ghost" data-run="peppol" title="Ctrl+L">Peppol lookup</button>
+        <button class="ghost" data-run="codeLists">Peppol code lists</button>
       </div>
       <ul class="features">
         <li><strong>Validate</strong> EN 16931, Factur-X, XRechnung, Peppol BIS and France CTC rules, and the PDF/A-3 container. Each finding points to its line.</li>
@@ -184,6 +186,34 @@
     </div>
   </main>
 
+  <main id="codeListsPage" class="page code-lists" hidden aria-label="Peppol code lists">
+    <header class="page-head">
+      <h1>Peppol code lists</h1>
+      <span id="clRelease" class="muted"></span>
+      <span class="spacer"></span>
+      <span class="muted">Esc</span>
+      <button class="ghost" data-close-page title="Close Peppol code lists (Esc)">✕ Close</button>
+    </header>
+    <div class="tabs cl-tabs" id="clTabs" role="tablist"></div>
+    <div class="cl-filters">
+      <input id="clSearch" type="search" title="Every word must appear in a column or a detail. Esc clears." autocomplete="off" spellcheck="false">
+      <span id="clFacets" class="cl-facets"></span>
+    </div>
+    <div class="cl-about">
+      <span id="clDescription" class="muted"></span>
+      <span class="spacer"></span>
+      <button id="clClear" class="ghost small" hidden title="Clear the search and filters">✕ Clear</button>
+      <span id="clCount" class="muted"></span>
+    </div>
+    <div class="cl-body">
+      <section class="card cl-table-card">
+        <table class="cl-table"><thead id="clHead"></thead><tbody id="clRows"></tbody></table>
+        <p id="clNoMatch" class="muted cl-empty" hidden>No row matches the search and filters.</p>
+      </section>
+      <section class="card cl-details" id="clDetails"></section>
+    </div>
+  </main>
+
   <footer class="statusbar">
     <span id="statusPath" class="muted"></span>
     <span id="statusMsg"></span>
@@ -232,5 +262,6 @@
   <script src="app.js"></script>
   <script src="peppol.js"></script>
   <script src="testinvoice.js"></script>
+  <script src="codelists.js"></script>
 </body>
 </html>

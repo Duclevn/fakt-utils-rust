@@ -394,3 +394,38 @@ button.link { background: none; border: 0; color: var(--accent); padding: 0; tex
 #tiTotals dd.sum { font-weight: 700; }
 .ti-side #tiCreate { width: 100%; margin-top: 16px; }
 .ti-side h2:first-child { margin-top: 0; }
+
+/* Peppol code lists */
+.code-lists { display: flex; flex-direction: column; gap: 10px; }
+.code-lists .page-head h1 { white-space: nowrap; }
+.cl-tabs { flex-wrap: wrap; }
+.cl-filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+@media (max-width: 760px) { .cl-filters { grid-template-columns: 1fr; } }
+.cl-filters input { font: inherit; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); }
+.cl-facets { display: flex; gap: 8px; min-width: 0; }
+.cl-facets select { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 6px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); }
+.cl-facets select.filtering { border-color: var(--accent); background: var(--accent-soft); }
+.cl-about { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.cl-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 12px; flex: 1; min-height: 0; }
+.cl-table-card { overflow: auto; padding: 0 !important; min-height: 240px; }
+.cl-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.cl-table th { position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 600; padding: 7px 10px; border-bottom: 1px solid var(--border); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-table td.mono, .cl-details .mono, .cl-code code { font-family: var(--mono); font-size: 12px; }
+.cl-table td.first { font-weight: 500; }
+.cl-table tr { cursor: pointer; }
+.cl-table tr:hover td { background: var(--surface-2); }
+.cl-table tr.selected td { background: var(--accent-soft); }
+.cl-table tr:focus { outline: none; }
+.cl-empty { padding: 16px; }
+.state { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.state.deprecated { background: var(--warning-soft); color: var(--warning); }
+.state.removed { background: var(--error-soft); color: var(--error); }
+.cl-details { overflow: auto; }
+.cl-details h2.cl-name { text-transform: none; letter-spacing: 0; color: var(--text); font-size: 16px; margin: 0 0 8px; }
+.cl-code { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 8px; padding: 6px 8px; word-break: break-all; }
+.cl-code code { flex: 1; }
+.cl-detail { padding: 6px 0; border-bottom: 1px solid var(--border); word-break: break-word; }
+.cl-detail-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+.cl-links { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-family: var(--mono); font-size: 12px; }
+.cl-links .link { text-align: left; }

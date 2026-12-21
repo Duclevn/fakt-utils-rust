@@ -741,7 +741,7 @@ function describeItems(menu) {
   for (const item of menu.querySelectorAll("[data-action]")) {
     const action = item.dataset.action;
     let reason = null;
-    if (action === "peppol" || action === "testInvoice") reason = null;
+    if (["peppol", "testInvoice", "codeLists"].includes(action)) reason = null;
     else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
     else reason = reasons[action] ?? null;
     const name = item.dataset.name;
@@ -779,6 +779,7 @@ function runAction(action) {
     case "copyXml": return copyXml();
     case "peppol": return window.faktPeppol?.open();
     case "testInvoice": return window.faktTestInvoice?.open();
+    case "codeLists": return window.faktCodeLists?.open();
   }
 }
 

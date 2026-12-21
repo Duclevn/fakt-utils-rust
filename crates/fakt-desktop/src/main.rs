@@ -13,6 +13,7 @@ use fakt_core::{ValidationProfile, ValidationReport};
 use serde_json::{json, Value};
 
 mod actions;
+mod code_lists;
 mod peppol_view;
 mod test_invoice_view;
 
@@ -363,6 +364,12 @@ async fn create_test_invoice(form: test_invoice_view::Form, target: String, open
     .await?
 }
 
+/// Tools > Peppol code lists: the bundled OpenPeppol lists, as rows.
+#[tauri::command]
+async fn code_lists() -> Result<Value, String> {
+    blocking(code_lists::load).await?
+}
+
 /// The invoice named on the command line (as "Open with" passes it), if any.
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -447,7 +454,8 @@ fn main() {
             read_pdf,
             test_invoice_view,
             test_invoice_defaults,
-            create_test_invoice
+            create_test_invoice,
+            code_lists
         ])
         .run(tauri::generate_context!())
         .expect("the window could not start");

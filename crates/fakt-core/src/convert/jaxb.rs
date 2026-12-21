@@ -76,9 +76,13 @@ impl Writer<'_> {
         self.out.push('<');
         self.out.push_str(&e.qname());
         for (p, u) in namespaces {
-            self.out.push_str(" xmlns:");
-            self.out.push_str(p);
-            self.out.push_str("=\"");
+            if p.is_empty() {
+                self.out.push_str(" xmlns=\"");
+            } else {
+                self.out.push_str(" xmlns:");
+                self.out.push_str(p);
+                self.out.push_str("=\"");
+            }
             mask_attr(u, &mut self.out);
             self.out.push('"');
         }

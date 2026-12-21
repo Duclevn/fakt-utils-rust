@@ -19,10 +19,17 @@ def main():
     docs = []
     for f in files:
         text = open(f, encoding='utf-8').read()
-        for p, u in re.findall(r'xmlns:(\w+)="([^"]+)"', text):
+        for p, u in re.findall(r'xmlns:([\w.-]+)="([^"]+)"', text):
             if u != 'http://www.w3.org/2001/XMLSchema':
                 ns_prefix.setdefault(u, p)
-        docs.append((f, ET.parse(f).getroot(), dict(re.findall(r'xmlns:(\w+)="([^"]+)"', text))))
+        for u in re.findall(r'xmlns="([^"]+)"', text):
+            ns_prefix.setdefault(u, '')
+        local_map = dict(re.findall(r'xmlns:([\w.-]+)="([^"]+)"', text))
+        for u in re.findall(r'xmlns="([^"]+)"', text):
+            local_map[''] = u
+        docs.append((f, ET.parse(f).getroot(), local_map))
+    def pq(p, l):
+        return p + ':' + l if p else l
     types = {}       # "prefix:Name" -> (base or None, derivation, [(child, type)], [attrs])
     elements = {}    # global "prefix:Name" -> type
     def qn(s, local_map, tns):
@@ -31,13 +38,15 @@ def main():
             p, l = s.split(':', 1)
             uri = local_map.get(p)
             if uri == 'http://www.w3.org/2001/XMLSchema': return 'xsd:' + l
-            return ns_prefix[uri] + ':' + l
-        return ns_prefix.get(tns, '') + ':' + s
+            return pq(ns_prefix[uri], l)
+        uri = local_map.get('', tns)
+        if uri == 'http://www.w3.org/2001/XMLSchema': return 'xsd:' + s
+        return pq(ns_prefix.get(uri, ''), s)
     for f, root_el, local_map in docs:
         tns = root_el.get('targetNamespace')
         tp = ns_prefix[tns]
         for el in root_el.findall(XS + 'element'):
-            elements[tp + ':' + el.get('name')] = qn(el.get('type'), local_map, tns)
+            elements[pq(tp, el.get('name'))] = qn(el.get('type'), local_map, tns)
         def complex_type(ct, name):
             children, attrs, base, deriv = [], [], None, None
             def walk(node):
@@ -54,9 +63,9 @@ def main():
                             if t is None and inline is not None:
                                 anon = name + '.' + c.get('name')
                                 pending.append((inline, anon))
-                                children.append((tp + ':' + c.get('name'), anon))
+                                children.append((pq(tp, c.get('name')), anon))
                             else:
-                                children.append((tp + ':' + c.get('name'), qn(t, local_map, tns) if t else None))
+                                children.append((pq(tp, c.get('name')), qn(t, local_map, tns) if t else None))
                     elif tag == 'attribute':
                         attrs.append(c.get('name') or c.get('ref'))
                     elif tag in ('extension', 'restriction'):
@@ -68,7 +77,7 @@ def main():
             types[name] = (base, deriv, children, attrs)
         pending = []
         for ct in root_el.findall(XS + 'complexType'):
-            complex_type(ct, tp + ':' + ct.get('name'))
+            complex_type(ct, pq(tp, ct.get('name')))
         while pending:
             ct, anon = pending.pop()
             complex_type(ct, anon)

@@ -57,6 +57,9 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
         "u2c" => fakt_core::convert::convert_ubl_to_cii_content(std::path::Path::new(input), &read()?)
             .map(|r| String::from_utf8_lossy(&r.xml).to_string())
             .map_err(|e| e.to_string()),
+        "c2u" => fakt_core::convert::convert_cii_to_ubl_content(std::path::Path::new(input), &read()?)
+            .map(|r| String::from_utf8_lossy(&r.xml).to_string())
+            .map_err(|e| e.to_string()),
         _ => Err(format!("unknown command {cmd}")),
     }
 }

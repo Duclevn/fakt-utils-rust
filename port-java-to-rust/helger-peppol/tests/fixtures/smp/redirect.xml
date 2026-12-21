@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?><SignedServiceMetadata xmlns="http://busdox.org/serviceMetadata/publishing/1.0/"><ServiceMetadata><Redirect href="http://other-smp.example.test/iso6523-actorid-upis%3A%3A0088%3A5790000000001/services/x"><CertificateUID>CN=SMP Fakt Test,OU=Peppol,O=Fakt Test\, Ltd,C=VN</CertificateUID></Redirect></ServiceMetadata><Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>v93f3BfVCiqxqXH1rZLFY9hbifX0dR6IvVxxhoLU3qM=</DigestValue></Reference></SignedInfo><SignatureValue>bC26YvB9oLiM6vcIc2C6nL5nac3SFcdDSEgNeIp1IYTUdIuPPCSzif7EPUVhxWbOyTuQHMVEA/Jt&#xD;
+edt4zZKElqPA67mBy+5kHsC7eJf2Up7llgDO6y89AjZi2fbu5qkfFd1glQLRcjfkkpOpFPRdLHRK&#xD;
+w3YCDaWlQEXGVcd34iivukAO5dHGucP0TENoHue9RI6mxCvRY3XPciJ3HRe7NcBFnIeY4IYvu9da&#xD;
+2mX9b2x3v+S6etXtllXBOZ6eZg4TGjtt0qChF9W/PzBM2Cz1loe/ilB49QSx4JgdF07hvqZD0Uw2&#xD;
+qsswSkKS96i9Se6sWVwUdfgaZy/tg9cqQ+K9eA==</SignatureValue><KeyInfo><X509Data><X509SubjectName>C=VN,O=Fakt Test\, Ltd,OU=Peppol,CN=SMP Fakt Test</X509SubjectName><X509Certificate>MIIDlzCCAn+gAwIBAgICEAEwDQYJKoZIhvcNAQELBQAwPDEZMBcGA1UEAwwQRmFrdCBUZXN0IFNN&#xD;
+UCBDQTESMBAGA1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTAxMDEwMDAwMDBaFw0z&#xD;
+NTAxMDEwMDAwMDBaME8xFjAUBgNVBAMMDVNNUCBGYWt0IFRlc3QxDzANBgNVBAsMBlBlcHBvbDEX&#xD;
+MBUGA1UECgwORmFrdCBUZXN0LCBMdGQxCzAJBgNVBAYTAlZOMIIBIjANBgkqhkiG9w0BAQEFAAOC&#xD;
+AQ8AMIIBCgKCAQEAyy1RqiL+fXw6ptFl0JolWheKpuBjES/EkF4EvWgZE+Wwli1Lsb94n5cIQcj7&#xD;
+LbmOSF13pLEpoz1LVLL0MZocpxenMKVDopTW5gAk1wITVixv9/JQhWwudwO0/CfbwTrPdS9QQ+bu&#xD;
+3QYC3BatFRwg6AXPa3u86OSfN5Eq5UvdFv7iR8Wv0KHYmTYwNxByxglobUJoITt/Q4Em6par4td/&#xD;
+eNmfGQdqb9acz9Q7iDCj6HzwXKxcLd6oJsDdEZeDxc6azhPAoD5gyBJID6pYEUQYS2YXLxe6VoYm&#xD;
+wSHzHu/d7bmpb4ZVdpYqWnmmeqpiMqCuFAkuGiIapvCiaqDeYaTm/QIDAQABo4GPMIGMMAwGA1Ud&#xD;
+EwEB/wQCMAAwDgYDVR0PAQH/BAQDAgeAMC4GA1UdHwQnMCUwI6AhoB+GHWh0dHA6Ly8xMjcuMC4w&#xD;
+LjE6MTg3NjUvY2EuY3JsMDwGCCsGAQUFBwEBBDAwLjAsBggrBgEFBQcwAYYgaHR0cDovLzEyNy4w&#xD;
+LjAuMToxODc2NS9vY3NwLWdvb2QwDQYJKoZIhvcNAQELBQADggEBAJssMpj+J38dBBd/p8wDNQ73&#xD;
+yLLvYI2oAxqFpLLDsoDB4yGCNLM2J6/VhhYyWS7N4vscS3dGgg5IdbhUuJt3uZuJTczZ91JXAIOd&#xD;
+i+/ElaLN1zO69L6cGcIMO/dt/lj/KOtnozu8Fs0iNf3FNcXiZV2AOxuRTIIeFE9AHv/6FMVeHTZh&#xD;
+ILrLi6Qf68CgJtSn3cJVv5DGcTGSey3s6a4KYHfNSwCH0uYe4jcToYe5QxwtpShpmT7DU6yZoEcZ&#xD;
+Y4bAe3ggpIyXAjWMDYcpJOfR8jlgW5KuImDMK+A+lcgqWnBfWyEG3M0v2tASXlOvulpuHEHIlFG/&#xD;
+qRv1NRWiUV4Km8U=</X509Certificate></X509Data></KeyInfo></Signature></SignedServiceMetadata>

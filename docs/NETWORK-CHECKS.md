@@ -10,14 +10,29 @@ not yet run live.
 
 | # | Feature | Java source | Rust | Status |
 |---|---------|-------------|------|--------|
-| 1 | Peppol participant lookup (SML DNS + SMP) | `HelgerPeppolNetworkClient`, `TcpFirstNaptrUrlProvider` | `fakt-core/src/peppol*`, `helger-peppol` | todo |
-| 2 | SMP signature and certificate checks | `SMPClientReadOnly` with `setVerifySignature(true)`, Peppol trust stores 2025 | `helger-peppol` | todo |
-| 3 | Certificate revocation (CRL, then OCSP) | library default of the SMP client | `helger-peppol` | todo |
-| 4 | Peppol business card | `PeppolBusinessCardReader` | `fakt-core/src/peppol*` | todo |
-| 5 | Peppol Directory search | `HelgerPeppolDirectoryClient`, `PeppolDirectoryService` | `fakt-core/src/peppol*` | todo |
+| 1 | Peppol participant lookup (SML DNS + SMP) | `HelgerPeppolNetworkClient`, `TcpFirstNaptrUrlProvider` | `fakt-core/src/peppol_network.rs`, `helger-peppol/src/smp/{naptr,client}.rs` | fakes only |
+| 2 | SMP signature and certificate checks | `SMPClientReadOnly` with `setVerifySignature(true)`, Peppol trust stores 2025 | `helger-peppol/src/smp/{dsig,x509,pkix}.rs` | fakes only |
+| 3 | Certificate revocation (CRL, then OCSP) | library default of the SMP client | `helger-peppol/src/smp/pkix.rs` | fakes only |
+| 4 | Peppol business card | `PeppolBusinessCardReader` | `fakt-core/src/peppol_network.rs` | fakes only |
+| 5 | Peppol Directory search | `HelgerPeppolDirectoryClient`, `PeppolDirectoryService` | `fakt-core/src/peppol_directory.rs` | fakes only |
 | 6 | Update check (newest release on GitHub) | desktop `worker/UpdateCheck` | `fakt-desktop` | todo |
 
-This file is updated as each row is ported. The offline Peppol parts (endpoints in an invoice,
+This file is updated as each row is ported.
+
+What the fakes already prove: the XML signatures of 17 signed SMP answers (inclusive, exclusive and
+1.1 canonicalization, RSA, RSA-PSS and ECDSA, changed content and values) get the same verdict as
+the JDK; the certificate checks of 6 test certificates at 3 dates (valid, expired, not yet valid,
+revoked by CRL, revoked by OCSP, unknown issuer) match `CertificateHelper.checkCertificate`; the DNS
+names of participants match `PeppolNaptrURLProvider`. What only the live network can show: the real
+SML answers, the real SMPs' TLS, signatures and certificates, real CRL and OCSP responders, and the
+Windows name servers.
+
+## Running the Rust checks on a machine with internet
+
+```
+cargo test -p fakt-core --test peppol_network looks_up_live_participants -- --nocapture   # with FAKT_PEPPOL_LIVE=true
+cargo test -p fakt-core --test peppol_directory searches_the_live_directory               # with FAKT_PEPPOL_DIRECTORY_LIVE=true
+``` The offline Peppol parts (endpoints in an invoice,
 document type, process, compatibility, document type names) need no network and already match the
 Java app on 2178 files.
 

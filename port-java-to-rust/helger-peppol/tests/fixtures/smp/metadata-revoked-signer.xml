@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?><!-- an SMP answer --><SignedServiceMetadata xmlns="http://busdox.org/serviceMetadata/publishing/1.0/" xmlns:ids="http://busdox.org/transport/identifiers/1.0/" xmlns:unused="urn:unused" xmlns:wsa="http://www.w3.org/2005/08/addressing">
+  <ServiceMetadata>
+    <ServiceInformation>
+      <ids:ParticipantIdentifier scheme="iso6523-actorid-upis">0088:5790000000001</ids:ParticipantIdentifier>
+      <ids:DocumentIdentifier scheme="busdox-docid-qns">urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1</ids:DocumentIdentifier>
+      <ProcessList>
+        <Process>
+          <ids:ProcessIdentifier scheme="cenbii-procid-ubl">urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</ids:ProcessIdentifier>
+          <ServiceEndpointList>
+            <Endpoint transportProfile="peppol-transport-as4-v2_0">
+              <wsa:EndpointReference><wsa:Address>https://ap.example.test/as4</wsa:Address></wsa:EndpointReference>
+              <RequireBusinessLevelSignature>false</RequireBusinessLevelSignature>
+              <ServiceActivationDate>2025-01-01T00:00:00Z</ServiceActivationDate>
+              <ServiceExpirationDate>2030-01-01T00:00:00+02:00</ServiceExpirationDate>
+              <Certificate>MIIDPzCCAiegAwIBAgICEAIwDQYJKoZIhvcNAQELBQAwPDEZMBcGA1UEAwwQRmFrdCBUZXN0IFNNUCBDQTESMBAGA1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTAxMDEwMDAwMDBaFw0zNTAxMDEwMDAwMDBaMDcxFDASBgNVBAMMC1Jldm9rZWQgU01QMRIwEAYDVQQKDAlGYWt0IFRlc3QxCzAJBgNVBAYTAlZOMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqC93karBpMZm67RTCURwak1vQKP21w48xfJSfGH9chABcZanNsVj4o+CB4/GTDNMyj1PnmH4H3H8/KMZPMYGMutbberYPaO1tsnScsaOTtE1NfCR2xL+efDhMkub6v+LX7RbCXbyMLtmdImZiaY0PonNCHB9NvE0v8tERuDFZ4ihuNG+HwVvkT3AqKOFGBzOUwZ6eOhUvYKt0Ey2lxiwarpDMY377W7b17YsQeI45sUAJWJFMK/dkIXU7CPx2PSHliyhBYvgaE9F/xNqhL7OYoep4KPHYR9vwZrjggu4KWbajLKSc7tIW2xO73UNDgpN72qjZgeHTFpe1rNrkFNbLQIDAQABo1AwTjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIHgDAuBgNVHR8EJzAlMCOgIaAfhh1odHRwOi8vMTI3LjAuMC4xOjE4NzY1L2NhLmNybDANBgkqhkiG9w0BAQsFAAOCAQEAT+AzT40jkKu+nItaM0SGZ/ORwUxcJ3k/QXxOmmZ/eu2ZkmHleW1tKy5tLRljCD+ZPViNWR+4Ncxa0BaJIlAYk2GIgnh15uO9IM4nQpUc0bwzOjaWK86VsSuD6SWrCCuFSZbWG7+vPSLo1KQiUCsKA4unIlhlBQi/rm3BnCNclQB2sckCIT5Z6+UU99aOPBl3fc20c26iKud1UGvRSeuCG8OqSrpvW29FJqUU2FU/jNhr7aT0D0TNputYYHtSHNhf6O8O340oyMjDGB1wrb6V4xJdSRvx0B/WoG30ds3P974I8OT0S+/Y78UgZ1/qwHaKwSpiNYf5P4b66zFAy8gDbA==</Certificate>
+              <ServiceDescription>Test &amp; demo &lt;AP&gt; "quoted" été
+ with	tab</ServiceDescription>
+              <TechnicalContactUrl>mailto:ops@example.test</TechnicalContactUrl>
+              <TechnicalInformationUrl>https://example.test/info</TechnicalInformationUrl>
+            </Endpoint>
+          </ServiceEndpointList>
+        </Process>
+      </ProcessList>
+    </ServiceInformation>
+  </ServiceMetadata>
+<Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>7lGr+LZMF/s9923CJrmhN7YSs1ctRnXcS5FurSQears=</DigestValue></Reference></SignedInfo><SignatureValue>UH/FVNssA3U303aZoNO09WEuxgup5NPF1TvXYencKZ+OAIeLNuoNKnWMqYMAWV/YIQaUhVAaWDky&#xD;
+z023B66SnvXXqvpWjaXPpIWAaCsdn+3cOfcRZfSAc1xxvROIvCl9TKEei9lNCFM3ZXn4m7ARwLDT&#xD;
+abzf9Z9QO1UWiJa3z2vQr4GF9sXW723I3thGM5/X4MGNZYA4R5sFl8Vc5Y3OBwIDlvAU/wXJt6nG&#xD;
+8YsRMsqcGF4fLU0l3k+RgrUzY0dk/77FICmmxj/28rtFocWkJITUnZ4SEN4lN4eix1SMEbVgp7l0&#xD;
+8/dZwWKuc1dD2dI2/g0ALSzKmIPtv+BGiwoBYg==</SignatureValue><KeyInfo><X509Data><X509SubjectName>C=VN,O=Fakt Test,CN=Revoked SMP</X509SubjectName><X509Certificate>MIIDPzCCAiegAwIBAgICEAIwDQYJKoZIhvcNAQELBQAwPDEZMBcGA1UEAwwQRmFrdCBUZXN0IFNN&#xD;
+UCBDQTESMBAGA1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTAxMDEwMDAwMDBaFw0z&#xD;
+NTAxMDEwMDAwMDBaMDcxFDASBgNVBAMMC1Jldm9rZWQgU01QMRIwEAYDVQQKDAlGYWt0IFRlc3Qx&#xD;
+CzAJBgNVBAYTAlZOMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqC93karBpMZm67RT&#xD;
+CURwak1vQKP21w48xfJSfGH9chABcZanNsVj4o+CB4/GTDNMyj1PnmH4H3H8/KMZPMYGMutbberY&#xD;
+PaO1tsnScsaOTtE1NfCR2xL+efDhMkub6v+LX7RbCXbyMLtmdImZiaY0PonNCHB9NvE0v8tERuDF&#xD;
+Z4ihuNG+HwVvkT3AqKOFGBzOUwZ6eOhUvYKt0Ey2lxiwarpDMY377W7b17YsQeI45sUAJWJFMK/d&#xD;
+kIXU7CPx2PSHliyhBYvgaE9F/xNqhL7OYoep4KPHYR9vwZrjggu4KWbajLKSc7tIW2xO73UNDgpN&#xD;
+72qjZgeHTFpe1rNrkFNbLQIDAQABo1AwTjAMBgNVHRMBAf8EAjAAMA4GA1UdDwEB/wQEAwIHgDAu&#xD;
+BgNVHR8EJzAlMCOgIaAfhh1odHRwOi8vMTI3LjAuMC4xOjE4NzY1L2NhLmNybDANBgkqhkiG9w0B&#xD;
+AQsFAAOCAQEAT+AzT40jkKu+nItaM0SGZ/ORwUxcJ3k/QXxOmmZ/eu2ZkmHleW1tKy5tLRljCD+Z&#xD;
+PViNWR+4Ncxa0BaJIlAYk2GIgnh15uO9IM4nQpUc0bwzOjaWK86VsSuD6SWrCCuFSZbWG7+vPSLo&#xD;
+1KQiUCsKA4unIlhlBQi/rm3BnCNclQB2sckCIT5Z6+UU99aOPBl3fc20c26iKud1UGvRSeuCG8Oq&#xD;
+SrpvW29FJqUU2FU/jNhr7aT0D0TNputYYHtSHNhf6O8O340oyMjDGB1wrb6V4xJdSRvx0B/WoG30&#xD;
+ds3P974I8OT0S+/Y78UgZ1/qwHaKwSpiNYf5P4b66zFAy8gDbA==</X509Certificate></X509Data></KeyInfo></Signature></SignedServiceMetadata>

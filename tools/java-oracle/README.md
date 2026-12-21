@@ -77,3 +77,18 @@ COS limits, file specifications). Validate them with `Batch.java` and compare wi
 in an order that depends on the Java VM (a hash set of rules), so the same file can list them in a
 different order in two Java runs; `cmpvera.py` compares such runs as sets. `Links.java` prints the
 links of veraPDF model types (the walk order) and `RuleOrder2.java` the rules per object type.
+
+## SMP client fixtures (Peppol lookup)
+
+`SmpFixtures.java` writes a test PKI, a CRL, OCSP answers and signed SMP answers into
+`port-java-to-rust/helger-peppol/tests/fixtures/smp/`, and records in `expected.txt` whether the
+JDK's XMLDSig provider (secure validation) accepts each signature. `SmpCertCheck.java` prints the
+JDK's view of the certificates and `CertificateHelper.checkCertificate` at three dates into
+`cert-checks.txt`; it needs the CRL and OCSP answers served on `http://127.0.0.1:18765/`:
+
+```
+javac -cp "javadeps/*" SmpFixtures.java SmpCertCheck.java
+java -cp ".:javadeps/*" SmpFixtures $F
+python3 crlserver.py $F &      # serves ca.crl, /ocsp-good/..., /ocsp-revoked/...
+java -cp ".:javadeps/*" SmpCertCheck $F > $F/cert-checks.txt
+```

@@ -16,6 +16,7 @@ pub mod pdf;
 pub mod pdf_repair;
 pub mod peppol;
 pub mod peppol_directory;
+pub mod peppol_network;
 pub mod pdf_save;
 pub mod registry;
 pub mod sysfonts;

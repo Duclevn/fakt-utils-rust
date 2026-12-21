@@ -88,3 +88,55 @@ mod tests {
         assert!(Date::parse("2026-02-30").is_none());
     }
 }
+
+/// The offset from UTC of the system's default time zone at `at`, in seconds, as
+/// `ZoneId.systemDefault ()` gives it (`TZ`, else the system setting).
+pub fn local_offset_seconds(at: std::time::SystemTime) -> i64 {
+    let secs = match at.duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => d.as_secs() as i64,
+        Err(e) => -(e.duration().as_secs() as i64),
+    };
+    platform_offset(secs)
+}
+
+#[cfg(unix)]
+fn platform_offset(secs: i64) -> i64 {
+    // SAFETY: localtime_r writes into the tm we own and reads only the time value we pass.
+    unsafe {
+        let t: libc::time_t = secs as libc::time_t;
+        let mut tm: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&t, &mut tm).is_null() {
+            return 0;
+        }
+        tm.tm_gmtoff as i64
+    }
+}
+
+#[cfg(windows)]
+fn platform_offset(secs: i64) -> i64 {
+    use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
+    use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
+    // FILETIME counts 100 ns since 1601-01-01.
+    let ticks = (secs + 11_644_473_600) as u64 * 10_000_000;
+    let ft = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+    // SAFETY: the calls only read and write the structs we own.
+    unsafe {
+        let mut utc: SYSTEMTIME = std::mem::zeroed();
+        let mut local: SYSTEMTIME = std::mem::zeroed();
+        if FileTimeToSystemTime(&ft, &mut utc) == 0 || SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local) == 0 {
+            return 0;
+        }
+        let as_secs = |s: &SYSTEMTIME| -> i64 {
+            Date { year: s.wYear as i32, month: s.wMonth as u32, day: s.wDay as u32 }.epoch_day() * 86_400
+                + s.wHour as i64 * 3600
+                + s.wMinute as i64 * 60
+                + s.wSecond as i64
+        };
+        as_secs(&local) - as_secs(&utc)
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
+fn platform_offset(_secs: i64) -> i64 {
+    0
+}

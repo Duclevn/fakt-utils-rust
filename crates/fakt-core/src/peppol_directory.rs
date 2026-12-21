@@ -531,17 +531,21 @@ pub(crate) fn https_agent(timeout: Duration) -> ureq::Agent {
     agent(timeout, true)
 }
 
-fn agent(timeout: Duration, https_only: bool) -> ureq::Agent {
-    let tls = ureq::tls::TlsConfig::builder()
+/// The TLS setup every HTTPS client of the core uses: rustls on ring.
+pub(crate) fn tls_config() -> ureq::tls::TlsConfig {
+    ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
         // ring keeps the binary small; its provider lacks only the post-quantum key exchange.
         .unversioned_rustls_crypto_provider(std::sync::Arc::new(
             #[allow(deprecated)]
             rustls::crypto::ring::default_provider(),
         ))
-        .build();
+        .build()
+}
+
+fn agent(timeout: Duration, https_only: bool) -> ureq::Agent {
     ureq::Agent::config_builder()
-        .tls_config(tls)
+        .tls_config(tls_config())
         .max_redirects(0)
         .http_status_as_error(false)
         .https_only(https_only)

@@ -6,3 +6,11 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+ring = "0.17"
+regex.workspace = true
+roxmltree.workspace = true
+fakt-xsd.workspace = true
+java-compat.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }

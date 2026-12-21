@@ -6,6 +6,7 @@
 #[allow(clippy::all)]
 pub mod codelists;
 pub mod id;
+pub mod smp;
 pub mod wildcard;
 
 /// `ECodeListItemState`.

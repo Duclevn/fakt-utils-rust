@@ -1,0 +1,17 @@
+metadata-inclusive.xml|valid
+metadata-inclusive-comments.xml|valid
+metadata-exclusive.xml|valid
+metadata-exclusive-prefixes.xml|valid
+metadata-c14n11.xml|valid
+metadata-ecdsa.xml|valid
+metadata-pss.xml|valid
+metadata-rsa-sha1.xml|error
+metadata-revoked-signer.xml|valid
+metadata-ocsp-signer.xml|valid
+metadata-foreign-signer.xml|valid
+redirect.xml|valid
+metadata-wrong-key.xml|invalid
+metadata-tampered.xml|invalid
+metadata-bad-value.xml|invalid
+metadata-reformatted.xml|valid
+metadata-comment-added.xml|valid

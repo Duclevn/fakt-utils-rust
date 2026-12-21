@@ -26,3 +26,13 @@ PDFs (213 Factur-X / ZUGFeRD samples, same day): `validate` byte-identical for 2
 veraPDF findings that the Rust port does not check yet: VERAPDF-6.2.4.3-2/-4 (DeviceRGB/DeviceGray
 without an output intent), 6.2.11.4.1-1 (font not embedded), 6.2.11.4.2-2 (CIDSet), 6.8-4
 (associated files) and 6.6.2.1-1 (catalog metadata).
+
+## Save
+
+`SaveBatch.java` copies each PDF to `<dir>/work`, extracts its XML, saves it back with the Java
+CLI's `save` and validates the result; `save_compare.py <binary> <dir> files.txt` does the same with
+`fakt-utils` in `<dir>/rwork` and compares.
+
+Last run (2026-12-21, 213 PDFs): the `save` JSON is identical for all 213 (139 saved, 74 refused
+with the same message). Validating the saved PDFs gives the same findings; in 21 of them a veraPDF
+6.8-4 location names a different object position, because the two writers number objects differently.

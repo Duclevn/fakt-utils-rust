@@ -5,6 +5,7 @@ use std::fmt;
 pub mod document;
 pub mod identity;
 pub mod pdf;
+pub mod pdf_save;
 pub mod registry;
 pub mod report;
 pub mod validate;

@@ -217,3 +217,29 @@ pub fn save_xml_without_validation(output: &Path, xml: &[u8]) -> Result<std::pat
 fn unique_suffix() -> u128 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
 }
+
+/// `FacturxService.saveInvoice` with the strict options: the edited XML into the document's own
+/// file, a PDF or an XML file.
+pub fn save_invoice(document: &FacturxDocument, edited_xml: &[u8]) -> Result<crate::pdf_save::SaveResult> {
+    match document.source_type {
+        InvoiceSourceType::Pdf => crate::pdf_save::overwrite_pdf(&document.source_path, edited_xml, crate::pdf_save::SaveOptions::STRICT),
+        InvoiceSourceType::Xml => overwrite_xml(&document.source_path, edited_xml, crate::pdf_save::SaveOptions::STRICT),
+    }
+}
+
+/// `FacturxXmlSupport.overwriteXml`: validates the edited XML and writes it over `target`.
+pub fn overwrite_xml(target: &Path, edited_xml: &[u8], options: crate::pdf_save::SaveOptions) -> Result<crate::pdf_save::SaveResult> {
+    if edited_xml.len() > MAX_XML_BYTES {
+        return Err(FaktError::Facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
+    }
+    let name = target.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let report = validate::validate_xml(edited_xml, &name, ValidationProfile::Default, "");
+    if !crate::pdf_save::can_proceed(&report, options) {
+        return Err(FaktError::Facturx(format!("Cannot save: XML validation failed. {}", report.summary())));
+    }
+    let wrote = save_xml_without_validation(target, edited_xml).map_err(|e| match e {
+        FaktError::Facturx(m) => FaktError::Facturx(m.replacen("Could not save XML file", "Could not overwrite XML file", 1)),
+        other => other,
+    })?;
+    Ok(crate::pdf_save::SaveResult { output_path: wrote, report })
+}

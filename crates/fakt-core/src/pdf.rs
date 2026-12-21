@@ -116,7 +116,7 @@ fn standard_from_filename(name: &str) -> HybridStandard {
 /// `(?is)(?:conformancelevel[^>]*>\s*|conformancelevel\s*=\s*['"])([^<'"]+)`, group 1 trimmed,
 /// with the backtracking of Java's engine: the first alternative wins even when all it can capture
 /// is one white-space character.
-fn xmp_conformance_level(xmp: &str) -> String {
+pub(crate) fn xmp_conformance_level(xmp: &str) -> String {
     const KEY: &str = "conformancelevel";
     let java_ws = |c: char| matches!(c, ' ' | '\t' | '\n' | '\u{0B}' | '\u{0C}' | '\r');
     let stop = |c: char| matches!(c, '<' | '\'' | '"');

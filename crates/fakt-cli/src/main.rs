@@ -56,7 +56,10 @@ fn run(args: &[String], out: &mut String) -> Result<(), String> {
             require_argument_count(args, 3, "extract <invoice.pdf> <xmlOut>")?;
             extract(&require_path(args, 1)?, &require_path(args, 2)?, out)
         }
-        Some("save") => Err("The save command is not ported to Rust yet.".into()),
+        Some("save") => {
+            require_argument_count(args, 3, "save <invoice.pdf|invoice.xml> <editedXml>")?;
+            save(&require_path(args, 1)?, &require_path(args, 2)?, out)
+        }
         Some(other) => Err(format!("Unknown command: {other}")),
     }
 }
@@ -122,6 +125,23 @@ fn extract(pdf: &Path, output: &Path, out: &mut String) -> Result<(), String> {
     let xml = fakt_core::pdf::extract_primary_xml(pdf).map_err(message)?;
     let wrote = fakt_core::document::save_xml_without_validation(output, &xml).map_err(message)?;
     out.push_str(&format!("{{\"wrote\":\"{}\"}}\n", escape(&wrote.display().to_string())));
+    Ok(())
+}
+
+fn save(invoice: &Path, edited: &Path, out: &mut String) -> Result<(), String> {
+    // The strict save validates the edited XML; the original's own report is not needed.
+    let document = fakt_core::document::open(invoice, false).map_err(message)?;
+    let xml = fakt_core::xml::read_xml_file(edited).map_err(message)?;
+    let result = fakt_core::document::save_invoice(&document, &xml).map_err(message)?;
+    let r = &result.report;
+    out.push_str(&format!(
+        "{{\"wrote\":\"{}\",\"fatalCount\":{},\"errorCount\":{},\"blockingCount\":{},\"warningCount\":{}}}\n",
+        escape(&result.output_path.display().to_string()),
+        r.fatal_count(),
+        r.error_count(),
+        r.blocking_count(),
+        r.warning_count()
+    ));
     Ok(())
 }
 

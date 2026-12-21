@@ -14,11 +14,12 @@ e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC) offline
 
 ## Status
 
-`fakt-utils inspect`, `extract` and `validate` work for XML invoices and hybrid PDFs (Factur-X, ZUGFeRD,
-XRechnung). Their JSON is byte-identical to the Java CLI's on 2178 XML files and on 208 of 213 PDFs;
-the other 5 PDFs differ only in veraPDF's PDF/A rules on fonts, colour spaces and associated files, which
-are not ported yet (see `port-java-to-rust/helger-kaltblut`). A validation takes about 50 ms, against
-about 2 s for the Java app. `save` and the desktop app come next.
+`fakt-utils inspect`, `extract`, `validate` and `save` work for XML invoices and hybrid PDFs (Factur-X,
+ZUGFeRD, XRechnung). Their JSON is byte-identical to the Java CLI's on 2178 XML files and, for
+`validate`, on 209 of 213 PDFs; the other 4 differ only in veraPDF's PDF/A rules on fonts and colour
+spaces, which are not ported yet (see `port-java-to-rust/helger-kaltblut`). `save` gives the same
+result as the Java app on all 213 PDFs. A validation takes about 50 ms, against about 2 s for the Java
+app. The desktop app comes next.
 
 ## Helger update flow
 

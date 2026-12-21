@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+pub mod atomic;
+pub mod convert;
 pub mod date;
 pub mod decimal;
 pub mod document;

@@ -17,3 +17,4 @@ helger-phlox.workspace = true
 roxmltree.workspace = true
 lopdf.workspace = true
 fakt-xpath.workspace = true
+fakt-xsd.workspace = true

@@ -221,6 +221,7 @@ async function setReport(report, stale) {
 
 function renderVerdict() {
   const r = state.report;
+  $("copyReport").disabled = !r;
   const v = $("verdict");
   if (!r) {
     v.textContent = "";
@@ -300,6 +301,7 @@ function renderReport() {
         <span class="msg">${esc(issue.message)}</span>
         ${where ? `<span class="meta">${esc(where)}</span>` : ""}
         ${details.length ? `<span class="details">${details.map(esc).join("<br>")}</span>` : ""}
+        <button class="ghost small copy-finding" data-copy-finding="${i}" title="Copy this finding">Copy</button>
       </li>`;
     })
     .join("");
@@ -1179,7 +1181,35 @@ ta.addEventListener("keydown", (e) => {
   }
 });
 
+$("copyReport").addEventListener("click", () => {
+  if (!state.report) return;
+  // An out-of-date report says so when it is copied.
+  const text = state.stale ? `Out of date: the XML changed since validation.\n${state.report.copyText}` : state.report.copyText;
+  copyText(text, state.stale ? "Copied the previous validation report (out of date)." : "Copied the validation report to the clipboard.");
+});
+
+async function copyText(text, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const t = document.createElement("textarea");
+    t.value = text;
+    document.body.appendChild(t);
+    t.select();
+    document.execCommand("copy");
+    t.remove();
+  }
+  status(message);
+}
+
 $("findings").addEventListener("click", (e) => {
+  const copy = e.target.closest("[data-copy-finding]");
+  if (copy) {
+    const issue = state.report.issues[Number(copy.dataset.copyFinding)];
+    const text = state.stale ? `Out of date: the XML changed since validation.\n${issue.copyText}` : issue.copyText;
+    copyText(text, `Copied the ${issue.code} finding to the clipboard.`);
+    return;
+  }
   const li = e.target.closest(".finding");
   if (li) selectFinding(Number(li.dataset.index));
 });

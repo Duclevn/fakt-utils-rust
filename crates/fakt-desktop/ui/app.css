@@ -503,3 +503,8 @@ button.link { background: none; border: 0; color: var(--accent); padding: 0; tex
 .recent-name { font-weight: 500; white-space: nowrap; }
 .recent-folder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; font-size: 12px; }
 .find #replaceInput { font: inherit; font-size: 13px; padding: 3px 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--canvas); color: var(--text); width: 150px; }
+
+/* Copy one finding: shown on the selected or hovered row */
+.finding { position: relative; }
+.finding .copy-finding { position: absolute; right: 10px; top: 5px; display: none; }
+.finding:hover .copy-finding, .finding.selected .copy-finding { display: inline-block; }

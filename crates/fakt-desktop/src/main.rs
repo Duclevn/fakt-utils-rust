@@ -17,6 +17,93 @@ mod code_lists;
 mod peppol_view;
 mod test_invoice_view;
 
+const NL: &str = if cfg!(windows) { "\r\n" } else { "\n" };
+
+/// `ValidationUiPresentation.roleLabel`: FATAL_ERROR and the like read as ERROR.
+fn role_label(role: &str) -> String {
+    let lower = role.to_lowercase();
+    let mut out = String::new();
+    let mut i = 0;
+    let bytes = role.as_bytes();
+    while i < role.len() {
+        let rest = &lower[i..];
+        let word_start = i == 0 || !bytes[i - 1].is_ascii_alphanumeric() && bytes[i - 1] != b'_';
+        if word_start && rest.starts_with("fatal") {
+            let mut end = i + 5;
+            for tail in ["_error", "-error", " error", "error"] {
+                if lower[end..].starts_with(tail) {
+                    end += tail.len();
+                    break;
+                }
+            }
+            let word_end = end == role.len() || !(bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_');
+            if word_end {
+                out.push_str("ERROR");
+                i = end;
+                continue;
+            }
+        }
+        let c = role[i..].chars().next().unwrap();
+        out.push(c);
+        i += c.len_utf8();
+    }
+    out
+}
+
+/// `ValidationUiPresentation.validationSet(...).label()`.
+fn validation_set_label(layer: fakt_core::report::ValidationLayer) -> &'static str {
+    use fakt_core::report::ValidationLayer::*;
+    match layer {
+        Input | Xml => "Input & XML structure",
+        Ddd => "Invoice profile detection",
+        Phive => "Invoice profile rules",
+        FrCtc | FrRfeXsd | FrRfeProfile | FrRfe | FrRfeExtended | FrRfeWarning => "FR CTC",
+        Kaltblut | Mustang => "Factur-X PDF container",
+        Save => "Save operation",
+    }
+}
+
+/// `ValidationUiPresentation.formatIssue`: one finding as Copy puts it on the clipboard.
+fn format_issue(issue: &fakt_core::report::ValidationIssue) -> String {
+    let severity = match issue.severity {
+        fakt_core::Severity::Error | fakt_core::Severity::Fatal => "Error",
+        fakt_core::Severity::Warning => "Warning",
+        _ => "Info",
+    };
+    let mut text = format!("[{severity}] {} / {}", issue.layer.display_label(), issue.code);
+    let role = role_label(&issue.details.role);
+    for (label, value) in [
+        ("Validation set", validation_set_label(issue.layer).to_string()),
+        ("Description", issue.message.clone()),
+        ("Element / context", issue.display_location()),
+        ("Raw location", issue.location.clone()),
+        ("Rule artefact", issue.artefact.clone()),
+        ("Validator test", issue.details.test.clone()),
+        ("Source document", issue.details.source_location.clone()),
+        ("Validator flag / role", role),
+        ("Expected / allowed values", issue.guidance.clone()),
+    ] {
+        if !value.trim().is_empty() {
+            text.push_str(NL);
+            text.push_str(label);
+            text.push_str(": ");
+            text.push_str(&value);
+        }
+    }
+    text
+}
+
+/// `ValidationUiPresentation.formatValidationDetails`: the whole report as Copy report puts it.
+fn format_validation_details(report: &ValidationReport) -> String {
+    let mut text = format!("Summary: {}", report.summary());
+    for issue in report.issues().iter().filter(|i| i.severity != fakt_core::Severity::Ok) {
+        text.push_str(NL);
+        text.push_str(NL);
+        text.push_str(&format_issue(issue));
+    }
+    text
+}
+
 fn report_json(report: &ValidationReport) -> Value {
     let issues: Vec<Value> = report
         .issues()
@@ -33,8 +120,9 @@ fn report_json(report: &ValidationReport) -> Value {
                 "sourceLocation": i.details.source_location,
                 "guidance": i.guidance,
                 "test": i.details.test,
-                "role": i.details.role,
+                "role": role_label(&i.details.role),
                 "blocking": i.blocking(),
+                "copyText": format_issue(i),
             })
         })
         .collect();
@@ -63,6 +151,7 @@ fn report_json(report: &ValidationReport) -> Value {
         "blockingCount": report.blocking_count(),
         "warningCount": report.warning_count(),
         "issues": issues,
+        "copyText": format_validation_details(report),
         "ruleSet": rule_set,
     })
 }
@@ -507,6 +596,32 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_fatal_roles_as_error() {
+        assert_eq!(role_label("FATAL_ERROR"), "ERROR");
+        assert_eq!(role_label("fatal"), "ERROR");
+        assert_eq!(role_label("Fatal error"), "ERROR");
+        assert_eq!(role_label("warning"), "warning");
+        assert_eq!(role_label("fatality"), "fatality");
+        assert_eq!(role_label(""), "");
+    }
+
+    #[test]
+    fn formats_a_finding_with_its_fields() {
+        let mut issue = fakt_core::report::ValidationIssue::new(fakt_core::Severity::Fatal, fakt_core::report::ValidationLayer::Phive, "BR-01", "An invoice shall have a specification identifier.", "/rsm:CrossIndustryInvoice[1]");
+        issue.details.role = "FATAL_ERROR".into();
+        let text = format_issue(&issue);
+        let lines: Vec<&str> = text.split(NL).collect();
+        assert_eq!(lines, [
+            "[Error] PHIVE / BR-01",
+            "Validation set: Invoice profile rules",
+            "Description: An invoice shall have a specification identifier.",
+            "Element / context: /rsm:CrossIndustryInvoice[1]",
+            "Raw location: /rsm:CrossIndustryInvoice[1]",
+            "Validator flag / role: ERROR",
+        ]);
+    }
 
     #[test]
     fn opens_only_https_links() {

@@ -31,6 +31,7 @@
       <div class="menu-wrap">
         <button id="toolsBtn" class="ghost" aria-haspopup="menu" aria-expanded="false">Tools ▾</button>
         <div id="toolsMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-action="testInvoice" data-name="New test invoice (beta)" data-keys="Ctrl+N"></button>
           <button role="menuitem" data-action="anonymize" data-name="Save anonymized copy"></button>
           <button role="menuitem" data-action="copyXml" data-name="Copy XML"></button>
           <button role="menuitem" data-action="peppol" data-name="Peppol lookup" data-keys="Ctrl+L"></button>
@@ -45,6 +46,10 @@
       <h1>Open an e-invoice</h1>
       <p class="lead">A Factur-X, ZUGFeRD or XRechnung PDF, or a CII or UBL XML file. Drop it here or pick it.</p>
       <button id="startOpen" class="primary big">Open invoice</button>
+      <div class="start-more">
+        <button class="ghost" data-run="testInvoice" title="Ctrl+N">New test invoice (beta)</button>
+        <button class="ghost" data-run="peppol" title="Ctrl+L">Peppol lookup</button>
+      </div>
       <ul class="features">
         <li><strong>Validate</strong> EN 16931, Factur-X, XRechnung, Peppol BIS and France CTC rules, and the PDF/A-3 container. Each finding points to its line.</li>
         <li><strong>Edit</strong> the XML, then save it back into the PDF or the XML file. A save is checked before it is written.</li>
@@ -112,10 +117,71 @@
           <button data-filter="INFO" class="chip">Info</button>
         </div>
         <span class="spacer"></span>
+        <label class="rule-pick" title="The rules to validate with: those of the invoice's own format, or those and then the France CTC rules">
+          <span class="muted">Validate</span>
+          <select id="profileSelect" aria-label="Validation rules">
+            <option value="DEFAULT">Auto</option>
+            <option value="FRANCE_CTC">France CTC</option>
+          </select>
+        </label>
+        <label class="rule-pick" id="versionGroup" hidden>
+          <span class="muted" id="versionLabel">Rule set</span>
+          <select id="versionSelect" aria-label="Rule set"></select>
+        </label>
         <span id="ruleSet" class="muted rule-set"></span>
       </div>
       <ol id="findings" class="findings"></ol>
     </section>
+  </main>
+
+  <main id="testInvoicePage" class="page" hidden aria-label="New test invoice">
+    <header class="page-head">
+      <h1>New test invoice (beta)</h1>
+      <span class="spacer"></span>
+      <span class="muted">Esc</span>
+      <button class="ghost" data-close-page title="Close New test invoice (Esc)">✕ Close</button>
+    </header>
+    <p class="muted page-intro">This form makes basic invoices only and is still being developed. To add more information, edit the XML by hand once the invoice is open. The companies are fictional.</p>
+    <div class="ti-columns">
+      <section class="card ti-form">
+        <div class="ti-fields">
+          <label for="tiCountry">Country</label><select id="tiCountry"></select>
+          <label for="tiFormat">Format</label><select id="tiFormat"></select>
+          <label for="tiProcess">Process (BT-23)</label><select id="tiProcess" class="wide"></select>
+          <span class="label">Type</span>
+          <span class="ti-type">
+            <label><input type="radio" name="tiType" value="invoice" checked> Invoice</label>
+            <label><input type="radio" name="tiType" value="credit"> Credit note</label>
+          </span>
+          <label for="tiPreceding" class="ti-preceding">Preceding invoice</label>
+          <span class="ti-preceding ti-preceding-fields">
+            <input id="tiPreceding" aria-label="Preceding invoice">
+            <input id="tiPrecedingDate" class="date" aria-label="Date of the preceding invoice" title="Date of the preceding invoice" placeholder="YYYY-MM-DD">
+            <span class="muted">Its date</span>
+          </span>
+          <label for="tiNumber">Invoice number</label>
+          <span class="stack"><input id="tiNumber"><span id="tiNumberHint" class="problem" hidden></span></span>
+          <label for="tiIssueDate">Issue date</label>
+          <span class="stack"><input id="tiIssueDate" class="date" placeholder="YYYY-MM-DD"><span id="tiDateHint" class="muted">YYYY-MM-DD</span></span>
+        </div>
+        <h2>Lines</h2>
+        <div id="tiLines" class="ti-lines"></div>
+        <div class="ti-add">
+          <button class="ghost small" id="tiAddLine">+ Add line</button>
+          <button class="ghost small" id="tiAddDiscount">+ Add discount</button>
+          <button class="ghost small" id="tiAddCharge">+ Add charge</button>
+        </div>
+        <p id="tiNote" class="muted" hidden></p>
+      </section>
+      <section class="card ti-side">
+        <div id="tiParties"></div>
+        <h2>Totals</h2>
+        <dl id="tiTotals" class="ti-facts"></dl>
+        <button id="tiCreate" class="primary big" title="Choose where to save the test invoice. It then opens and is validated.">Create and open</button>
+        <p id="tiProblem" class="problem" hidden></p>
+        <button id="tiGoToField" class="link" hidden>Go to field</button>
+      </section>
+    </div>
   </main>
 
   <footer class="statusbar">
@@ -165,5 +231,6 @@
   <script src="viewer.js"></script>
   <script src="app.js"></script>
   <script src="peppol.js"></script>
+  <script src="testinvoice.js"></script>
 </body>
 </html>

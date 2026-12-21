@@ -338,3 +338,59 @@ button.big { padding: 10px 24px; font-size: 16px; }
 .pdf-page { display: inline-block; box-shadow: 0 2px 10px rgba(16, 24, 40, 0.18); background: #fff; line-height: 0; }
 .pdf-page canvas[hidden] { display: none; }
 .pdf-message { margin-top: 40px; }
+
+/* Validation rules and rule set version */
+.rule-pick { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.rule-pick[hidden] { display: none; }
+.rule-pick select {
+  font: inherit; font-size: 13px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border-strong); border-radius: 8px; padding: 3px 6px; max-width: 320px;
+}
+.rule-pick.older select { border-color: var(--warning); }
+.rule-pick.older #versionLabel { color: var(--warning); }
+
+/* Pages in place of the work area */
+.under-page { display: none !important; }
+.page { overflow: auto; padding: 16px 20px 24px; }
+.page-head { display: flex; align-items: center; gap: 12px; }
+.page-head h1 { margin: 0; font-size: 20px; }
+.page-intro { margin: 6px 0 14px; max-width: 900px; }
+.page h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 8px; }
+.page .card { padding: 16px 18px; }
+.problem { color: var(--error); font-size: 13px; }
+button.link { background: none; border: 0; color: var(--accent); padding: 0; text-decoration: underline; }
+.start-more { display: flex; gap: 8px; margin-top: 12px; }
+
+/* New test invoice */
+.ti-columns { display: grid; grid-template-columns: minmax(0, 7fr) minmax(260px, 3fr); gap: 12px; align-items: start; }
+@media (max-width: 960px) { .ti-columns { grid-template-columns: 1fr; } }
+.ti-fields { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px 12px; align-items: center; }
+.ti-fields .wide { grid-column: span 3; }
+.ti-fields label, .ti-fields .label { color: var(--muted); font-size: 13px; }
+.ti-fields .stack { display: flex; flex-direction: column; gap: 3px; align-self: start; }
+.ti-type { display: flex; gap: 18px; }
+.ti-type label { color: var(--text); font-size: 14px; }
+.ti-preceding.off { visibility: hidden; }
+.ti-preceding-fields { display: flex; gap: 6px; align-items: center; }
+.ti-preceding-fields #tiPreceding { flex: 1; min-width: 0; }
+.page input:not([type]), .page select {
+  font: inherit; font-size: 14px; color: var(--text); background: var(--canvas);
+  border: 1px solid var(--border-strong); border-radius: 6px; padding: 5px 8px; min-width: 0;
+}
+.page input.date { width: 120px; }
+.page input.invalid { border-color: var(--error); background: var(--error-soft); }
+.ti-lines { display: flex; flex-direction: column; gap: 6px; }
+.ti-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 110px 100px 100px 32px; gap: 6px; align-items: center; }
+.ti-row.head { color: var(--muted); font-size: 12px; }
+.ti-row.adj { grid-template-columns: auto minmax(0, 1fr) 110px 100px 100px 32px; }
+.ti-row.adj .kind { font-weight: 600; font-size: 13px; }
+.ti-row .num { text-align: right; }
+.ti-row .amount { text-align: right; font-variant-numeric: tabular-nums; }
+.ti-add { display: flex; gap: 6px; margin-top: 8px; }
+.ti-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.ti-facts dt { color: var(--muted); font-size: 13px; }
+.ti-facts dd { margin: 0; text-align: left; }
+#tiTotals dd { text-align: right; font-variant-numeric: tabular-nums; }
+#tiTotals dd.sum { font-weight: 700; }
+.ti-side #tiCreate { width: 100%; margin-top: 16px; }
+.ti-side h2:first-child { margin-top: 0; }

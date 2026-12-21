@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 
 mod actions;
 mod peppol_view;
+mod test_invoice_view;
 
 fn report_json(report: &ValidationReport) -> Value {
     let issues: Vec<Value> = report
@@ -45,6 +46,13 @@ fn report_json(report: &ValidationReport) -> Value {
             "defaultVersion": v.default_version,
             "versions": v.versions,
             "names": v.names,
+            "defaultUsed": v.default_used(),
+            "olderThanDefault": v.older_than_default(),
+            // ValidationScreen's version list: the name, and (latest) or (default).
+            "options": v.versions.iter().map(|version| {
+                let mark = if version == v.latest_version() { " (latest)" } else if *version == v.default_version { " (default)" } else { "" };
+                json!({ "version": version, "label": format!("{}{mark}", v.name_of(version)), "name": v.name_of(version) })
+            }).collect::<Vec<_>>(),
         })
     });
     json!({
@@ -91,6 +99,11 @@ fn document_json(d: &FacturxDocument) -> Value {
     })
 }
 
+/// "FRANCE_CTC" picks the France CTC rules after the document's own; anything else is Auto.
+fn profile_of(profile: &Option<String>) -> ValidationProfile {
+    if profile.as_deref() == Some("FRANCE_CTC") { ValidationProfile::FranceCtc } else { ValidationProfile::Default }
+}
+
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, String> {
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())
 }
@@ -103,16 +116,17 @@ async fn open_invoice(path: String) -> Result<Value, String> {
 
 /// Validates the file as it is on disk: a PDF with its container rules, an XML file alone.
 #[tauri::command]
-async fn validate_file(path: String, rule_set_version: Option<String>) -> Result<Value, String> {
+async fn validate_file(path: String, rule_set_version: Option<String>, profile: Option<String>) -> Result<Value, String> {
     blocking(move || {
+        let profile = profile_of(&profile);
         let p = PathBuf::from(&path);
         let version = rule_set_version.unwrap_or_default();
         let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let report = if name.to_lowercase().ends_with(".pdf") {
-            fakt_core::pdf::validate_pdf(&p, ValidationProfile::Default, &version, None, None)
+            fakt_core::pdf::validate_pdf(&p, profile, &version, None, None)
         } else {
             let xml = fakt_core::xml::read_xml_file(&p).map_err(|e| e.to_string())?;
-            fakt_core::validate_xml(&xml, &name, ValidationProfile::Default, &version)
+            fakt_core::validate_xml(&xml, &name, profile, &version)
         };
         Ok(report_json(&report))
     })
@@ -127,7 +141,7 @@ async fn pretty_print(xml: String) -> Result<String, String> {
 
 /// Validates edited XML as the invoice of `path` (whose hybrid identity, for a PDF, picks the rules).
 #[tauri::command]
-async fn validate_text(path: String, xml: String, rule_set_version: Option<String>) -> Result<Value, String> {
+async fn validate_text(path: String, xml: String, rule_set_version: Option<String>, profile: Option<String>) -> Result<Value, String> {
     blocking(move || {
         let p = PathBuf::from(&path);
         let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -135,7 +149,7 @@ async fn validate_text(path: String, xml: String, rule_set_version: Option<Strin
             xml.as_bytes(),
             &name,
             Some(&p),
-            ValidationProfile::Default,
+            profile_of(&profile),
             &rule_set_version.unwrap_or_default(),
         );
         let mut out = report_json(&report);
@@ -319,6 +333,36 @@ async fn read_pdf(path: String) -> Result<tauri::ipc::Response, String> {
     blocking(move || std::fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| e.to_string())).await?
 }
 
+/// New test invoice: what the form shows for what was typed.
+#[tauri::command]
+fn test_invoice_view(form: test_invoice_view::Form) -> Value {
+    test_invoice_view::view(&form)
+}
+
+/// New test invoice: what a country sets, and a fresh number and dates.
+#[tauri::command]
+fn test_invoice_defaults(country: String) -> Value {
+    let mut v = test_invoice_view::country_defaults(&country);
+    let (today, month_before) = test_invoice_view::today_and_month_before();
+    v["number"] = json!(test_invoice_view::new_number());
+    v["issueDate"] = json!(today);
+    v["precedingDate"] = json!(month_before);
+    v
+}
+
+/// New test invoice: Create and open.
+#[tauri::command]
+async fn create_test_invoice(form: test_invoice_view::Form, target: String, open_files: Vec<String>) -> Result<Value, String> {
+    blocking(move || {
+        let format = fakt_core::test_invoice::Format::from_java_name(&form.format);
+        let extension = format.map(|f| f.container().extension()).unwrap_or(".xml");
+        let open: Vec<PathBuf> = open_files.iter().map(PathBuf::from).collect();
+        let target = actions::new_file_target(Path::new(&target), extension, &open)?;
+        test_invoice_view::create(&form, &target)
+    })
+    .await?
+}
+
 /// The invoice named on the command line (as "Open with" passes it), if any.
 #[tauri::command]
 fn initial_file() -> Option<String> {
@@ -400,7 +444,10 @@ fn main() {
             convert_syntax,
             anonymized_copy,
             visualize,
-            read_pdf
+            read_pdf,
+            test_invoice_view,
+            test_invoice_defaults,
+            create_test_invoice
         ])
         .run(tauri::generate_context!())
         .expect("the window could not start");

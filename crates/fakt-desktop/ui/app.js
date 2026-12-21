@@ -18,6 +18,8 @@ const state = {
   selected: -1,
   validateTimer: 0,
   validateRun: 0,
+  profile: "DEFAULT", // Auto, or FRANCE_CTC
+  ruleVersion: "",    // "" is the rule set's default version
   tabs: [],           // the opened invoice first, then the outputs made from it (Converted CII, ...)
   active: 0,
 };
@@ -90,6 +92,7 @@ async function pickAndOpen() {
 }
 
 async function openPath(path) {
+  closePage();
   busy(true);
   status("Opening…");
   try {
@@ -120,6 +123,7 @@ async function confirmDiscard() {
 }
 
 function showDocument(doc) {
+  state.ruleVersion = "";
   state.doc = doc;
   state.path = doc.source;
   state.selected = -1;
@@ -154,6 +158,8 @@ function showDocument(doc) {
   $("convertBtn").disabled = false;
   renderTabs();
   showMode();
+  // open_invoice validates with Auto; the rules chosen for the last invoice stay chosen.
+  if (state.profile !== "DEFAULT") validateNow();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -251,8 +257,20 @@ function renderReport() {
   renderVerdict();
   const r = state.report;
   const rs = r && r.ruleSet;
-  $("ruleSet").textContent = rs ? `${rs.name} (${rs.id})` : "";
+  const pick = !!rs && rs.versions.length > 1;
+  $("ruleSet").textContent = rs && !pick ? `${rs.name} (${rs.id})` : "";
   $("ruleSet").title = rs ? `Default version ${rs.defaultVersion}; registered: ${rs.versions.join(", ")}` : "";
+  $("versionGroup").hidden = !pick;
+  if (pick) {
+    // ValidationScreen: the list names the versions; the label says when the rules are not the default.
+    $("versionSelect").innerHTML = rs.options
+      .map((o) => `<option value="${esc(o.version)}"${o.version === rs.version ? " selected" : ""}>${esc(o.label)}</option>`)
+      .join("");
+    const selected = rs.options.find((o) => o.version === rs.version);
+    $("versionSelect").title = `Choose which version of the validation rules to check against\n${selected ? selected.label : ""}`;
+    $("versionLabel").textContent = rs.defaultUsed ? "Rule set" : rs.olderThanDefault ? "Rule set (older)" : "Rule set (newer)";
+    $("versionGroup").classList.toggle("older", !rs.defaultUsed);
+  }
   const list = $("findings");
   if (!r) {
     list.innerHTML = "";
@@ -303,8 +321,8 @@ async function validateNow() {
   status("Validating…");
   try {
     const report = isDirty() || isOutput()
-      ? await invoke("validate_text", { path: state.path, xml: xmlText() })
-      : await invoke("validate_file", { path: state.path });
+      ? await invoke("validate_text", { path: state.path, xml: xmlText(), ...ruleArgs() })
+      : await invoke("validate_file", { path: state.path, ...ruleArgs() });
     await setReport(report, false);
     status(isDirty() && state.doc.type === "PDF" ? "Checked the edited XML. The PDF container is checked again when you save." : "");
   } catch (e) {
@@ -315,6 +333,10 @@ async function validateNow() {
   }
 }
 
+function ruleArgs() {
+  return { ruleSetVersion: state.ruleVersion || null, profile: state.profile };
+}
+
 // After an edit, check the XML again once typing pauses.
 function scheduleValidation() {
   state.stale = true;
@@ -323,7 +345,7 @@ function scheduleValidation() {
   state.validateTimer = setTimeout(async () => {
     const xml = xmlText();
     try {
-      const report = await invoke("validate_text", { path: state.path, xml });
+      const report = await invoke("validate_text", { path: state.path, xml, ...ruleArgs() });
       if (xml === xmlText()) await setReport(report, false);
     } catch (_) {
       /* the next edit or Validate tries again */
@@ -719,7 +741,7 @@ function describeItems(menu) {
   for (const item of menu.querySelectorAll("[data-action]")) {
     const action = item.dataset.action;
     let reason = null;
-    if (action === "peppol") reason = null;
+    if (action === "peppol" || action === "testInvoice") reason = null;
     else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
     else reason = reasons[action] ?? null;
     const name = item.dataset.name;
@@ -756,6 +778,7 @@ function runAction(action) {
     case "anonymize": return saveAnonymizedCopy();
     case "copyXml": return copyXml();
     case "peppol": return window.faktPeppol?.open();
+    case "testInvoice": return window.faktTestInvoice?.open();
   }
 }
 
@@ -913,6 +936,36 @@ $("docTabs").addEventListener("click", (e) => {
 });
 
 // ---------------------------------------------------------------------------------------------
+// Pages in place of the work area (New test invoice, Peppol code lists, About); Esc closes them.
+
+let openPage = null;
+
+function showPage(id, message) {
+  if (openPage === id) return;
+  if (openPage) $(openPage).hidden = true;
+  openPage = id;
+  $("start").classList.add("under-page");
+  $("workspace").classList.add("under-page");
+  $(id).hidden = false;
+  status(message || "");
+}
+
+function closePage() {
+  if (!openPage) return;
+  $(openPage).hidden = true;
+  openPage = null;
+  $("start").classList.remove("under-page");
+  $("workspace").classList.remove("under-page");
+  status("");
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close-page]")) closePage();
+  const run = e.target.closest("[data-run]");
+  if (run) runAction(run.dataset.run);
+});
+
+// ---------------------------------------------------------------------------------------------
 // Wiring
 
 $("openBtn").addEventListener("click", pickAndOpen);
@@ -974,6 +1027,19 @@ $("filters").addEventListener("click", (e) => {
   renderReport();
 });
 
+$("profileSelect").addEventListener("change", () => {
+  state.profile = $("profileSelect").value;
+  validateNow();
+});
+$("versionSelect").addEventListener("change", () => {
+  const rs = state.report && state.report.ruleSet;
+  const version = $("versionSelect").value;
+  if (!rs || version === rs.version) return;
+  // ValidationScreen.requestedVersion: the default version is asked for as no version.
+  state.ruleVersion = version === rs.defaultVersion ? "" : version;
+  validateNow();
+});
+
 $("findInput").addEventListener("input", runFind);
 $("findInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -993,6 +1059,8 @@ document.addEventListener("keydown", (e) => {
   if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); pickAndOpen(); }
   else if (mod && e.key.toLowerCase() === "s") { e.preventDefault(); save(); }
   else if (mod && e.key.toLowerCase() === "f") { e.preventDefault(); openFind(); }
+  else if (mod && e.key.toLowerCase() === "n") { e.preventDefault(); window.faktTestInvoice?.open(); }
+  else if (e.key === "Escape" && openPage && !document.querySelector(".menu:not([hidden])")) { e.preventDefault(); closePage(); }
   else if (e.key === "F5" || (mod && e.key === "Enter")) { e.preventDefault(); validateNow(); }
   else if (e.ctrlKey && e.key === "Tab" && state.tabs.length > 1) {
     e.preventDefault();

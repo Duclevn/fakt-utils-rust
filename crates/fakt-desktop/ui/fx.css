@@ -644,3 +644,46 @@ html[data-theme=christmas] .start-screen > .start-content {
 /* A menu is as wide as its longest item: a menu placed under a narrow button (File) otherwise took that button's
    width as its own, and a shortcut such as Ctrl+N stood outside it. */
 .menu { width: max-content; }
+
+/* ---- The finding card over the XML (FindingCard.forXml, FindingCardOverlay; peppol-utils.css) ---- */
+.document-pane .editor .cm-scroller { position: relative; }
+.finding-line-band { position: absolute; pointer-events: none; background: var(--app-error-line, rgba(217, 45, 32, .10)); z-index: 0; }
+.finding-line-band.finding-line-warning { background: var(--app-warning-line, rgba(234, 179, 8, .16)); }
+.finding-line-dots { position: absolute; pointer-events: none; height: 2px; z-index: 3; opacity: .85;
+  background-image: radial-gradient(circle, var(--app-error, #d92d20) 0.9px, transparent 1.1px); background-size: 4.5px 2px; background-repeat: repeat-x; }
+.finding-line-dots.finding-line-warning { background-image: radial-gradient(circle, var(--app-warning-border, #e9c23f) 0.9px, transparent 1.1px); }
+.finding-card {
+  position: absolute; z-index: 5; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 10px 6px 14px; border-radius: 12px; border: 1px solid var(--finding-card-edge, transparent);
+  background: var(--finding-card-fill, #e8edf5); color: var(--app-text);
+  box-shadow: 0 7px 22px var(--app-shadow-overlay, rgba(16, 24, 40, .32));
+  font-family: "Segoe UI", system-ui, Arial, sans-serif; font-size: 12px; line-height: 1.4; cursor: default; white-space: normal;
+}
+.finding-card.finding-card-error { box-shadow: inset 4px 0 0 var(--app-error, #d92d20), 0 7px 22px var(--app-shadow-overlay, rgba(16, 24, 40, .32)); }
+.finding-card.finding-card-warning { box-shadow: inset 4px 0 0 var(--app-warning-icon, #f79009), 0 7px 22px var(--app-shadow-overlay, rgba(16, 24, 40, .32)); }
+.finding-card .finding-header { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.finding-card .finding-header > svg { flex: none; }
+.finding-card .sev-error { fill: var(--app-error, #d92d20); }
+.finding-card .sev-warning { fill: var(--app-warning-icon, #f79009); }
+.finding-card .finding-code { font-weight: 700; color: var(--app-text); flex: none; }
+.finding-card.finding-card-error .finding-code { color: var(--app-error-ink, #b42318); }
+.finding-card.finding-card-warning .finding-code { color: var(--state-badge-warning, #93370d); }
+.finding-card .finding-set { color: var(--app-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finding-card .finding-position { color: var(--app-text-secondary); font-size: 0.917em; flex: none; }
+.finding-card .finding-nav { flex: none; min-height: 0; padding: 2px; }
+.finding-card .finding-nav svg { fill: var(--app-text-secondary); }
+.finding-card .finding-message { font-size: 1em; color: var(--app-text); }
+.finding-card .finding-line-info { display: flex; align-items: baseline; gap: 8px; font-size: 0.917em; min-width: 0; }
+.finding-card .finding-label { color: var(--app-text-secondary); flex: none; }
+.finding-card .finding-term, .finding-card .finding-guidance { color: var(--app-text); }
+.finding-card .finding-crumb { color: var(--app-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finding-card .finding-tech { display: flex; flex-direction: column; gap: 6px; font-size: 0.917em; }
+.finding-card .finding-tech-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.finding-card .finding-tech-toggle { display: inline-flex; align-items: center; gap: 4px; flex: none; background: transparent; border: 0; padding: 2px 0; color: var(--app-text-secondary); font: inherit; cursor: pointer; }
+.finding-card .finding-tech-toggle svg { fill: var(--app-text-secondary); }
+.finding-card .finding-tech-toggle:hover { color: var(--app-text); }
+.finding-card .finding-tech-summary { color: var(--app-text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.finding-card .finding-tech-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; margin: 0; }
+.finding-card .finding-tech-grid dt { color: var(--app-text-secondary); }
+.finding-card .finding-tech-grid dd { margin: 0; color: var(--app-text); overflow-wrap: anywhere; }
+.finding-card .finding-tech-grid dd.mono { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; }

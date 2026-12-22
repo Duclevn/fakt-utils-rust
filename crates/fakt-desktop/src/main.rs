@@ -268,15 +268,14 @@ async fn validate_text(path: String, xml: String, rule_set_version: Option<Strin
 
 /// Saves edited XML into the invoice's own file, with the strict checks of the Java app.
 #[tauri::command]
-async fn save_invoice(path: String, xml: String) -> Result<Value, String> {
+async fn save_invoice(path: String, xml: String, allow_invalid: Option<bool>) -> Result<Value, String> {
     blocking(move || {
         let p = PathBuf::from(&path);
+        let options = save_options(allow_invalid);
         let source_type = if path.to_lowercase().ends_with(".pdf") { InvoiceSourceType::Pdf } else { InvoiceSourceType::Xml };
         let result = match source_type {
-            InvoiceSourceType::Pdf => {
-                fakt_core::pdf_save::overwrite_pdf(&p, xml.as_bytes(), fakt_core::pdf_save::SaveOptions::STRICT)
-            }
-            InvoiceSourceType::Xml => document::overwrite_xml(&p, xml.as_bytes(), fakt_core::pdf_save::SaveOptions::STRICT),
+            InvoiceSourceType::Pdf => fakt_core::pdf_save::overwrite_pdf(&p, xml.as_bytes(), options),
+            InvoiceSourceType::Xml => document::overwrite_xml(&p, xml.as_bytes(), options),
         }
         .map_err(|e| e.to_string())?;
         Ok(json!({ "wrote": result.output_path.display().to_string(), "report": report_json(&result.report) }))
@@ -289,7 +288,7 @@ async fn save_invoice(path: String, xml: String) -> Result<Value, String> {
 /// the original is never touched. The source is copied next to the target and saved in place there, then
 /// moved over the target.
 #[tauri::command]
-async fn repair_pdf(source: String, target: String, xml: String) -> Result<Value, String> {
+async fn repair_pdf(source: String, target: String, xml: String, allow_invalid: Option<bool>) -> Result<Value, String> {
     blocking(move || {
         let source = std::path::absolute(&source).map_err(|e| e.to_string())?;
         let target = std::path::absolute(&target).map_err(|e| e.to_string())?;
@@ -303,8 +302,7 @@ async fn repair_pdf(source: String, target: String, xml: String) -> Result<Value
         let result = std::fs::copy(&source, &staged)
             .map_err(|e| e.to_string())
             .and_then(|_| {
-                fakt_core::pdf_save::overwrite_pdf(&staged, xml.as_bytes(), fakt_core::pdf_save::SaveOptions::STRICT)
-                    .map_err(|e| e.to_string())
+                fakt_core::pdf_save::overwrite_pdf(&staged, xml.as_bytes(), save_options(allow_invalid)).map_err(|e| e.to_string())
             })
             .and_then(|saved| fakt_core::atomic::replace(&staged, &target).map(|_| saved).map_err(|e| e.to_string()));
         match result {
@@ -316,6 +314,12 @@ async fn repair_pdf(source: String, target: String, xml: String) -> Result<Value
         }
     })
     .await?
+}
+
+/// Save anyway (FacturxDesktopApp.handleInvalidSave): the user chose to write XML with findings, so the
+/// save allows them (ALLOW_INVALID_XML); the PDF safety checks still apply.
+fn save_options(allow_invalid: Option<bool>) -> fakt_core::pdf_save::SaveOptions {
+    if allow_invalid.unwrap_or(false) { fakt_core::pdf_save::SaveOptions::ALLOW_INVALID_XML } else { fakt_core::pdf_save::SaveOptions::STRICT }
 }
 
 /// Writes XML text to a new file (Save XML as).

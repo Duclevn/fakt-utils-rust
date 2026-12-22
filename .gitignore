@@ -1,3 +1,4 @@
 /target
 /port-java-to-rust/.upstream-cache
 /crates/fakt-desktop/gen
+__pycache__/

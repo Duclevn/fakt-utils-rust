@@ -551,7 +551,8 @@ body.peppol-open .overview-card { flex-basis: max(240px, 18.75vw); }
 
 /* ---------------------------------------------------------------- Christmas decorations (ChristmasDecor) */
 .xmas-snow, .xmas-scene, .xmas-lights { display: none; }
-html[data-theme=christmas] .top-bar { position: relative; isolation: isolate; }
+/* The snow stays under the bar's controls; the bar stays above the work area, so its menus open over it. */
+html[data-theme=christmas] .top-bar { position: relative; isolation: isolate; z-index: 100; }
 html[data-theme=christmas] .xmas-snow { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
 html[data-theme=christmas] .xmas-snow[hidden] { display: none; }
 /* The frost beside the search field: two snow-white pines and a gold glint at each side, at three quarters,

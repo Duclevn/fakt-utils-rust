@@ -487,6 +487,29 @@ function cleanMessage(issue) {
   return message;
 }
 
+// Alt+L opens the language menu (TopBar.openLanguageMenu), wherever the focus is: the XML editor's own
+// keys come after it.
+document.addEventListener("keydown", (e) => {
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === "KeyL" || e.key.toLowerCase() === "l")) {
+    e.preventDefault();
+    e.stopPropagation();
+    if ($("langMenu").hidden) toggleMenu($("langBtn"), $("langMenu"));
+  }
+}, true);
+
+// The finding `delta` rows from the selected one in the table as shown; with none selected, F8 starts at
+// the first and Shift+F8 at the last.
+function stepFinding(delta) {
+  const rows = [...document.querySelectorAll("#findings .finding")];
+  if (!rows.length) return false;
+  const current = rows.findIndex((r) => Number(r.dataset.index) === state.selected);
+  const next = current < 0 ? (delta > 0 ? 0 : rows.length - 1) : (current + delta + rows.length) % rows.length;
+  if (!$("drawer").classList.contains("open")) window.faktShell?.setDrawer(true);
+  selectFinding(Number(rows[next].dataset.index));
+  rows[next].scrollIntoView({ block: "nearest" });
+  return true;
+}
+
 function selectFinding(index) {
   if (activeTab() && activeTab().mode !== "XML") setMode("XML");
   state.selected = index;
@@ -1525,6 +1548,9 @@ document.addEventListener("keydown", (e) => {
   else if (mod && e.key.toLowerCase() === "n") { e.preventDefault(); window.faktTestInvoice?.open(); }
   else if (e.key === "Escape" && openPage && !document.querySelector(".menu:not([hidden])")) { e.preventDefault(); closePage(); }
   else if (e.key === "F5" || (mod && e.key === "Enter")) { e.preventDefault(); validateNow(); }
+  // F8 and Shift+F8: the next and the previous finding, wrapping at the ends (ValidationScreen.activateRelative).
+  else if (e.key === "F8" && !mod && !e.altKey) { if (stepFinding(e.shiftKey ? -1 : 1)) e.preventDefault(); }
+
   else if (e.ctrlKey && e.key === "Tab" && state.tabs.length > 1) {
     e.preventDefault();
     selectTab((state.active + (e.shiftKey ? state.tabs.length - 1 : 1)) % state.tabs.length);

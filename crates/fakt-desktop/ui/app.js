@@ -1540,7 +1540,9 @@ tauri.event.listen("tauri://drag-drop", async (event) => {
   if (paths.length && (await confirmDiscard())) await openPath(paths[0]);
 });
 
-// Ask before closing over unsaved changes.
+// Ask before closing over unsaved changes. Tauri's listener closes the window afterwards with destroy(),
+// which the window may call only because capabilities/default.json allows core:window:allow-destroy;
+// without it every close (the X button, File > Exit, Alt+F4) was refused and the window stayed open.
 tauri.window.getCurrentWindow().onCloseRequested(async (event) => {
   if (!(await confirmDiscard())) event.preventDefault();
 });

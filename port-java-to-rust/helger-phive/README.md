@@ -13,7 +13,7 @@ part into rules and runs them with `fakt-xpath`.
 findings were compared line by line (id, flag, location, text) with Saxon-HE 13.1 running the same
 stylesheets:
 
-| Rule set (phive-rules 5.1.3) | Documents | Same findings | Both stopped with an error |
+| Rule set (phive-rules 5.1.4) | Documents | Same findings | Both stopped with an error |
 | --- | ---: | ---: | ---: |
 | EN 16931 UBL 1.3.15 | 1,177 test fragments + 151 invoices | all | 0 |
 | EN 16931 CII 1.3.15 | 24 + 193 | all | 3 |

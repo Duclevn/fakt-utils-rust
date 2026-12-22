@@ -12,6 +12,7 @@ use fakt_core::registry::RuleSetVersions;
 use fakt_core::{ValidationProfile, ValidationReport};
 use serde_json::{json, Value};
 
+mod change_log;
 mod actions;
 mod code_lists;
 mod peppol_view;
@@ -470,6 +471,7 @@ fn about_info() -> Value {
         "version": fakt_core::DISPLAY_VERSION,
         "runtime": format!("Native executable, Tauri {} ({})", tauri::VERSION, std::env::consts::OS),
         "libraries": libraries,
+        "changeLog": change_log::load(),
     })
 }
 
@@ -482,6 +484,13 @@ async fn check_for_updates() -> Result<Value, String> {
         Ok(json!({ "header": notice.header, "text": notice.text, "button": notice.button, "page": notice.page }))
     })
     .await?
+}
+
+/// Print: opens the system print dialog for the window, whose print style shows only the pages that
+/// the page prepared (`PdfPrinter`). The dialog is the user's own step; nothing prints without it.
+#[tauri::command]
+fn print_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.print().map_err(|e| e.to_string())
 }
 
 /// Opens one of the app's own https links in the browser, only when the user clicks it.
@@ -590,7 +599,8 @@ fn main() {
             code_lists,
             about_info,
             check_for_updates,
-            open_link
+            open_link,
+            print_window
         ])
         .run(tauri::generate_context!())
         .expect("the window could not start");

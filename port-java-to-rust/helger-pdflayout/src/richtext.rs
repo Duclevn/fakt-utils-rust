@@ -700,6 +700,66 @@ pub fn placeholder_estimation(var: &str) -> String {
     }
 }
 
+/// `PLRichText._getRunsWithReplacements` of ph-pdf-layout 8.4.5: the runs with every placeholder of
+/// `replacements` (such as `${total-page-number}`) in their texts replaced, or `None` if no run changed.
+pub fn runs_with_replacements(runs: &[Run], replacements: &[(String, String)]) -> Option<Vec<Run>> {
+    let mut changed = false;
+    let ret = runs
+        .iter()
+        .map(|r| {
+            let replaced = replace_multiple(&r.text, replacements);
+            if replaced == r.text {
+                r.clone()
+            } else {
+                changed = true;
+                Run { text: replaced, ..r.clone() }
+            }
+        })
+        .collect();
+    changed.then_some(ret)
+}
+
+/// `StringReplace.replaceMultiple`: at each position, the first key that matches is replaced; the
+/// replacement is not searched again.
+fn replace_multiple(text: &str, replacements: &[(String, String)]) -> String {
+    if !text.contains("${") {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    'outer: while i < text.len() {
+        for (k, v) in replacements {
+            if !k.is_empty() && text[i..].starts_with(k.as_str()) {
+                out.push_str(v);
+                i += k.len();
+                continue 'outer;
+            }
+        }
+        let ch = text[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
+    }
+    out
+}
+
+/// `EPLPlaceholder.getEstimationReplacements` as a list.
+pub fn estimation_replacements() -> Vec<(String, String)> {
+    [
+        "${pageset-index}",
+        "${pageset-number}",
+        "${pageset-count}",
+        "${pageset-page-index}",
+        "${pageset-page-number}",
+        "${pageset-page-count}",
+        "${total-page-index}",
+        "${total-page-number}",
+        "${total-page-count}",
+    ]
+    .iter()
+    .map(|k| (k.to_string(), placeholder_estimation(k)))
+    .collect()
+}
+
 /// `PLRichText.getRunsFromLines`: the runs of some laid-out lines, for a split fragment.
 pub fn runs_from_lines(lines: &[Line], regular: usize) -> Vec<Run> {
     let mut runs = Vec::new();

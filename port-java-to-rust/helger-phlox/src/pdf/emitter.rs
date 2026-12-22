@@ -404,6 +404,10 @@ impl<'a> Emitter<'a> {
         let tokens = richtext::parse_markup(&non_blank.join("\\\n"));
         let runs = richtext::build_runs(&tokens, &family, &family, base.size, base.color);
         let mut rt = Element::rich_text(runs);
+        if let helger_pdflayout::element::Kind::RichText(r) = &mut rt.kind {
+            // PdfTemplateEmitter: the page number placeholders of a page margin are replaced.
+            r.replace_placeholder = self.in_margin;
+        }
         if keep {
             rt.keep_together = Some(self.max_keep);
             rt.vert_splittable = false;

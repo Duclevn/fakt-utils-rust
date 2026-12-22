@@ -1,6 +1,6 @@
 # Embedded rule files
 
-`frames/*.zst` hold the XSD, Schematron (XSLT) and code-list files that phive-rules 5.1.3 runs,
+`frames/*.zst` hold the XSD, Schematron (XSLT) and code-list files that phive-rules 5.1.4 runs,
 taken unchanged from the phive-rules jars and the schema jars they depend on (ph-ubl, ph-cii,
 ph-xsds, ph-sbdh), zstd-compressed and grouped by rule set. Each file keeps the license it has
 upstream (EN 16931 validation artefacts, OpenPeppol BIS, XRechnung, Factur-X/ZUGFeRD, France

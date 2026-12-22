@@ -1,0 +1,9 @@
+R2.4.9
+Desktop language :: Choose English, French, German, Spanish or Dutch from the globe menu. Confirm the restart to reopen your invoice in the selected language.
+Print :: Press Ctrl+P (Command+P on Mac) in Original PDF or Visualize from XML. The printer centres each page and shrinks it only when needed.
+Change log :: About lists what changed in each version.
+Page numbers :: The footer of Visualize from XML and of a new Factur-X PDF shows the page number. Version R2.4.7 printed a placeholder there.
+Updated validation rules :: Validation uses the rules of phive-rules 5.1.4, which adds Peppol BIS Billing for Singapore 2026.12.
+
+R2.4.7
+Rust version :: Fakt-utils is rebuilt in Rust with a lighter window, and does what Fakt-utils 2.4.7 does: open, visualize, validate, edit and convert e-invoices, create test invoices and look up Peppol participants. The version number is the Java app's with an R in front.

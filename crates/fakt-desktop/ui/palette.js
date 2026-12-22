@@ -45,6 +45,7 @@
     add("Show the original PDF", "view tab page", "", () => invoice() || (isOutput() || state.doc.type !== "PDF" ? "Only a Factur-X file has one" : null), () => setMode("PDF"));
     add("Show the XML", "view tab editor source", "", invoice, () => setMode("XML"));
     add("Visualize from XML", "view tab render preview pdf", "", () => invoice() || (!isOutput() && cachedReasons.cdar ? "Not available for a CDAR message" : null), () => setMode("RENDERED"));
+    add("Print", "pdf", "Ctrl+P", () => invoice() || printReason(), () => printDocument());
     add("Next tab", "switch", "Ctrl+Tab", invoice, () => selectTab((state.active + 1) % state.tabs.length));
     add("Find in XML", "search", "Ctrl+F", invoice, () => { setMode("XML"); openFind(); });
     add("Replace in XML", "search", "Ctrl+H", invoice, () => openFind(true));

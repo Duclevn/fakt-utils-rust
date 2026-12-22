@@ -20,7 +20,7 @@ maven = [
     "com.helger.phive.rules:phive-rules-zugferd",
     "com.helger.phive.rules:phive-rules-france",
 ]
-version = "5.1.3"
+version = "5.1.4"
 kind = "data"
 
 [helger-en16931-convert]

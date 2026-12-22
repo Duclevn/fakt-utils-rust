@@ -28,6 +28,9 @@ pub struct Fonts<'a> {
 pub struct RichText {
     pub runs: Vec<Run>,
     pub line_spacing: f32,
+    /// `PLRichText.setReplacePlaceholder` of ph-pdf-layout 8.4.5: `${...}` placeholders in the run
+    /// texts are laid out by their estimation and replaced with the page's values before rendering.
+    pub replace_placeholder: bool,
     lines: Option<Vec<Line>>,
     text_height: f32,
     descent: f32,
@@ -150,7 +153,7 @@ impl Element {
         Self::new(Kind::Table { widths, rows: std::boxed::Box::new(Self::vbox()) })
     }
     pub fn rich_text(runs: Vec<Run>) -> Self {
-        Self::new(Kind::RichText(RichText { runs, line_spacing: 1.0, lines: None, text_height: 0.0, descent: 0.0 }))
+        Self::new(Kind::RichText(RichText { runs, line_spacing: 1.0, replace_placeholder: false, lines: None, text_height: 0.0, descent: 0.0 }))
     }
     pub fn text(text: &str, font: FontSpec) -> Self {
         let cleaned = text.replace("\r\n", "\n").replace('\r', "\n");
@@ -311,6 +314,25 @@ impl Element {
     }
 
     /// `prepare`: measures the element for the available size and returns its render size.
+    /// `IPLRenderableObject.beforeRender` of ph-pdf-layout 8.4.5, for this element and the elements
+    /// inside it: a rich text that replaces placeholders is laid out again with the values of the
+    /// page; its prepared size stays the one of the preparation.
+    pub fn before_render(&mut self, fonts: &Fonts, values: &[(String, String)]) {
+        let avail_w = self.prepare_avail.w - self.outline_x();
+        match &mut self.kind {
+            Kind::Box { child: Some(c), .. } => c.before_render(fonts, values),
+            Kind::VBox { rows, .. } => rows.iter_mut().for_each(|r| r.before_render(fonts, values)),
+            Kind::HBox { cols, .. } => cols.iter_mut().for_each(|(c, _)| c.before_render(fonts, values)),
+            Kind::Table { rows, .. } => rows.before_render(fonts, values),
+            Kind::RichText(rt) if rt.replace_placeholder && rt.lines.is_some() => {
+                if let Some(runs) = richtext::runs_with_replacements(&rt.runs, values) {
+                    rt.lines = Some(richtext::layout(&runs, avail_w, fonts.fonts));
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub fn prepare(&mut self, fonts: &Fonts, avail_w: f32, avail_h: f32) -> Size {
         self.prepare_avail = Size::new(avail_w, avail_h);
         let s = self.on_prepare(fonts, avail_w, avail_h);
@@ -448,7 +470,8 @@ impl Element {
                 }
                 rt.text_height = th;
                 rt.descent = ds;
-                let lines = richtext::layout(&rt.runs, ew, fonts.fonts);
+                let estimated = if rt.replace_placeholder { richtext::runs_with_replacements(&rt.runs, &richtext::estimation_replacements()) } else { None };
+                let lines = richtext::layout(estimated.as_deref().unwrap_or(&rt.runs), ew, fonts.fonts);
                 let mut mw = 0f32;
                 for l in &lines {
                     mw = mw.max(l.width);
@@ -802,6 +825,7 @@ impl Element {
                     let mut e = with(Kind::RichText(RichText {
                         runs,
                         line_spacing: rt.line_spacing,
+                        replace_placeholder: rt.replace_placeholder,
                         lines: Some(ls.to_vec()),
                         text_height: rt.text_height,
                         descent: rt.descent,

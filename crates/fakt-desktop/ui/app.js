@@ -720,6 +720,38 @@ async function visualize(tab) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Print (Ctrl+P): the original PDF or the visualization, as the Java printReason / printDocument.
+
+function printReason() {
+  const tab = activeTab();
+  if (!state.doc || !tab) return "Open a PDF first";
+  if (window.faktViewer.isPrinting()) return "Please wait";
+  if (tab.mode === "XML") return "Select Original PDF or Visualize from XML";
+  if (!window.faktViewer.hasDocument()) return tab.mode === "PDF" ? "Open a PDF first" : "Create a visualization first";
+  return null;
+}
+
+async function printDocument() {
+  const reason = printReason();
+  if (reason) {
+    status(`${reason}.`);
+    return;
+  }
+  busy(true);
+  status("Printing...");
+  try {
+    await window.faktViewer.print();
+    status("");
+  } catch (e) {
+    status("");
+    await dialog.message(String(e), { title: "Print failed", kind: "error" });
+  } finally {
+    busy(false);
+  }
+}
+$("printButton").addEventListener("click", printDocument);
+
+// ---------------------------------------------------------------------------------------------
 // Menus: Convert and Tools. An item that cannot run now says why, as the Java menu items do.
 
 let reasons = {};
@@ -1239,6 +1271,7 @@ document.addEventListener("keydown", (e) => {
   if (mod && e.key.toLowerCase() === "o") { e.preventDefault(); pickAndOpen(); }
   else if (mod && e.shiftKey && e.key.toLowerCase() === "s") { e.preventDefault(); saveXmlAs(); }
   else if (mod && e.shiftKey && e.key.toLowerCase() === "p") { e.preventDefault(); window.faktPalette?.toggle(); }
+  else if (mod && !e.shiftKey && e.key.toLowerCase() === "p") { e.preventDefault(); printDocument(); }
   else if (mod && (e.key === "=" || e.key === "+")) { e.preventDefault(); setAppZoom(appZoom + 0.1, true); }
   else if (mod && e.key === "-") { e.preventDefault(); setAppZoom(appZoom - 0.1, true); }
   else if (mod && e.key === "0") { e.preventDefault(); setAppZoom(1, true); }

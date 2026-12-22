@@ -115,6 +115,7 @@
           <button id="zoomOut" class="ghost small" title="Zoom out">−</button>
           <span id="zoomLabel" class="muted"></span>
           <button id="zoomIn" class="ghost small" title="Zoom in">+</button>
+          <button id="printButton" class="ghost small icon" title="Print (Ctrl+P)" aria-label="Print"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M6 2H18V7H6ZM3 8H21V18H18V13H6V18H3ZM8 15H16V22H8Z"/></svg></button>
         </span>
       </div>
       <div class="editor" id="editorView"></div>
@@ -247,8 +248,10 @@
     </header>
     <div class="tabs" id="aboutTabs" role="tablist">
       <button data-tab="about" class="active" role="tab">About</button>
+      <button data-tab="changelog" role="tab">Change log</button>
       <button data-tab="libraries" role="tab">Libraries</button>
     </div>
+    <section class="card about-card" id="changeLogContent" hidden aria-label="Change log"></section>
     <section class="card about-card" id="aboutContent">
       <div class="about-identity"><img src="logo.png" alt="" width="40" height="40"><span class="about-name">Fakt-utils</span></div>
       <dl class="ti-facts"><dt>Version</dt><dd id="aboutVersion"></dd><dt>Runtime</dt><dd id="aboutRuntime"></dd></dl>
@@ -352,5 +355,6 @@
   <script src="codelists.js"></script>
   <script src="about.js"></script>
   <script src="palette.js"></script>
+  <div id="printArea" aria-hidden="true"></div>
 </body>
 </html>

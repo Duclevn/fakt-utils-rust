@@ -24,6 +24,7 @@
     $("pageNext").disabled = !n || view.page >= n;
     $("zoomOut").disabled = !n || view.zoom <= ZOOMS[0];
     $("zoomIn").disabled = !n || view.zoom >= ZOOMS[ZOOMS.length - 1];
+    $("printButton").disabled = !n;
   }
 
   async function draw() {
@@ -108,6 +109,54 @@
     draw();
   }
 
+  // FacturxDesktopApp.printDocument / PdfPrinter: every page of the shown PDF goes to the system
+  // print dialog. A page is centred on the sheet and shrunk only when it does not fit; a landscape
+  // page is turned to the portrait sheet (PdfPrinter.orientAnnex).
+  const PRINT_SCALE = 150 / 72;
+  let printing = false;
+
+  function printClear() {
+    const area = $("printArea");
+    for (const img of area.querySelectorAll("img")) URL.revokeObjectURL(img.src);
+    area.replaceChildren();
+  }
+
+  async function print() {
+    if (!view.doc || printing) return false;
+    printing = true;
+    const doc = view.doc;
+    try {
+      printClear();
+      const area = $("printArea");
+      for (let n = 1; n <= doc.numPages; n++) {
+        const page = await doc.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const turn = base.width > base.height;
+        const viewport = page.getViewport({ scale: PRINT_SCALE, rotation: (page.rotate + (turn ? 90 : 0)) % 360 });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport, intent: "print" }).promise;
+        const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
+        const img = new Image();
+        img.src = URL.createObjectURL(blob);
+        // The page's own size in points, so the sheet shrinks it only when it is larger.
+        img.style.width = `${(viewport.width / PRINT_SCALE).toFixed(2)}pt`;
+        img.alt = "";
+        await img.decode();
+        const sheet = document.createElement("div");
+        sheet.className = "print-sheet";
+        sheet.append(img);
+        area.append(sheet);
+      }
+      await invoke("print_window");
+      return true;
+    } finally {
+      printing = false;
+    }
+  }
+  window.addEventListener("afterprint", printClear);
+
   $("pagePrev").addEventListener("click", () => step(-1));
   $("pageNext").addEventListener("click", () => step(1));
   $("zoomOut").addEventListener("click", () => zoom(-1));
@@ -117,5 +166,5 @@
     else if (e.key === "PageUp" || e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
   });
 
-  window.faktViewer = { show, clear, message };
+  window.faktViewer = { show, clear, message, print, hasDocument: () => !!view.doc, isPrinting: () => printing };
 })();

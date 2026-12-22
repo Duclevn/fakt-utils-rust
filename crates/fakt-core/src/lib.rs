@@ -81,7 +81,7 @@ pub enum FaktError {
 pub type Result<T> = std::result::Result<T, FaktError>;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-/// The version as the Rust app shows it: the Java app's number with an R in front, such as R2.4.7.
+/// The version as the Rust app shows it: the Java app's number with an R in front, such as R2.4.9.
 pub const DISPLAY_VERSION: &str = concat!("R", env!("CARGO_PKG_VERSION"));
 
 #[cfg(test)]

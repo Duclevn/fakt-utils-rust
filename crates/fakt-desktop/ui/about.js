@@ -14,6 +14,7 @@
       $("aboutRuntime").textContent = info.runtime;
       $("libNote").textContent = `The libraries bundled in Fakt-utils ${info.version}, from the build's Cargo.lock.`;
       renderLibraries();
+      renderChangeLog();
     }
     document.querySelector("#aboutPage [data-close-page]").focus();
   }
@@ -23,6 +24,13 @@
     const shown = info.libraries.filter((l) => !q || l.toLowerCase().includes(q));
     $("libList").innerHTML = shown.map((l) => `<li>${esc(l)}</li>`).join("");
     $("libCount").textContent = shown.length === info.libraries.length ? `${shown.length} libraries` : `${shown.length} of ${info.libraries.length} libraries`;
+  }
+
+  // AboutPage.changeLogContent: each version, newest first, with its changes. English in every language.
+  function renderChangeLog() {
+    $("changeLogContent").innerHTML = (info.changeLog || [])
+      .map((r) => `<h2>${esc(r.version)}</h2>` + r.changes.map((c) => `<div class="change"><div class="change-title">${esc(c.title)}</div><p>${esc(c.description)}</p></div>`).join(""))
+      .join("");
   }
 
   async function checkForUpdates() {
@@ -51,6 +59,7 @@
     if (!b) return;
     for (const t of document.querySelectorAll("#aboutTabs button")) t.classList.toggle("active", t === b);
     $("aboutContent").hidden = b.dataset.tab !== "about";
+    $("changeLogContent").hidden = b.dataset.tab !== "changelog";
     $("librariesContent").hidden = b.dataset.tab !== "libraries";
   });
   $("libFilter").addEventListener("input", renderLibraries);

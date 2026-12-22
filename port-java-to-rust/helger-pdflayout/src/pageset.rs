@@ -165,7 +165,33 @@ impl PageSet {
             let mut c = new_page(pi);
             let header = if first && self.different_first_page_header { self.first_page_header.as_ref() } else { self.page_header.as_ref() };
             let footer = if first && self.different_first_page_footer { self.first_page_footer.as_ref() } else { self.page_footer.as_ref() };
-            if let Some(h) = header {
+            // PagePreRenderContext: one page set, so the page set's pages are all pages.
+            let n = prepared.pages.len();
+            let values: Vec<(String, String)> = [
+                ("${pageset-index}", "0".to_string()),
+                ("${pageset-number}", "1".to_string()),
+                ("${pageset-count}", "1".to_string()),
+                ("${pageset-page-index}", pi.to_string()),
+                ("${pageset-page-number}", (pi + 1).to_string()),
+                ("${pageset-page-count}", n.to_string()),
+                ("${total-page-index}", pi.to_string()),
+                ("${total-page-number}", (pi + 1).to_string()),
+                ("${total-page-count}", n.to_string()),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+            let header = header.map(|h| {
+                let mut h = h.clone();
+                h.before_render(fonts, &values);
+                h
+            });
+            let footer = footer.map(|f| {
+                let mut f = f.clone();
+                f.before_render(fonts, &values);
+                f
+            });
+            if let Some(h) = &header {
                 let hh = prepared.header_height(pi, self.different_first_page_header);
                 h.render(fonts, &mut c, mbp.left, ph, pw - mbp.x_sum(), hh);
             }
@@ -174,7 +200,7 @@ impl PageSet {
                 e.el.render(fonts, &mut c, self.margin.left, y, pw - mbp.x_sum(), e.height_full());
                 y -= e.height_full();
             }
-            if let Some(f) = footer {
+            if let Some(f) = &footer {
                 let fh = prepared.footer_height(pi, self.different_first_page_footer);
                 f.render(fonts, &mut c, mbp.left, mbp.bottom, pw - mbp.x_sum(), fh);
             }

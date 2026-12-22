@@ -601,3 +601,12 @@ html[data-theme=christmas] .overview-title::after {
 /* Each moving layer is a layer of its own, so a frame of snow or a glow does not repaint the page under it. */
 .xmas-snow, .xmas-bulbs, .xmas-lights { will-change: transform; transform: translateZ(0); }
 .xmas-scene > .xmas-street:not(.xmas-bulbs), .xmas-dust { will-change: transform; }
+/* The start screen's sky: a warm evening light that deepens to apricot over the street (peppol-utils-christmas.css). */
+html[data-theme=christmas] .start-screen { background: linear-gradient(to bottom, #fff8eb 0%, #fffdf6 30%, #fff7e6 58%, #ffcb98 87%); }
+/* Its Open invoice: the top bar's cranberry with white ink. */
+html[data-theme=christmas] .start-screen .empty-state-primary-button { background: #a8162d; border-color: #a8162d; }
+html[data-theme=christmas] .start-screen .empty-state-primary-button .start-row-title,
+html[data-theme=christmas] .start-screen .empty-state-primary-button .start-shortcut { color: #ffffff; }
+html[data-theme=christmas] .start-screen .empty-state-primary-button .start-command-icon { fill: #ffffff; }
+html[data-theme=christmas] .start-screen .empty-state-primary-button:hover { background: #911226; border-color: #911226; }
+html[data-theme=christmas] .start-screen .empty-state-primary-button:active { background: #7a0f20; border-color: #7a0f20; }

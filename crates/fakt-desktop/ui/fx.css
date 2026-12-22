@@ -687,3 +687,7 @@ html[data-theme=christmas] .start-screen > .start-content {
 .finding-card .finding-tech-grid dt { color: var(--app-text-secondary); }
 .finding-card .finding-tech-grid dd { margin: 0; color: var(--app-text); overflow-wrap: anywhere; }
 .finding-card .finding-tech-grid dd.mono { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; }
+
+/* The code list filters are as wide as their longest choice, as JavaFX sizes a ComboBox: a fixed width cut
+   "Alle gemeenschappen" and the like in the other languages. */
+.cl-facets select, .cl-facets select:nth-child(n+2) { width: auto; max-width: 20em; }

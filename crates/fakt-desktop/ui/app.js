@@ -56,6 +56,24 @@ function status(message) {
   $("statusMsg").textContent = message || "";
 }
 
+// A status message with a report's counts in it (FacturxDesktopApp.validationStatus): `english` holds
+// \u0001 where "N errors, N warnings" goes; the errors are red when there are any, the warnings amber when
+// they are the worst. An output tab's message starts with the tab's name.
+function countsStatus(english, report, tab = null) {
+  const e = report?.blockingCount || 0, w = report?.warningCount || 0;
+  const count = (n, one, many) => tr(`${n.toLocaleString("en-US")} ${n === 1 ? one : many}`);
+  const span = (text, cls) => {
+    const s = document.createElement("span");
+    s.textContent = text;
+    if (cls) s.className = cls;
+    return s;
+  };
+  let [pre, post = ""] = tr(english).split("\u0001");
+  if (tab) pre = `${tr(tab.title)}${window.faktI18n?.LANG === "fr" ? " : " : ": "}${pre}`;
+  $("statusMsg").replaceChildren(pre, span(count(e, "error", "errors"), e > 0 ? "status-fatal" : ""), ", ",
+    span(count(w, "warning", "warnings"), e === 0 && w > 0 ? "status-warning" : ""), post);
+}
+
 function xmlText() {
   return xmlEditor.value;
 }
@@ -250,6 +268,17 @@ $("overview").addEventListener("click", (e) => {
 const SEVERITY_ORDER = { FATAL: 0, ERROR: 1, WARNING: 2, INFO: 3, OK: 4 };
 
 async function setReport(report, stale) {
+  // No report (an invoice just opened): the drawer says "Not validated yet" with its hint.
+  if (!report) {
+    ++state.validateRun;
+    state.report = null;
+    state.stale = false;
+    state.selected = -1;
+    state.lines = [];
+    renderReport();
+    updateGutter();
+    return;
+  }
   if (report.invoice && state.doc) renderOverview(report.invoice, state.doc);
   // The most serious findings first; within a severity, in the order the rules reported them.
   report.issues = report.issues
@@ -531,7 +560,8 @@ async function validateNow() {
       : await invoke("validate_file", { path: state.path, ...ruleArgs() });
     await setReport(report, false);
     if (report && (report.blockingCount > 0 || report.warningCount > 0)) window.faktShell?.setDrawer(true);
-    status(!isOutput() && isDirty() && state.doc.type === "PDF" ? "Checked the edited XML. The PDF container is checked again when you save." : "");
+    // "Auto validation finished: 0 errors, 2 warnings." (validation.finished.format)
+    countsStatus(`${state.profile === "FRANCE_CTC" ? "France CTC" : "Auto"} validation finished: \u0001.`, report, isOutput() ? activeTab() : null);
   } catch (e) {
     toast(String(e), true);
     status("");
@@ -585,8 +615,8 @@ async function save() {
     }
     pdfCache.original = null;
     if (activeTab() && activeTab().mode === "PDF") showMode();
-    toast(`Saved ${state.doc.name}.`);
-    status("");
+    // "Saved invoice.pdf. 0 errors, 1 warning." (saved.format)
+    countsStatus(`Saved ${state.doc.name}. \u0001.`, result.report);
   } catch (e) {
     status("");
     toast(String(e), true);
@@ -609,7 +639,7 @@ async function saveXmlAs() {
   }
   try {
     const wrote = await invoke("save_xml_as", { path, xml: xmlText() });
-    toast(`Wrote ${wrote}.`);
+    status(`Saved ${baseName(wrote)}.`);
   } catch (e) {
     toast(String(e), true);
   }
@@ -819,7 +849,7 @@ async function saveOutput() {
     state.savedXml = xml;
     state.path = wrote;
     updateDirty();
-    toast(`Saved ${baseName(wrote)}.`);
+    status(`Saved ${baseName(wrote)}.`);
   } catch (e) {
     toast(String(e), true);
   }
@@ -868,6 +898,7 @@ async function showMode() {
   $("pdfView").hidden = xml;
   document.querySelector(".xml-tools").hidden = !xml;
   document.querySelector(".pdf-tools").hidden = xml;
+  $("renderMoreWrap").hidden = tab.mode !== "RENDERED";
   if (xml) return;
   if (tab.mode === "PDF") {
     try {
@@ -902,6 +933,80 @@ async function visualize(tab) {
     }
   }
   if (activeTab() === tab && tab.mode === "RENDERED") await window.faktViewer.show(bytes.slice(0));
+}
+
+// Save PDF as on the Visualize tab (FacturxDesktopApp.saveVisualizationAs): the rendering as the viewer
+// shows it, into a file beside the invoice named <invoice>-visualization.pdf.
+async function saveVisualizationAs() {
+  const tab = activeTab();
+  if (!tab || !pdfCache.rendered.size) return;
+  const xml = [...pdfCache.rendered.keys()][0];
+  const source = state.doc ? state.doc.source : "";
+  const stem = source ? baseName(source).replace(/\.[^.]+$/, "") : "invoice";
+  const folder = source ? folderOf(source) : "";
+  const path = await dialog.save({
+    title: tr("Save PDF visualization"),
+    defaultPath: folder ? `${folder}/${stem}-visualization.pdf` : `${stem}-visualization.pdf`,
+    filters: [{ name: tr("PDF files"), extensions: ["pdf"] }],
+  });
+  if (!path) return;
+  if (openFiles().some((p) => samePath(p, path)) || (state.doc && samePath(state.doc.source, path))) {
+    await dialog.message("Choose another file name: that file is open in Fakt-utils, and a copy is never saved over it.", { title: "Save visualization failed", kind: "error" });
+    return;
+  }
+  busy(true);
+  status("Saving PDF visualization...");
+  try {
+    const name = await invoke("save_visualization", { path, xml });
+    status(`Saved PDF visualization as ${name}.`);
+  } catch (e) {
+    status("");
+    await dialog.message(String(e), { title: "Save visualization failed", kind: "error" });
+  } finally {
+    busy(false);
+  }
+}
+
+// Repair PDF container (FacturxDesktopApp.repairPdfContainer): the Factur-X PDF saved again into a new file,
+// its XMP and attachment metadata rebuilt; the original stays as it is, and the repaired copy opens.
+async function repairPdfContainer() {
+  if (!state.doc || state.doc.type !== "PDF") return;
+  if (state.tabs.some(tabDirty)) {
+    await dialog.message("Save or discard the XML editor changes before repairing the PDF container.", { title: "Repair unavailable", kind: "error" });
+    return;
+  }
+  const name = baseName(state.doc.source);
+  const dot = name.lastIndexOf(".");
+  const path = await dialog.save({
+    title: tr("Save repaired Factur-X PDF"),
+    defaultPath: `${folderOf(state.doc.source)}/${dot > 0 ? `${name.slice(0, dot)}-repaired${name.slice(dot)}` : `${name}-repaired.pdf`}`,
+    filters: [{ name: tr("PDF invoice"), extensions: ["pdf"] }],
+  });
+  if (!path) return;
+  if (samePath(path, state.doc.source)) {
+    await dialog.message("PDF repair creates a separate copy so the original invoice remains unchanged.", { title: "Choose a new output file", kind: "error" });
+    return;
+  }
+  const go = await dialog.ask(
+    `${tr("Rebuild the hybrid PDF container?")}\n\n${tr(`The app will preserve the embedded invoice XML, rebuild the Factur-X XMP and attachment metadata, validate the staged PDF, and write the repaired copy to:\n\n${path}`)}`,
+    { title: "Repair Factur-X PDF", kind: "info", okLabel: "Create repaired copy", cancelLabel: "Cancel" });
+  if (!go) return;
+  busy(true);
+  status("Validating edited XML...");
+  try {
+    const result = await invoke("repair_pdf", { source: state.doc.source, target: path, xml: xmlText() });
+    busy(false);
+    rememberRecent(result.wrote);
+    await openPath(result.wrote);
+    // The drawer shows the save's report, as after Save (showSaveReport).
+    if (state.path && samePath(state.path, result.wrote)) await setReport(result.report, false);
+    countsStatus(`Saved ${baseName(result.wrote)}. \u0001.`, result.report);
+  } catch (e) {
+    status("");
+    await dialog.message(String(e), { title: "Save failed", kind: "error" });
+  } finally {
+    busy(false);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -968,6 +1073,17 @@ function describeItems(menu) {
     else if (action === "save") reason = !state.doc ? "Open an invoice first" : ($("saveBtn").dataset.can === "1" ? null : "There are no unsaved changes");
     else if (action === "saveAs" || action === "closeInvoice") reason = state.doc ? null : "Open an invoice first";
     else if (action.startsWith("profile:")) reason = null;
+    else if (["copyFinding", "repairPdf", "renderAgain", "saveVisualization"].includes(action)) {
+      // These items are only on or off, as the Java menu items bound to their buttons (no reason in the text).
+      item.textContent = tr(item.dataset.name);
+      const pdf = !!state.doc && state.doc.type === "PDF";
+      if (action === "repairPdf") for (const el of menu.querySelectorAll(".repair-only")) el.hidden = !pdf;
+      item.disabled = action === "copyFinding" ? !(state.report && state.report.issues[state.selected])
+        : action === "repairPdf" ? !pdf || state.tabs.some(tabDirty)
+        : action === "renderAgain" ? !state.doc || !!state.doc.cdar
+        : !pdfCache.rendered.size;
+      continue;
+    }
     else if (action.startsWith("theme:")) reason = null;
     else if (action === "snow") {
       // Falling snow applies to Christmas; in the other appearances it is there but unavailable.
@@ -1007,9 +1123,22 @@ async function toggleMenu(button, menu) {
   await refreshReasons();
   describeItems(menu);
   menu.hidden = false;
+  // The Document card's toolbar and drawer clip what overflows them, so their menus are placed on the
+  // window, under the button (over it for the drawer's), right-aligned with it.
+  if (menu.closest(".document-toolbar, .drawer-head")) {
+    const b = button.getBoundingClientRect();
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    const up = menu.classList.contains("menu-up");
+    Object.assign(menu.style, {
+      position: "fixed", right: "auto", bottom: "auto",
+      left: `${Math.max(0, Math.min(b.right - w, vw - w))}px`,
+      top: `${Math.max(0, Math.min(up ? b.top - 2 - h : b.bottom + 2, vh - h))}px`,
+    });
+  }
   button.setAttribute("aria-expanded", "true");
   const first = menu.querySelector("button:not([disabled])");
-  if (first) first.focus();
+  if (first) first.focus({ preventScroll: true });
 }
 
 // A shortcut as the Java app writes it in this language (Messages.shortcut): Strg+ in German, Maj+ and Entrée in French.
@@ -1071,6 +1200,10 @@ function runAction(action) {
     case "save": return save();
     case "saveAs": return saveXmlAs();
     case "closeInvoice": return closeInvoice();
+    case "copyFinding": return copyFindingAt(state.selected);
+    case "repairPdf": return repairPdfContainer();
+    case "renderAgain": { pdfCache.rendered.clear(); return activeTab() ? visualize(activeTab()) : undefined; }
+    case "saveVisualization": return saveVisualizationAs();
     case "exit": return tauri.window.getCurrentWindow().close();
   }
 }
@@ -1108,8 +1241,7 @@ async function convertSyntax(to) {
   try {
     const result = await invoke("convert_syntax", { xml: xmlText(), source: state.doc.source, to });
     await addOutputTab(result);
-    status("");
-    toast(result.announce);
+    status(result.announce);
     if (result.lost.length) {
       await dialog.message(`${result.lostTitle}\n\n${result.lostText}`, { title: `Convert ${from} to ${to}`, kind: "warning" });
     }
@@ -1472,7 +1604,7 @@ async function copyText(text, message) {
     document.execCommand("copy");
     t.remove();
   }
-  status(message);
+  if (message != null) status(message);
 }
 
 $("findings").addEventListener("click", (e) => {
@@ -1488,6 +1620,11 @@ $("findings").addEventListener("click", (e) => {
 });
 $("findings").addEventListener("keydown", (e) => {
   const li = e.target.closest(".finding");
+  if (li && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "c" && !String(window.getSelection() || "")) {
+    e.preventDefault();
+    copyFindingAt(Number(li.dataset.index));
+    return;
+  }
   if (li && (e.key === "Enter" || e.key === " ")) {
     e.preventDefault();
     selectFinding(Number(li.dataset.index));
@@ -1555,6 +1692,159 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     selectTab((state.active + (e.shiftKey ? state.tabs.length - 1 : 1)) % state.tabs.length);
   } else if (e.key === "Escape" && document.querySelector(".menu:not([hidden])")) { closeMenus(); }
+});
+
+// The WebView's own reload (Ctrl+R, Ctrl+Shift+R, Ctrl+F5, Shift+F5, the Refresh key) would start the app
+// again and drop unsaved XML without asking; the Java app has no such key. F5 itself validates (below).
+document.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if ((mod && !e.altKey && e.key.toLowerCase() === "r") || e.key === "BrowserRefresh"
+      || (e.key === "F5" && (mod || e.shiftKey)) || e.key === "BrowserBack" || e.key === "BrowserForward") {
+    e.preventDefault();
+  }
+}, true);
+
+// Right-click: the app's own menus, as in the Java app, never the WebView's (Back, Refresh, Print,
+// Inspect): its Refresh started the app again and dropped unsaved XML. The XML editor has Copy, Paste and
+// a Peppol lookup of the selection (XmlEditorMenu), a finding has Copy finding and Copy report
+// (ValidationScreen.RowCell); a text field keeps its own edit menu, and selected text elsewhere gets Copy.
+const contextMenu = document.createElement("div");
+contextMenu.className = "menu context-menu";
+contextMenu.setAttribute("role", "menu");
+contextMenu.hidden = true;
+document.body.appendChild(contextMenu);
+contextMenu.addEventListener("keydown", (e) => {
+  const items = [...contextMenu.querySelectorAll("button:not([disabled])")];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+  else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeMenus(); }
+});
+window.addEventListener("blur", () => { if (!contextMenu.hidden) closeMenus(); });
+
+// Shows `items` ({ label, keys?, disabled?, run } or "-") at the pointer; `avoid` is the selection's box,
+// which the menu does not cover when it can sit under or over it (XmlEditorMenu.menuPosition).
+function showContextMenu(x, y, items, avoid = null) {
+  closeMenus();
+  contextMenu.textContent = "";
+  for (const item of items) {
+    if (item === "-") { contextMenu.appendChild(document.createElement("hr")); continue; }
+    const b = document.createElement("button");
+    b.setAttribute("role", "menuitem");
+    b.textContent = tr(item.label);
+    if (item.keys) b.insertAdjacentHTML("beforeend", `<span class="keys" data-no-i18n>${esc(keysText(item.keys))}</span>`);
+    b.disabled = !!item.disabled;
+    b.addEventListener("click", () => { closeMenus(); item.run(); });
+    contextMenu.appendChild(b);
+  }
+  contextMenu.hidden = false;
+  const w = contextMenu.offsetWidth, h = contextMenu.offsetHeight;
+  const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  const left = Math.max(0, Math.min(x, vw - w));
+  let top = y + h <= vh ? y : y - h;
+  top = Math.max(0, Math.min(top, vh - h));
+  if (avoid && left < avoid.right && left + w > avoid.left && top < avoid.bottom && top + h > avoid.top) {
+    if (avoid.bottom + 4 + h <= vh) top = avoid.bottom + 4;
+    else if (avoid.top - 4 - h >= 0) top = avoid.top - 4 - h;
+  }
+  contextMenu.style.left = `${left}px`;
+  contextMenu.style.top = `${top}px`;
+  contextMenu.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
+}
+
+// What the editor's Peppol lookup sends for the selection (XmlEditorMenu.lookupText): a participant ID as
+// it is; with a four-digit schemeID on the line, scheme:selection; otherwise Directory search text of at
+// most 200 characters. null when nothing usable is selected.
+function editorLookupText() {
+  const view = xmlEditor.view;
+  const sel = view.state.selection.main;
+  if (sel.empty) return null;
+  const selected = view.state.sliceDoc(sel.from, sel.to);
+  if (/[\r\n]/.test(selected)) return null;
+  const text = selected.trim().replace(/\s+/g, " ");
+  if (!text) return null;
+  if (window.faktPeppol?.looksLikeParticipantId(text)) return text;
+  const line = view.state.doc.lineAt(sel.from);
+  const from = sel.from - line.from, to = from + selected.length;
+  let before = null, after = null;
+  for (const m of line.text.matchAll(/schemeID\s*=\s*(["'])([^"']*)\1/g)) {
+    const end = m.index + m[0].length;
+    if (end <= from) before = m[2].trim();
+    else if (m.index >= to && after === null) after = m[2].trim();
+  }
+  const scheme = before ?? after;
+  if (scheme && /^\d{4}$/.test(scheme) && !text.includes(" ")) return `${scheme}:${text}`;
+  return text.length > 200 ? null : text;
+}
+
+function editorLookupLabel(target, selected) {
+  if (target === null) return selected ? "Peppol lookup (select one line, up to 200 characters)" : "Peppol lookup";
+  const shown = target.length > 40 ? `${target.slice(0, 39).trim()}…` : target;
+  return window.faktPeppol?.looksLikeParticipantId(target) ? `Peppol lookup ${shown}` : `Search Peppol Directory for “${shown}”`;
+}
+
+function selectionBox() {
+  const view = xmlEditor.view;
+  const sel = view.state.selection.main;
+  if (sel.empty) return null;
+  const a = view.coordsAtPos(sel.from), b = view.coordsAtPos(sel.to);
+  if (!a || !b) return null;
+  return { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) };
+}
+
+function copyFindingAt(index) {
+  const issue = state.report?.issues[index];
+  if (!issue) return;
+  const text = state.stale ? `Out of date: the XML changed since validation.\n${issue.copyText}` : issue.copyText;
+  copyText(text, `Copied the ${issue.code} finding to the clipboard.`);
+}
+
+document.addEventListener("contextmenu", (e) => {
+  const target = e.target instanceof Element ? e.target : e.target.parentElement;
+  if (target?.closest("input, textarea, select")) return;
+  e.preventDefault();
+  if (target?.closest("#editorView") && state.doc) {
+    const view = xmlEditor.view;
+    // A right-click outside the selection moves the caret there, as in the Java editor.
+    const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+    const sel = view.state.selection.main;
+    if (pos !== null && (sel.empty || pos < sel.from || pos > sel.to)) view.dispatch({ selection: { anchor: pos } });
+    xmlEditor.focus();
+    const selected = !view.state.selection.main.empty;
+    const lookup = editorLookupText();
+    showContextMenu(e.clientX, e.clientY, [
+      { label: "Copy", disabled: !selected, run: () => {
+        const s = view.state.selection.main;
+        copyText(view.state.sliceDoc(s.from, s.to), null);
+        xmlEditor.focus();
+      } },
+      { label: "Paste", run: async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) xmlEditor.insertText(text);
+        } catch (_) { /* nothing to paste */ }
+        xmlEditor.focus();
+      } },
+      "-",
+      { label: editorLookupLabel(lookup, selected), disabled: lookup === null, run: () => window.faktPeppol?.submit(lookup) },
+    ], selectionBox());
+    return;
+  }
+  const finding = target?.closest("#findings .finding");
+  if (finding) {
+    const index = Number(finding.dataset.index);
+    state.selected = index;
+    for (const el of document.querySelectorAll(".finding")) el.classList.toggle("selected", el === finding);
+    finding.focus({ preventScroll: true });
+    showContextMenu(e.clientX, e.clientY, [
+      { label: "Copy finding (Ctrl+C)", run: () => copyFindingAt(index) },
+      { label: state.stale ? "Copy previous report" : "Copy report", disabled: !state.report, run: () => $("copyReport").click() },
+    ]);
+    return;
+  }
+  const text = String(window.getSelection() || "");
+  if (text.trim()) showContextMenu(e.clientX, e.clientY, [{ label: "Copy", run: () => copyText(text, null) }]);
+  else closeMenus();
 });
 
 // Drag and drop a file onto the window.

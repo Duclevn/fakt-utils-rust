@@ -1087,3 +1087,7 @@
 .lookup-page .lookup-filter-billing input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
 .lookup-page .lookup-filter-billing:has(input:checked)::before { content: ""; width: 10px; height: 6px; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-2px) rotate(-45deg); }
 .lookup-page .lookup-filter-billing:has(input:focus-visible) { border-color: var(--app-focus); border-width: 2px; }
+
+/* A card too narrow for its name and state on one line: the state under the name (EnvironmentCard). */
+.environment-segments.stacked .peppol-environment-card { flex-direction: column; align-items: flex-start; gap: 2px; }
+.environment-segments.stacked .peppol-environment-card > .spacer { display: none; }

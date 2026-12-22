@@ -151,6 +151,10 @@ def mnemonic(text):
     return re.sub(r"_(?=\w)", "", text, count=1) if text.count("_") == 1 else text
 
 
+# Patterns kept although their words are short: "Ln {0}" is the findings table's line column (L. 177 in French).
+SHORT_PATTERNS = {"ln.format"}
+
+
 def compile_lang(lang, base, bundle, extra):
     exact, patterns, same = {}, [], set()
     for key, en in base.items():
@@ -166,7 +170,7 @@ def compile_lang(lang, base, bundle, extra):
                 same.add(en_txt)
             continue
         ep, tp = parse(en_s), parse(tr_s)
-        if len(literal_text(ep).strip()) < 3 and not any(isinstance(p, dict) and p["kind"] == "choice" and all(len(literal_text(c).strip()) >= 3 for _, c in p["choices"]) for p in ep):
+        if key not in SHORT_PATTERNS and len(literal_text(ep).strip()) < 3 and not any(isinstance(p, dict) and p["kind"] == "choice" and all(len(literal_text(c).strip()) >= 3 for _, c in p["choices"]) for p in ep):
             continue  # "{0} {1}" would match everything
         args = [p["arg"] for p in ep if isinstance(p, dict)]
         if len(set(args)) != len(args):

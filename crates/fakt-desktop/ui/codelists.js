@@ -32,7 +32,7 @@
     for (const b of document.querySelectorAll("#clTabs button")) b.classList.toggle("active", b.dataset.list === list.id);
     const f = current();
     $("clSearch").value = f.search;
-    $("clSearch").placeholder = `Search ${list.title.toLowerCase()}…`;
+    $("clSearch").placeholder = `Search ${list.title}…`; // search.format, the list's own title (CodeListsPage)
     $("clSearch").setAttribute("aria-label", `Search ${list.title}`);
     $("clDescription").textContent = list.description;
     const states = [ALL_STATES, "Active", "Deprecated", "Removed"];
@@ -109,7 +109,7 @@
         const links = d.links.map((l) => `<button type="button" class="code-lists-link${d.monospace ? " code-lists-mono" : ""}" data-link-list="${esc(l.list)}" data-link-query="${esc(l.query)}" title="Show in ${esc(data.lists.find((x) => x.id === l.list)?.title || "its list")}">${esc(l.text)}</button>`).join("");
         const copy = d.monospace && !d.links.length && d.value ? copyButton(i, `Copy ${d.label}`) : "";
         return `<div class="cl-detail"><div class="code-lists-key-line"><span class="code-lists-key">${esc(d.label)}</span><span class="spacer"></span>${copy}</div>
-          ${links ? `<div class="cl-links">${links}</div>` : `<div class="code-lists-value${d.monospace ? " code-lists-mono" : ""}" data-no-i18n>${esc(d.value)}</div>`}</div>`;
+          ${links ? `<div class="cl-links">${links}</div>` : `<div class="code-lists-value${d.monospace ? " code-lists-mono" : ""}" data-no-i18n>${esc(["Yes", "No", "None"].includes(d.value) && window.t ? window.t(d.value) : d.value)}</div>`}</div>`;
       })
       .join("");
     $("clDetails").innerHTML = `

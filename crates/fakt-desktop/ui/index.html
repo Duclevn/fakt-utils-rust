@@ -200,6 +200,13 @@
             <button id="zoomOut" class="quiet-button icon" title="Zoom out" aria-label="Zoom out"><svg data-icon="MINUS_ICON"></svg></button>
             <span id="zoomLabel" class="toolbar-status"></span>
             <button id="zoomIn" class="quiet-button icon" title="Zoom in" aria-label="Zoom in"><svg data-icon="PLUS_ICON"></svg></button>
+            <span class="menu-wrap" id="renderMoreWrap" hidden>
+              <button id="renderMoreBtn" class="quiet-button icon" aria-haspopup="menu" aria-expanded="false" title="Render again, Save PDF as" aria-label="More document actions"><svg data-icon="MORE_ICON"></svg></button>
+              <div id="renderMoreMenu" class="menu menu-right" role="menu" hidden>
+                <button role="menuitem" data-action="renderAgain" data-name="Render again"></button>
+                <button role="menuitem" data-action="saveVisualization" data-name="Save PDF as"></button>
+              </div>
+            </span>
           </span>
         </div>
         <div id="convertedFrom" class="generated-banner" hidden><span class="label"></span></div>
@@ -232,6 +239,15 @@
             </label>
             <span id="ruleSet" class="muted rule-set" hidden></span>
             <button id="copyReport" class="quiet-button icon" title="Copy the validation report" aria-label="Copy report" disabled><svg data-icon="COPY_ICON"></svg></button>
+            <span class="menu-wrap">
+              <button id="drawerMoreBtn" class="quiet-button icon" aria-haspopup="menu" aria-expanded="false" title="More validation actions" aria-label="More validation actions"><svg data-icon="MORE_ICON"></svg></button>
+              <div id="drawerMoreMenu" class="menu menu-right menu-up" role="menu" hidden>
+                <button role="menuitem" data-action="copyFinding" data-name="Copy finding (Ctrl+C)"></button>
+                <hr class="repair-only">
+                <button role="menuitem" class="repair-only" data-action="repairPdf" data-name="Repair PDF container"></button>
+              </div>
+            </span>
+            <button id="drawerMax" class="quiet-button icon" title="Give the validation results the height of the Document column" aria-label="Maximize" hidden><svg data-icon="MAXIMIZE_ICON"></svg></button>
             <button id="drawerToggle" class="quiet-button icon" title="Show validation" aria-label="Show validation"><svg data-icon="UP_ICON"></svg></button>
           </div>
           <ol id="findings" class="findings" hidden></ol>
@@ -337,7 +353,7 @@
       <h2>License</h2>
       <p>Fakt-utils is distributed under the Apache License, Version 2.0.</p>
       <h2>How it was made</h2>
-      <p>Development used OpenAI Codex and Claude Code. The author reviews changes and publishes releases. This build is the Rust port of the Java app.</p>
+      <p><span>Development used OpenAI Codex and Claude Code. The author reviews changes and publishes releases.</span> <span>This build is the Rust port of the Java app.</span></p>
       <h2>Quick start</h2>
       <p class="pre">1. Open a Factur-X PDF or standalone XML invoice.
 2. The Overview card sits beside the Document card, which has its own tabs: Original PDF (Factur-X only), XML to edit the XML, and Visualize from XML. Each generated output is a tab in the row above, after your file.

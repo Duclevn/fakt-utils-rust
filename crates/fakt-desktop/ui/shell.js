@@ -66,8 +66,26 @@
     $("filters").hidden = true;
     $("drawerToggle").innerHTML = icon(open ? "DOWN_ICON" : "UP_ICON", 16);
     $("drawerToggle").title = open ? "Hide validation" : "Show validation";
+    // Closing returns a maximized drawer to its usual height (ValidationDrawer.collapse).
+    if (!open) $("drawer").classList.remove("maximized");
+    showMaximize();
     if (typeof renderReport === "function" && state.report) renderReport();
   }
+  // Maximize: the findings take the Document column's height, the document hides behind them; Restore
+  // gives it back (ValidationDrawer.toggleMaximize).
+  function showMaximize() {
+    const open = $("drawer").classList.contains("open");
+    const max = $("drawer").classList.contains("maximized");
+    $("drawerMax").hidden = !open;
+    $("drawerMax").innerHTML = icon(max ? "RESTORE_ICON" : "MAXIMIZE_ICON", 16);
+    $("drawerMax").title = max ? "Return the validation results to their usual height" : "Give the validation results the height of the Document column";
+    $("drawerMax").setAttribute("aria-label", max ? "Restore" : "Maximize");
+  }
+  $("drawerMax").addEventListener("click", () => {
+    if (!$("drawer").classList.contains("open")) return;
+    $("drawer").classList.toggle("maximized");
+    showMaximize();
+  });
   $("drawerToggle").addEventListener("click", () => setDrawer(!$("drawer").classList.contains("open")));
   $("drawerTitle").addEventListener("click", () => setDrawer(!$("drawer").classList.contains("open")));
   setDrawer(false);
@@ -134,6 +152,8 @@
   $("xmlSave").addEventListener("click", () => save());
   $("xmlCopy").addEventListener("click", () => copyXml());
   $("xmlMoreBtn").addEventListener("click", () => toggleMenu($("xmlMoreBtn"), $("xmlMoreMenu")));
+  $("drawerMoreBtn").addEventListener("click", () => toggleMenu($("drawerMoreBtn"), $("drawerMoreMenu")));
+  $("renderMoreBtn").addEventListener("click", () => toggleMenu($("renderMoreBtn"), $("renderMoreMenu")));
   $("xmlMoreMenu").addEventListener("click", () => closeMenus());
   const ZOOMS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
   let xmlZoom = Number(localStorage.getItem("fakt.xmlZoom")) || 1;

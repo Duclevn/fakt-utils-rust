@@ -174,8 +174,13 @@
     updateMode();
     render();
     if (typeof status === "function" && l && peppol.showing === "lookup") {
-      const parts = ENVIRONMENTS.filter((n) => l.results[n]).map((n) => `${n}: ${REGISTRATION[l.results[n].status] || l.results[n].status}`);
-      status(`Lookup finished for ${l.id}. ${parts.join(", ")}.`);
+      // "Peppol lookup of 0208:0000000000 finished: Production not registered, Test registered."
+      // (ParticipantLookupScreen.lookupOutcome), each part in the window's language.
+      const t = window.t || ((x) => x);
+      const lang = window.faktI18n?.LANG || "en";
+      const parts = ENVIRONMENTS.filter((n) => l.results[n])
+        .map((n) => `${t(n)} ${t(REGISTRATION[l.results[n].status] || l.results[n].status).toLocaleLowerCase(lang)}`);
+      status(`${t(`Peppol lookup of ${l.id} finished:`)} ${parts.join(", ")}.`);
     }
   }
 
@@ -504,6 +509,8 @@
         : `<div class="utility-empty-state">${esc(EMPTY_TEXT)}</div>`;
     }
     fitTabs();
+    // Again once the window's language has replaced the English words.
+    requestAnimationFrame(() => { fitTabs(); fitEnvironments(); });
   }
 
   // The tabs never wrap: counts give way first, then the shorter names (TabStrip).
@@ -511,13 +518,45 @@
     const strip = document.querySelector("#peppolResults .peppol-detail-tabs");
     if (!strip || !strip.clientWidth) return;
     strip.classList.remove("no-counts");
-    for (const n of strip.querySelectorAll(".tab-name")) n.textContent = n.dataset.full;
+    // The names in the window's language: measured as the English ones, the longer French or German
+    // names were cut once translated.
+    const t = window.t || ((x) => x);
+    for (const n of strip.querySelectorAll(".tab-name")) n.textContent = t(n.dataset.full);
     if (strip.scrollWidth <= strip.clientWidth + 1) return;
     strip.classList.add("no-counts");
     if (strip.scrollWidth <= strip.clientWidth + 1) return;
-    for (const n of strip.querySelectorAll(".tab-name")) n.textContent = n.dataset.short;
+    for (const n of strip.querySelectorAll(".tab-name")) n.textContent = t(n.dataset.short);
   }
-  new ResizeObserver(() => fitTabs()).observe($("peppolPanel"));
+
+  // An environment card holds its name and its state on one line, or the state under the name when the card
+  // is too narrow for the longer of its state and "Not registered"; both cards of a row do the same
+  // (PeppolEnvironmentSelector.EnvironmentCard).
+  function fitEnvironments() {
+    const t = window.t || ((x) => x);
+    for (const row of document.querySelectorAll("#peppolResults .environment-segments")) {
+      row.classList.remove("stacked");
+      const stack = [...row.querySelectorAll(".peppol-environment-card")].some((card) => {
+        const name = card.querySelector(".peppol-environment-option");
+        const state = card.querySelector(".peppol-environment-state");
+        const text = card.querySelector(".peppol-environment-state-text");
+        if (!name || !state || !card.clientWidth) return false;
+        const probe = document.createElement("span");
+        probe.className = "peppol-environment-state-text";
+        probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap";
+        probe.textContent = t("Not registered");
+        probe.dataset.noI18n = "";
+        state.appendChild(probe);
+        const longest = Math.max(text ? text.offsetWidth : 0, probe.offsetWidth);
+        probe.remove();
+        const style = getComputedStyle(card);
+        const needed = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + name.offsetWidth
+          + 2 * (parseFloat(style.columnGap) || 8) + (state.offsetWidth - (text ? text.offsetWidth : 0)) + longest;
+        return needed > card.clientWidth;
+      });
+      row.classList.toggle("stacked", stack);
+    }
+  }
+  new ResizeObserver(() => { fitTabs(); fitEnvironments(); }).observe($("peppolPanel"));
 
   function countryLabel(code) {
     const o = [...$("dirCountry").options].find((x) => x.value === code);

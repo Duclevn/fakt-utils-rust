@@ -460,7 +460,7 @@ body.peppol-open .start-columns { grid-template-columns: minmax(0, 1fr); gap: 1.
 .about-main .about-identity { gap: 12px; margin: 0 0 6px; }
 .about-main .about-identity img { border-radius: 0; }
 .about-main .about-name { font-size: 15px; font-weight: 700; color: var(--app-text); }
-.about-main .ti-facts { grid-template-columns: 4.5em 1fr; gap: 6px 12px; margin-bottom: 4px; }
+.about-main .ti-facts { grid-template-columns: minmax(4.5em, max-content) 1fr; gap: 6px 12px; margin-bottom: 4px; }
 .about-main .ti-facts dt { color: var(--app-text-secondary); font-size: 12px; }
 .about-main .ti-facts dd { color: var(--app-text-value); font-size: 12px; }
 .page .about-main h2 { font-size: 12px; font-weight: 700; color: var(--app-text); margin: 14px 0 6px; }
@@ -611,3 +611,36 @@ html[data-theme=christmas] .start-screen .empty-state-primary-button .start-shor
 html[data-theme=christmas] .start-screen .empty-state-primary-button .start-command-icon { fill: #ffffff; }
 html[data-theme=christmas] .start-screen .empty-state-primary-button:hover { background: #911226; border-color: #911226; }
 html[data-theme=christmas] .start-screen .empty-state-primary-button:active { background: #7a0f20; border-color: #7a0f20; }
+
+/* ---- Right-click menu (XmlEditorMenu, the findings table's row menu) ---- */
+.menu.context-menu { position: fixed; top: 0; left: 0; right: auto; bottom: auto; z-index: 1000; min-width: 12em; }
+
+/* ---- The status bar's counts (FacturxDesktopApp.validationStatus): errors in red, warnings in amber when no
+   error is listed ---- */
+.status-bar .status-fatal { color: var(--app-error-ink); }
+.status-bar .status-warning { color: var(--app-warning); }
+/* Christmas: one flat pine under the string of lights, white text 7.3:1, a warning in pale gold, a fatal count in
+   pale rose (peppol-utils-christmas.css); the top padding leaves room for the bulbs. */
+html[data-theme=christmas] .status-bar { background: #1f5c43; border-top-color: transparent; color: #f3f8f5; padding: 8px 8px 0 8px; box-sizing: border-box; }
+html[data-theme=christmas] .status-bar #cursorPos { color: #f3f8f5; }
+html[data-theme=christmas] .status-bar .status-warning { color: #fde68a; }
+html[data-theme=christmas] .status-bar .status-fatal { color: #fecdd3; }
+
+/* ---- The drawer's ⋯ menu opens upward, over the document; a maximized drawer has the Document column's height
+   (ValidationDrawer.toggleMaximize) ---- */
+.menu.menu-up { top: auto; bottom: calc(100% + 2px); }
+.validation-drawer.open.maximized { flex: 1; height: auto; max-height: none; min-height: 0; }
+.document-card:has(.validation-drawer.maximized) > .document-body { display: none; }
+
+/* Christmas stands the Start content in the sky from the top, not centred: the window's top space, then the content
+   with its own 2em padding, then the street's clearance (StartScreen.placeOverStreet). A window too short for all
+   three scrolls, as the Java ScrollPane does. */
+html[data-theme=christmas] .start-screen > .start-content {
+  margin: 0;
+  padding-top: calc(var(--xmas-top, 44px) + 2em);
+  padding-bottom: calc(var(--xmas-clear, 0px) + 2em);
+}
+
+/* A menu is as wide as its longest item: a menu placed under a narrow button (File) otherwise took that button's
+   width as its own, and a shortcut such as Ctrl+N stood outside it. */
+.menu { width: max-content; }

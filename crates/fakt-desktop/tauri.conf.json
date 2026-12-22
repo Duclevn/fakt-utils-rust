@@ -9,12 +9,13 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Fakt-utils",
+        "title": "Fakt-utils - Check, edit and convert e-invoices",
         "width": 1280,
         "height": 820,
         "minWidth": 900,
         "minHeight": 600,
-        "dragDropEnabled": true
+        "dragDropEnabled": true,
+        "decorations": false
       }
     ],
     "security": {

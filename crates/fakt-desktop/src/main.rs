@@ -13,6 +13,7 @@ use fakt_core::{ValidationProfile, ValidationReport};
 use serde_json::{json, Value};
 
 mod change_log;
+mod overview;
 mod actions;
 mod code_lists;
 mod peppol_view;
@@ -124,6 +125,7 @@ fn report_json(report: &ValidationReport) -> Value {
                 "role": role_label(&i.details.role),
                 "blocking": i.blocking(),
                 "copyText": format_issue(i),
+                "set": validation_set_label(i.layer),
             })
         })
         .collect();
@@ -345,14 +347,19 @@ async fn peppol_lookup(participant: String, document_type: Option<String>, proce
             .iter()
             .filter_map(|env| results.get(env))
             .map(|r| {
-                let compatibility = (!document_type.is_empty())
-                    .then(|| fakt_core::peppol::compatibility(&document_type, &process, &[Some(r.clone())], false));
-                peppol_view::lookup_json(r, compatibility.as_ref())
+                let compatibility = fakt_core::peppol::compatibility(&document_type, &process, &[Some(r.clone())], false);
+                peppol_view::lookup_json(r, Some(&compatibility))
             })
             .collect();
         Ok(json!({ "participant": id.display_value(), "environments": environments }))
     })
     .await?
+}
+
+/// The Directory's country filter: every country, by name.
+#[tauri::command]
+fn country_list() -> Value {
+    json!(code_lists::countries_by_name().into_iter().map(|(c, n)| json!([c, n])).collect::<Vec<_>>())
 }
 
 /// Searches the Peppol Directory (`directory.peppol.eu` or its test twin).
@@ -486,6 +493,16 @@ async fn check_for_updates() -> Result<Value, String> {
     .await?
 }
 
+/// `InvoiceOverview`: the Overview column of the XML being shown (the invoice's or an output's).
+#[tauri::command]
+async fn invoice_overview(xml: String, format: String) -> Result<Value, String> {
+    blocking(move || {
+        let a = fakt_core::analyze::analyze_xml(xml.as_bytes()).map_err(|e| e.to_string())?;
+        Ok(overview::overview(&a.summary, &format, &a.peppol_endpoints, &a.parties))
+    })
+    .await?
+}
+
 /// Print: opens the system print dialog for the window, whose print style shows only the pages that
 /// the page prepared (`PdfPrinter`). The dialog is the user's own step; nothing prints without it.
 #[tauri::command]
@@ -586,6 +603,7 @@ fn main() {
             peppol_invoice,
             peppol_lookup,
             directory_search,
+            country_list,
             conversion_state,
             default_names,
             convert_to_pdf,
@@ -600,7 +618,8 @@ fn main() {
             about_info,
             check_for_updates,
             open_link,
-            print_window
+            print_window,
+            invoice_overview
         ])
         .run(tauri::generate_context!())
         .expect("the window could not start");

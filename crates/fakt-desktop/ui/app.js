@@ -147,13 +147,13 @@ function showDocument(doc) {
   $("workspace").hidden = false;
   $("docTitle").hidden = false;
   $("docName").textContent = doc.name;
-  $("docFormat").textContent = doc.type === "PDF" ? `${doc.format} · ${doc.pages} page${doc.pages === 1 ? "" : "s"}` : doc.format;
+  $("docFormat").textContent = (doc.summary && doc.summary.profile) || doc.format;
   $("statusPath").textContent = doc.source;
   xmlEditor.value = doc.xml;
   // The editor keeps line ends as LF; compare edits with what it holds, not with the file's bytes.
   state.savedXml = xmlEditor.value;
   xmlEditor.scrollTop = 0;
-  ["validateBtn", "saveXmlBtn"].forEach((id) => ($(id).disabled = false));
+  ["validateBtn", "validateMenuBtn", "saveXmlBtn"].forEach((id) => ($(id).disabled = false));
   renderOverview(doc.summary, doc);
   setReport(doc.report, false);
   updateDirty();
@@ -173,6 +173,8 @@ const TYPE_CODES = { "380": "Commercial invoice", "381": "Credit note", "384": "
 
 function renderOverview(s, doc) {
   state.summary = s;
+  window.faktShell?.renderOverview();
+  return;
   const rows = [
     ["Invoice", s.invoiceId, "big"],
     ["Type", s.typeCode ? `${s.typeCode}${TYPE_CODES[s.typeCode] ? " · " + TYPE_CODES[s.typeCode] : ""}` : ""],
@@ -207,7 +209,6 @@ function partyButton(label) {
 
 function setParties(parties) {
   state.parties = parties;
-  if (state.summary && state.doc) renderOverview(state.summary, state.doc);
 }
 
 $("overview").addEventListener("click", (e) => {
@@ -219,9 +220,11 @@ $("overview").addEventListener("click", (e) => {
   }
   const search = e.target.closest("[data-dir-search]");
   if (search) {
-    window.faktPeppol.open("directory");
-    $("dirQuery").value = search.dataset.dirSearch;
-    $("dirForm").requestSubmit();
+    // InvoiceOverview: the name goes into the Peppol field; nothing is sent until Look up is pressed.
+    window.faktPeppol.open();
+    $("peppolField").value = search.dataset.dirSearch;
+    $("peppolField").dispatchEvent(new Event("input"));
+    $("peppolField").focus();
   }
 });
 
@@ -254,32 +257,35 @@ async function setReport(report, stale) {
   updateGutter();
 }
 
+// ValidationVerdict.resultParts: "Validation results: passed", "… 2 errors, 1 warning", "… passed with 1 warning".
 function renderVerdict() {
   const r = state.report;
   $("copyReport").disabled = !r;
   const v = $("verdict");
+  const title = $("drawerTitle");
+  const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   if (!r) {
-    v.textContent = "";
+    title.textContent = "Not validated yet";
+    v.innerHTML = `<span class="verdict-hint">Validate checks this invoice with the selected rule set</span>`;
     v.className = "verdict";
     return;
   }
+  const errors = (r.fatalCount || 0) + (r.errorCount || 0);
+  const warnings = r.warningCount || 0;
   if (state.stale) {
-    v.textContent = "Changed since the last check";
+    title.textContent = "Validation results: ";
+    v.innerHTML = `<span class="verdict-stale">XML changed · Was: ${esc(errors ? `Failed, ${count(errors, "error")}` : warnings ? `Passed with ${count(warnings, "warning")}` : "Passed")}</span>`;
     v.className = "verdict stale";
-  } else if (r.blockingCount > 0) {
-    const parts = [];
-    if (r.fatalCount) parts.push(`${r.fatalCount} fatal`);
-    if (r.errorCount) parts.push(`${r.errorCount} error${r.errorCount === 1 ? "" : "s"}`);
-    if (r.warningCount) parts.push(`${r.warningCount} warning${r.warningCount === 1 ? "" : "s"}`);
-    v.textContent = parts.join(", ");
-    v.className = "verdict bad";
-  } else if (r.warningCount > 0) {
-    v.textContent = `Valid, ${r.warningCount} warning${r.warningCount === 1 ? "" : "s"}`;
-    v.className = "verdict warn";
-  } else {
-    v.textContent = "Valid";
-    v.className = "verdict ok";
+    return;
   }
+  title.textContent = "Validation results: ";
+  let html = "";
+  if (errors > 0) html += `<span class="verdict-errors">${count(errors, "error")}</span>`;
+  else if (warnings === 0) html += `<span class="verdict-passed">passed</span>`;
+  if (warnings > 0) html += `${errors > 0 ? ", " : "passed with "}<span class="verdict-warnings">${count(warnings, "warning")}</span>`;
+  if (errors > 0 && r.issues.some((i) => i.code === "RULES-NOT-RUN")) html += " (rules not run)";
+  v.innerHTML = html;
+  v.className = "verdict";
 }
 
 function matchesFilter(issue) {
@@ -313,33 +319,69 @@ function renderReport() {
     list.innerHTML = "";
     return;
   }
-  const items = r.issues
-    .map((issue, i) => ({ issue, i }))
-    .filter(({ issue }) => matchesFilter(issue));
+  // ValidationScreen: a table (Code, Message, Element, Line), grouped by validation set, filtered by set.
+  const sets = [...new Set(r.issues.map((i) => i.set))];
+  const sel = $("setFilter");
+  const chosen = sets.includes(state.setFilter) ? state.setFilter : "";
+  sel.innerHTML = `<option value="">All sets</option>` + sets.map((t) => `<option${t === chosen ? " selected" : ""}>${esc(t)}</option>`).join("");
+  sel.hidden = sets.length < 2 || !$("drawer").classList.contains("open");
+  // Notes (INFO) about the run itself stay out of the list, as in the Java table.
+  const items = r.issues.map((issue, i) => ({ issue, i })).filter(({ issue }) => issue.severity !== "INFO" && matchesFilter(issue) && (!chosen || issue.set === chosen));
   if (items.length === 0) {
-    list.innerHTML = `<li class="empty">No findings of this kind.</li>`;
+    list.innerHTML = `<li class="findings-empty">${r.issues.some((i) => i.severity !== "INFO") ? "No findings match this filter." : `${icon("CHECK_ICON", 16, "ok-glyph")} No errors or warnings.`}</li>`;
     return;
   }
-  list.innerHTML = items
-    .map(({ issue, i }) => {
+  const count = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const sevIcon = (s) => s === "ERROR" || s === "FATAL_ERROR" || s === "FATAL" ? icon("ERROR_ICON", 16, "sev-error") : s === "WARNING" ? icon("WARNING_ICON", 16, "sev-warning") : icon("INFO_ICON", 16, "sev-info");
+  let html = `<li class="findings-header"><span></span><span>Code</span><span>Message</span><span>Element</span><span class="ln">Line</span></li>`;
+  for (const set of sets) {
+    const group = items.filter(({ issue }) => issue.set === set);
+    if (!group.length) continue;
+    const errors = group.filter(({ issue }) => issue.blocking).length;
+    const warnings = group.filter(({ issue }) => issue.severity === "WARNING").length;
+    const parts = [errors ? count(errors, "error") : "", warnings ? count(warnings, "warning") : ""].filter(Boolean);
+    html += `<li class="findings-group">${esc(set)}${parts.length ? ` · ${parts.join(", ")}` : ""}</li>`;
+    html += group.map(({ issue, i }) => {
       const line = state.lines[i];
-      const where = [line ? `line ${line[0]}` : "", issue.location].filter(Boolean).join(" · ");
-      const details = [
-        issue.validationLib ? `Checked by ${issue.validationLib}` : "",
-        issue.artefact ? `Rules: ${issue.artefact}` : "",
-        issue.test ? `Test: ${issue.test}` : "",
-        issue.role ? `Level: ${issue.role}` : "",
-      ].filter(Boolean);
-      return `<li class="finding${i === state.selected ? " selected" : ""}" data-index="${i}" tabindex="0">
-        <span class="sev ${esc(issue.severity)}">${esc(issue.severity)}</span>
-        <span class="code">${esc(issue.code)}</span>
-        <span class="msg">${esc(issue.message)}</span>
-        ${where ? `<span class="meta">${esc(where)}</span>` : ""}
-        ${details.length ? `<span class="details">${details.map(esc).join("<br>")}</span>` : ""}
-        <button class="ghost small copy-finding" data-copy-finding="${i}" title="Copy this finding">Copy</button>
+      return `<li class="finding${i === state.selected ? " selected" : ""}" data-index="${i}" tabindex="0" title="${esc(issue.copyText)}">
+        ${sevIcon(issue.severity)}<span class="code">${esc(issue.code)}</span><span class="msg">${esc(issue.message)}</span><span class="element">${esc(elementOf(issue))}</span><span class="ln">${line ? `Ln ${line[0]}` : ""}</span>
       </li>`;
-    })
-    .join("");
+    }).join("");
+  }
+  list.innerHTML = html;
+}
+
+// ValidationScreen.elementOf, in short: the business term a finding names (BT-n, by its rule ID or
+// message, or by its element's path), else the end of its path.
+let btTable = null;
+fetch("en16931-bt-paths.json").then((r) => r.json()).then((j) => {
+  btTable = { terms: j.terms, byPath: new Map() };
+  for (const [id, t] of Object.entries(j.terms)) {
+    for (const p of [t.cii, t.ubl, t.ubl && t.ubl.replace(/^\/Invoice\//, "/CreditNote/")]) {
+      if (!p) continue;
+      const key = p.split("/").filter(Boolean).map((x) => x.replace(/^[\w.-]+:/, "")).join("/");
+      const list = btTable.byPath.get(key) || [];
+      if (!list.includes(id)) list.push(id);
+      btTable.byPath.set(key, list);
+    }
+  }
+  if (state.report) renderReport();
+}).catch(() => {});
+function elementOf(issue) {
+  const only = (text) => {
+    const ids = [...new Set([...(text || "").matchAll(/(?<![A-Za-z0-9])BT-(\d{1,3})(?!\d)/g)].map((m) => `BT-${m[1]}`))];
+    return ids.length === 1 ? ids[0] : null;
+  };
+  const label = (id) => btTable && btTable.terms[id] ? `${id} ${btTable.terms[id].name}` : "";
+  const id = only(issue.code) || only(issue.message);
+  if (id && label(id)) return label(id);
+  const loc = issue.location || "";
+  if (!loc.startsWith("/")) return "—";
+  const steps = loc.split("/").filter(Boolean).map((s) => s.replace(/\[\d+\]$/, ""));
+  const names = steps.filter((s) => !s.startsWith("@")).map((s) => s.replace(/^[\w.-]+:/, "").replace(/^\*:/, ""));
+  const ids = btTable ? btTable.byPath.get(names.join("/")) : null;
+  if (ids && ids.length === 1) return label(ids[0]);
+  return steps.slice(-1)[0] || "—";
 }
 
 function selectFinding(index) {
@@ -362,6 +404,7 @@ async function validateNow() {
       ? await invoke("validate_text", { path: state.path, xml: xmlText(), ...ruleArgs() })
       : await invoke("validate_file", { path: state.path, ...ruleArgs() });
     await setReport(report, false);
+    if (report && (report.blockingCount > 0 || report.warningCount > 0)) window.faktShell?.setDrawer(true);
     status(isDirty() && state.doc.type === "PDF" ? "Checked the edited XML. The PDF container is checked again when you save." : "");
   } catch (e) {
     toast(String(e), true);
@@ -408,7 +451,7 @@ async function save() {
     // A save can change the container (a ZUGFeRD PDF is written as Factur-X): read it again.
     try {
       const doc = await invoke("open_invoice", { path: state.path });
-      $("docFormat").textContent = doc.type === "PDF" ? `${doc.format} · ${doc.pages} page${doc.pages === 1 ? "" : "s"}` : doc.format;
+      $("docFormat").textContent = (doc.summary && doc.summary.profile) || doc.format;
       state.doc = Object.assign(state.doc, { format: doc.format, summary: doc.summary });
       renderOverview(doc.summary, doc);
     } catch (_) {
@@ -450,9 +493,11 @@ function updateDirty() {
   const tab = activeTab();
   const dirty = tab ? tabDirty(tab) : false;
   $("dirtyMark").hidden = !dirty;
+  $("docState").textContent = tab ? (dirty ? "Unsaved" : "Saved") : "";
+  $("docState").classList.toggle("document-unsaved", dirty);
   $("saveBtn").disabled = !tab || (!isOutput() && !dirty);
-  $("saveBtn").textContent = isOutput() ? "Save…" : "Save";
-  $("saveBtn").title = isOutput() ? "Save this result to a file" : "Save into the invoice file (Ctrl+S)";
+  $("saveBtn").dataset.can = $("saveBtn").disabled ? "0" : "1";
+
   if (tab) {
     const el = document.querySelector(`#docTabs [data-tab="${state.active}"] .tab-dirty`);
     if (el) el.hidden = !dirty;
@@ -567,13 +612,14 @@ async function selectTab(index) {
   if (!tab.report) validateNow();
 }
 
+// The document row's tabs: the invoice's file, then each generated output (FacturxDesktopApp.documentRow).
 function renderTabs() {
   const box = $("docTabs");
-  box.hidden = state.tabs.length < 2;
+  box.classList.toggle("many", state.tabs.length > 1);
   box.innerHTML = state.tabs
-    .map((tab, i) => `<div class="doc-tab${i === state.active ? " active" : ""}" data-tab="${i}" role="tab" aria-selected="${i === state.active}" tabindex="0">
-        <span class="tab-name">${esc(tab.title)}</span><span class="tab-dirty" title="Not saved"${tabDirty(tab) ? "" : " hidden"}>●</span>
-        ${tab.kind === "output" ? `<button class="tab-close ghost small" title="Close this tab" data-close="${i}">✕</button>` : ""}
+    .map((tab, i) => `<div class="doc-tab${i === state.active ? " active" : ""}" data-tab="${i}" role="tab" aria-selected="${i === state.active}">
+        <button class="doc-tab-select" tabindex="0">${icon("INVOICE_ICON", 16)}<span class="tab-name">${esc(tab.kind === "invoice" && state.doc ? state.doc.name : tab.title)}</span><span class="tab-dirty" title="Not saved"${tabDirty(tab) ? "" : " hidden"}>●</span></button>
+        ${tab.kind === "output" ? `<button class="tab-close quiet-button icon" title="Close this tab" data-close="${i}">${icon("CLOSE_ICON", 14)}</button>` : ""}
       </div>`)
     .join("");
 }
@@ -779,12 +825,21 @@ function describeItems(menu) {
   for (const item of menu.querySelectorAll("[data-action]")) {
     const action = item.dataset.action;
     let reason = null;
-    if (["peppol", "testInvoice", "codeLists", "about", "updates"].includes(action)) reason = null;
+    if (["peppol", "testInvoice", "codeLists", "about", "updates", "open", "palette", "exit"].includes(action)) reason = null;
+    else if (action === "save") reason = !state.doc ? "Open an invoice first" : ($("saveBtn").dataset.can === "1" ? null : "There are no unsaved changes");
+    else if (action === "saveAs" || action === "closeInvoice") reason = state.doc ? null : "Open an invoice first";
+    else if (action.startsWith("profile:")) reason = null;
     else if (action.startsWith("theme:")) reason = action.slice(6) === theme() ? "In use" : null;
     else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
     else reason = reasons[action] ?? null;
     const name = item.dataset.name;
-    item.textContent = reason ? `${name} — ${reason}` : name;
+    item.textContent = reason && !["save", "saveAs", "closeInvoice"].includes(action) ? `${name} — ${reason}` : name;
+    if (item.getAttribute("role") === "menuitemradio") {
+      const on = action.startsWith("theme:") ? action.slice(6) === theme() : action.slice(8) === state.profile;
+      item.setAttribute("aria-checked", String(on));
+      item.classList.toggle("checked", on);
+      if (action.startsWith("theme:")) { item.disabled = false; continue; }
+    }
     if (item.dataset.keys) item.insertAdjacentHTML("beforeend", `<span class="keys">${esc(item.dataset.keys)}</span>`);
     item.disabled = !!reason;
   }
@@ -810,6 +865,12 @@ async function toggleMenu(button, menu) {
 function runAction(action) {
   closeMenus();
   if (action.startsWith("theme:")) return setTheme(action.slice(6));
+  if (action.startsWith("profile:")) {
+    state.profile = action.slice(8);
+    $("profileSelect").value = state.profile;
+    window.faktShell?.refreshValidateLabel();
+    return state.doc ? validateNow() : undefined;
+  }
   switch (action) {
     case "ublToCii": return convertSyntax("CII");
     case "ciiToUbl": return convertSyntax("UBL");
@@ -823,6 +884,11 @@ function runAction(action) {
     case "about": return window.faktAbout?.open();
     case "updates": return window.faktAbout?.checkForUpdates();
     case "palette": return window.faktPalette?.toggle();
+    case "open": return pickAndOpen();
+    case "save": return save();
+    case "saveAs": return saveXmlAs();
+    case "closeInvoice": return closeInvoice();
+    case "exit": return tauri.window.getCurrentWindow().close();
   }
 }
 
@@ -830,6 +896,12 @@ function runAction(action) {
 function selectedSourceName() {
   const tab = activeTab();
   return baseName(tab.kind === "output" ? tab.path || tab.suggestedPath : state.doc.source);
+}
+
+// StartScreen: the last two folders, after an ellipsis ("…/XML-Rechnung/FX").
+function shortFolder(path) {
+  const parts = folderOf(path).split(/[\\/]/).filter(Boolean);
+  return parts.length > 2 ? `…/${parts.slice(-2).join("/")}` : folderOf(path);
 }
 
 function folderOf(path) {
@@ -946,6 +1018,16 @@ async function copyXml() {
 
 $("convertBtn").addEventListener("click", () => toggleMenu($("convertBtn"), $("convertMenu")));
 $("toolsBtn").addEventListener("click", () => toggleMenu($("toolsBtn"), $("toolsMenu")));
+$("fileBtn").addEventListener("click", () => toggleMenu($("fileBtn"), $("fileMenu")));
+$("validateMenuBtn").addEventListener("click", () => toggleMenu($("validateMenuBtn"), $("validateMenu")));
+document.querySelector("#convertSplit .split-arrow").addEventListener("click", () => toggleMenu($("convertBtn"), $("convertMenu")));
+// While one bar menu is open, moving over a neighbour opens that one (MenuBar).
+for (const b of document.querySelectorAll(".bar-menu")) {
+  b.addEventListener("mouseenter", () => {
+    const open = document.querySelector(".bar-menu[aria-expanded=true]");
+    if (open && open !== b) b.click();
+  });
+}
 $("aboutBtn").addEventListener("click", () => toggleMenu($("aboutBtn"), $("aboutMenu")));
 $("themeBtn").addEventListener("click", () => toggleMenu($("themeBtn"), $("themeMenu")));
 for (const menu of document.querySelectorAll(".menu")) {
@@ -998,8 +1080,7 @@ function setTheme(name) {
 
 function applyTheme() {
   const t = theme();
-  if (t === "light") document.documentElement.removeAttribute("data-theme");
-  else document.documentElement.setAttribute("data-theme", t);
+  document.documentElement.setAttribute("data-theme", t);
   $("themeBtn").title = `Theme: ${t[0].toUpperCase()}${t.slice(1)}`;
 }
 
@@ -1028,7 +1109,7 @@ async function closeInvoice() {
   $("workspace").hidden = true;
   $("start").hidden = false;
   $("docTitle").hidden = true;
-  ["validateBtn", "saveXmlBtn", "convertBtn", "saveBtn"].forEach((id) => ($(id).disabled = true));
+  ["validateBtn", "validateMenuBtn", "saveXmlBtn", "convertBtn", "saveBtn"].forEach((id) => ($(id).disabled = true));
   $("statusPath").textContent = "";
   document.title = "Fakt-utils";
   window.faktViewer.clear("");
@@ -1130,10 +1211,10 @@ function renderRecent() {
   $("recentFiles").innerHTML = list.length
     ? list.map((p, i) => {
         const name = baseName(p);
-        return `<li><button class="ghost recent-open" data-recent="${i}" title="${esc(p)}"><span class="recent-name">${esc(name)}</span><span class="muted recent-folder">${esc(folderOf(p))}</span></button>
-          <button class="ghost small" data-forget="${i}" title="Remove ${esc(name)} from recent files" aria-label="Remove ${esc(name)} from recent files">✕</button></li>`;
+        return `<div class="start-file"><button class="start-row start-secondary" data-recent="${i}" title="${esc(p)}"><span class="start-file-line"><span class="start-row-title">${esc(name)}</span><span class="start-row-description">${esc(shortFolder(p))}</span></span></button>
+          <button class="quiet-button icon start-remove" data-forget="${i}" title="Remove ${esc(name)}" aria-label="Remove ${esc(name)}">${icon("CLOSE_ICON", 14)}</button></div>`;
       }).join("")
-    : `<li class="muted">Invoices you open or save appear here.</li>`;
+    : `<div class="start-no-files">Invoices you open or save appear here.</div>`;
 }
 
 $("recentFiles").addEventListener("click", async (e) => {
@@ -1164,11 +1245,8 @@ $("replaceInput").addEventListener("keydown", (e) => {
 // ---------------------------------------------------------------------------------------------
 // Wiring
 
-$("openBtn").addEventListener("click", pickAndOpen);
 $("startOpen").addEventListener("click", pickAndOpen);
 $("validateBtn").addEventListener("click", validateNow);
-$("saveBtn").addEventListener("click", save);
-$("saveXmlBtn").addEventListener("click", saveXmlAs);
 $("findBtn").addEventListener("click", () => openFind());
 $("foldAllBtn").addEventListener("click", () => xmlEditor.foldAll());
 $("unfoldAllBtn").addEventListener("click", () => xmlEditor.unfoldAll());
@@ -1239,6 +1317,10 @@ $("filters").addEventListener("click", (e) => {
   renderReport();
 });
 
+$("setFilter").addEventListener("change", () => {
+  state.setFilter = $("setFilter").value;
+  renderReport();
+});
 $("profileSelect").addEventListener("change", () => {
   state.profile = $("profileSelect").value;
   validateNow();
@@ -1303,6 +1385,6 @@ tauri.window.getCurrentWindow().onCloseRequested(async (event) => {
 });
 
 invoke("app_version").then((v) => {
-  if (!state.doc) $("statusPath").textContent = `Fakt-utils ${v}`;
+  if (!state.doc && !$("statusMsg").textContent) status("Invoice engine ready.");
 });
 invoke("initial_file").then((path) => path && openPath(path));

@@ -22,14 +22,17 @@
   function renderLibraries() {
     const q = $("libFilter").value.toLowerCase().trim();
     const shown = info.libraries.filter((l) => !q || l.toLowerCase().includes(q));
-    $("libList").innerHTML = shown.map((l) => `<li>${esc(l)}</li>`).join("");
+    $("libList").innerHTML = shown.map((l) => {
+      const [name, version = ""] = l.split(" ");
+      return `<li class="about-dependency-row"><span class="about-dependency-name">${esc(name)}</span><span class="spacer"></span><span class="about-dependency-version">${esc(version)}</span></li>`;
+    }).join("");
     $("libCount").textContent = shown.length === info.libraries.length ? `${shown.length} libraries` : `${shown.length} of ${info.libraries.length} libraries`;
   }
 
   // AboutPage.changeLogContent: each version, newest first, with its changes. English in every language.
   function renderChangeLog() {
     $("changeLogContent").innerHTML = (info.changeLog || [])
-      .map((r) => `<h2>${esc(r.version)}</h2>` + r.changes.map((c) => `<div class="change"><div class="change-title">${esc(c.title)}</div><p>${esc(c.description)}</p></div>`).join(""))
+      .map((r) => `<div class="about-release"><div class="about-section-title">${esc(r.version)}</div>` + r.changes.map((c) => `<div class="change"><div class="about-change-title">${esc(c.title)}</div><div class="about-text">${esc(c.description)}</div></div>`).join("") + `</div>`)
       .join("");
   }
 
@@ -58,15 +61,14 @@
     const b = e.target.closest("button[data-tab]");
     if (!b) return;
     for (const t of document.querySelectorAll("#aboutTabs button")) t.classList.toggle("active", t === b);
-    $("aboutContent").hidden = b.dataset.tab !== "about";
     $("changeLogContent").hidden = b.dataset.tab !== "changelog";
     $("librariesContent").hidden = b.dataset.tab !== "libraries";
   });
   $("libFilter").addEventListener("input", renderLibraries);
   $("libCopy").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(info.libraries.join("\n")); } catch (_) { /* nothing to copy into */ }
-    $("libCopy").textContent = "Copied";
-    setTimeout(() => ($("libCopy").textContent = "Copy list"), 1200);
+    $("libCopy").lastElementChild.textContent = "Copied";
+    setTimeout(() => ($("libCopy").lastElementChild.textContent = "Copy list"), 1500);
   });
   // A link opens the browser only when it is clicked, and only an https address.
   document.addEventListener("click", async (e) => {

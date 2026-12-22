@@ -69,7 +69,8 @@
       .map((e, i) => `<tr data-row="${i}" tabindex="-1">${list.columns
         .map((c, n) => {
           const v = e.cells[c.key] || "";
-          if (c.key === "state") return `<td><span class="state ${esc(v.toLowerCase())}">${esc(v)}</span></td>`;
+          // A deprecated or removed code as a small tinted badge; an active one leaves the cell empty.
+          if (c.key === "state") return `<td>${v && v !== "Active" ? stateBadge(v) : ""}</td>`;
           return `<td class="${c.monospace ? "mono" : ""}${n === 0 ? " first" : ""}" title="${esc(v)}">${esc(v)}</td>`;
         })
         .join("")}</tr>`)
@@ -88,32 +89,43 @@
     showDetails(entry);
   }
 
+  function stateBadge(state) {
+    return `<span class="code-lists-state code-lists-state-${esc(state.toLowerCase())}">${esc(state)}</span>`;
+  }
+
+  function copyButton(key, description) {
+    return `<button type="button" class="code-lists-copy-button" data-copy="${esc(key)}" title="${esc(description)}" aria-label="${esc(description)}">${icon("COPY_ICON", 14, "code-lists-copy-glyph")}</button>`;
+  }
+
   function showDetails(entry) {
     if (!entry) {
-      $("clDetails").innerHTML = `<p class="muted">Select a row to see its details.</p>`;
+      $("clDetails").innerHTML = `<p class="about-text">Select a row to see its details.</p>`;
       return;
     }
+    // Each detail: its label above its value; a code value has a Copy on the label line.
     const details = entry.details
       .map((d, i) => {
-        const links = d.links.map((l) => `<button class="link" data-link-list="${esc(l.list)}" data-link-query="${esc(l.query)}" title="Show in ${esc(data.lists.find((x) => x.id === l.list)?.title || "its list")}">${esc(l.text)}</button>`).join("");
-        const copy = d.monospace && d.value ? `<button class="ghost small copy" data-copy="${i}" title="Copy ${esc(d.label)}">Copy</button>` : "";
-        return `<div class="cl-detail"><div class="cl-detail-head"><span class="muted">${esc(d.label)}</span>${copy}</div>
-          ${d.value ? `<div class="${d.monospace ? "mono" : ""}">${esc(d.value)}</div>` : ""}
-          ${links ? `<div class="cl-links">${links}</div>` : ""}</div>`;
+        if (d.monospace && !d.links.length && d.value === entry.code) return ""; // the well above shows it
+        const links = d.links.map((l) => `<button type="button" class="code-lists-link${d.monospace ? " code-lists-mono" : ""}" data-link-list="${esc(l.list)}" data-link-query="${esc(l.query)}" title="Show in ${esc(data.lists.find((x) => x.id === l.list)?.title || "its list")}">${esc(l.text)}</button>`).join("");
+        const copy = d.monospace && !d.links.length && d.value ? copyButton(i, `Copy ${d.label}`) : "";
+        return `<div class="cl-detail"><div class="code-lists-key-line"><span class="code-lists-key">${esc(d.label)}</span><span class="spacer"></span>${copy}</div>
+          ${links ? `<div class="cl-links">${links}</div>` : `<div class="code-lists-value${d.monospace ? " code-lists-mono" : ""}">${esc(d.value)}</div>`}</div>`;
       })
       .join("");
     $("clDetails").innerHTML = `
-      <h2 class="cl-name">${esc(entry.name)}</h2>
-      <div class="cl-code"><code>${esc(entry.code)}</code><button class="ghost small copy" data-copy="code" title="Copy the code">Copy</button></div>
-      <p class="cl-state"><span class="state ${esc(entry.state.toLowerCase())}">${esc(entry.state)}</span> <span class="muted">${esc(entry.stateMeaning)}</span></p>
-      ${details}`;
+      <div class="cl-heading"><h2 class="code-lists-detail-title">${esc(entry.name)}</h2>
+        <div class="cl-state-line">${stateBadge(entry.state)}<span class="about-text">${esc(entry.stateMeaning)}</span></div></div>
+      <div class="code-lists-code-well"><span class="code-lists-code code-lists-mono">${esc(entry.code)}</span>${copyButton("code", "Copy the code (Ctrl+C in the table)")}</div>
+      ${details ? `<div class="cl-fields">${details}</div>` : ""}`;
     $("clDetails").onclick = async (e) => {
       const copy = e.target.closest("[data-copy]");
       if (copy) {
         const text = copy.dataset.copy === "code" ? entry.code : entry.details[Number(copy.dataset.copy)].value;
-        try { await navigator.clipboard.writeText(text); } catch (_) { /* nothing to copy into */ }
-        copy.textContent = "Copied";
-        setTimeout(() => (copy.textContent = "Copy"), 1200);
+        try { await navigator.clipboard.writeText(text); } catch (_) { return; }
+        // The copy glyph turns into a check for a moment.
+        copy.classList.add("code-lists-copied");
+        copy.innerHTML = icon("CHECK_ICON", 14, "code-lists-copy-glyph");
+        setTimeout(() => { copy.classList.remove("code-lists-copied"); copy.innerHTML = icon("COPY_ICON", 14, "code-lists-copy-glyph"); }, 1500);
         return;
       }
       const link = e.target.closest("[data-link-list]");
@@ -128,6 +140,7 @@
     document.querySelector("#clRows tr.selected")?.focus();
   }
 
+  $("clSource").addEventListener("click", () => invoke("open_link", { url: "https://docs.peppol.eu/edelivery/codelists/" }));
   $("clSearch").addEventListener("input", () => { current().search = $("clSearch").value; refilter(); });
   $("clSearch").addEventListener("keydown", (e) => {
     if (e.key === "Escape" && $("clSearch").value) {

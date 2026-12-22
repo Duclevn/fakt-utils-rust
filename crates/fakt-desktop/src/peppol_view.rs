@@ -188,11 +188,40 @@ pub fn date_text(t: SystemTime) -> String {
     format!("{} {}, {}", MONTHS[d.month as usize - 1], d.day, d.year)
 }
 
-/// `MMM d, uuuu HH:mm` in the system time zone.
-pub fn date_time_text(t: SystemTime) -> String {
-    let (d, secs) = local_parts(t);
-    format!("{} {}, {} {:02}:{:02}", MONTHS[d.month as usize - 1], d.day, d.year, secs / 3600, secs / 60 % 60)
+/// `yyyy-MM-dd` in the system time zone (PEPPOL_ISO_DATE_FORMAT).
+pub fn iso_date_text(t: SystemTime) -> String {
+    let (d, _) = local_parts(t);
+    format!("{:04}-{:02}-{:02}", d.year, d.month, d.day)
 }
+
+/// `yyyy-MM-dd HH:mm` in the system time zone (the details view's PEPPOL_TIME_FORMAT).
+pub fn iso_date_time_text(t: SystemTime) -> String {
+    let (_, secs) = local_parts(t);
+    format!("{} {:02}:{:02}", iso_date_text(t), secs / 3600, secs / 60 % 60)
+}
+
+/// `HH:mm` in the system time zone (the result heading's PEPPOL_TIME_FORMAT).
+pub fn time_text(t: SystemTime) -> String {
+    let (_, secs) = local_parts(t);
+    format!("{:02}:{:02}", secs / 3600, secs / 60 % 60)
+}
+
+/// The CSS suffix of an endpoint status (`Lifecycle.style`).
+pub fn lifecycle_style(status: &str) -> &'static str {
+    match status {
+        "Active" => "active",
+        "Not yet active" => "future",
+        "Expired" => "expired",
+        _ => "inactive",
+    }
+}
+
+/// `isInvoiceAccessPoint`: an Invoice (not a credit note) document type, UBL or CII.
+fn is_invoice_access_point(e: &EndpointDetails) -> bool {
+    let d = e.document_type.to_lowercase();
+    !d.contains("creditnote") && (d.contains("::invoice##") || d.contains("::crossindustryinvoice##"))
+}
+
 
 fn opt_date(t: Option<SystemTime>) -> Value {
     t.map_or(Value::Null, |t| json!(date_text(t)))
@@ -200,6 +229,7 @@ fn opt_date(t: Option<SystemTime>) -> Value {
 
 fn endpoint_json(e: &EndpointDetails, checked_at: SystemTime) -> Value {
     let (process_scheme, process_value) = split_identifier(&e.process);
+    let status = lifecycle_status(Some(e), checked_at);
     json!({
         "process": e.process,
         "processScheme": process_scheme,
@@ -207,13 +237,17 @@ fn endpoint_json(e: &EndpointDetails, checked_at: SystemTime) -> Value {
         "transportProfile": e.transport_profile,
         "endpointUrl": e.endpoint_url,
         "serviceDescription": e.service_description,
-        "servicePeriod": period_text(e.service_active_from, e.service_expires_at, &date_time_text),
+        "servicePeriod": period_text(e.service_active_from, e.service_expires_at, &iso_date_time_text),
+        "serviceActiveFrom": e.service_active_from.map(iso_date_time_text),
+        "serviceExpiresAt": e.service_expires_at.map(iso_date_time_text),
         "technicalContact": e.technical_contact_url,
         "technicalInformation": e.technical_information_url,
         "certificateSubject": e.certificate_subject,
         "certificateIssuer": e.certificate_issuer,
-        "certificatePeriod": period_text(e.certificate_valid_from, e.certificate_valid_until, &date_text),
-        "status": lifecycle_status(Some(e), checked_at),
+        "certificatePeriod": period_text(e.certificate_valid_from, e.certificate_valid_until, &iso_date_time_text),
+        "certificateValidUntil": e.certificate_valid_until.map(iso_date_text),
+        "status": status,
+        "statusStyle": lifecycle_style(status),
     })
 }
 
@@ -265,6 +299,7 @@ pub fn lookup_json(result: &LookupResult, compatibility: Option<&Compatibility>)
                 "processCount": processes.len(),
                 "processCountText": process_count_text(processes.len()),
                 "status": status,
+                "statusStyle": lifecycle_style(status),
                 "thisInvoice": this_invoice,
                 "accessibleText": row_accessible_text(&friendly, processes.len(), status, this_invoice),
                 "metadataNote": metadata_status_text(details.endpoint_metadata_statuses.get(&g.document_type).copied()),
@@ -272,12 +307,21 @@ pub fn lookup_json(result: &LookupResult, compatibility: Option<&Compatibility>)
             })
         })
         .collect();
+    let access_candidates: Vec<EndpointDetails> = details
+        .billing_endpoints
+        .iter()
+        .filter(|e| is_invoice_access_point(e) && !e.endpoint_url.trim().is_empty())
+        .cloned()
+        .collect();
+    let access_point = select_endpoint(&access_candidates, checked_at).map(|e| endpoint_json(e, checked_at));
     json!({
         "environment": result.environment.label(),
         "status": format!("{:?}", result.status),
         "billingCapability": format!("{:?}", result.billing_capability),
         "message": result.message,
-        "checkedAt": date_time_text(checked_at),
+        "checkedAt": iso_date_time_text(checked_at),
+        "checkedTime": time_text(checked_at),
+        "accessPoint": access_point,
         "smlDnsZone": details.sml_dns_zone,
         "smpUrl": details.smp_url,
         "available": details.available(),
@@ -285,6 +329,7 @@ pub fn lookup_json(result: &LookupResult, compatibility: Option<&Compatibility>)
         "businessEntities": details.business_entities.iter().map(|b| json!({
             "names": b.names.iter().map(|n| json!({"language": n.language, "value": n.value})).collect::<Vec<_>>(),
             "countryCode": b.country_code,
+            "countryName": crate::code_lists::country_name(&b.country_code.to_uppercase()).map(|n| format!("{n} ({})", b.country_code.to_uppercase())).unwrap_or_else(|| b.country_code.clone()),
             "registrationDate": b.registration_date,
         })).collect::<Vec<_>>(),
         "signingCertificates": details.smp_signing_certificates.iter().map(|c| json!({
@@ -293,10 +338,11 @@ pub fn lookup_json(result: &LookupResult, compatibility: Option<&Compatibility>)
             "serialNumber": c.serial_number,
             "validFrom": opt_date(c.valid_from),
             "validUntil": opt_date(c.valid_until),
+            "validPeriod": period_text(c.valid_from, c.valid_until, &iso_date_time_text),
             "publicKey": if c.public_key_size_bits > 0 { format!("{} {} bits", c.public_key_algorithm, c.public_key_size_bits) } else { c.public_key_algorithm.clone() },
             "signatureAlgorithm": c.signature_algorithm,
         })).collect::<Vec<_>>(),
-        "signingCertificateHint": signing_certificate_hint(&details.smp_signing_certificates, &date_text),
+        "signingCertificateHint": signing_certificate_hint(&details.smp_signing_certificates, &iso_date_text),
         "compatibility": compatibility.map(|c| json!({
             "documentTypeStatus": format!("{:?}", c.document_type_status),
             "matchedRegistration": c.matched_smp_registration,
@@ -406,6 +452,8 @@ pub fn directory_json(result: &DirectorySearchResult) -> Value {
         "firstIndex": result.first_index,
         "hasMore": result.has_more(),
         "retryAfterSeconds": result.retry_after_seconds,
+        "servableCount": result.servable_count(),
+        "checkedTime": time_text(result.checked_at),
         "matches": result.matches.iter().map(match_json).collect::<Vec<_>>(),
     })
 }

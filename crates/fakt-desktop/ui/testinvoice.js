@@ -71,7 +71,7 @@
         <input data-f="price" value="${esc(l.price)}" aria-label="Line ${i + 1} net price" class="num">
         <select data-f="rate" aria-label="Line ${i + 1} VAT rate">${rateOptions(rates, l.rate)}</select>
         <span class="amount" data-amount></span>
-        <button class="ghost small" data-remove title="Remove Line ${i + 1}" aria-label="Remove Line ${i + 1}"${form.lines.length === 1 ? " disabled" : ""}>✕</button>
+        <button class="ghost small" data-remove title="Remove Line ${i + 1}" aria-label="Remove Line ${i + 1}"${form.lines.length === 1 ? " disabled" : ""}>${icon("CLOSE_ICON", 14)}</button>
       </div>`).join("");
     const adjustments = form.adjustments.map((a, i) => {
       const name = `${a.charge ? "Freight charge" : "Discount"} ${i + 1}`;
@@ -86,7 +86,7 @@
         <input data-f="amount" value="${esc(a.amount)}" aria-label="${name} amount" class="num">
         <select data-f="rate" aria-label="${name} VAT rate"${a.target >= 0 ? " disabled" : ""}>${rateOptions(rates, rate)}</select>
         <span class="amount" data-amount></span>
-        <button class="ghost small" data-remove title="Remove ${name}" aria-label="Remove ${name}">✕</button>
+        <button class="ghost small" data-remove title="Remove ${name}" aria-label="Remove ${name}">${icon("CLOSE_ICON", 14)}</button>
       </div>`;
     }).join("");
     const price = `Net price (${defaults.currency})`;

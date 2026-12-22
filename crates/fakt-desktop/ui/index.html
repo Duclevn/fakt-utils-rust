@@ -4,161 +4,224 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fakt-utils</title>
+  <link rel="stylesheet" href="theme-vars.css">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="fx.css">
+  <link rel="stylesheet" href="lookup.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><img src="logo.png" alt="" width="22" height="22"><span>Fakt-utils</span></div>
-    <div class="doc-title" id="docTitle" hidden>
-      <span id="docName"></span>
-      <span class="badge" id="docFormat"></span>
-      <span class="dirty" id="dirtyMark" title="Unsaved changes" hidden>●</span>
-    </div>
-    <div class="actions">
-      <button id="openBtn" class="ghost" title="Open an invoice (Ctrl+O)">Open</button>
-      <button id="validateBtn" class="validate" title="Validate (F5)" disabled>Validate</button>
-      <button id="saveBtn" class="primary" title="Save into the invoice file (Ctrl+S)" disabled>Save</button>
-      <button id="saveXmlBtn" class="ghost" title="Save the XML to a new file (Ctrl+Shift+S)" disabled>Save XML as…</button>
+  <div class="app-shell">
+  <header class="top-bar" id="topBar" data-tauri-drag-region>
+    <nav class="top-bar-menu-bar" aria-label="Menu">
       <div class="menu-wrap">
-        <button id="convertBtn" class="ghost" aria-haspopup="menu" aria-expanded="false" disabled>Convert ▾</button>
-        <div id="convertMenu" class="menu" role="menu" hidden>
-          <button role="menuitem" data-action="ublToCii" data-name="UBL to CII"></button>
-          <button role="menuitem" data-action="ciiToUbl" data-name="CII to UBL"></button>
-          <button role="menuitem" data-action="toFacturx" data-name="To Factur-X / ZUGFeRD PDF"></button>
-          <button role="menuitem" data-action="toXRechnung" data-name="To ZUGFeRD XRECHNUNG PDF"></button>
-        </div>
-      </div>
-      <div class="menu-wrap">
-        <button id="toolsBtn" class="ghost" aria-haspopup="menu" aria-expanded="false">Tools ▾</button>
-        <div id="toolsMenu" class="menu" role="menu" hidden>
+        <button class="bar-menu" id="fileBtn" aria-haspopup="menu" aria-expanded="false" accesskey="f">File</button>
+        <div id="fileMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" id="openBtn" data-action="open" data-name="Open" data-keys="Ctrl+O"></button>
           <button role="menuitem" data-action="testInvoice" data-name="New test invoice (beta)" data-keys="Ctrl+N"></button>
-          <button role="menuitem" data-action="anonymize" data-name="Save anonymized copy"></button>
-          <button role="menuitem" data-action="codeLists" data-name="Peppol code lists"></button>
-          <button role="menuitem" data-action="copyXml" data-name="Copy XML"></button>
+          <button role="menuitem" id="saveBtn" data-action="save" data-name="Save changes" data-keys="Ctrl+S" disabled></button>
+          <button role="menuitem" id="saveXmlBtn" data-action="saveAs" data-name="Save as" data-keys="Ctrl+Shift+S" disabled></button>
+          <hr>
+          <button role="menuitem" data-action="closeInvoice" data-name="Close invoice"></button>
+          <hr>
+          <button role="menuitem" data-action="exit" data-name="Exit"></button>
+        </div>
+      </div>
+      <div class="menu-wrap">
+        <button class="bar-menu" id="toolsBtn" aria-haspopup="menu" aria-expanded="false" accesskey="t">Tools</button>
+        <div id="toolsMenu" class="menu" role="menu" hidden>
+          <button role="menuitem" data-action="palette" data-name="Command palette" data-keys="Ctrl+Shift+P"></button>
+          <hr>
           <button role="menuitem" data-action="peppol" data-name="Peppol lookup" data-keys="Ctrl+L"></button>
+          <button role="menuitem" data-action="codeLists" data-name="Peppol code lists"></button>
+          <hr>
+          <button role="menuitem" data-action="anonymize" data-name="Save anonymized copy"></button>
+          <hr>
+          <div class="menu-heading">Appearance</div>
+          <button role="menuitemradio" data-action="theme:light" data-name="Light"></button>
+          <button role="menuitemradio" data-action="theme:dark" data-name="Dark"></button>
+          <button role="menuitemradio" data-action="theme:dimmed" data-name="Dimmed"></button>
+          <button role="menuitemradio" data-action="theme:christmas" data-name="Christmas"></button>
         </div>
       </div>
-      <button id="peppolBtn" class="ghost" title="Peppol lookup (Ctrl+L)">Peppol lookup</button>
       <div class="menu-wrap">
-        <button id="themeBtn" class="ghost" aria-haspopup="menu" aria-expanded="false" title="Theme">◐</button>
-        <div id="themeMenu" class="menu" role="menu" hidden>
-          <button role="menuitem" data-action="theme:light" data-name="Light"></button>
-          <button role="menuitem" data-action="theme:dark" data-name="Dark"></button>
-          <button role="menuitem" data-action="theme:dimmed" data-name="Dimmed"></button>
-          <button role="menuitem" data-action="theme:christmas" data-name="Christmas"></button>
-        </div>
-      </div>
-      <div class="menu-wrap">
-        <button id="aboutBtn" class="ghost" aria-haspopup="menu" aria-expanded="false">About ▾</button>
+        <button class="bar-menu" id="aboutBtn" aria-haspopup="menu" aria-expanded="false" accesskey="a">About</button>
         <div id="aboutMenu" class="menu" role="menu" hidden>
           <button role="menuitem" data-action="updates" data-name="Check for updates"></button>
           <button role="menuitem" data-action="about" data-name="About Fakt-utils"></button>
         </div>
       </div>
+    </nav>
+    <span class="bar-spacer" data-tauri-drag-region></span>
+    <form class="top-bar-lookup" id="barLookupForm" role="search">
+      <svg class="top-bar-lookup-glyph" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path id="barLookupIcon"/></svg>
+      <input id="barLookup" class="top-bar-lookup-field" type="search" placeholder="Search Peppol: name, VAT or participant ID…" aria-label="Search Peppol" title="Search Peppol: a name, a VAT number or a participant ID (Ctrl+L)" autocomplete="off" spellcheck="false">
+    </form>
+    <span class="bar-spacer" data-tauri-drag-region></span>
+    <div class="menu-wrap">
+      <button id="themeBtn" class="top-bar-theme-button" aria-haspopup="menu" aria-expanded="false" title="Appearance"></button>
+      <div id="themeMenu" class="menu menu-right" role="menu" hidden>
+        <button role="menuitemradio" data-action="theme:light" data-name="Light"></button>
+        <button role="menuitemradio" data-action="theme:dark" data-name="Dark"></button>
+        <button role="menuitemradio" data-action="theme:dimmed" data-name="Dimmed"></button>
+        <button role="menuitemradio" data-action="theme:christmas" data-name="Christmas"></button>
+      </div>
+    </div>
+    <div class="window-buttons">
+      <button id="winMin" class="window-button" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 13v-2h14v2H5Z"/></svg></button>
+      <button id="winMax" class="window-button" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24" width="12" height="12"><path id="winMaxIcon"/></svg></button>
+      <button id="winClose" class="window-button window-close" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" width="12" height="12"><path id="winCloseIcon"/></svg></button>
     </div>
   </header>
 
-  <main id="start" class="start">
-    <section class="start-card">
-      <h1>Open an e-invoice</h1>
-      <p class="lead">A Factur-X, ZUGFeRD or XRechnung PDF, or a CII or UBL XML file. Drop it here or pick it.</p>
-      <button id="startOpen" class="primary big">Open invoice</button>
-      <div class="start-more">
-        <button class="ghost" data-run="testInvoice" title="Ctrl+N">New test invoice (beta)</button>
-        <button class="ghost" data-run="peppol" title="Ctrl+L">Peppol lookup</button>
-        <button class="ghost" data-run="codeLists">Peppol code lists</button>
-        <button class="ghost" data-run="palette" title="Ctrl+Shift+P">All commands</button>
+  <div class="work-area">
+  <main id="start" class="start-screen" aria-label="Start screen">
+    <div class="start-content">
+      <div class="start-header">
+        <img src="logo.png" alt="" width="52" height="52">
+        <div>
+          <div class="start-title">Fakt-utils</div>
+          <div class="summary-empty-copy">Check, edit and convert e-invoices on this computer.</div>
+        </div>
       </div>
-      <div class="recent">
-        <div class="recent-head"><h2>Recent files</h2><span class="spacer"></span><button id="recentClear" class="ghost small" title="Clear recent files" hidden>Clear</button></div>
-        <ul id="recentFiles" class="recent-files"></ul>
+      <div class="start-columns">
+        <div class="start-actions">
+          <div class="start-section-title">Start</div>
+          <button id="startOpen" class="start-row empty-state-primary-button" title="Open a Factur-X PDF or a CII or UBL XML file."><span class="start-command-line"><svg class="start-command-icon" data-icon="INVOICE_ICON"></svg><span class="start-row-title">Open invoice</span></span><span class="start-shortcut">Ctrl+O</span></button>
+          <button class="start-row start-secondary" data-run="testInvoice" title="Make a basic sample for one of eight countries."><span class="start-command-line"><svg class="start-command-icon" data-icon="PLUS_ICON"></svg><span class="start-row-title">New test invoice (beta)</span></span><span class="start-shortcut">Ctrl+N</span></button>
+          <button class="start-row start-secondary" data-run="peppol" title="Find a participant by ID or company name."><span class="start-command-line"><svg class="start-command-icon" data-icon="SEARCH_ICON"></svg><span class="start-row-title">Peppol lookup</span></span><span class="start-shortcut">Ctrl+L</span></button>
+          <button class="start-row start-secondary" data-run="codeLists" title="Browse document types, processes and schemes."><span class="start-command-line"><svg class="start-command-icon" data-icon="FORMAT_ICON"></svg><span class="start-row-title">Peppol code lists</span></span><span class="start-shortcut"></span></button>
+          <button class="start-row start-secondary" data-run="palette" title="Find and run any command by its name."><span class="start-command-line"><svg class="start-command-icon" data-icon="MORE_ICON"></svg><span class="start-row-title">All commands</span></span><span class="start-shortcut">Ctrl+Shift+P</span></button>
+        </div>
+        <div class="start-history">
+          <div class="start-history-head"><div class="start-section-title">Recent files</div><span class="spacer"></span><button id="recentClear" class="link-button" title="Clear recent files" hidden>Clear</button></div>
+          <div id="recentFiles" class="start-files"></div>
+        </div>
       </div>
-      <ul class="features">
-        <li><strong>Validate</strong> EN 16931, Factur-X, XRechnung, Peppol BIS and France CTC rules, and the PDF/A-3 container. Each finding points to its line.</li>
-        <li><strong>Edit</strong> the XML, then save it back into the PDF or the XML file. A save is checked before it is written.</li>
-        <li><strong>Extract</strong> the invoice XML from a hybrid PDF with Save XML as.</li>
-      </ul>
-      <p class="hint">Everything runs on this computer. Nothing is sent anywhere.</p>
-    </section>
+      <div class="start-with-invoice">
+        <div class="start-section-title">With an invoice open</div>
+        <div class="start-features">
+          <span class="start-feature" title="Peppol BIS, XRechnung, Factur-X and France CTC rules. Each finding points to its line.">Validate</span><span class="start-feature-separator">·</span>
+          <span class="start-feature" title="Find, replace, collapse and format the XML, then save it in the XML or PDF file.">Edit</span><span class="start-feature-separator">·</span>
+          <span class="start-feature" title="UBL to CII, CII to UBL, or either to a Factur-X PDF.">Convert</span><span class="start-feature-separator">·</span>
+          <span class="start-feature" title="Read any CII or UBL invoice as drawn pages.">Visualize</span><span class="start-feature-separator">·</span>
+          <span class="start-feature" title="See if the seller and the buyer are registered on Peppol.">Check parties</span><span class="start-feature-separator">·</span>
+          <span class="start-feature" title="Replace names, addresses and numbers before you share a file.">Anonymize</span>
+        </div>
+      </div>
+    </div>
   </main>
 
-  <main id="workspace" class="workspace" hidden>
-    <section class="editor-pane">
-      <div class="doc-tabs" id="docTabs" role="tablist" aria-label="Open documents"></div>
-      <div class="pane-head">
-        <div class="views" id="views" role="tablist" aria-label="Document view">
-          <button data-mode="PDF" role="tab">PDF</button>
-          <button data-mode="XML" role="tab">XML</button>
-          <button data-mode="RENDERED" role="tab" title="The invoice drawn from its XML">Visualized</button>
-        </div>
-        <div class="find" id="findBar" hidden>
-          <input id="findInput" type="search" placeholder="Find" aria-label="Find in XML">
-          <span id="findCount" class="muted"></span>
-          <button id="findPrev" class="ghost small" title="Previous (Shift+Enter)">↑</button>
-          <button id="findNext" class="ghost small" title="Next (Enter)">↓</button>
-          <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace with" hidden>
-          <button id="replaceOne" class="ghost small" title="Replace this match and go to the next (Enter)" hidden>Replace</button>
-          <button id="replaceAll" class="ghost small" title="Replace every match" hidden>Replace all</button>
-          <button id="findClose" class="ghost small" title="Close (Esc)">✕</button>
-        </div>
-        <span class="spacer"></span>
-        <span class="xml-tools">
-          <button id="findBtn" class="ghost small" title="Find (Ctrl+F)">Find</button>
-          <button id="foldAllBtn" class="ghost small" title="Collapse all elements">Collapse all</button>
-          <button id="unfoldAllBtn" class="ghost small" title="Expand all elements">Expand all</button>
-          <button id="formatBtn" class="ghost small" title="Indent the XML">Format</button>
-        </span>
-        <span class="pdf-tools" hidden>
-          <button id="pagePrev" class="ghost small" title="Previous page">‹</button>
-          <span id="pageLabel" class="muted"></span>
-          <button id="pageNext" class="ghost small" title="Next page">›</button>
-          <button id="zoomOut" class="ghost small" title="Zoom out">−</button>
-          <span id="zoomLabel" class="muted"></span>
-          <button id="zoomIn" class="ghost small" title="Zoom in">+</button>
-          <button id="printButton" class="ghost small icon" title="Print (Ctrl+P)" aria-label="Print"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M6 2H18V7H6ZM3 8H21V18H18V13H6V18H3ZM8 15H16V22H8Z"/></svg></button>
-        </span>
+  <main id="workspace" class="invoice-view" hidden>
+    <div class="document-row">
+      <div class="document-row-left" id="docTitle">
+        <div class="document-tabs" id="docTabs" role="tablist" aria-label="Open documents"></div>
+        <span class="document-profile-badge" id="docFormat"></span>
+        <span class="document-state" id="docState">Saved</span>
+        <span id="docName" hidden></span><span id="dirtyMark" hidden></span>
       </div>
-      <div class="editor" id="editorView"></div>
-      <div class="pdf-view" id="pdfView" hidden>
-        <div class="pdf-page"><canvas id="pdfCanvas"></canvas></div>
-        <p id="pdfMessage" class="muted pdf-message" hidden></p>
+      <div class="document-row-right">
+        <div class="menu-wrap split convert-menu" id="convertSplit">
+          <button id="convertBtn" class="split-main" aria-haspopup="menu" aria-expanded="false" disabled><svg class="convert-glyph" data-icon="CONVERT_ICON"></svg><span>Convert</span></button>
+          <button class="split-arrow" data-opens="convertBtn" tabindex="-1" aria-hidden="true" disabled><span class="arrow"></span></button>
+          <div id="convertMenu" class="menu menu-right" role="menu" hidden>
+            <button role="menuitem" data-action="ublToCii" data-name="UBL to CII"></button>
+            <button role="menuitem" data-action="ciiToUbl" data-name="CII to UBL"></button>
+            <button role="menuitem" data-action="toFacturx" data-name="To Factur-X / ZUGFeRD PDF"></button>
+            <button role="menuitem" data-action="toXRechnung" data-name="To ZUGFeRD XRECHNUNG PDF"></button>
+          </div>
+        </div>
+        <div class="menu-wrap split validate-split" id="validateSplit">
+          <button id="validateBtn" class="split-main" title="Validate (F5)" disabled><svg class="validate-glyph" data-icon="VALIDATE_ICON"></svg><span id="validateLabel">Validate · Auto</span></button>
+          <button id="validateMenuBtn" class="split-arrow" aria-haspopup="menu" aria-expanded="false" title="Choose the rules" disabled><span class="arrow"></span></button>
+          <div id="validateMenu" class="menu menu-right" role="menu" hidden>
+            <div class="menu-heading">Validate with</div>
+            <button role="menuitemradio" data-action="profile:DEFAULT" data-name="Auto"></button>
+            <button role="menuitemradio" data-action="profile:FRANCE_CTC" data-name="France CTC"></button>
+          </div>
+        </div>
       </div>
-    </section>
-
-    <aside class="side">
-      <section class="card overview">
-        <h2>Invoice</h2>
-        <dl id="overview"></dl>
+    </div>
+    <div class="summary-canvas">
+      <aside class="overview-card" id="overview" aria-label="Overview"></aside>
+      <section class="invoice-card document-card">
+        <div class="document-toolbar document-pane">
+          <div class="document-modes" id="views" role="tablist" aria-label="Document view">
+            <button class="document-mode" data-mode="PDF" role="tab" title="Show the Factur-X PDF as it is">Original PDF</button>
+            <button class="document-mode" data-mode="XML" role="tab" title="Show and edit the XML">XML</button>
+            <button class="document-mode" data-mode="RENDERED" role="tab" title="Show the invoice rendered from its XML">Visualize from XML</button>
+          </div>
+          <div class="find" id="findBar" hidden>
+            <input id="findInput" type="search" placeholder="Find" aria-label="Find in XML">
+            <span id="findCount" class="muted"></span>
+            <button id="findPrev" class="quiet-button" title="Previous (Shift+Enter)">↑</button>
+            <button id="findNext" class="quiet-button" title="Next (Enter)">↓</button>
+            <input id="replaceInput" type="text" placeholder="Replace" aria-label="Replace with" hidden>
+            <button id="replaceOne" class="quiet-button" title="Replace this match and go to the next (Enter)" hidden>Replace</button>
+            <button id="replaceAll" class="quiet-button" title="Replace every match" hidden>Replace all</button>
+            <button id="findClose" class="quiet-button" title="Close (Esc)">✕</button>
+          </div>
+          <span class="spacer"></span>
+          <span class="xml-tools">
+            <button id="xmlSave" class="quiet-button" title="Save changes (Ctrl+S)"><svg data-icon="SAVE_ICON"></svg>Save</button>
+            <button id="formatBtn" class="quiet-button" title="Indent the XML"><svg data-icon="FORMAT_ICON"></svg>Pretty print</button>
+            <button id="xmlCopy" class="quiet-button" title="Copy the XML"><svg data-icon="COPY_ICON"></svg>Copy</button>
+            <button id="findBtn" class="quiet-button icon" title="Find (Ctrl+F)" aria-label="Find"><svg data-icon="SEARCH_ICON"></svg></button>
+            <button id="xmlZoomOut" class="quiet-button icon" title="Smaller XML text" aria-label="Smaller XML text"><svg data-icon="MINUS_ICON"></svg></button>
+            <span id="xmlZoomLabel" class="toolbar-status">100%</span>
+            <button id="xmlZoomIn" class="quiet-button icon" title="Larger XML text" aria-label="Larger XML text"><svg data-icon="PLUS_ICON"></svg></button>
+            <span class="menu-wrap">
+              <button id="xmlMoreBtn" class="quiet-button icon" aria-haspopup="menu" aria-expanded="false" title="More" aria-label="More"><svg data-icon="MORE_ICON"></svg></button>
+              <div id="xmlMoreMenu" class="menu menu-right" role="menu" hidden>
+                <button id="foldAllBtn" role="menuitem">Collapse all</button>
+                <button id="unfoldAllBtn" role="menuitem">Expand all</button>
+              </div>
+            </span>
+          </span>
+          <span class="pdf-tools" hidden>
+            <button id="printButton" class="quiet-button icon" title="Print (Ctrl+P)" aria-label="Print"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 2H18V7H6ZM3 8H21V18H18V13H6V18H3ZM8 15H16V22H8Z"/></svg></button>
+            <span id="pageLabel" class="toolbar-status"></span>
+            <button id="pagePrev" class="quiet-button icon" title="Previous page" aria-label="Previous page"><svg data-icon="PREVIOUS_ICON"></svg></button>
+            <button id="pageNext" class="quiet-button icon" title="Next page" aria-label="Next page"><svg data-icon="NEXT_ICON"></svg></button>
+            <button id="zoomOut" class="quiet-button icon" title="Zoom out" aria-label="Zoom out"><svg data-icon="MINUS_ICON"></svg></button>
+            <span id="zoomLabel" class="toolbar-status"></span>
+            <button id="zoomIn" class="quiet-button icon" title="Zoom in" aria-label="Zoom in"><svg data-icon="PLUS_ICON"></svg></button>
+          </span>
+        </div>
+        <div class="document-body document-pane">
+          <div class="editor" id="editorView"></div>
+          <div class="pdf-view" id="pdfView" hidden>
+            <div class="pdf-page"><canvas id="pdfCanvas"></canvas></div>
+            <p id="pdfMessage" class="muted pdf-message" hidden></p>
+          </div>
+        </div>
+        <section class="validation-drawer" id="drawer">
+          <div class="drawer-head">
+            <span class="drawer-title" id="drawerTitle">Not validated yet</span>
+            <span id="verdict" class="verdict"></span>
+            <div class="filters" id="filters" hidden>
+              <button data-filter="all" class="chip active">All</button>
+              <button data-filter="blocking" class="chip">Errors</button>
+              <button data-filter="WARNING" class="chip">Warnings</button>
+              <button data-filter="INFO" class="chip">Info</button>
+            </div>
+            <span class="spacer"></span>
+            <select id="setFilter" class="set-filter" aria-label="Filter by validation set" title="Filter the validation results by validation set" hidden></select>
+            <select id="profileSelect" aria-label="Validation rules" hidden>
+              <option value="DEFAULT">Auto</option>
+              <option value="FRANCE_CTC">France CTC</option>
+            </select>
+            <label class="rule-pick" id="versionGroup" hidden>
+              <span class="rule-pick-label" id="versionLabel">Rule set</span>
+              <select id="versionSelect" aria-label="Rule set"></select>
+            </label>
+            <span id="ruleSet" class="muted rule-set" hidden></span>
+            <button id="copyReport" class="quiet-button icon" title="Copy the validation report" aria-label="Copy report" disabled><svg data-icon="COPY_ICON"></svg></button>
+            <button id="drawerToggle" class="quiet-button icon" title="Show the findings" aria-label="Show the findings"><svg data-icon="UP_ICON"></svg></button>
+          </div>
+          <ol id="findings" class="findings" hidden></ol>
+        </section>
       </section>
-    </aside>
-
-    <section class="drawer">
-      <div class="drawer-head">
-        <h2>Validation</h2>
-        <span id="verdict" class="verdict"></span>
-        <div class="filters" id="filters">
-          <button data-filter="all" class="chip active">All</button>
-          <button data-filter="blocking" class="chip">Errors</button>
-          <button data-filter="WARNING" class="chip">Warnings</button>
-          <button data-filter="INFO" class="chip">Info</button>
-        </div>
-        <span class="spacer"></span>
-        <label class="rule-pick" title="The rules to validate with: those of the invoice's own format, or those and then the France CTC rules">
-          <span class="muted">Validate</span>
-          <select id="profileSelect" aria-label="Validation rules">
-            <option value="DEFAULT">Auto</option>
-            <option value="FRANCE_CTC">France CTC</option>
-          </select>
-        </label>
-        <label class="rule-pick" id="versionGroup" hidden>
-          <span class="muted" id="versionLabel">Rule set</span>
-          <select id="versionSelect" aria-label="Rule set"></select>
-        </label>
-        <span id="ruleSet" class="muted rule-set"></span>
-        <button id="copyReport" class="ghost small" title="Copy the validation report" disabled>Copy report</button>
-      </div>
-      <ol id="findings" class="findings"></ol>
-    </section>
+    </div>
   </main>
 
   <main id="testInvoicePage" class="page" hidden aria-label="New test invoice">
@@ -166,7 +229,7 @@
       <h1>New test invoice (beta)</h1>
       <span class="spacer"></span>
       <span class="muted">Esc</span>
-      <button class="ghost" data-close-page title="Close New test invoice (Esc)">✕ Close</button>
+      <button class="ghost" data-close-page title="Close New test invoice (Esc)"><svg data-icon="CLOSE_ICON" width="12" height="12"></svg>Close</button>
     </header>
     <p class="muted page-intro">This form makes basic invoices only and is still being developed. To add more information, edit the XML by hand once the invoice is open. The companies are fictional.</p>
     <div class="ti-columns">
@@ -194,9 +257,9 @@
         <h2>Lines</h2>
         <div id="tiLines" class="ti-lines"></div>
         <div class="ti-add">
-          <button class="ghost small" id="tiAddLine">+ Add line</button>
-          <button class="ghost small" id="tiAddDiscount">+ Add discount</button>
-          <button class="ghost small" id="tiAddCharge">+ Add charge</button>
+          <button class="ghost small" id="tiAddLine"><svg data-icon="PLUS_ICON" width="14" height="14"></svg>Add line</button>
+          <button class="ghost small" id="tiAddDiscount"><svg data-icon="PLUS_ICON" width="14" height="14"></svg>Add discount</button>
+          <button class="ghost small" id="tiAddCharge"><svg data-icon="PLUS_ICON" width="14" height="14"></svg>Add charge</button>
         </div>
         <p id="tiNote" class="muted" hidden></p>
       </section>
@@ -215,19 +278,20 @@
     <header class="page-head">
       <h1>Peppol code lists</h1>
       <span id="clRelease" class="muted"></span>
+      <button type="button" id="clSource" class="about-link" title="https://docs.peppol.eu/edelivery/codelists/">docs.peppol.eu</button>
       <span class="spacer"></span>
       <span class="muted">Esc</span>
-      <button class="ghost" data-close-page title="Close Peppol code lists (Esc)">✕ Close</button>
+      <button class="ghost" data-close-page title="Close Peppol code lists (Esc)"><svg data-icon="CLOSE_ICON" width="12" height="12"></svg>Close</button>
     </header>
     <div class="tabs cl-tabs" id="clTabs" role="tablist"></div>
     <div class="cl-filters">
-      <input id="clSearch" type="search" title="Every word must appear in a column or a detail. Esc clears." autocomplete="off" spellcheck="false">
+      <span class="cl-search-box"><svg class="code-lists-search-glyph" data-icon="SEARCH_ICON" width="14" height="14"></svg><input id="clSearch" class="tonal-search-field code-lists-search" type="search" title="Every word must appear in a column or a detail. Esc clears." autocomplete="off" spellcheck="false"></span>
       <span id="clFacets" class="cl-facets"></span>
     </div>
     <div class="cl-about">
       <span id="clDescription" class="muted"></span>
       <span class="spacer"></span>
-      <button id="clClear" class="ghost small" hidden title="Clear the search and filters">✕ Clear</button>
+      <button id="clClear" class="link-button" hidden title="Clear the search and filters">Clear</button>
       <span id="clCount" class="muted"></span>
     </div>
     <div class="cl-body">
@@ -244,15 +308,10 @@
       <h1>About Fakt-utils</h1>
       <span class="spacer"></span>
       <span class="muted">Esc</span>
-      <button class="ghost" data-close-page title="Close About (Esc)">✕ Close</button>
+      <button class="ghost" data-close-page title="Close About (Esc)"><svg data-icon="CLOSE_ICON" width="12" height="12"></svg>Close</button>
     </header>
-    <div class="tabs" id="aboutTabs" role="tablist">
-      <button data-tab="about" class="active" role="tab">About</button>
-      <button data-tab="changelog" role="tab">Change log</button>
-      <button data-tab="libraries" role="tab">Libraries</button>
-    </div>
-    <section class="card about-card" id="changeLogContent" hidden aria-label="Change log"></section>
-    <section class="card about-card" id="aboutContent">
+    <div class="about-columns">
+    <section class="card about-card about-main" id="aboutContent">
       <div class="about-identity"><img src="logo.png" alt="" width="40" height="40"><span class="about-name">Fakt-utils</span></div>
       <dl class="ti-facts"><dt>Version</dt><dd id="aboutVersion"></dd><dt>Runtime</dt><dd id="aboutRuntime"></dd></dl>
       <h2>What this app does</h2>
@@ -283,73 +342,81 @@
       </ul>
       <p>France CTC Flux 1, Flux 2, Flux 10 and CDAR validation rules are supplied by Helger phive-rules-france. The Peppol code lists are the OpenPeppol eDEC code lists v9.8.</p>
     </section>
-    <section class="card about-card" id="librariesContent" hidden>
-      <div class="lib-head">
-        <input id="libFilter" type="search" placeholder="Filter libraries" aria-label="Filter libraries">
-        <span id="libCount" class="muted"></span>
-        <span class="spacer"></span>
-        <button id="libCopy" class="ghost small" title="Copy every library as name version lines">Copy list</button>
+    <div class="about-side">
+      <div class="workbench-tab-row" id="aboutTabs" role="tablist">
+        <button data-tab="changelog" class="active" role="tab">Change log</button>
+        <button data-tab="libraries" role="tab">Libraries</button>
       </div>
-      <p id="libNote" class="muted"></p>
-      <ul id="libList" class="lib-list"></ul>
+      <section class="card about-card" id="changeLogContent" aria-label="Change log"></section>
+    <section class="card about-card about-libraries" id="librariesContent" hidden>
+      <div class="lib-head">
+        <span class="about-section-title">Libraries</span>
+        <span id="libCount" class="about-text"></span>
+        <span class="spacer"></span>
+        <button id="libCopy" class="quiet-button" title="Copy every library as name version lines"><svg class="about-copy-glyph" data-icon="COPY_ICON" width="14" height="14"></svg><span>Copy list</span></button>
+      </div>
+      <p id="libNote" class="about-text"></p>
+      <input id="libFilter" class="tonal-search-field" type="search" placeholder="Filter libraries" aria-label="Filter libraries">
+      <ul id="libList" class="lib-list about-dependency-list"></ul>
     </section>
+    </div>
+    </div>
   </main>
 
-  <footer class="statusbar">
+  <aside id="peppolPanel" class="lookup-column" aria-label="Peppol lookup" hidden>
+    <div class="lookup-page">
+      <div class="lookup-page-header">
+        <div class="lookup-title-row">
+          <h2 class="lookup-page-title">Peppol lookup</h2>
+          <span class="spacer"></span>
+          <button id="peppolClose" class="lookup-close-button" title="Close Peppol lookup (Esc)" aria-label="Close Peppol lookup"><svg class="lookup-close-glyph" data-icon="CLOSE_ICON" width="18" height="18"></svg></button>
+        </div>
+        <form id="peppolForm" class="lookup-field-row" role="search">
+          <span class="lookup-field-box">
+            <input id="peppolField" class="lookup-page-field" type="text" placeholder="Name, VAT or participant ID" aria-label="Search Peppol lookup panel" title="Search Peppol: a name, a VAT number or a participant ID" autocomplete="off" spellcheck="false">
+            <button type="button" id="peppolPrivacy" class="lookup-privacy-button" aria-label="Privacy: only what you type and the participant ID are sent"><svg class="lookup-privacy-glyph" data-icon="SHIELD_ICON" width="14" height="14"></svg></button>
+          </span>
+          <button id="peppolSubmit" class="peppol-action" type="submit"><svg class="lookup-button-glyph" data-icon="SEARCH_ICON" width="14" height="14"></svg><span id="peppolSubmitLabel">Look up</span></button>
+        </form>
+        <div id="peppolFilters" class="lookup-filter-row" hidden>
+          <select id="dirCountry" class="lookup-filter-country" aria-label="Country" title="Only participants in this country"><option value="">All countries</option></select>
+          <label class="lookup-filter-billing" title="Only participants that list the Peppol BIS Billing invoice"><input type="checkbox" id="dirBilling"> Billing invoice</label>
+        </div>
+        <div id="peppolPrivacyNote" class="lookup-privacy-note" hidden></div>
+      </div>
+      <div class="utility-scroll">
+        <div id="peppolResults" class="utility-content" aria-live="polite"></div>
+      </div>
+      <div id="peppolCopied" class="lookup-copied-note" hidden><svg class="lookup-copied-glyph" data-icon="DONE_ICON" width="14" height="14"></svg><span class="lookup-copied-text">Copied</span><span id="peppolCopiedValue" class="lookup-copied-value"></span></div>
+    </div>
+  </aside>
+  </div>
+  <footer class="status-bar">
     <span id="statusPath" class="muted"></span>
     <span id="statusMsg"></span>
     <span id="cursorPos" class="muted"></span>
   </footer>
+  </div>
 
-  <aside id="peppolPanel" class="peppol-panel" aria-label="Peppol lookup" hidden>
-    <div class="peppol-head">
-      <h2>Peppol lookup</h2>
-      <div class="tabs" id="peppolTabs" role="tablist">
-        <button data-tab="lookup" role="tab" class="active">Participant</button>
-        <button data-tab="directory" role="tab">Directory</button>
-      </div>
-      <span class="spacer"></span>
-      <button id="peppolClose" class="ghost small" title="Close (Esc)">✕</button>
-    </div>
-    <div id="lookupTab" class="peppol-body">
-      <form id="lookupForm" class="peppol-form">
-        <input id="participantInput" type="search" placeholder="Participant ID, for example 0208:0123456789" aria-label="Peppol participant ID" autocomplete="off" spellcheck="false">
-        <button id="lookupBtn" class="primary" type="submit">Look up</button>
-      </form>
-      <p class="muted hint">Each lookup asks the Peppol network (SML and SMP) now, in Production and in Test.</p>
-      <div id="invoiceParticipants"></div>
-      <div id="lookupResults" class="env-grid"></div>
-    </div>
-    <div id="directoryTab" class="peppol-body" hidden>
-      <form id="dirForm" class="peppol-form">
-        <input id="dirQuery" type="search" placeholder="Name, participant ID or VAT number" aria-label="Directory search" autocomplete="off" spellcheck="false">
-        <input id="dirCountry" class="country" maxlength="2" placeholder="Country" aria-label="Country code">
-        <button class="primary" type="submit">Search</button>
-      </form>
-      <div class="peppol-options">
-        <label><input type="checkbox" id="dirBilling"> Billing invoice</label>
-        <label><input type="radio" name="dirEnv" value="Production" checked> Production</label>
-        <label><input type="radio" name="dirEnv" value="Test"> Test</label>
-      </div>
-      <div id="dirResults"></div>
-      <button id="dirMore" class="ghost" hidden>More results</button>
-    </div>
-  </aside>
+
 
   <div id="palette" class="palette-backdrop" hidden>
     <div class="palette" role="dialog" aria-label="Command palette">
       <input id="paletteInput" type="text" placeholder="Type a command, # for a Peppol code, @ to search Peppol" autocomplete="off" spellcheck="false" aria-label="Command palette">
       <ol id="paletteRows" class="palette-rows" role="listbox"></ol>
       <p id="paletteMessage" class="muted palette-message" hidden></p>
+      <div class="command-palette-keys">↑↓ choose&nbsp;&nbsp;&nbsp;&nbsp;Enter run&nbsp;&nbsp;&nbsp;&nbsp;Esc close</div>
     </div>
   </div>
 
   <div id="toast" class="toast" role="status" hidden></div>
   <div id="dropHint" class="drop-hint" hidden>Drop the invoice to open it</div>
 
+  <script src="icons.js"></script>
   <script src="vendor/codemirror/editor.js"></script>
   <script src="viewer.js"></script>
   <script src="app.js"></script>
+  <script src="shell.js"></script>
   <script src="peppol.js"></script>
   <script src="testinvoice.js"></script>
   <script src="codelists.js"></script>

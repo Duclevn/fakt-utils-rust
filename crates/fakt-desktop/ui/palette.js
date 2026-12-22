@@ -55,7 +55,7 @@
     add("Expand all elements", "xml unfold open", "", invoice, () => { setMode("XML"); xmlEditor.unfoldAll(); });
     add("Pretty print XML", "format indent beautify", "", invoice, () => { setMode("XML"); $("formatBtn").click(); });
     add("Copy XML", "clipboard", "", invoice, () => copyXml());
-    add("Peppol lookup", "open panel search participant directory smp", "Ctrl+L", () => null, () => window.faktPeppol.open("lookup"));
+    add("Peppol lookup", "open panel search participant directory smp", "Ctrl+L", () => null, () => window.faktPeppol.open());
     add("Peppol code lists", "document types schemes processes", "", () => null, () => window.faktCodeLists.open());
     add("Save anonymized copy", "redact privacy share", "", () => invoice() || (cachedReasons.anonymize || null), () => saveAnonymizedCopy());
     for (const [id, label] of [["light", "Light"], ["dark", "Dark"], ["dimmed", "Dimmed"], ["christmas", "Christmas"]]) {
@@ -172,16 +172,7 @@
       rows: [{
         title: search ? `Search the Peppol Directory for “${query}”` : `Look up ${query} in Peppol`,
         detail: "Sent when you press Enter", keys: "", reason: null,
-        run: () => {
-          if (search) {
-            window.faktPeppol.open("directory");
-            $("dirQuery").value = query;
-            $("dirForm").requestSubmit();
-          } else {
-            window.faktPeppol.open("lookup");
-            window.faktPeppol.lookup(query);
-          }
-        },
+        run: () => window.faktPeppol.submit(query),
       }],
       message: "",
     };
@@ -203,7 +194,7 @@
           <span class="p-title">${esc(r.title)}</span>
           ${r.detail ? `<span class="p-detail muted">${esc(r.detail)}</span>` : ""}
           ${r.reason ? `<span class="p-reason muted">${esc(r.reason)}</span>` : ""}
-          ${r.keys ? `<kbd>${esc(r.keys)}</kbd>` : ""}
+          ${r.keys ? `<span class="command-palette-shortcut">${esc(r.keys)}</span>` : ""}
         </li>`)
       .join("");
     $("paletteMessage").textContent = rows.length ? "" : result.message;

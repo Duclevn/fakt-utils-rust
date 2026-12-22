@@ -37,6 +37,17 @@ pub fn country_name(code: &str) -> Option<&'static str> {
     COUNTRY_NAMES.lines().find_map(|l| l.split_once('=').filter(|(c, _)| c.trim() == key).map(|(_, n)| n.trim()))
 }
 
+/// `CountryNames.codesByName`: every (code, name), ordered by English name.
+pub fn countries_by_name() -> Vec<(String, String)> {
+    let mut all: Vec<(String, String)> = COUNTRY_NAMES
+        .lines()
+        .filter_map(|l| l.split_once('=').map(|(c, n)| (c.trim().to_string(), n.trim().to_string())))
+        .filter(|(c, _)| !c.is_empty() && !c.starts_with('#'))
+        .collect();
+    all.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()));
+    all
+}
+
 /// `CountryNames.label`: "DE - Germany", or the code as it is.
 pub fn country_label(code: &str) -> String {
     match country_name(code) {

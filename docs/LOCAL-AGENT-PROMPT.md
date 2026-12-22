@@ -52,7 +52,7 @@ Giới hạn:
        FAKT_PEPPOL_DIRECTORY_LIVE=true cargo test --release -p fakt-core --test peppol_directory searches_the_live_directory -- --nocapture 2>&1 | tee rust-live-directory.log
    - Lookup in một dòng cho mỗi participant và môi trường (Production, Test): registered,
      billing capability, message, SMP URL, số loại chứng từ. Participant: 0208:0105477107,
-     0088:7300010000001, 0225:152857363, 0208:0000000000 (số cuối phải là "không đăng ký").
+     0088:7300010000001, 0225:152857363, 0208:0000000000 (ngày 2026-12-22 số cuối có đăng ký ở mạng Test, cả Java lẫn Rust; chỉ so hai app với nhau).
    - Directory tìm "acme" ở Production và Test, phải ra Found với ít nhất 1 kết quả có hoá đơn.
    - Ghi thời gian mỗi lệnh chạy.
 

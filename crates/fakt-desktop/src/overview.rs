@@ -187,6 +187,8 @@ pub fn overview(summary: &InvoiceSummary, format_name: &str, endpoints: &[Endpoi
             "identifier": identifier,
             "reason": reason,
             "searchName": search,
+            // InvoiceOverview.isInvoiceProblem: an electronic address the invoice gives wrong reads as a warning.
+            "warning": endpoint.is_some_and(|c| matches!(c.state, EndpointState::MissingScheme | EndpointState::InvalidScheme | EndpointState::InvalidValue)),
         })
     };
     let format = vec![

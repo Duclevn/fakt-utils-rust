@@ -80,11 +80,17 @@
     const token = ++overviewToken;
     let o;
     try {
-      o = await invoke("invoice_overview", { xml: xmlText(), format: activeTab()?.kind === "output" ? "Standalone XML" : state.doc.format });
+      const tab = activeTab();
+      const output = tab?.kind === "output";
+      // A converted output is named by its syntax (Java's GeneratedXmlTabState.formatName: "UBL XML").
+      o = await invoke("invoice_overview", { xml: xmlText(), format: output ? `${tab.syntax} XML` : state.doc.format, path: output ? null : state.path });
     } catch (_) {
       return;
     }
     if (token !== overviewToken) return;
+    // The profile badge follows the selected document (refreshProfileBadge).
+    $("docFormat").textContent = o.profile || "";
+    $("docFormat").hidden = !o.profile;
     // A country in the window's language, and a type code's name from the Java bundle (InvoiceOverview).
     const lang = window.faktI18n?.LANG || "en";
     const localized = (r) => {
@@ -100,18 +106,18 @@
     };
     const rows = (list) => `<dl class="overview-rows">${list.map((r) =>
       `<dt${r.hint ? ` title="${esc(r.hint)}"` : ""}>${esc(r.label)}</dt><dd class="${r.strong ? "strong" : ""}">${esc(localized(r))}</dd>`).join("")}</dl>`;
-    const section = (iconName, title, body, action = "", note = "") =>
-      `<section class="overview-section"><div class="overview-section-head">${icon(iconName, 16, "overview-glyph")}<span class="overview-section-title">${esc(title)}</span>${action}</div>${body}${note ? `<p class="overview-note">${esc(note)}</p>` : ""}</section>`;
+    const section = (iconName, title, body, action = "", note = "", warning = false) =>
+      `<section class="overview-section"><div class="overview-section-head">${icon(iconName, 16, "overview-glyph")}<span class="overview-section-title">${esc(title)}</span>${action}</div>${body}${note ? `<p class="overview-note peppol-action-reason${warning ? " peppol-action-reason-warning" : ""}">${warning ? icon("WARNING_ICON", 14, "chip-icon-warning") : ""}<span>${esc(note)}</span></p>` : ""}</section>`;
     const party = (p, iconName) => {
       let action = "";
-      if (!isOutput()) {
+      {
         if (p.searchName) {
           action = `<button class="overview-party-lookup" data-dir-search="${esc(p.searchName)}" title="Put this name in the Peppol search. Nothing is sent until you press Search.">${icon("SEARCH_ICON", 16)}Search Directory</button>`;
         } else {
           action = `<button class="overview-party-lookup" data-party-lookup="${esc(p.identifier)}" title="${esc(p.lookup ? `Look up ${p.identifier} on the Peppol networks` : p.reason)}"${p.lookup ? "" : " disabled"}>${icon("SEARCH_ICON", 16)}Peppol lookup</button>`;
         }
       }
-      return section(iconName, p.party, rows(p.rows), action, p.lookup ? "" : p.reason);
+      return section(iconName, p.party, rows(p.rows), action, p.lookup ? "" : p.reason, !!p.warning);
     };
     box.innerHTML = `<h2 class="overview-title">Overview</h2>`
       + section("INVOICE_ICON", "Invoice", rows(o.invoice))

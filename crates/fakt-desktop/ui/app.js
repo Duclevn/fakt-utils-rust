@@ -34,7 +34,6 @@ const state = {
   active: 0,
 };
 
-const MODE_KEY = "fakt.documentMode";
 
 // ---------------------------------------------------------------------------------------------
 // Small helpers
@@ -107,9 +106,17 @@ async function openPath(path) {
   status("Opening…");
   try {
     const doc = await invoke("open_invoice", { path });
+    // A CDAR message has only the France CTC rules: the profile switches, and the status says so.
+    let note = "";
+    if (doc.cdar && state.profile !== "FRANCE_CTC") {
+      state.profile = "FRANCE_CTC";
+      $("profileSelect").value = state.profile;
+      note = " Validation profile switched to France CTC because this is a CDAR message.";
+    }
     showDocument(doc);
     rememberRecent(doc.source);
-    status("");
+    // "Opened <file>." as the Java app announces it.
+    status(`Opened ${doc.name}.${note}`);
     window.faktPeppol?.refreshInvoice(doc.source, null);
   } catch (e) {
     status("");
@@ -139,14 +146,14 @@ function showDocument(doc) {
   state.doc = doc;
   state.path = doc.source;
   state.selected = -1;
-  const remembered = localStorage.getItem(MODE_KEY);
   state.tabs = [{
     kind: "invoice",
     title: doc.name,
     path: doc.source,
     xml: doc.xml,
     saved: null,
-    mode: doc.type === "PDF" ? (remembered || "PDF") : (remembered === "RENDERED" ? "RENDERED" : "XML"),
+    // A Factur-X file starts on its PDF, a standalone XML on its rendering, whatever showed before (Java's applyLoadedDocument).
+    mode: doc.type === "PDF" ? "PDF" : doc.cdar ? "XML" : "RENDERED",
   }];
   state.active = 0;
   pdfCache.original = null;
@@ -170,8 +177,9 @@ function showDocument(doc) {
   $("convertBtn").disabled = false;
   renderTabs();
   showMode();
-  // open_invoice validates with Auto; the rules chosen for the last invoice stay chosen.
-  if (state.profile !== "DEFAULT") validateNow();
+  // Opening validates nothing (Java's openDocument): the drawer says "Not validated yet" until the user
+  // validates. The rules chosen for the last invoice stay chosen, and the Validate button says which.
+  window.faktShell?.refreshValidateLabel();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -331,7 +339,10 @@ function renderReport() {
     return;
   }
   // ValidationScreen: a table (Code, Message, Element, Line), grouped by validation set, filtered by set.
-  const sets = [...new Set(r.issues.map((i) => i.set))];
+  // Grouped, and filtered by set, only when the errors and warnings come from several sets
+  // (ValidationUiPresentation.severalSets over the actionable findings).
+  const sets = [...new Set(r.issues.filter((i) => i.blocking || i.severity === "WARNING").map((i) => i.set))];
+  const grouped = sets.length > 1;
   const sel = $("setFilter");
   const chosen = sets.includes(state.setFilter) ? state.setFilter : "";
   sel.innerHTML = `<option value="">All sets</option>` + sets.map((t) => `<option${t === chosen ? " selected" : ""}>${esc(t)}</option>`).join("");
@@ -345,31 +356,30 @@ function renderReport() {
   const count = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const sevIcon = (s) => s === "ERROR" || s === "FATAL_ERROR" || s === "FATAL" ? icon("ERROR_ICON", 16, "sev-error") : s === "WARNING" ? icon("WARNING_ICON", 16, "sev-warning") : icon("INFO_ICON", 16, "sev-info");
   let html = `<li class="findings-header"><span></span><span>Code</span><span>Message</span><span>Element</span><span class="ln">Line</span></li>`;
-  for (const set of sets) {
+  for (const set of [...new Set([...sets, ...items.map(({ issue }) => issue.set)])]) {
     const group = items.filter(({ issue }) => issue.set === set);
     if (!group.length) continue;
     const errors = group.filter(({ issue }) => issue.blocking).length;
     const warnings = group.filter(({ issue }) => issue.severity === "WARNING").length;
     const parts = [errors ? count(errors, "error") : "", warnings ? count(warnings, "warning") : ""].filter(Boolean);
-    html += `<li class="findings-group"><span>${esc(set)}</span>${parts.length ? ` · ${parts.map((p) => `<span>${esc(p)}</span>`).join(", ")}` : ""}</li>`;
+    if (grouped) html += `<li class="findings-group"><span>${esc(set)}</span>${parts.length ? ` · ${parts.map((p) => `<span>${esc(p)}</span>`).join(", ")}` : ""}</li>`;
     html += group.map(({ issue, i }) => {
       const line = state.lines[i];
       // The finding itself is the validator's text and stays as it is, as in the Java app.
       return `<li class="finding${i === state.selected ? " selected" : ""}" data-index="${i}" tabindex="0" title="${esc(issue.copyText)}" data-no-i18n>
-        ${sevIcon(issue.severity)}<span class="code">${esc(issue.code)}</span><span class="msg">${esc(issue.message)}</span><span class="element">${esc(elementOf(issue))}</span><span class="ln">${line ? esc(tr(`Ln ${line[0]}`)) : ""}</span>
+        ${sevIcon(issue.severity)}<span class="code">${esc(issue.code)}</span><span class="msg">${esc(cleanMessage(issue))}</span><span class="element">${esc(elementOf(issue))}</span><span class="ln">${line ? esc(tr(`Ln ${line[0]}`)) : ""}</span>
       </li>`;
     }).join("");
   }
   list.innerHTML = html;
 }
 
-// ValidationScreen.elementOf, in short: the business term a finding names (BT-n, by its rule ID or
-// message, or by its element's path), else the end of its path.
+// The term table of BtPathTable: each term by id, and the terms at each path of the three syntaxes.
 let btTable = null;
 fetch("en16931-bt-paths.json").then((r) => r.json()).then((j) => {
   btTable = { terms: j.terms, byPath: new Map() };
   for (const [id, t] of Object.entries(j.terms)) {
-    for (const p of [t.cii, t.ubl, t.ubl && t.ubl.replace(/^\/Invoice\//, "/CreditNote/")]) {
+    for (const p of [t.cii, t.ubl, t.ublCreditNote || (t.ubl && t.ubl.replace(/^\/Invoice\//, "/CreditNote/"))]) {
       if (!p) continue;
       const key = p.split("/").filter(Boolean).map((x) => x.replace(/^[\w.-]+:/, "")).join("/");
       const list = btTable.byPath.get(key) || [];
@@ -379,21 +389,102 @@ fetch("en16931-bt-paths.json").then((r) => r.json()).then((j) => {
   }
   if (state.report) renderReport();
 }).catch(() => {});
-function elementOf(issue) {
-  const only = (text) => {
-    const ids = [...new Set([...(text || "").matchAll(/(?<![A-Za-z0-9])BT-(\d{1,3})(?!\d)/g)].map((m) => `BT-${m[1]}`))];
-    return ids.length === 1 ? ids[0] : null;
+// ValidationScreen.elementOf: the business term the finding is about (BtPathTable.termOf by the rule ID
+// or message, else FindingTarget's term at the element's path), with " · @attribute" when the test looks
+// at one attribute; without a term, the last two steps of the path (FindingTarget.breadcrumb).
+function isXPath(location) {
+  return typeof location === "string" && location.trim().startsWith("/");
+}
+
+function termName(id) {
+  const t = btTable && btTable.terms[id];
+  if (!t) return "";
+  return t.name ? `${id} ${t.name}` : id;
+}
+
+function onlyTerm(text) {
+  const ids = [...new Set([...(text || "").matchAll(/(?<![A-Za-z0-9])BT-(\d{1,3})(?!\d)/g)].map((m) => `BT-${m[1]}`))];
+  return ids.length === 1 ? ids[0] : null;
+}
+
+// BtPathTable.termOf: by id in the rule ID, then in the message, then by one term's English name.
+function termOfText(code, message) {
+  const byId = onlyTerm(code) || onlyTerm(message);
+  if (byId || !message || !btTable) return byId;
+  const text = message.toLowerCase();
+  const words = (name) => {
+    let from = 0;
+    for (;;) {
+      const at = text.indexOf(name, from);
+      if (at < 0) return false;
+      const end = at + name.length;
+      const starts = at === 0 || !/[\p{L}\p{N}]/u.test(text[at - 1]);
+      const ends = end === text.length || !/[\p{L}\p{N}]/u.test(text[end]);
+      if (starts && ends) return true;
+      from = at + 1;
+    }
   };
-  const label = (id) => btTable && btTable.terms[id] ? `${id} ${btTable.terms[id].name}` : "";
-  const id = only(issue.code) || only(issue.message);
-  if (id && label(id)) return label(id);
-  const loc = issue.location || "";
-  if (!loc.startsWith("/")) return "—";
-  const steps = loc.split("/").filter(Boolean).map((s) => s.replace(/\[\d+\]$/, ""));
-  const names = steps.filter((s) => !s.startsWith("@")).map((s) => s.replace(/^[\w.-]+:/, "").replace(/^\*:/, ""));
+  let found = Object.entries(btTable.terms).filter(([, t]) => t.name && t.name.length >= 6 && words(t.name.toLowerCase()));
+  found = found.filter(([id, t]) => !found.some(([o, ot]) => o !== id && ot.name.length > t.name.length && ot.name.toLowerCase().includes(t.name.toLowerCase())));
+  return found.length === 1 ? found[0][0] : null;
+}
+
+// FindingTarget.of: the path's local names, its last two steps as shown, and the one attribute.
+function findingTarget(issue) {
+  const location = issue.location || "";
+  if (!isXPath(location)) return null;
+  const names = [], display = [];
+  let attribute = "";
+  for (const step of location.trim().replace(/\[[^\]]*\]/g, "").split("/")) {
+    if (!step.trim()) continue;
+    if (step.startsWith("@")) { attribute = step.slice(1); continue; }
+    const colon = step.indexOf(":");
+    names.push(colon >= 0 ? step.slice(colon + 1) : step);
+    display.push(step.startsWith("*:") ? step.slice(2) : step.startsWith(":") ? step.slice(1) : step);
+  }
+  if (!names.length) return null;
+  if (!attribute && issue.test) {
+    const found = new Set([...issue.test.matchAll(/@([A-Za-z_][\w.-]*)/g)].map((m) => m[1]));
+    if (found.size === 1) attribute = [...found][0];
+  }
   const ids = btTable ? btTable.byPath.get(names.join("/")) : null;
-  if (ids && ids.length === 1) return label(ids[0]);
-  return steps.slice(-1)[0] || "—";
+  return { crumbs: display.slice(-2), attribute, term: ids && ids.length === 1 ? termName(ids[0]) : "" };
+}
+
+function elementOf(issue) {
+  const named = termOfText(issue.code, issue.message);
+  const target = findingTarget(issue);
+  const term = (named && termName(named)) || (target ? target.term : "");
+  if (!target) return "—";
+  if (!term) return [...target.crumbs, ...(target.attribute ? [`@${target.attribute}`] : [])].join(" › ");
+  return target.attribute ? `${term} · @${target.attribute}` : term;
+}
+
+// ValidationUiPresentation.cleanMessage: one line, without a leading "[rule]-" or "rule :" that only
+// repeats the rule ID beside it. Copied findings keep the validator's text.
+function cleanMessage(issue) {
+  let message = issue.message || "";
+  const code = (issue.code || "").trim();
+  if (code) {
+    const prefix = `[${code}]`;
+    if (message.startsWith(prefix)) {
+      let rest = message.slice(prefix.length).trimStart();
+      if (rest.startsWith("-")) rest = rest.slice(1).trimStart();
+      if (rest) message = rest;
+    }
+  }
+  message = message.replace(/\s+/g, " ").trim();
+  if (!code) return message;
+  const normalize = (id) => id.trim().replace(/[/\s]+/g, "_").toUpperCase();
+  const m = /^([A-Za-z][\w-]*(?:[/_][\w-]+)*)\s*:\s+(?=\S)/.exec(message);
+  if (m) {
+    const prefix = normalize(m[1]), id = normalize(code);
+    if (prefix === id || id.startsWith(prefix + "_") || prefix.startsWith(id + "_")) {
+      const rest = message.slice(m[0].length);
+      return rest || message;
+    }
+  }
+  return message;
 }
 
 function selectFinding(index) {
@@ -417,7 +508,7 @@ async function validateNow() {
       : await invoke("validate_file", { path: state.path, ...ruleArgs() });
     await setReport(report, false);
     if (report && (report.blockingCount > 0 || report.warningCount > 0)) window.faktShell?.setDrawer(true);
-    status(isDirty() && state.doc.type === "PDF" ? "Checked the edited XML. The PDF container is checked again when you save." : "");
+    status(!isOutput() && isDirty() && state.doc.type === "PDF" ? "Checked the edited XML. The PDF container is checked again when you save." : "");
   } catch (e) {
     toast(String(e), true);
     status("");
@@ -509,6 +600,21 @@ function updateDirty() {
   $("docState").classList.toggle("document-unsaved", dirty);
   $("saveBtn").disabled = !tab || (!isOutput() && !dirty);
   $("saveBtn").dataset.can = $("saveBtn").disabled ? "0" : "1";
+  // A converted output, as Java's generated tab: Save as, and where it came from.
+  const output = !!tab && tab.kind === "output";
+  const save = $("xmlSave");
+  const saveName = output ? "Save as" : "Save";
+  if (save.dataset.name !== saveName) {
+    save.dataset.name = saveName;
+    save.lastChild.textContent = tr(saveName);
+    save.title = tr(output ? "Save as" : "Save changes (Ctrl+S)");
+  }
+  const from = output ? (tab.syntax === "UBL" ? "CII" : "UBL") : "";
+  $("convertedFrom").hidden = !output;
+  if (output) {
+    $("convertedFrom").firstChild.textContent = tr(`Converted from ${from}`);
+    $("convertedFrom").title = tr(`Converted from the current ${from} invoice. Output syntax: ${tab.syntax}. The first save asks for a file and later saves update it; the original invoice is not changed.`);
+  }
 
   if (tab) {
     const el = document.querySelector(`#docTabs [data-tab="${state.active}"] .tab-dirty`);
@@ -613,7 +719,7 @@ async function selectTab(index) {
   state.lines = tab.lines || [];
   state.stale = !!tab.stale;
   if (tab.report && tab.report.invoice) renderOverview(tab.report.invoice, state.doc);
-  else if (tab.kind === "invoice") renderOverview(state.doc.summary, state.doc);
+  else renderOverview(state.doc.summary, state.doc);
   renderReport();
   updateGutter();
   xmlEditor.scrollTop = tab.scroll || 0;
@@ -621,7 +727,6 @@ async function selectTab(index) {
   updateDirty();
   renderTabs();
   showMode();
-  if (!tab.report) validateNow();
 }
 
 // The document row's tabs: the invoice's file, then each generated output (FacturxDesktopApp.documentRow).
@@ -722,7 +827,6 @@ function setMode(mode) {
   const tab = activeTab();
   if (!tab || !availableModes().includes(mode)) return;
   tab.mode = mode;
-  if (tab.kind === "invoice") localStorage.setItem(MODE_KEY, mode);
   showMode();
 }
 
@@ -842,6 +946,15 @@ function describeItems(menu) {
     else if (action === "saveAs" || action === "closeInvoice") reason = state.doc ? null : "Open an invoice first";
     else if (action.startsWith("profile:")) reason = null;
     else if (action.startsWith("theme:")) reason = null;
+    else if (action === "snow") {
+      // Falling snow applies to Christmas; in the other appearances it is there but unavailable.
+      const on = !!window.faktChristmas?.snowWanted();
+      item.textContent = tr(item.dataset.name);
+      item.setAttribute("aria-checked", String(on));
+      item.classList.toggle("checked", on);
+      item.disabled = theme() !== "christmas";
+      continue;
+    }
     else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
     else reason = reasons[action] ?? null;
     const name = item.dataset.name;
@@ -910,6 +1023,7 @@ $("languageCard").addEventListener("keydown", (e) => { if (e.key === "Escape") {
 function runAction(action) {
   closeMenus();
   if (action.startsWith("theme:")) return setTheme(action.slice(6));
+  if (action === "snow") return window.faktChristmas?.setSnow(!window.faktChristmas.snowWanted());
   if (action.startsWith("lang:")) return chooseLanguage(action.slice(5));
   if (action.startsWith("profile:")) {
     state.profile = action.slice(8);
@@ -1041,9 +1155,8 @@ async function saveAnonymizedCopy() {
   status("Anonymizing invoice...");
   try {
     const result = await invoke("anonymized_copy", { xml: xmlText(), target: path, pdf: preferPdf, openFiles: openFiles() });
-    status("");
     rememberRecent(result.path);
-    toast(result.announce);
+    status(result.announce);
   } catch (e) {
     status("");
     await dialog.message(String(e), { title: "Save anonymized copy failed", kind: "error" });

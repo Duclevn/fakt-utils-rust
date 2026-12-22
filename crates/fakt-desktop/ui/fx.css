@@ -316,7 +316,9 @@ html[data-theme=light] .document-card { border-color: #4d6178; }
 /* ---- Peppol lookup: a column at the right of the work area ---- */
 .work-area { flex-direction: row; }
 .work-area > main { flex: 1; min-width: 0; }
-.lookup-column { flex: 0 0 50%; max-width: 50%; min-width: 360px; display: flex; flex-direction: column; background: var(--app-canvas); position: static; box-shadow: none; border: 0; width: auto; height: auto; }
+/* The lookup's default share of the window is 31.25%, never under its 340px card and gutter; the Overview
+   then takes 18.75%, never under 240px (FacturxDesktopApp.OVERVIEW_SHARE_WITH_LOOKUP, LOOKUP_PANEL_MIN). */
+.lookup-column { flex: 0 0 31.25%; max-width: 50%; min-width: 348px; display: flex; flex-direction: column; background: var(--app-canvas); position: static; box-shadow: none; border: 0; width: auto; height: auto; }
 body.peppol-open .start-screen .start-content { margin-left: 0; padding-left: 2em; }
 
 /* ---------------------------------------------------------------- pages (test invoice, code lists, About) */
@@ -535,3 +537,67 @@ html[data-theme=dark], html[data-theme=dimmed] { color-scheme: dark; }
 
 /* The header's names shorten like the cells under them, so a narrow drawer never overlaps them. */
 .findings li.findings-header > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Converted output: where it came from (peppol-utils.css .generated-banner). */
+.generated-banner { padding: 6px 16px 2px 16px; background: var(--app-surface); }
+.generated-banner .label { color: var(--app-text-secondary); font-size: 0.917em; }
+.generated-banner[hidden] { display: none; }
+
+body.peppol-open .overview-card { flex-basis: max(240px, 18.75vw); }
+
+/* An electronic address the invoice gives wrong: warning ink and a warning mark (peppol-action-reason-warning). */
+.overview-note.peppol-action-reason-warning { color: var(--app-warning); display: flex; gap: 6px; align-items: flex-start; }
+.overview-note.peppol-action-reason-warning svg { flex: none; margin-top: 1px; fill: var(--app-warning); }
+
+/* ---------------------------------------------------------------- Christmas decorations (ChristmasDecor) */
+.xmas-snow, .xmas-scene, .xmas-lights { display: none; }
+html[data-theme=christmas] .top-bar { position: relative; isolation: isolate; }
+html[data-theme=christmas] .xmas-snow { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+html[data-theme=christmas] .xmas-snow[hidden] { display: none; }
+/* The frost beside the search field: two snow-white pines and a gold glint at each side, at three quarters,
+   given up when the bar is narrow. */
+@media (min-width: 1050px) {
+  html[data-theme=christmas] #barLookupForm { position: relative; overflow: visible; }
+  html[data-theme=christmas] #barLookupForm::before,
+  html[data-theme=christmas] #barLookupForm::after {
+    content: ""; position: absolute; top: 50%; width: 51px; height: 30px; margin-top: -15px; pointer-events: none;
+    background: url(christmas/frost.svg) center / 51px 30px no-repeat;
+  }
+  html[data-theme=christmas] #barLookupForm::before { right: calc(100% + 8px); }
+  html[data-theme=christmas] #barLookupForm::after { left: calc(100% + 8px); transform: scaleX(-1); }
+}
+/* The start screen's street, its gold snowflakes and its warm snow; the content stands in the sky above. */
+html[data-theme=christmas] .start-screen { position: relative; isolation: isolate; align-items: flex-start; }
+html[data-theme=christmas] .start-screen > .start-content { padding-top: var(--xmas-top, 44px); padding-bottom: var(--xmas-clear, 0px); }
+html[data-theme=christmas] .xmas-scene { display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.xmas-street { position: absolute; left: 0; right: 0; bottom: 0; line-height: 0; }
+.xmas-street img, .xmas-street svg { width: 100%; height: auto; display: block; overflow: visible; }
+.xmas-dust { position: absolute; line-height: 0; }
+.xmas-dust[hidden] { display: none; }
+.xmas-dust img { width: 100%; height: 100%; display: block; }
+.xmas-east { transform: scaleX(-1); }
+.xmas-street .tw { animation: xmas-glint 3.6s linear infinite; }
+html.xmas-still .xmas-street .tw { animation: none; }
+@keyframes xmas-glint {
+  0% { opacity: calc(var(--o, 1) * 0.48); }
+  50% { opacity: var(--o, 1); }
+  100% { opacity: calc(var(--o, 1) * 0.48); }
+}
+/* A Santa hat on the logo, tipped over its top left corner. */
+html[data-theme=christmas] .start-header { position: relative; }
+html[data-theme=christmas] .start-header::before {
+  content: ""; position: absolute; left: -11px; top: -14px; width: 34px; height: 26px; pointer-events: none;
+  background: url(christmas/hat.svg) center / 34px 26px no-repeat; transform: rotate(-18deg);
+}
+/* A string of lights along the top of the status bar. */
+html[data-theme=christmas] .status-bar { position: relative; }
+html[data-theme=christmas] .xmas-lights { display: block; position: absolute; left: 0; top: 0; width: 100%; height: 10px; pointer-events: none; overflow: visible; }
+.xmas-lights .xmas-glow { transition: opacity 0.3s; }
+/* A holly sprig at the right of the Overview title. */
+html[data-theme=christmas] .overview-title::after {
+  content: ""; display: inline-block; width: 26px; height: 10px; margin-left: 6px; vertical-align: 1px;
+  background: url(christmas/holly.svg) center / 26px 10px no-repeat;
+}
+/* Each moving layer is a layer of its own, so a frame of snow or a glow does not repaint the page under it. */
+.xmas-snow, .xmas-bulbs, .xmas-lights { will-change: transform; transform: translateZ(0); }
+.xmas-scene > .xmas-street:not(.xmas-bulbs), .xmas-dust { will-change: transform; }

@@ -42,6 +42,8 @@
           <button role="menuitemradio" data-action="theme:dark" data-name="Dark"></button>
           <button role="menuitemradio" data-action="theme:dimmed" data-name="Dimmed"></button>
           <button role="menuitemradio" data-action="theme:christmas" data-name="Christmas"></button>
+          <hr>
+          <button role="menuitemcheckbox" data-action="snow" data-name="Falling snow"></button>
         </div>
       </div>
       <div class="menu-wrap">
@@ -75,6 +77,8 @@
         <button role="menuitemradio" data-action="theme:dark" data-name="Dark"></button>
         <button role="menuitemradio" data-action="theme:dimmed" data-name="Dimmed"></button>
         <button role="menuitemradio" data-action="theme:christmas" data-name="Christmas"></button>
+        <hr>
+        <button role="menuitemcheckbox" data-action="snow" data-name="Falling snow"></button>
       </div>
     </div>
     <div class="window-buttons">
@@ -198,6 +202,7 @@
             <button id="zoomIn" class="quiet-button icon" title="Zoom in" aria-label="Zoom in"><svg data-icon="PLUS_ICON"></svg></button>
           </span>
         </div>
+        <div id="convertedFrom" class="generated-banner" hidden><span class="label"></span></div>
         <div class="document-body document-pane">
           <div class="editor" id="editorView"></div>
           <div class="pdf-view" id="pdfView" hidden>
@@ -335,9 +340,9 @@
       <p>Development used OpenAI Codex and Claude Code. The author reviews changes and publishes releases. This build is the Rust port of the Java app.</p>
       <h2>Quick start</h2>
       <p class="pre">1. Open a Factur-X PDF or standalone XML invoice.
-2. The Invoice card sits beside the document, which has its own views: PDF (Factur-X only), XML to edit the XML, and Visualized from XML. Each generated output is a tab in the row above, after your file.
-3. Choose a rule set under Validation, or click Validate.
-4. Use Peppol lookup only when you need participant information.
+2. The Overview card sits beside the Document card, which has its own tabs: Original PDF (Factur-X only), XML to edit the XML, and Visualize from XML. Each generated output is a tab in the row above, after your file.
+3. Choose a rule set with the Validate arrow, or click Validate.
+4. Use the Peppol lookup button of the Seller or Buyer section, or the Search Peppol field, only when you need participant information.
 5. Use Convert for UBL to CII, CII to UBL, or a Factur-X PDF.
 6. Save changes to the source file, or save generated XML to a new file.
 7. Tools has the Peppol code lists and Save anonymized copy, for sharing an invoice without its identities.</p>
@@ -441,6 +446,7 @@
   <script src="codelists.js"></script>
   <script src="about.js"></script>
   <script src="palette.js"></script>
+  <script src="christmas.js"></script>
   <div id="printArea" aria-hidden="true"></div>
 </body>
 </html>

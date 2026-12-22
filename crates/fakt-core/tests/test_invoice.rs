@@ -295,8 +295,8 @@ fn text_survives_into_xml_and_page() {
         .and_then(|n| n.text())
         .unwrap();
     assert_eq!(description, name);
-    // The page text, as poppler's pdftotext reads it (PDFBox's text stripper in the Java test).
-    if let Ok(out) = std::process::Command::new("pdftotext").args([pdf.to_str().unwrap(), "-"]).output() {
+    // The page text, as pdftotext reads it in UTF-8 (xpdf on Windows writes Latin-1 unless asked; PDFBox's text stripper in the Java test).
+    if let Ok(out) = std::process::Command::new("pdftotext").args(["-enc", "UTF-8", pdf.to_str().unwrap(), "-"]).output() {
         let page = String::from_utf8_lossy(&out.stdout);
         assert!(page.contains('ł'), "{page}");
         assert!(page.contains("Musterstraße 10"), "{page}");

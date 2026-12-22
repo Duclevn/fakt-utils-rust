@@ -314,8 +314,15 @@ impl<'s, 'd> Validator<'s, 'd> {
                     } else {
                         self.error(k, format!("cvc-complex-type.2.4.a: Invalid content was found starting with element '{shown}'. One of '{{{}}}' is expected.", expected.join(", ")));
                     }
+                    // Xerces (XSDFACM.findMatchingDecl): after the error, each remaining child is
+                    // checked against the declaration of that name in this content model, or else its
+                    // global declaration.
                     for k in kids.iter().skip(at) {
-                        self.lax(*k);
+                        let q = qn(k.tag_name().namespace().unwrap_or(""), k.tag_name().name());
+                        match self.decl_in(&p, &q) {
+                            Some(d) => self.element(*k, &d),
+                            None => self.lax(*k),
+                        }
                     }
                 } else {
                     self.error(n, format!("cvc-complex-type.2.4.b: The content of element '{}' is not complete. One of '{{{}}}' is expected.", display(n), expected.join(", ")));
@@ -338,6 +345,21 @@ impl<'s, 'd> Validator<'s, 'd> {
                     None => {}
                 }
             }
+        }
+    }
+
+    /// The declaration of the element named `q` anywhere in a content model.
+    fn decl_in(&self, p: &Particle, q: &QName) -> Option<Rc<ElementDecl>> {
+        match &p.term {
+            Term::Element(r) => {
+                if &self.element_name_of(r) == q {
+                    self.decl_of(r)
+                } else {
+                    None
+                }
+            }
+            Term::Sequence(v) | Term::Choice(v) | Term::All(v) => v.iter().find_map(|c| self.decl_in(c, q)),
+            Term::Any(..) => None,
         }
     }
 

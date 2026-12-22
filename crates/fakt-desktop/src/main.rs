@@ -189,6 +189,7 @@ fn document_json(d: &FacturxDocument) -> Value {
         "xml": d.xml_text.clone(),
         "summary": summary_json(s),
         "report": report_json(&d.validation_report),
+        "cdar": fakt_core::analyze::is_cdar_syntax(d.xml_text.as_bytes()),
     })
 }
 
@@ -201,10 +202,20 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
     tauri::async_runtime::spawn_blocking(f).await.map_err(|e| e.to_string())
 }
 
-/// Opens an invoice (a hybrid PDF or an XML file) and validates it.
+/// Opens an invoice (a hybrid PDF or an XML file) without validating it, as the Java app's
+/// openDocument: the window shows "Not validated yet" until the user validates.
 #[tauri::command]
 async fn open_invoice(path: String) -> Result<Value, String> {
-    blocking(move || document::open(Path::new(&path), true).map(|d| document_json(&d)).map_err(|e| e.to_string())).await?
+    blocking(move || {
+        document::open(Path::new(&path), false)
+            .map(|d| {
+                let mut v = document_json(&d);
+                v["report"] = Value::Null;
+                v
+            })
+            .map_err(|e| e.to_string())
+    })
+    .await?
 }
 
 /// Validates the file as it is on disk: a PDF with its container rules, an XML file alone.
@@ -495,12 +506,40 @@ async fn check_for_updates() -> Result<Value, String> {
 
 /// `InvoiceOverview`: the Overview column of the XML being shown (the invoice's or an output's).
 #[tauri::command]
-async fn invoice_overview(xml: String, format: String) -> Result<Value, String> {
+async fn invoice_overview(xml: String, format: String, path: Option<String>) -> Result<Value, String> {
     blocking(move || {
         let a = fakt_core::analyze::analyze_xml(xml.as_bytes()).map_err(|e| e.to_string())?;
-        Ok(overview::overview(&a.summary, &format, &a.peppol_endpoints, &a.parties))
+        // The opened PDF's own XML keeps the PDF's profile (Factur-X EN 16931), as Java's currentSummary;
+        // a converted output is read as the XML it is.
+        let summary = match path.as_deref().map(Path::new).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf"))) {
+            Some(pdf) => document::summarize(xml.as_bytes(), &hybrid_identity_of(pdf)).unwrap_or(a.summary),
+            None => a.summary,
+        };
+        let mut out = overview::overview(&summary, &format, &a.peppol_endpoints, &a.parties);
+        out["profile"] = json!(summary.profile_name);
+        Ok(out)
     })
     .await?
+}
+
+/// The hybrid identity of an opened PDF, read once per file version: the Overview asks again after every edit.
+fn hybrid_identity_of(pdf: &Path) -> fakt_core::identity::HybridIdentity {
+    use std::sync::{Mutex, OnceLock};
+    type Key = (PathBuf, Option<std::time::SystemTime>, u64);
+    static CACHE: OnceLock<Mutex<Option<(Key, fakt_core::identity::HybridIdentity)>>> = OnceLock::new();
+    let meta = std::fs::metadata(pdf).ok();
+    let key: Key = (pdf.to_path_buf(), meta.as_ref().and_then(|m| m.modified().ok()), meta.as_ref().map(|m| m.len()).unwrap_or(0));
+    let cache = CACHE.get_or_init(|| Mutex::new(None));
+    if let Some((k, id)) = cache.lock().ok().and_then(|c| c.clone()) {
+        if k == key {
+            return id;
+        }
+    }
+    let id = fakt_core::pdf::detect_hybrid_identity(pdf);
+    if let Ok(mut c) = cache.lock() {
+        *c = Some((key, id.clone()));
+    }
+    id
 }
 
 /// Print: opens the system print dialog for the window, whose print style shows only the pages that

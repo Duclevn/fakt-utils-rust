@@ -84,7 +84,8 @@ per field, and diff them:
 Participants to try (taken from the Java tests; check that they are still registered):
 
 - `0208:0105477107`, `0088:7300010000001`, `0225:152857363`, `0225:366392322`
-- one ID that is surely not registered, such as `0208:0000000000`
+- one ID that is registered in neither network (search the Directory first: `0208:0000000000` turned out to be
+  registered on the Test network on 2026-12-22, in the Java app as in this one)
 - one invalid ID, such as `0208:bad:value` (must fail before any network call)
 
 ## What to look at besides equal output

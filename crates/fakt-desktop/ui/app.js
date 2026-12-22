@@ -3,7 +3,15 @@
 
 const tauri = window.__TAURI__;
 const invoke = tauri.core.invoke;
-const dialog = tauri.dialog;
+// Native dialogs speak the window's language too (Messages.text in the Java app).
+const tr = (x) => (window.faktI18n ? window.faktI18n.t(x) : x);
+const trOptions = (o) => (o && typeof o === "object" ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, ["title", "okLabel", "cancelLabel"].includes(k) ? tr(v) : v])) : o);
+const dialog = {
+  ...tauri.dialog,
+  ask: (text, options) => tauri.dialog.ask(tr(text), trOptions(options)),
+  confirm: (text, options) => tauri.dialog.confirm(tr(text), trOptions(options)),
+  message: (text, options) => tauri.dialog.message(tr(text), typeof options === "string" ? tr(options) : trOptions(options)),
+};
 const $ = (id) => document.getElementById(id);
 
 // The XML editor (CodeMirror 6, ui/vendor/codemirror): highlighting, element folding, line numbers
@@ -302,12 +310,15 @@ function renderReport() {
   const rs = r && r.ruleSet;
   const pick = !!rs && rs.versions.length > 1;
   $("ruleSet").textContent = rs && !pick ? `${rs.name} (${rs.id})` : "";
-  $("ruleSet").title = rs ? `Default version ${rs.defaultVersion}; registered: ${rs.versions.join(", ")}` : "";
+  $("ruleSet").title = rs ? `${tr("Default version")} ${rs.defaultVersion}; ${tr("registered")}: ${rs.versions.join(", ")}` : "";
   $("versionGroup").hidden = !pick;
   if (pick) {
     // ValidationScreen: the list names the versions; the label says when the rules are not the default.
     $("versionSelect").innerHTML = rs.options
-      .map((o) => `<option value="${esc(o.version)}"${o.version === rs.version ? " selected" : ""}>${esc(o.label)}</option>`)
+      .map((o) => {
+        const mark = o.label.slice(o.name.length).trim();
+        return `<option value="${esc(o.version)}"${o.version === rs.version ? " selected" : ""} data-no-i18n>${esc(o.name)}${mark ? ` ${esc(tr(mark))}` : ""}</option>`;
+      })
       .join("");
     const selected = rs.options.find((o) => o.version === rs.version);
     $("versionSelect").title = `Choose which version of the validation rules to check against\n${selected ? selected.label : ""}`;
@@ -340,11 +351,12 @@ function renderReport() {
     const errors = group.filter(({ issue }) => issue.blocking).length;
     const warnings = group.filter(({ issue }) => issue.severity === "WARNING").length;
     const parts = [errors ? count(errors, "error") : "", warnings ? count(warnings, "warning") : ""].filter(Boolean);
-    html += `<li class="findings-group">${esc(set)}${parts.length ? ` · ${parts.join(", ")}` : ""}</li>`;
+    html += `<li class="findings-group"><span>${esc(set)}</span>${parts.length ? ` · ${parts.map((p) => `<span>${esc(p)}</span>`).join(", ")}` : ""}</li>`;
     html += group.map(({ issue, i }) => {
       const line = state.lines[i];
-      return `<li class="finding${i === state.selected ? " selected" : ""}" data-index="${i}" tabindex="0" title="${esc(issue.copyText)}">
-        ${sevIcon(issue.severity)}<span class="code">${esc(issue.code)}</span><span class="msg">${esc(issue.message)}</span><span class="element">${esc(elementOf(issue))}</span><span class="ln">${line ? `Ln ${line[0]}` : ""}</span>
+      // The finding itself is the validator's text and stays as it is, as in the Java app.
+      return `<li class="finding${i === state.selected ? " selected" : ""}" data-index="${i}" tabindex="0" title="${esc(issue.copyText)}" data-no-i18n>
+        ${sevIcon(issue.severity)}<span class="code">${esc(issue.code)}</span><span class="msg">${esc(issue.message)}</span><span class="element">${esc(elementOf(issue))}</span><span class="ln">${line ? esc(tr(`Ln ${line[0]}`)) : ""}</span>
       </li>`;
     }).join("");
   }
@@ -618,7 +630,7 @@ function renderTabs() {
   box.classList.toggle("many", state.tabs.length > 1);
   box.innerHTML = state.tabs
     .map((tab, i) => `<div class="doc-tab${i === state.active ? " active" : ""}" data-tab="${i}" role="tab" aria-selected="${i === state.active}">
-        <button class="doc-tab-select" tabindex="0">${icon("INVOICE_ICON", 16)}<span class="tab-name">${esc(tab.kind === "invoice" && state.doc ? state.doc.name : tab.title)}</span><span class="tab-dirty" title="Not saved"${tabDirty(tab) ? "" : " hidden"}>●</span></button>
+        <button class="doc-tab-select" tabindex="0">${icon("INVOICE_ICON", 16)}<span class="tab-name" data-no-i18n>${esc(tab.kind === "invoice" && state.doc ? state.doc.name : tab.title)}</span><span class="tab-dirty" title="Unsaved"${tabDirty(tab) ? "" : " hidden"}>●</span></button>
         ${tab.kind === "output" ? `<button class="tab-close quiet-button icon" title="Close this tab" data-close="${i}">${icon("CLOSE_ICON", 14)}</button>` : ""}
       </div>`)
     .join("");
@@ -825,22 +837,24 @@ function describeItems(menu) {
   for (const item of menu.querySelectorAll("[data-action]")) {
     const action = item.dataset.action;
     let reason = null;
-    if (["peppol", "testInvoice", "codeLists", "about", "updates", "open", "palette", "exit"].includes(action)) reason = null;
+    if (["peppol", "testInvoice", "codeLists", "about", "updates", "open", "palette", "exit"].includes(action) || action.startsWith("lang:")) reason = null;
     else if (action === "save") reason = !state.doc ? "Open an invoice first" : ($("saveBtn").dataset.can === "1" ? null : "There are no unsaved changes");
     else if (action === "saveAs" || action === "closeInvoice") reason = state.doc ? null : "Open an invoice first";
     else if (action.startsWith("profile:")) reason = null;
-    else if (action.startsWith("theme:")) reason = action.slice(6) === theme() ? "In use" : null;
+    else if (action.startsWith("theme:")) reason = null;
     else if (!state.doc) reason = action === "anonymize" ? "Open an invoice first" : NO_INVOICE;
     else reason = reasons[action] ?? null;
     const name = item.dataset.name;
-    item.textContent = reason && !["save", "saveAs", "closeInvoice"].includes(action) ? `${name} — ${reason}` : name;
+    item.textContent = reason && !["save", "saveAs", "closeInvoice"].includes(action) ? `${tr(name)} — ${tr(reason)}` : tr(name);
     if (item.getAttribute("role") === "menuitemradio") {
-      const on = action.startsWith("theme:") ? action.slice(6) === theme() : action.slice(8) === state.profile;
+      const on = action.startsWith("theme:") ? action.slice(6) === theme()
+        : action.startsWith("lang:") ? action.slice(5) === (window.faktI18n?.LANG || "en")
+        : action.slice(8) === state.profile;
       item.setAttribute("aria-checked", String(on));
       item.classList.toggle("checked", on);
-      if (action.startsWith("theme:")) { item.disabled = false; continue; }
+      if (action.startsWith("theme:") || action.startsWith("lang:")) { item.disabled = false; continue; }
     }
-    if (item.dataset.keys) item.insertAdjacentHTML("beforeend", `<span class="keys">${esc(item.dataset.keys)}</span>`);
+    if (item.dataset.keys) item.insertAdjacentHTML("beforeend", `<span class="keys" data-no-i18n>${esc(keysText(item.dataset.keys))}</span>`);
     item.disabled = !!reason;
   }
 }
@@ -862,9 +876,41 @@ async function toggleMenu(button, menu) {
   if (first) first.focus();
 }
 
+// A shortcut as the Java app writes it in this language (Messages.shortcut): Strg+ in German, Maj+ and Entrée in French.
+function keysText(keys) {
+  const lang = window.faktI18n?.LANG || "en";
+  const shift = { de: "Umschalt+", fr: "Maj+", es: "Mayús+" }[lang] || "Shift+";
+  const enter = { de: "Eingabe", fr: "Entrée", es: "Intro" }[lang] || "Enter";
+  return keys.replace(/Ctrl\+/g, lang === "de" ? "Strg+" : "Ctrl+").replace(/Shift\+/g, shift)
+    .replace(/\bEnter\b/g, enter).replace(/\bEsc\b/g, lang === "fr" ? "Échap" : "Esc");
+}
+
+// Language: the window restarts in the chosen language and opens the invoice again (FacturxDesktopApp.chooseLanguage).
+let languageChoice = null;
+function chooseLanguage(id) {
+  const i18n = window.faktI18n;
+  if (!i18n || id === i18n.LANG) return;
+  languageChoice = id;
+  $("languageQuestion").textContent = tr(`Switch to ${i18n.NAMES[id]}?`);
+  $("languageCard").hidden = false;
+  $("languageRestart").focus();
+}
+$("languageCancel").addEventListener("click", () => { $("languageCard").hidden = true; languageChoice = null; });
+$("languageRestart").addEventListener("click", async () => {
+  const id = languageChoice;
+  $("languageCard").hidden = true;
+  if (!id || !(await confirmDiscard())) return;
+  localStorage.setItem(window.faktI18n.KEY, id);
+  sessionStorage.setItem("fakt.reopen", state.doc && state.doc.source ? state.doc.source : "");
+  state.tabs = [];
+  location.reload();
+});
+$("languageCard").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); $("languageCancel").click(); } });
+
 function runAction(action) {
   closeMenus();
   if (action.startsWith("theme:")) return setTheme(action.slice(6));
+  if (action.startsWith("lang:")) return chooseLanguage(action.slice(5));
   if (action.startsWith("profile:")) {
     state.profile = action.slice(8);
     $("profileSelect").value = state.profile;
@@ -1030,6 +1076,8 @@ for (const b of document.querySelectorAll(".bar-menu")) {
 }
 $("aboutBtn").addEventListener("click", () => toggleMenu($("aboutBtn"), $("aboutMenu")));
 $("themeBtn").addEventListener("click", () => toggleMenu($("themeBtn"), $("themeMenu")));
+$("langBtn").addEventListener("click", () => toggleMenu($("langBtn"), $("langMenu")));
+$("langCode").textContent = (window.faktI18n?.LANG || "en").toUpperCase();
 for (const menu of document.querySelectorAll(".menu")) {
   menu.addEventListener("click", (e) => {
     const item = e.target.closest("[data-action]");
@@ -1211,7 +1259,7 @@ function renderRecent() {
   $("recentFiles").innerHTML = list.length
     ? list.map((p, i) => {
         const name = baseName(p);
-        return `<div class="start-file"><button class="start-row start-secondary" data-recent="${i}" title="${esc(p)}"><span class="start-file-line"><span class="start-row-title">${esc(name)}</span><span class="start-row-description">${esc(shortFolder(p))}</span></span></button>
+        return `<div class="start-file"><button class="start-row start-secondary" data-recent="${i}" title="${esc(p)}"><span class="start-file-line" data-no-i18n><span class="start-row-title">${esc(name)}</span><span class="start-row-description">${esc(shortFolder(p))}</span></span></button>
           <button class="quiet-button icon start-remove" data-forget="${i}" title="Remove ${esc(name)}" aria-label="Remove ${esc(name)}">${icon("CLOSE_ICON", 14)}</button></div>`;
       }).join("")
     : `<div class="start-no-files">Invoices you open or save appear here.</div>`;
@@ -1387,4 +1435,8 @@ tauri.window.getCurrentWindow().onCloseRequested(async (event) => {
 invoke("app_version").then((v) => {
   if (!state.doc && !$("statusMsg").textContent) status("Invoice engine ready.");
 });
-invoke("initial_file").then((path) => path && openPath(path));
+// After a language change, the invoice that was open opens again.
+const reopen = sessionStorage.getItem("fakt.reopen");
+sessionStorage.removeItem("fakt.reopen");
+if (reopen !== null) { if (reopen) openPath(reopen); }
+else invoke("initial_file").then((path) => path && openPath(path));

@@ -402,9 +402,10 @@
       const parts = ENVIRONMENTS.map((e) => {
         const r = s.results[e];
         if (!r) return "";
-        return r.status === "Found" ? `${results(r.totalCount)} in ${e}` : r.status === "RateLimited" ? `asked to wait in ${e}` : `failed in ${e}`;
+        const tr = window.t || ((x) => x);
+        return tr(r.status === "Found" ? `${results(r.totalCount)} in ${e}` : r.status === "RateLimited" ? `asked to wait in ${e}` : `failed in ${e}`);
       }).filter(Boolean);
-      status(`Peppol Directory search for ${quoted(text)}: ${parts.join(", ")}.`);
+      status(`Peppol Directory search for ${quoted(text)} finished: ${parts.join(", ")} (Directory data, not checked live).`);
     }
   }
 
@@ -616,7 +617,14 @@
 
   invoke("country_list").then((list) => {
     const select = $("dirCountry");
-    for (const [code, name] of list) select.insertAdjacentHTML("beforeend", `<option value="${esc(code)}">${esc(`${code} - ${name}`)}</option>`);
+    // Country names in the chosen language, as Java's CountryNames.label: "FR - France".
+    const lang = window.faktI18n?.LANG || "en";
+    let names = null;
+    try { if (lang !== "en") names = new Intl.DisplayNames([lang], { type: "region" }); } catch (_) { names = null; }
+    const label = (code, name) => { try { return (names && names.of(code)) || name; } catch (_) { return name; } };
+    const rows = list.map(([code, name]) => [code, label(code, name)]);
+    if (names) rows.sort((a, b) => a[1].localeCompare(b[1], lang));
+    for (const [code, name] of rows) select.insertAdjacentHTML("beforeend", `<option value="${esc(code)}" data-no-i18n>${esc(`${code} - ${name}`)}</option>`);
   }).catch(() => {});
 
   updateMode();

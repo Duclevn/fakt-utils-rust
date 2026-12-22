@@ -65,7 +65,7 @@
     $("findings").hidden = !open;
     $("filters").hidden = true;
     $("drawerToggle").innerHTML = icon(open ? "DOWN_ICON" : "UP_ICON", 16);
-    $("drawerToggle").title = open ? "Hide the findings" : "Show the findings";
+    $("drawerToggle").title = open ? "Hide validation" : "Show validation";
     if (typeof renderReport === "function" && state.report) renderReport();
   }
   $("drawerToggle").addEventListener("click", () => setDrawer(!$("drawer").classList.contains("open")));
@@ -85,8 +85,21 @@
       return;
     }
     if (token !== overviewToken) return;
+    // A country in the window's language, and a type code's name from the Java bundle (InvoiceOverview).
+    const lang = window.faktI18n?.LANG || "en";
+    const localized = (r) => {
+      const v = String(r.value ?? "");
+      if (lang === "en") return v;
+      let m = /^(.*) \(([A-Z]{2})\)$/.exec(v);
+      if (m && r.label === "Country") {
+        try { return `${new Intl.DisplayNames([lang], { type: "region" }).of(m[2]) || m[1]} (${m[2]})`; } catch (_) { return v; }
+      }
+      m = /^(\w+) \((.+)\)$/.exec(v);
+      if (m && r.label === "Type code") return `${m[1]} (${window.faktI18n.t(m[2])})`;
+      return v;
+    };
     const rows = (list) => `<dl class="overview-rows">${list.map((r) =>
-      `<dt${r.hint ? ` title="${esc(r.hint)}"` : ""}>${esc(r.label)}</dt><dd class="${r.strong ? "strong" : ""}">${esc(r.value)}</dd>`).join("")}</dl>`;
+      `<dt${r.hint ? ` title="${esc(r.hint)}"` : ""}>${esc(r.label)}</dt><dd class="${r.strong ? "strong" : ""}">${esc(localized(r))}</dd>`).join("")}</dl>`;
     const section = (iconName, title, body, action = "", note = "") =>
       `<section class="overview-section"><div class="overview-section-head">${icon(iconName, 16, "overview-glyph")}<span class="overview-section-title">${esc(title)}</span>${action}</div>${body}${note ? `<p class="overview-note">${esc(note)}</p>` : ""}</section>`;
     const party = (p, iconName) => {

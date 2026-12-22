@@ -17,8 +17,16 @@
   let started = false;
   let run = 0;
 
+  // Country names in the chosen language, as Java's CountryNames; the other lists are data or translated as texts.
+  function countryName(item) {
+    const lang = window.faktI18n?.LANG || "en";
+    if (lang === "en" || !/^[A-Z]{2}$/.test(item.code || "")) return item.label;
+    try { return new Intl.DisplayNames([lang], { type: "region" }).of(item.code) || item.label; } catch { return item.label; }
+  }
+
   function options(select, items, value) {
-    const html = items.map((i) => `<option value="${esc(i.id)}">${esc(i.label)}</option>`).join("");
+    const country = select.id === "tiCountry";
+    const html = items.map((i) => `<option value="${esc(i.id)}">${esc(country ? countryName(i) : i.label)}</option>`).join("");
     if (select.dataset.html !== html) {
       select.innerHTML = html;
       select.dataset.html = html;
@@ -55,7 +63,7 @@
     $("tiNote").textContent = defaults.note;
     $("tiNote").hidden = !defaults.note;
     $("tiParties").innerHTML = defaults.parties
-      .map((p) => `<h2>${esc(p.title)}</h2><dl class="ti-facts">${p.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`)
+      .map((p) => `<h2>${esc(p.title)}</h2><dl class="ti-facts">${p.facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd data-no-i18n>${esc(v)}</dd>`).join("")}</dl>`)
       .join("");
     form.format = "";
     renderRows();
@@ -128,7 +136,7 @@
       row.querySelector("[data-amount]").textContent = v.adjustmentAmounts[i] ?? "";
     });
     $("tiTotals").innerHTML = v.totals.length
-      ? v.totals.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.sum ? "sum" : ""}">${esc(r.value)}</dd>`).join("")
+      ? v.totals.map((r) => `<dt>${esc(r.name)}</dt><dd class="${r.sum ? "sum" : ""}" data-no-i18n>${esc(r.value)}</dd>`).join("")
       : `<dt>Net</dt><dd>—</dd><dt>Total</dt><dd class="sum">—</dd>`;
     $("tiProblem").textContent = v.message || "";
     $("tiProblem").hidden = !v.message;

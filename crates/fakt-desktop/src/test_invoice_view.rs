@@ -102,7 +102,7 @@ pub fn country_defaults(id: &str) -> Value {
     };
     json!({
         "country": country.java_name(),
-        "countries": Country::ALL.iter().map(|c| json!({ "id": c.java_name(), "label": c.label() })).collect::<Vec<_>>(),
+        "countries": Country::ALL.iter().map(|c| json!({ "id": c.java_name(), "code": c.code(), "label": c.label() })).collect::<Vec<_>>(),
         "formats": country.formats().iter().map(|f| json!({ "id": f.java_name(), "label": f.label() })).collect::<Vec<_>>(),
         "vatRates": country.vat_rates().iter().map(|r| r.to_plain_string()).collect::<Vec<_>>(),
         "currency": country.currency(),

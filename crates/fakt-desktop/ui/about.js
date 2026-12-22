@@ -12,7 +12,7 @@
       info = await invoke("about_info");
       $("aboutVersion").textContent = info.version;
       $("aboutRuntime").textContent = info.runtime;
-      $("libNote").textContent = `The libraries bundled in Fakt-utils ${info.version}, from the build's Cargo.lock.`;
+      $("libNote").textContent = `The libraries bundled in Fakt-utils ${info.version}, listed when this version was built.`;
       renderLibraries();
       renderChangeLog();
     }
@@ -24,7 +24,7 @@
     const shown = info.libraries.filter((l) => !q || l.toLowerCase().includes(q));
     $("libList").innerHTML = shown.map((l) => {
       const [name, version = ""] = l.split(" ");
-      return `<li class="about-dependency-row"><span class="about-dependency-name">${esc(name)}</span><span class="spacer"></span><span class="about-dependency-version">${esc(version)}</span></li>`;
+      return `<li class="about-dependency-row" data-no-i18n><span class="about-dependency-name">${esc(name)}</span><span class="spacer"></span><span class="about-dependency-version">${esc(version)}</span></li>`;
     }).join("");
     $("libCount").textContent = shown.length === info.libraries.length ? `${shown.length} libraries` : `${shown.length} of ${info.libraries.length} libraries`;
   }
@@ -32,7 +32,7 @@
   // AboutPage.changeLogContent: each version, newest first, with its changes. English in every language.
   function renderChangeLog() {
     $("changeLogContent").innerHTML = (info.changeLog || [])
-      .map((r) => `<div class="about-release"><div class="about-section-title">${esc(r.version)}</div>` + r.changes.map((c) => `<div class="change"><div class="about-change-title">${esc(c.title)}</div><div class="about-text">${esc(c.description)}</div></div>`).join("") + `</div>`)
+      .map((r) => `<div class="about-release" data-no-i18n><div class="about-section-title">${esc(r.version)}</div>` + r.changes.map((c) => `<div class="change"><div class="about-change-title">${esc(c.title)}</div><div class="about-text">${esc(c.description)}</div></div>`).join("") + `</div>`)
       .join("");
   }
 

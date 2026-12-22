@@ -18,7 +18,7 @@
 
   function labels() {
     const n = view.doc ? view.doc.numPages : 0;
-    $("pageLabel").textContent = n ? `Page ${view.page} of ${n}` : "";
+    $("pageLabel").textContent = n ? `${window.faktI18n ? window.faktI18n.t("Page") : "Page"} ${view.page} / ${n}` : "";
     $("zoomLabel").textContent = n ? `${Math.round(view.zoom * 100)}%` : "";
     $("pagePrev").disabled = !n || view.page <= 1;
     $("pageNext").disabled = !n || view.page >= n;
@@ -51,6 +51,8 @@
     } catch (_) {
       /* cancelled by a newer page or zoom */
     }
+    // Only the shown page stays drawn: pdf.js can drop its fonts and operator lists.
+    page.cleanup();
     labels();
   }
 

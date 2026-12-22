@@ -194,7 +194,7 @@
           <span class="p-title">${esc(r.title)}</span>
           ${r.detail ? `<span class="p-detail muted">${esc(r.detail)}</span>` : ""}
           ${r.reason ? `<span class="p-reason muted">${esc(r.reason)}</span>` : ""}
-          ${r.keys ? `<span class="command-palette-shortcut">${esc(r.keys)}</span>` : ""}
+          ${r.keys ? `<span class="command-palette-shortcut" data-no-i18n>${esc(window.faktI18n ? window.faktI18n.keys(r.keys) : r.keys)}</span>` : ""}
         </li>`)
       .join("");
     $("paletteMessage").textContent = rows.length ? "" : result.message;

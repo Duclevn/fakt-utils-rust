@@ -40,7 +40,7 @@
       `<select data-facet="state" aria-label="State">${states.map((s) => `<option${s === f.state ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>` +
       list.facets.map((facet) => `<select data-facet="${esc(facet.key)}" aria-label="${esc(facet.label)}" title="${esc(facet.label)}">
           <option value="">${esc(facet.all)}</option>
-          ${facet.values.map((v) => `<option value="${esc(v.value)}"${f.facets[facet.key] === v.value ? " selected" : ""}>${esc(v.label)}</option>`).join("")}
+          ${facet.values.map((v) => `<option value="${esc(v.value)}"${f.facets[facet.key] === v.value ? " selected" : ""} data-no-i18n>${esc(v.label)}</option>`).join("")}
         </select>`).join("");
     $("clHead").innerHTML = `<tr>${list.columns.map((c) => `<th data-sort="${esc(c.key)}" style="width:${c.width}px">${esc(c.header)}${f.sort && f.sort.key === c.key ? (f.sort.desc ? " ▾" : " ▴") : ""}</th>`).join("")}</tr>`;
     refilter();
@@ -66,7 +66,7 @@
     // Only the first rows are drawn at once; a search narrows the rest.
     const rows = shown.slice(0, 400);
     $("clRows").innerHTML = rows
-      .map((e, i) => `<tr data-row="${i}" tabindex="-1">${list.columns
+      .map((e, i) => `<tr data-row="${i}" tabindex="-1" data-no-i18n>${list.columns
         .map((c, n) => {
           const v = e.cells[c.key] || "";
           // A deprecated or removed code as a small tinted badge; an active one leaves the cell empty.
@@ -109,13 +109,13 @@
         const links = d.links.map((l) => `<button type="button" class="code-lists-link${d.monospace ? " code-lists-mono" : ""}" data-link-list="${esc(l.list)}" data-link-query="${esc(l.query)}" title="Show in ${esc(data.lists.find((x) => x.id === l.list)?.title || "its list")}">${esc(l.text)}</button>`).join("");
         const copy = d.monospace && !d.links.length && d.value ? copyButton(i, `Copy ${d.label}`) : "";
         return `<div class="cl-detail"><div class="code-lists-key-line"><span class="code-lists-key">${esc(d.label)}</span><span class="spacer"></span>${copy}</div>
-          ${links ? `<div class="cl-links">${links}</div>` : `<div class="code-lists-value${d.monospace ? " code-lists-mono" : ""}">${esc(d.value)}</div>`}</div>`;
+          ${links ? `<div class="cl-links">${links}</div>` : `<div class="code-lists-value${d.monospace ? " code-lists-mono" : ""}" data-no-i18n>${esc(d.value)}</div>`}</div>`;
       })
       .join("");
     $("clDetails").innerHTML = `
-      <div class="cl-heading"><h2 class="code-lists-detail-title">${esc(entry.name)}</h2>
+      <div class="cl-heading"><h2 class="code-lists-detail-title" data-no-i18n>${esc(entry.name)}</h2>
         <div class="cl-state-line">${stateBadge(entry.state)}<span class="about-text">${esc(entry.stateMeaning)}</span></div></div>
-      <div class="code-lists-code-well"><span class="code-lists-code code-lists-mono">${esc(entry.code)}</span>${copyButton("code", "Copy the code (Ctrl+C in the table)")}</div>
+      <div class="code-lists-code-well"><span class="code-lists-code code-lists-mono" data-no-i18n>${esc(entry.code)}</span>${copyButton("code", "Copy the code (Ctrl+C in the table)")}</div>
       ${details ? `<div class="cl-fields">${details}</div>` : ""}`;
     $("clDetails").onclick = async (e) => {
       const copy = e.target.closest("[data-copy]");

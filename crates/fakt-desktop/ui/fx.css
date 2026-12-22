@@ -160,7 +160,7 @@ svg[data-icon], .ico { fill: currentColor; flex: none; }
 }
 .document-profile-badge:empty { display: none; }
 .document-state { color: var(--app-text-secondary); max-width: 9em; white-space: nowrap; }
-.document-state.document-unsaved { color: var(--app-warning-text, #b54708); }
+.document-state.document-unsaved { color: var(--app-warning); }
 
 /* Split buttons: Convert (red) and Validate (amber). */
 .split { display: inline-flex; align-items: stretch; border-radius: 8px; border: 1px solid; min-height: 2.333em; }
@@ -231,9 +231,9 @@ svg[data-icon], .ico { fill: currentColor; flex: none; }
 .drawer-title { font-weight: 600; color: var(--app-text); cursor: pointer; white-space: nowrap; }
 .verdict { color: var(--app-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .verdict-hint { color: var(--app-text-secondary); }
-.verdict-passed { color: var(--app-success-text, #067647); }
-.verdict-errors { color: var(--app-danger-text, #b42318); font-weight: 600; }
-.verdict-warnings { color: var(--app-warning-text, #b54708); font-weight: 600; }
+.verdict-passed { color: var(--app-success); }
+.verdict-errors { color: var(--app-error-ink); font-weight: 600; }
+.verdict-warnings { color: var(--app-warning); font-weight: 600; }
 .verdict-stale { color: var(--app-text-secondary); }
 .validation-drawer .findings { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--app-tool-border); margin: 0; }
 .rule-pick { display: inline-flex; align-items: center; gap: 6px; }
@@ -290,7 +290,7 @@ html[data-theme=light] .document-card { border-color: #4d6178; }
 /* ---- Findings table ---- */
 .validation-drawer .findings { list-style: none; padding: 0; }
 .findings li.finding, .findings li.findings-header {
-  display: grid; grid-template-columns: 20px minmax(80px, 12em) minmax(0, 1fr) minmax(0, 15em) 4em; gap: 8px; align-items: center;
+  display: grid; grid-template-columns: 20px minmax(64px, min(12em, 24%)) minmax(0, 1fr) minmax(0, min(15em, 28%)) 4em; gap: 8px; align-items: center;
   padding: 3px 12px 3px 8px; min-height: 24px; border: 0; border-radius: 0; background: transparent;
 }
 .findings li.findings-header { color: var(--app-text-secondary); font-size: 0.917em; border-bottom: 1px solid var(--app-tool-border); position: sticky; top: 0; background: var(--app-tool-surface); z-index: 1; }
@@ -305,7 +305,7 @@ html[data-theme=light] .document-card { border-color: #4d6178; }
 .findings .sev-warning { fill: var(--app-warning-icon, #f79009); }
 .findings .sev-info { fill: var(--app-link); }
 .findings li.findings-empty { padding: 12px 180px; color: var(--app-text-secondary); display: flex; align-items: center; gap: 8px; }
-.findings .ok-glyph { fill: var(--app-success-text, #067647); }
+.findings .ok-glyph { fill: var(--app-success); }
 .set-filter { color: var(--app-text-secondary); }
 
 .drawer-head .verdict { flex: none; }
@@ -506,3 +506,32 @@ body.peppol-open .start-columns { grid-template-columns: minmax(0, 1fr); gap: 1.
 
 /* The Start screen's left edge stays where the Java app puts it. */
 .start-content { width: 100%; max-width: none; margin: auto 0; padding: 2em 2em 2em max(2em, calc((100% - 60em) / 2)); }
+
+/* Convert keeps its colour in every theme (peppol-utils-dark/-dimmed/-christmas.css). */
+html[data-theme=dark] .convert-menu { --convert-fill: #933d40; --convert-hover: #a14346; --convert-ink: #ffffff; border-color: transparent; }
+html[data-theme=dimmed] .convert-menu { --convert-fill: #a74b40; --convert-hover: #b55246; --convert-ink: #ffffff; border-color: transparent; }
+html[data-theme=christmas] .convert-menu { --convert-fill: #1f6b4a; --convert-hover: #175a3d; --convert-ink: #ffffff; border-color: transparent; }
+html[data-theme=dark], html[data-theme=dimmed] { color-scheme: dark; }
+/* A narrow card keeps one toolbar row: the modes never wrap, the tools give way at the right. */
+.document-mode { white-space: nowrap; flex: none; }
+.document-toolbar { overflow: hidden; flex-wrap: nowrap; }
+.document-toolbar > * { flex-shrink: 0; }
+
+/* ---------------------------------------------------------------- language (TopBar.installLanguageMenu, chooseLanguage) */
+.bar-language { display: inline-flex; align-items: center; gap: 5px; }
+.language-globe { fill: transparent; stroke: var(--app-text); stroke-width: 1.3px; flex: none; }
+.bar-language .language-globe { stroke: var(--bar-menu-text); }
+#langMenu button { white-space: pre; }
+.language-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: var(--app-scrim, rgba(16, 24, 40, .3)); }
+.language-overlay[hidden] { display: none; }
+.language-panel { max-width: 460px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 8px; padding: 24px 30px; color: var(--app-text); box-shadow: var(--app-shadow-overlay, 0 8px 24px rgba(16, 24, 40, .18)); }
+.language-question { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+.language-detail { margin: 0; font-weight: 400; color: var(--app-text-secondary); font-size: 12px; line-height: 1.4; }
+.language-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.language-actions button { min-width: 6em; height: 28px; padding: 0 14px; font: inherit; font-size: 12px; border-radius: 6px; cursor: pointer; }
+.language-actions .quiet-button { background: transparent; border: 1px solid var(--app-border-strong); color: var(--app-text); }
+.primary-action { background: var(--app-accent); border: 1px solid var(--app-accent); color: var(--app-on-accent); font-weight: 600; }
+.primary-action:hover { background: var(--app-accent-hover); border-color: var(--app-accent-hover); }
+
+/* The header's names shorten like the cells under them, so a narrow drawer never overlaps them. */
+.findings li.findings-header > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

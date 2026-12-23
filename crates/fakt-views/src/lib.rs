@@ -30,12 +30,18 @@
 
 pub mod actions;
 pub mod change_log;
+pub mod christmas;
 pub mod code_lists;
+pub mod core_messages;
 pub mod desktop;
+pub mod elements;
+pub mod findings;
+pub mod ghosts;
 mod i18n;
 pub mod overview;
 pub mod peppol_view;
 pub mod test_invoice_view;
 pub mod validation;
+pub mod versions;
 
 pub use i18n::Language;

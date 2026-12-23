@@ -5,7 +5,7 @@
 use crate::anonymize::strip;
 use crate::dom::{Document, Element, Node};
 use crate::xml::XmlDocument;
-use crate::{FaktError, Result, ValidationIssue};
+use crate::{Result, ValidationIssue};
 use regex::Regex;
 use std::sync::LazyLock;
 
@@ -14,10 +14,6 @@ const CAC_NS: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggrega
 
 /// The specification identifier (BT-24) of XRechnung 3.0.
 pub const XRECHNUNG_3_0: &str = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
-
-fn err<T>(m: impl Into<String>) -> Result<T> {
-    Err(FaktError::Facturx(m.into()))
-}
 
 /// Factur-X and ZUGFeRD 2, also in the spellings of their first releases.
 static FACTURX_PROFILE: LazyLock<Regex> = LazyLock::new(|| {
@@ -51,9 +47,9 @@ pub fn facturx_specification(specification: &str) -> Result<String> {
         return Ok(if XRECHNUNG.is_match(&key) { value.to_string() } else { EN_16931.to_string() });
     }
     if value.is_empty() {
-        err("A Factur-X PDF needs an invoice that names its specification (BT-24).")
+        Err(facturx!(FACTURX_PROFILE, "A Factur-X PDF needs an invoice that names its specification (BT-24)."))
     } else {
-        err(format!("A Factur-X PDF needs an invoice that follows EN 16931. This one names {value} (BT-24)."))
+        Err(facturx!(FACTURX_PROFILE, "A Factur-X PDF needs an invoice that follows EN 16931. This one names {} (BT-24).", value))
     }
 }
 
@@ -69,10 +65,10 @@ pub fn xrechnung_specification(specification: &str) -> Result<String> {
         return Ok(XRECHNUNG_3_0.to_string());
     }
     if value.is_empty() {
-        err("A ZUGFeRD XRECHNUNG PDF needs an invoice that names its specification (BT-24).")
+        Err(facturx!(XRECHNUNG_PROFILE, "A ZUGFeRD XRECHNUNG PDF needs an invoice that names its specification (BT-24)."))
     } else {
-        err(format!(
-            "XRechnung takes an invoice that follows EN 16931 without extensions. This one names {value} (BT-24). No ZUGFeRD XRECHNUNG PDF was made."
+        Err(facturx!(XRECHNUNG_PROFILE,
+            "XRechnung takes an invoice that follows EN 16931 without extensions. This one names {} (BT-24). No ZUGFeRD XRECHNUNG PDF was made.", value
         ))
     }
 }
@@ -122,7 +118,7 @@ fn refuse_lost_ubl_content(ubl: &Document) -> Result<()> {
         }
         elements_named(root, Some(CAC_NS), name, &mut found);
         if !found.is_empty() {
-            return err(format!("This invoice has {what} (cac:{name}), which the conversion to CII cannot keep. No Factur-X PDF was made."));
+            return Err(facturx!(CONVERSION_LOSS, "This invoice has {} (cac:{}), which the conversion to CII cannot keep. No Factur-X PDF was made.", what, name));
         }
     }
     let mut different = std::collections::HashSet::new();
@@ -142,16 +138,16 @@ fn refuse_lost_ubl_content(ubl: &Document) -> Result<()> {
             break;
         }
         if !under_root {
-            return err(
+            return Err(facturx!(LINE_REFERENCE,
                 "This invoice has a line that refers to an earlier invoice (cac:BillingReference), which the conversion to CII cannot keep. No Factur-X PDF was made.",
-            );
+            ));
         }
         different.insert(crate::convert::loss::text(e));
     }
     if different.len() > 1 {
-        return err(
+        return Err(facturx!(MULTIPLE_REFERENCES,
             "This invoice refers to several earlier invoices (cac:BillingReference), and the conversion to CII keeps only one. No Factur-X PDF was made.",
-        );
+        ));
     }
     Ok(())
 }
@@ -190,7 +186,7 @@ fn cii_for_pdf(xml: &[u8], specification_of: fn(&str) -> Result<String>) -> Resu
         } else if crate::document::require_xml_within_limit(xml).is_ok() && crate::convert::is_cii_syntax_document(doc) {
             None
         } else {
-            return err("A Factur-X PDF can be made from a CII invoice or a UBL invoice or credit note.");
+            return Err(facturx!(NOT_INVOICE, "A Factur-X PDF can be made from a CII invoice or a UBL invoice or credit note."));
         }
     };
     let source = cii.as_deref().unwrap_or(xml);
@@ -249,7 +245,7 @@ pub fn convert_to_zugferd_xrechnung(xml: &[u8]) -> Result<Vec<u8>> {
     let report = crate::validate_xml(&cii, "xrechnung.xml", crate::ValidationProfile::Default, "");
     let failures: Vec<&ValidationIssue> = report.issues().iter().filter(|i| i.fatal() || i.error()).collect();
     if !failures.is_empty() {
-        return err(xrechnung_refusal(&failures));
+        return Err(facturx!(XRECHNUNG_VALIDATION, "{}", xrechnung_refusal(&failures)));
     }
     crate::pdf_save::create_facturx_from_rendered_pdf(&crate::visualize::visualize_xml_into_pdf(&cii)?, &cii)
 }
@@ -260,7 +256,7 @@ pub fn anonymize_to_facturx(cii_xml: &[u8]) -> Result<Vec<u8>> {
     crate::document::require_xml_within_limit(cii_xml)?;
     let anonymized = crate::anonymize::anonymize(cii_xml)?;
     if !crate::analyze::is_cii_syntax(&anonymized) {
-        return err("A Factur-X PDF carries CII XML; save the anonymized copy of a UBL invoice as XML.");
+        return Err(facturx!(ANONYMIZE_UBL, "A Factur-X PDF carries CII XML; save the anonymized copy of a UBL invoice as XML."));
     }
     let pages = crate::visualize::visualize_xml_into_pdf(&anonymized)?;
     crate::pdf_save::create_facturx_from_rendered_pdf(&pages, &anonymized)

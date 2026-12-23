@@ -332,10 +332,6 @@ pub trait NetworkClient: Send + Sync {
     fn lookup(&self, participant: &ParticipantId, environment: Environment) -> std::result::Result<NetworkResult, String>;
 }
 
-fn err<T>(m: impl Into<String>) -> Result<T> {
-    Err(FaktError::Facturx(m.into()))
-}
-
 /// Java `String.trim ()`.
 fn trim(s: &str) -> &str {
     s.trim_matches(|c: char| c <= ' ')
@@ -369,24 +365,24 @@ pub fn parse_participant_id(input: &str) -> Result<ParticipantId> {
     if identifier.len() >= prefix.len() && identifier.is_char_boundary(prefix.len()) && identifier[..prefix.len()].eq_ignore_ascii_case(&prefix) {
         identifier = trim(&identifier[prefix.len()..]).to_string();
     } else if identifier.contains("::") {
-        return err("Use an ISO 6523 participant identifier such as 0225:123456789.");
+        return Err(facturx!(PARTICIPANT_ID, "Use an ISO 6523 participant identifier such as 0225:123456789."));
     }
     let separator = identifier.find(':');
     let Some(separator) = separator.filter(|&s| s > 0 && s != identifier.len() - 1) else {
-        return err("Enter the participant scheme and value, for example 0225:123456789.");
+        return Err(facturx!(PARTICIPANT_SCHEME, "Enter the participant scheme and value, for example 0225:123456789."));
     };
     let scheme = trim(&identifier[..separator]).to_string();
     let value = trim(&identifier[separator + 1..]).to_string();
     match id::scheme_of_iso6523(&scheme) {
         Some(d) if !is_removed(&d) => {}
-        _ => return err(format!("Participant scheme {scheme} is not an active Peppol scheme.")),
+        _ => return Err(facturx!(INACTIVE_SCHEME, "Participant scheme {} is not an active Peppol scheme.", scheme)),
     }
     if scheme == NON_REGISTRABLE_CODDEST {
-        return err(format!("Participant scheme {scheme} cannot be registered in Peppol SML/SMP."));
+        return Err(facturx!(INVALID_SCHEME, "Participant scheme {} cannot be registered in Peppol SML/SMP.", scheme));
     }
     let participant = ParticipantId::new(&scheme, &value)?;
     if !id::is_participant_value_valid(PARTICIPANT_META_SCHEME, &participant.display_value()) {
-        return err(format!("The participant value does not match the format required by scheme {scheme}."));
+        return Err(facturx!(PARTICIPANT_FORMAT, "The participant value does not match the format required by scheme {}.", scheme));
     }
     Ok(participant)
 }

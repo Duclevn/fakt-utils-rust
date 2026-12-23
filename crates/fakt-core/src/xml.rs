@@ -175,13 +175,13 @@ pub struct XmlDocument {
 impl XmlDocument {
     /// Parses XML bytes; the error is "XML is not well-formed: …".
     pub fn parse(bytes: &[u8]) -> Result<XmlDocument> {
-        let text = decode(bytes).map_err(|e| FaktError::Facturx(format!("XML is not well-formed: {e}")))?;
+        let text = decode(bytes).map_err(|e| facturx!(MALFORMED_XML, "XML is not well-formed: {}", e))?;
         let text: Box<str> = text.into_boxed_str();
         // SAFETY: `doc` borrows the heap buffer of `text`, which never moves or changes while
         // this struct lives, and `doc` is dropped no later than `text`.
         let static_text: &'static str = unsafe { &*(text.as_ref() as *const str) };
         let doc = roxmltree::Document::parse_with_options(static_text, roxmltree::ParsingOptions { allow_dtd: false, nodes_limit: u32::MAX, ..Default::default() })
-            .map_err(|e| FaktError::Facturx(format!("XML is not well-formed: {}", parse_message(&e))))?;
+            .map_err(|e| facturx!(MALFORMED_XML, "XML is not well-formed: {}", parse_message(&e)))?;
         Ok(XmlDocument { doc, _text: text })
     }
 
@@ -225,26 +225,26 @@ pub fn read_xml_file(path: &std::path::Path) -> Result<Vec<u8>> {
     match meta {
         Ok(m) if m.is_file() => {
             if m.len() > MAX_SOURCE_FILE_BYTES {
-                return Err(FaktError::Facturx(format!("Invoice file exceeds the {} MiB limit.", MAX_SOURCE_FILE_BYTES / (1024 * 1024))));
+                return Err(facturx!(SOURCE_LIMIT, "Invoice file exceeds the {} MiB limit.", MAX_SOURCE_FILE_BYTES / (1024 * 1024)));
             }
             if m.len() as usize > MAX_XML_BYTES {
-                return Err(FaktError::Facturx(xml_file_limit()));
+                return Err(xml_file_limit());
             }
         }
         _ => {
             let abs = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-            return Err(FaktError::Facturx(format!("Invoice file does not exist or is not a regular file: {}", abs.display())));
+            return Err(facturx!(FILE_MISSING, "Invoice file does not exist or is not a regular file: {}", abs.display()));
         }
     }
-    let bytes = std::fs::read(path).map_err(|e| FaktError::Facturx(format!("Could not read XML file: {e}")))?;
+    let bytes = std::fs::read(path).map_err(|e| facturx!(READ_XML, "Could not read XML file: {}", e))?;
     if bytes.len() > MAX_XML_BYTES {
-        return Err(FaktError::Facturx(xml_file_limit()));
+        return Err(xml_file_limit());
     }
     Ok(bytes)
 }
 
-fn xml_file_limit() -> String {
-    format!("XML file exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))
+fn xml_file_limit() -> FaktError {
+    facturx!(XML_LIMIT, "XML file exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))
 }
 
 #[cfg(test)]

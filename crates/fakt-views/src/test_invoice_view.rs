@@ -537,14 +537,13 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
         match build(country, format, process, form, &read) {
             Ok(valid) => invoice = Some(valid),
             Err(e) => {
-                problem = Some(if sums.line_amounts.iter().any(|v| v.signum() < 0) {
-                    lang.text("test.invoice.discount.line").into()
-                } else if let Some(v) = sums.vat.iter().find(|v| v.taxable.signum() < 0) {
-                    lang.format("test.invoice.discount.rate", &[&v.rate.to_plain_string()])
-                } else if lang == Language::En {
-                    e.to_string()
-                } else {
-                    lang.text("core.TEST_LINES").into()
+                use fakt_core::MessageCode::TEST_DISCOUNT;
+                problem = Some(match (e.code(), e.params()) {
+                    (Some(TEST_DISCOUNT), []) => lang.text("test.invoice.discount.line").into(),
+                    (Some(TEST_DISCOUNT), [rate]) => {
+                        lang.format("test.invoice.discount.rate", &[rate])
+                    }
+                    _ => crate::core_messages::detailed_error(lang, &e),
                 });
             }
         }
@@ -646,7 +645,7 @@ pub fn create(
 ) -> fakt_core::Result<Created> {
     let (state, invoice) = evaluate(lang, form);
     if let Some(reason) = state.message {
-        return Err(fakt_core::FaktError::Facturx(reason));
+        return Err(fakt_core::FaktError::Facturx(reason.into()));
     }
     let target = actions::new_file_target(lang, target, state.extension, open_files)?;
     let invoice = invoice.expect("a complete form has a validated invoice");
@@ -779,6 +778,13 @@ mod tests {
         assert_eq!(
             view(En, &f).message.as_deref().unwrap(),
             "A discount is larger than its line"
+        );
+        f.adjustments[0].target = ti::WHOLE_INVOICE;
+        f.adjustments[0].amount = "1100.00".into();
+        f.adjustments[0].rate = "19".into();
+        assert_eq!(
+            view(Language::Fr, &f).message.as_deref(),
+            Some("La remise dépasse le montant des lignes à 19 % de TVA")
         );
     }
 

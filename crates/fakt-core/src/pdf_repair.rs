@@ -642,7 +642,7 @@ fn repair_resources(
 
 /// `FacturxPdfRepairSupport.sanitizePdfForReembedding`.
 pub fn sanitize_pdf_for_reembedding(doc: &mut Document) -> crate::Result<()> {
-    let root = doc.trailer.get(b"Root").and_then(|r| r.as_reference()).map_err(|e| crate::FaktError::Facturx(e.to_string()))?;
+    let root = doc.trailer.get(b"Root").and_then(|r| r.as_reference()).map_err(|e| crate::FaktError::Facturx(e.to_string().into()))?;
     crate::pdf_save::remove_facturx_attachment_references(doc, root)?;
     crate::pdf_save::remove_empty_acro_form(doc, root)?;
     let (used, complete) = used_font_codes(doc);

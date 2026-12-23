@@ -38,9 +38,11 @@ Snow uses monotonic `Duration` timestamps. Its minimum frame interval is 33,333,
 
 ## Core errors
 
-`core_messages::Code::lookup("XML_LIMIT")` accepts a Java exception code or its `core.` bundle key. `Code::translation(lang)` gives the literal bundle entry. Use `core_messages::summary(lang, code, original)` or `detailed` for Java dialog behavior. English and unknown codes preserve the original diagnostic. Detailed translations retain the original once. The 91 keys in [validation-messages.tsv](validation-messages.tsv) and their five translations come from Java 2.4.9 `messages*.properties`.
+Pass the original `FaktError` to `core_messages::error(lang, &failure)` for a summary or `core_messages::detailed_error(lang, &failure)` for a dialog with the original diagnostic once. English and uncoded failures keep the exact original text. The 91 summaries in [validation-messages.tsv](validation-messages.tsv) come from Java 2.4.9 `messages*.properties` in all five languages.
 
-`FaktError::Facturx(String)` has no exception code. Core needs to expose an optional stable `FacturxException.Code` name alongside the existing diagnostic, set where each error originates and preserved through wrapping and worker transport. Until then pass `None` for uncoded failures. Keep `UNSPECIFIED` (including Java signed-PDF save failures) and unrelated errors uncoded. Validation rule IDs such as `XML-MALFORMED` belong to a separate namespace and their messages remain in report text.
+`FaktError::Facturx(CoreMessage)` carries the original text, optional code and diagnostic arguments. Across a worker boundary, keep `failure.code().map(|c| c.name())`, `failure.params()` in display order and `failure.to_string()` together. For a received code name or `core.` bundle key, use `Code::lookup` with `core_messages::summary` or `detailed`. Java's generic summaries take no arguments. The test invoice form uses the rate argument for a localized discount warning.
+
+Java `UNSPECIFIED` (including signed-PDF save refusals) and unrelated errors have no code. Validation rule IDs such as `XML-MALFORMED` belong to a separate namespace and their messages remain in report text.
 
 The following table lists the required identifiers by Java source. Some codes occur in several operations.
 

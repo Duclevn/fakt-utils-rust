@@ -14,10 +14,6 @@ pub const MAX_ADJUSTMENTS: usize = 5;
 const MAX_DESCRIPTION: usize = 100;
 const PAYMENT_DAYS: i64 = 30;
 
-fn err<T>(m: impl Into<String>) -> Result<T> {
-    Err(FaktError::Facturx(m.into()))
-}
-
 fn dec(s: &str) -> Decimal {
     s.parse().expect("a decimal literal")
 }
@@ -368,7 +364,7 @@ fn is_xml_text(s: &str) -> bool {
 
 fn require_positive(value: &Decimal, decimals: i64, max: &Decimal, message: &str) -> Result<()> {
     if value.signum() <= 0 || value > max || value.stripped_scale() > decimals {
-        return err(message);
+        return Err(facturx!(TEST_AMOUNT, "{}", message));
     }
     Ok(())
 }
@@ -379,7 +375,7 @@ impl Line {
         let description = java_strip(description).to_string();
         let len = description.encode_utf16().count();
         if description.is_empty() || len > MAX_DESCRIPTION || !is_xml_text(&description) {
-            return err(format!("Description: 1 to {MAX_DESCRIPTION} characters"));
+            return Err(facturx!(TEST_DESCRIPTION, "Description: 1 to {} characters", MAX_DESCRIPTION));
         }
         require_positive(&quantity, 3, &max_quantity(), "Quantity: above 0, up to 9,999, at most 3 decimals")?;
         require_positive(&net_price, 4, &max_amount(), "Net price: above 0, up to 99,999.99, at most 4 decimals")?;
@@ -409,10 +405,10 @@ impl Adjustment {
         require_positive(&amount, 2, &max_amount(), "Discount or charge: above 0, up to 99,999.99, at most 2 decimals")?;
         let amount = amount.set_scale_half_up(2);
         if line < WHOLE_INVOICE {
-            return err("line");
+            return Err(FaktError::Facturx("line".into()));
         }
         if line == WHOLE_INVOICE && vat_rate.is_none() {
-            return err("vatRate");
+            return Err(FaktError::Facturx("vatRate".into()));
         }
         Ok(Adjustment { charge, line, amount, vat_rate })
     }
@@ -546,7 +542,7 @@ pub fn processes(country: Country, format: Format, credit_note: bool) -> Vec<Pro
 
 fn require_rate(country: Country, rate: &Decimal) -> Result<()> {
     if !country.vat_rates().iter().any(|r| r == rate) {
-        return err(format!("{} % is not a VAT rate of {}.", rate.to_plain_string(), country.label()));
+        return Err(facturx!(TEST_RATE, "{} % is not a VAT rate of {}.", rate.to_plain_string(), country.label()));
     }
     Ok(())
 }
@@ -567,13 +563,13 @@ impl TestInvoice {
         adjustments: Vec<Adjustment>,
     ) -> Result<TestInvoice> {
         if !country.formats().contains(&format) {
-            return err(format!("{} is not available for {}.", format.label(), country.label()));
+            return Err(facturx!(TEST_FORMAT, "{} is not available for {}.", format.label(), country.label()));
         }
         if !processes(country, format, credit_note).contains(&process) {
-            return err(format!("The process {} is not valid for this document.", process.value()));
+            return Err(facturx!(TEST_PROCESS, "The process {} is not valid for this document.", process.value()));
         }
-        let require_number = |field: &str, v: &str| if is_valid_number(v) { Ok(()) } else { err(format!("{field}: 1 to 35 letters, digits or - + _ /")) };
-        let require_date = |field: &str, d: Option<Date>| if is_valid_date(d) { Ok(()) } else { err(format!("{field}: a date from 2000 to 2099")) };
+        let require_number = |field: &str, v: &str| if is_valid_number(v) { Ok(()) } else { Err(facturx!(TEST_NUMBER, "{}: 1 to 35 letters, digits or - + _ /", field)) };
+        let require_date = |field: &str, d: Option<Date>| if is_valid_date(d) { Ok(()) } else { Err(facturx!(TEST_DATE, "{}: a date from 2000 to 2099", field)) };
         require_number("Invoice number", number)?;
         require_date("Issue date", issue_date)?;
         let (preceding_number, preceding_date) = if credit_note {
@@ -584,14 +580,14 @@ impl TestInvoice {
             (String::new(), None)
         };
         if lines.is_empty() || lines.len() > MAX_LINES || adjustments.len() > MAX_ADJUSTMENTS {
-            return err(format!("A test invoice has 1 to {MAX_LINES} lines and at most {MAX_ADJUSTMENTS} discounts and charges."));
+            return Err(facturx!(TEST_LINES, "A test invoice has 1 to {} lines and at most {} discounts and charges.", MAX_LINES, MAX_ADJUSTMENTS));
         }
         for line in &lines {
             require_rate(country, &line.vat_rate)?;
         }
         for a in &adjustments {
             if a.line >= lines.len() as i32 {
-                return err("A discount or charge belongs to a line that does not exist.");
+                return Err(facturx!(TEST_ADJUSTMENT, "A discount or charge belongs to a line that does not exist."));
             }
             if a.line < 0 {
                 require_rate(country, a.vat_rate.as_ref().expect("checked by Adjustment::new"))?;
@@ -599,11 +595,11 @@ impl TestInvoice {
         }
         let totals = Totals::of(&lines, &adjustments, process.already_paid());
         if totals.line_amounts.iter().any(|a| a.signum() < 0) {
-            return err("A discount is larger than its line");
+            return Err(facturx!(TEST_DISCOUNT, "A discount is larger than its line"));
         }
         for vat in &totals.vat {
             if vat.taxable.signum() < 0 {
-                return err(format!("The discount is larger than the lines at {} % VAT", vat.rate.to_plain_string()));
+                return Err(facturx!(TEST_DISCOUNT, "The discount is larger than the lines at {} % VAT", vat.rate.to_plain_string()));
             }
         }
         Ok(TestInvoice {

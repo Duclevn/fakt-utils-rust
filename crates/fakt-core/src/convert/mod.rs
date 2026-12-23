@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 use crate::dom::{Document, Element, Node};
 use crate::xml::XmlDocument;
-use crate::{FaktError, Result};
+use crate::Result;
 
 const UBL_INVOICE_NS: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
 const UBL_CREDIT_NOTE_NS: &str = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2";
@@ -27,10 +27,6 @@ const CBC_NS: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicCo
 pub static CII_D16B: jaxb::SchemaOrder = jaxb::SchemaOrder { root: cii_d16b_order::ROOT, types: cii_d16b_order::TYPES };
 pub static UBL21_INVOICE: jaxb::SchemaOrder = jaxb::SchemaOrder { root: ubl21_order::ROOT, types: ubl21_order::TYPES };
 pub static UBL21_CREDIT_NOTE: jaxb::SchemaOrder = jaxb::SchemaOrder { root: ("CreditNote", "CreditNoteType"), types: ubl21_order::TYPES };
-
-fn err<T>(m: impl Into<String>) -> Result<T> {
-    Err(FaktError::Facturx(m.into()))
-}
 
 /// CII made from UBL, and the file it would be saved as.
 #[derive(Debug, Clone)]
@@ -82,7 +78,7 @@ const CII_D16B_XSD: &str = "external/schemas/d16b/data/standard/CrossIndustryInv
 fn rejection(source_text: &str, doc: &roxmltree::Document, e: &fakt_xsd::XsdError) -> String {
     let node = doc.get_node(e.node).map(|n| source_text[n.range()].to_string()).unwrap_or_default();
     format!(
-        "The UBL-to-CII converter rejected this invoice. [[SingleError@0x00000000: ErrorLevel=FATAL_ERROR; ErrorFieldName={node}\n; ErrorLocation=[]; ErrorText=[Text={m}]; LinkedException=org.xml.sax.SAXParseException; {m}]]",
+        "[[SingleError@0x00000000: ErrorLevel=FATAL_ERROR; ErrorFieldName={node}\n; ErrorLocation=[]; ErrorText=[Text={m}]; LinkedException=org.xml.sax.SAXParseException; {m}]]",
         m = e.message
     )
 }
@@ -93,14 +89,14 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
     let parsed = XmlDocument::parse(ubl)?;
     let doc = parsed.doc();
     if !is_ubl_root(doc) {
-        return err("Cannot convert: XML is not UBL Invoice or CreditNote syntax.");
+        return Err(facturx!(NOT_UBL, "Cannot convert: XML is not UBL Invoice or CreditNote syntax."));
     }
     let source = std::path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
     let suggested = next_available_path(&ubl_to_cii_output_path(&source))?;
     let credit = doc.root_element().tag_name().name() == "CreditNote";
     if let Some(first) = first_ubl_schema_error(credit, doc) {
         let text = crate::xml::decode(ubl).unwrap_or_default();
-        return err(rejection(&text, doc, &first));
+        return Err(facturx!(UBL_REJECTED, "The UBL-to-CII converter rejected this invoice. {}", rejection(&text, doc, &first)));
     }
     let tree = Document::from_roxmltree(doc);
     let root = tree.root().expect("a root element");
@@ -108,7 +104,7 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
     restore_zero_tax_total(root, &mut cii);
     let xml = jaxb::write(&cii, ubl2cii::NAMESPACES, &CII_D16B).into_bytes();
     if xml.is_empty() {
-        return err("The UBL-to-CII converter did not produce a CII XML document.");
+        return Err(facturx!(CII_MISSING, "The UBL-to-CII converter did not produce a CII XML document."));
     }
     crate::document::require_xml_within_limit(&xml)?;
     Ok(UblToCiiResult { xml, suggested_output_path: suggested })
@@ -118,7 +114,7 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
 pub fn convert_ubl_to_cii(source: &Path, ubl: &[u8]) -> Result<PathBuf> {
     let result = convert_ubl_to_cii_content(source, ubl)?;
     crate::atomic::write_new(&result.suggested_output_path, &result.xml)
-        .map_err(|e| FaktError::Facturx(format!("Could not save converted CII: {e}")))?;
+        .map_err(|e| facturx!(SAVE_CII, "Could not save converted CII: {}", e))?;
     Ok(result.suggested_output_path)
 }
 
@@ -208,7 +204,7 @@ pub fn next_available_path(preferred: &Path) -> Result<PathBuf> {
             return Ok(candidate);
         }
     }
-    err("Could not create a unique converted XML output filename.")
+    Err(facturx!(OUTPUT_NAME, "Could not create a unique converted XML output filename."))
 }
 
 /// UBL made from CII, and the file it would be saved as.
@@ -366,7 +362,7 @@ pub fn convert_cii_to_ubl_content(source: &Path, cii: &[u8]) -> Result<CiiToUblR
     let parsed = XmlDocument::parse(cii)?;
     let doc = parsed.doc();
     if !is_cii_syntax_document(doc) {
-        return err("Cannot convert: XML is not CII syntax.");
+        return Err(facturx!(NOT_CII, "Cannot convert: XML is not CII syntax."));
     }
     let source = std::path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
     let suggested = next_available_path(&cii_to_ubl_output_path(&source))?;
@@ -375,29 +371,29 @@ pub fn convert_cii_to_ubl_content(source: &Path, cii: &[u8]) -> Result<CiiToUblR
     if !schema.is_empty() {
         let dir = source.parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
         let input = format!("file:{dir}/.facturx-cii2ubl-input-{}.xml", temp_number());
-        return err(format!("The CII-to-UBL converter reported errors. {}", cii_read_errors(&input, doc.input_text(), doc, &schema)));
+        return Err(facturx!(UBL_ERRORS, "The CII-to-UBL converter reported errors. {}", cii_read_errors(&input, doc.input_text(), doc, &schema)));
     }
     let tree = Document::from_roxmltree(doc);
     let root = tree.root().expect("a root element");
     let mut errors = cii2ubl::Errors::default();
-    let converted = cii2ubl::convert(root, &mut errors).map_err(|m| FaktError::Facturx(format!("Could not convert CII to UBL: {m}")))?;
+    let converted = cii2ubl::convert(root, &mut errors).map_err(|m| facturx!(TO_UBL, "Could not convert CII to UBL: {}", m))?;
     if errors.has_error() {
-        return err(format!("The CII-to-UBL converter reported errors. {}", errors.render()));
+        return Err(facturx!(UBL_ERRORS, "The CII-to-UBL converter reported errors. {}", errors.render()));
     }
     let Some((ubl, credit)) = converted else {
         let details = if errors.0.is_empty() { String::new() } else { format!(" {}", errors.render()) };
-        return err(format!("The CII-to-UBL converter did not produce a supported UBL invoice or credit note.{details}"));
+        return Err(facturx!(UNSUPPORTED_UBL, "The CII-to-UBL converter did not produce a supported UBL invoice or credit note.{}", details));
     };
     let line_name = if credit { "CreditNoteLine" } else { "InvoiceLine" };
     if !ubl.child_elements().any(|c| c.local == line_name) {
-        return err("UBL needs at least one invoice line, and this CII has none (as in Factur-X MINIMUM and BASIC WL). No UBL was made.");
+        return Err(facturx!(NO_LINES, "UBL needs at least one invoice line, and this CII has none (as in Factur-X MINIMUM and BASIC WL). No UBL was made."));
     }
     let order = if credit { &UBL21_CREDIT_NOTE } else { &UBL21_INVOICE };
     let mut xml = jaxb::write(&ubl, &cii2ubl::namespaces(credit), order).into_bytes();
     {
         let written = XmlDocument::parse(&xml)?;
         if first_ubl_schema_error(credit, written.doc()).is_some() {
-            return err("The converted invoice does not fit the UBL schema. No UBL was made.");
+            return Err(facturx!(UBL_SCHEMA, "The converted invoice does not fit the UBL schema. No UBL was made."));
         }
         if france {
             let mut tree = Document::from_roxmltree(written.doc());
@@ -407,7 +403,7 @@ pub fn convert_cii_to_ubl_content(source: &Path, cii: &[u8]) -> Result<CiiToUblR
         }
     }
     if xml.len() > crate::xml::MAX_XML_BYTES {
-        return err(format!("Converted UBL exceeds the {} MiB limit.", crate::xml::MAX_XML_BYTES / (1024 * 1024)));
+        return Err(facturx!(XML_LIMIT, "Converted UBL exceeds the {} MiB limit.", crate::xml::MAX_XML_BYTES / (1024 * 1024)));
     }
     Ok(CiiToUblResult { xml, suggested_output_path: suggested })
 }
@@ -416,7 +412,7 @@ pub fn convert_cii_to_ubl_content(source: &Path, cii: &[u8]) -> Result<CiiToUblR
 pub fn convert_cii_to_ubl(source: &Path, cii: &[u8]) -> Result<PathBuf> {
     let result = convert_cii_to_ubl_content(source, cii)?;
     crate::atomic::write_new(&result.suggested_output_path, &result.xml)
-        .map_err(|e| FaktError::Facturx(format!("Could not save converted UBL: {e}")))?;
+        .map_err(|e| facturx!(SAVE_UBL, "Could not save converted UBL: {}", e))?;
     Ok(result.suggested_output_path)
 }
 

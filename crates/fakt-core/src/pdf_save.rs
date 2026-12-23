@@ -42,14 +42,10 @@ impl SaveOptions {
     pub const ALLOW_INVALID_SCHEMATRON: SaveOptions = SaveOptions { allow_invalid_xml: false, allow_invalid_schematron: true };
 }
 
-fn facturx(m: impl Into<String>) -> FaktError {
-    FaktError::Facturx(m.into())
-}
-
 fn message_of(e: &FaktError) -> String {
     match e {
         FaktError::Io(io) => io.to_string(),
-        FaktError::Facturx(m) => m.clone(),
+        FaktError::Facturx(m) => m.text.clone(),
         other => other.to_string(),
     }
 }
@@ -77,7 +73,7 @@ pub fn overwrite_pdf(source_pdf: &Path, edited_xml: &[u8], options: SaveOptions)
     }
     result.map_err(|e| match e {
         FaktError::Facturx(_) | FaktError::SignedPdfSave { .. } => e,
-        other => facturx(format!("Could not overwrite Factur-X PDF: {}", message_of(&other))),
+        other => facturx!(OVERWRITE_PDF, "Could not overwrite Factur-X PDF: {}", message_of(&other)),
     })
 }
 
@@ -85,7 +81,7 @@ fn overwrite_inner(source: &Path, edited_xml: &[u8], options: SaveOptions, temp:
     pdf::inspect_pdf(source)?;
     let xml_report = validate::validate_xml(edited_xml, "edited.xml", ValidationProfile::Default, "");
     if !can_proceed(&xml_report, options) {
-        return Err(facturx(format!("Cannot save: XML validation failed. {}", xml_report.summary())));
+        return Err(facturx!(XML_VALIDATION, "Cannot save: XML validation failed. {}", xml_report.summary()));
     }
     let original = std::fs::read(source)?;
     let staged = new_temp(source)?;
@@ -98,10 +94,10 @@ fn overwrite_inner(source: &Path, edited_xml: &[u8], options: SaveOptions, temp:
     std::fs::write(&staged, &bytes)?;
     let mut post = pdf::validate_pdf(&staged, ValidationProfile::Default, "", None, None);
     if exported && has_unreadable_xml(&post) {
-        let failure = facturx(format!(
+        let failure = facturx!(EMBEDDED_MISSING,
             "Mustang re-export produced a PDF without readable embedded Factur-X XML. {}",
             validation_details(&post)
-        ));
+        );
         std::fs::write(&staged, replace_embedded_xml(&original, edited_xml, &failure)?)?;
         post = pdf::validate_pdf(&staged, ValidationProfile::Default, "", None, None);
     } else if exported && post.issues().iter().any(is_repairable_container_finding) {
@@ -109,15 +105,15 @@ fn overwrite_inner(source: &Path, edited_xml: &[u8], options: SaveOptions, temp:
         post = pdf::validate_pdf(&staged, ValidationProfile::Default, "", None, None);
     }
     if has_unconditional_pdf_blockers(&post) || !can_proceed(&post, options) {
-        let message = format!("Cannot save: re-embedded PDF is not valid. {} {}", post.summary(), validation_details(&post));
+        let failure = facturx!(PDF_VALIDATION, "Cannot save: re-embedded PDF is not valid. {} {}", post.summary(), validation_details(&post));
         if can_proceed(&xml_report, SaveOptions::ALLOW_INVALID_SCHEMATRON)
             && has_pdf_digital_signature(source)?
             && is_eligible_signed_recovery(&post)
         {
             let source_pdf = normalize_path(source);
-            return Err(FaktError::SignedPdfSave { source_pdf, report: Box::new(post), message });
+            return Err(FaktError::SignedPdfSave { source_pdf, report: Box::new(post), message: failure.to_string() });
         }
-        return Err(facturx(message));
+        return Err(failure);
     }
     crate::atomic::replace(&staged, source)?;
     *temp = None;
@@ -395,13 +391,13 @@ fn export(pdf_bytes: &[u8], xml: &[u8]) -> Result<Vec<u8>> {
 /// `FacturxPdfContainerSupport.createFacturxFromRenderedPdf`: the visualized pages with `xml`
 /// attached, as Mustang's `ZUGFeRDExporterFromA3` makes them (no retry).
 pub(crate) fn create_facturx_from_rendered_pdf(pdf_bytes: &[u8], xml: &[u8]) -> Result<Vec<u8>> {
-    export_once(pdf_bytes, xml).map_err(|e| facturx(format!("Could not build the Factur-X PDF: {}", message_of(&e))))
+    export_once(pdf_bytes, xml).map_err(|e| facturx!(BUILD_PDF, "Could not build the Factur-X PDF: {}", message_of(&e)))
 }
 
 fn export_once(pdf_bytes: &[u8], xml: &[u8]) -> Result<Vec<u8>> {
     let text = String::from_utf8_lossy(xml);
     if !text.contains("rsm:CrossIndustry") && !text.contains("rsm:SCRDMCCBDACIOMessageStructure") && !text.contains("SCRDMCCBDACIDAMessageStructure") {
-        return Err(facturx(
+        return Err(facturx!(BUILD_PDF,
             "ZUGFeRD XML does not contain <rsm:CrossIndustry, <rsm:SCRDMCCBDACIOMessageStructure or SCRDMCCBDACIDAMessageStructure and can thus not be valid",
         ));
     }
@@ -824,11 +820,14 @@ fn is_facturx_spec(doc: &Document, spec: &Dictionary) -> bool {
 /// `FacturxPdfInspectionSupport.normalizeAssociatedFacturxFiles` on a file: rewrites `pdf` with
 /// its invoice XML listed in /AF, with the relationship its profile needs.
 pub fn normalize_associated_facturx_files(pdf: &std::path::Path) -> Result<()> {
-    let mut doc = load(&std::fs::read(pdf)?)?;
-    let root = catalog_id(&doc)?;
-    normalize_associated_files(&mut doc, root)?;
-    std::fs::write(pdf, save(&mut doc)?)?;
-    Ok(())
+    let normalize = || {
+        let mut doc = load(&std::fs::read(pdf)?)?;
+        let root = catalog_id(&doc)?;
+        normalize_associated_files(&mut doc, root)?;
+        save(&mut doc)
+    };
+    let bytes = normalize().map_err(|e| facturx!(NORMALIZE_ATTACHMENTS, "{}", e))?;
+    std::fs::write(pdf, bytes).map_err(|e| facturx!(REPLACE_PDF, "{}", e))
 }
 
 fn normalize_associated_files(doc: &mut Document, root: ObjectId) -> Result<()> {
@@ -1080,7 +1079,7 @@ fn replace_embedded_xml(pdf_bytes: &[u8], xml: &[u8], export_failure: &FaktError
             }
         }
         if specs.is_empty() && direct_af.is_empty() {
-            return Err(facturx("No replaceable Factur-X XML attachment was found in the PDF."));
+            return Err(facturx!(NO_ATTACHMENT, "No replaceable Factur-X XML attachment was found in the PDF."));
         }
         let rel = relationship(xml);
         let ef_id = embedded_file_stream(&mut doc, xml, &now);
@@ -1125,11 +1124,11 @@ fn replace_embedded_xml(pdf_bytes: &[u8], xml: &[u8], export_failure: &FaktError
     };
     run().map_err(|e| match e {
         FaktError::Facturx(_) => e,
-        other => facturx(format!(
+        other => facturx!(REEXPORT,
             "Mustang re-export failed ({}), and direct XML attachment replacement also failed: {}",
             message_of(export_failure),
             message_of(&other)
-        )),
+        ),
     })
 }
 
@@ -1218,12 +1217,12 @@ pub fn has_pdf_digital_signature(pdf: &Path) -> Result<bool> {
         let doc = Document::load_mem(&bytes).map_err(|e| e.to_string())?;
         Ok(has_digital_signature(&doc))
     };
-    inspect().map_err(|m| facturx(format!("Could not inspect PDF signatures: {m}")))
+    inspect().map_err(|m| facturx!(INSPECT_SIGNATURES, "Could not inspect PDF signatures: {}", m))
 }
 
 /// Whether somebody signed it: a signature is there, and not only a place for one.
 pub fn is_signed(pdf: &[u8]) -> Result<bool> {
-    let doc = load(pdf)?;
+    let doc = load(pdf).map_err(|e| facturx!(INSPECT_SIGNATURES, "{}", e))?;
     let has_value = |o: &Object| !matches!(resolve(&doc, o), Object::Null);
     let is_filled = |id: &Option<ObjectId>| id.and_then(|id| doc.get_dictionary(id).ok()).and_then(|f| f.get(b"V").ok()).is_some_and(has_value);
     let perms = catalog_dict(&doc).and_then(|c| dict_get(&doc, c, b"Perms")).and_then(|o| as_dict(&doc, o));
@@ -1457,7 +1456,7 @@ pub(crate) fn strip_pdf_signatures(bytes: &[u8]) -> Result<Vec<u8>> {
     }
     let out = save(&mut doc)?;
     if has_digital_signature(&load(&out)?) {
-        return Err(facturx("Could not remove all PDF signature fields from the unsigned Factur-X test copy."));
+        return Err(facturx!(REMOVE_SIGNATURES, "Could not remove all PDF signature fields from the unsigned Factur-X test copy."));
     }
     Ok(out)
 }
@@ -1513,25 +1512,25 @@ pub fn save_unsigned_facturx_copy(source_pdf: &Path, edited_xml: &[u8], output_p
     let source = normalize_path(source_pdf);
     let target = normalize_path(output_pdf);
     if !crate::document::has_extension(&source, ".pdf") {
-        return Err(facturx("Unsigned test-copy recovery requires a Factur-X PDF source."));
+        return Err(facturx!(RECOVERY_SOURCE, "Unsigned test-copy recovery requires a Factur-X PDF source."));
     }
     pdf::read_source(&source).map_err(|e| match e {
-        FaktError::Io(io) => facturx(format!("Could not read the signed PDF: {io}")),
+        FaktError::Io(io) => facturx!(READ_SIGNED, "Could not read the signed PDF: {}", io),
         other => other,
     })?;
     if pdf::detect_hybrid_identity(&source).standard != crate::identity::HybridStandard::FacturX {
-        return Err(facturx("Unsigned test-copy recovery is available only for a Factur-X hybrid PDF."));
+        return Err(facturx!(RECOVERY_FORMAT, "Unsigned test-copy recovery is available only for a Factur-X hybrid PDF."));
     }
     if same_path(&source, &target) {
-        return Err(facturx("Unsigned test-copy recovery writes a separate PDF and cannot overwrite the signed source."));
+        return Err(facturx!(RECOVERY_TARGET, "Unsigned test-copy recovery writes a separate PDF and cannot overwrite the signed source."));
     }
     let mut temps: Vec<PathBuf> = Vec::new();
     let result = (|| -> Result<SaveResult> {
         let original = pdf::read_source(&source)?;
-        if !has_digital_signature(&load(&original).map_err(|e| facturx(format!("Could not inspect PDF signatures: {}", message_of(&e))))?) {
-            return Err(facturx("Unsigned test-copy recovery is available only for a digitally signed Factur-X PDF."));
+        if !has_digital_signature(&load(&original).map_err(|e| facturx!(INSPECT_SIGNATURES, "Could not inspect PDF signatures: {}", message_of(&e)))?) {
+            return Err(facturx!(RECOVERY_UNSIGNED, "Unsigned test-copy recovery is available only for a digitally signed Factur-X PDF."));
         }
-        let parent = target.parent().ok_or_else(|| facturx("The selected output path has no parent directory."))?;
+        let parent = target.parent().ok_or_else(|| facturx!(NO_PARENT, "The selected output path has no parent directory."))?;
         std::fs::create_dir_all(parent)?;
         let effective = if options.allow_invalid_xml { SaveOptions::ALLOW_INVALID_SCHEMATRON } else { options };
         let staged = temp_in(parent, ".facturx-invalid-source-", &target)?;
@@ -1549,6 +1548,6 @@ pub fn save_unsigned_facturx_copy(source_pdf: &Path, edited_xml: &[u8], output_p
     }
     result.map_err(|e| match e {
         FaktError::Facturx(_) | FaktError::SignedPdfSave { .. } => e,
-        other => facturx(format!("Could not save unsigned Factur-X test copy: {}", message_of(&other))),
+        other => facturx!(SAVE_UNSIGNED, "Could not save unsigned Factur-X test copy: {}", message_of(&other)),
     })
 }

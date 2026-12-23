@@ -7,7 +7,7 @@ use crate::document::{FacturxDocument, InvoiceSourceType, InvoiceSummary};
 use crate::identity::{self, HybridIdentity};
 use crate::peppol::{self, EndpointCandidate, Party};
 use crate::xml::{self, XmlDocument};
-use crate::{FaktError, Result, ValidationReport};
+use crate::{Result, ValidationReport};
 
 /// What an invoice says about one party besides its name and electronic address: the VAT
 /// identifier, another tax registration identifier and the country code of the postal address.
@@ -110,13 +110,13 @@ pub fn open_xml_with_analysis(invoice: &Path) -> Result<(FacturxDocument, XmlInv
     match std::fs::metadata(&source) {
         Ok(m) if m.is_file() => {
             if m.len() > xml::MAX_SOURCE_FILE_BYTES {
-                return Err(FaktError::Facturx(format!("Invoice file exceeds the {} MiB limit.", xml::MAX_SOURCE_FILE_BYTES / (1024 * 1024))));
+                return Err(facturx!(SOURCE_LIMIT, "Invoice file exceeds the {} MiB limit.", xml::MAX_SOURCE_FILE_BYTES / (1024 * 1024)));
             }
         }
-        _ => return Err(FaktError::Facturx(format!("Invoice file does not exist or is not a regular file: {}", source.display()))),
+        _ => return Err(facturx!(FILE_MISSING, "Invoice file does not exist or is not a regular file: {}", source.display())),
     }
     if !crate::document::has_extension(&source, ".xml") {
-        return Err(FaktError::Facturx(crate::document::OPEN_HINT.into()));
+        return Err(facturx!(INPUT_FORMAT, crate::document::OPEN_HINT));
     }
     let bytes = xml::read_xml_file(&source)?;
     let analysis = analyze_xml(&bytes)?;

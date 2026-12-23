@@ -1,0 +1,16 @@
+[package]
+name = "fakt-views"
+description = "Toolkit-independent invoice views and desktop actions for Fakt-utils."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+fakt-core.workspace = true
+java-compat.workspace = true
+regex.workspace = true
+roxmltree.workspace = true
+same-file = "1"
+serde_json = "1"
+tempfile = "3"

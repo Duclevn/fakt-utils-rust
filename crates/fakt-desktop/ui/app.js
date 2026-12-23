@@ -161,6 +161,7 @@ async function confirmDiscard() {
 function showDocument(doc) {
   state.ruleVersion = "";
   state.parties = null;
+  window.faktCard.hide(false);
   state.doc = doc;
   state.path = doc.source;
   state.selected = -1;
@@ -268,7 +269,7 @@ $("overview").addEventListener("click", (e) => {
 const SEVERITY_ORDER = { FATAL: 0, ERROR: 1, WARNING: 2, INFO: 3, OK: 4 };
 
 async function setReport(report, stale) {
-  if (typeof hideFindingCard === "function") hideFindingCard();
+  window.faktCard?.hide(false);
   // No report (an invoice just opened): the drawer says "Not validated yet" with its hint.
   if (!report) {
     ++state.validateRun;
@@ -343,6 +344,9 @@ function matchesFilter(issue) {
 }
 
 function renderReport() {
+  // A card opened under a row goes with the rows: it comes back once they are drawn again.
+  const rowCard = document.querySelector("#findings .finding-row-card") ? window.faktCard.shownIndex() : -1;
+  if (rowCard >= 0) window.faktCard.hide(false);
   renderVerdict();
   const r = state.report;
   const rs = r && r.ruleSet;
@@ -402,6 +406,7 @@ function renderReport() {
     }).join("");
   }
   list.innerHTML = html;
+  if (rowCard >= 0 && rowCard === state.selected) window.faktCard.show(rowCard);
 }
 
 // The term table of BtPathTable: each term by id, and the terms at each path of the three syntaxes.
@@ -541,18 +546,17 @@ function stepFinding(delta) {
 }
 
 function selectFinding(index) {
-  if (activeTab() && activeTab().mode !== "XML") setMode("XML");
+  window.faktPeppol?.leaveCard();
+  // A finding with a place in the XML shows there; one without opens under its row.
+  if (state.lines[index]) {
+    window.faktShell.restoreDrawer();
+    if (activeTab() && activeTab().mode !== "XML") setMode("XML");
+  }
   state.selected = index;
   for (const el of document.querySelectorAll(".finding")) {
     el.classList.toggle("selected", Number(el.dataset.index) === index);
   }
-  const line = state.lines[index];
-  // The editor follows to the line, but the focus stays in the findings table, as in Java: Ctrl+C there
-  // copies the finding, not the XML line.
-  const keep = document.activeElement;
-  if (line) goToLine(line[0], line[1]);
-  showFindingCard(index);
-  if (keep && keep !== document.body && keep.closest && keep.closest("#findings, #drawer")) keep.focus({ preventScroll: true });
+  window.faktCard.show(index);
 }
 
 async function validateNow() {
@@ -599,97 +603,153 @@ function scheduleValidation() {
 // ---------------------------------------------------------------------------------------------
 // Saving
 
-// Save validation (FacturxDesktopApp.saveInvoiceToTarget and continueSaveAfterValidation): the XML is
-// checked with the Auto rules first. With errors, the report goes to the drawer and the user chooses
-// Review findings, Save anyway or Cancel. Returns { allowInvalid } to go on, or null to stop.
-async function checkBeforeSave(path, xml) {
-  status("Validating edited XML...");
-  const report = await invoke("validate_text", { path, xml, ruleSetVersion: null, profile: "DEFAULT" });
-  if (!report.blockingCount) return { allowInvalid: false };
-  await setReport(report, false);
-  countsStatus("Save validation found issues: \u0001.", report);
-  const count = (n, one, many) => tr(`${n.toLocaleString("en-US")} ${n === 1 ? one : many}`);
-  const colon = window.faktI18n?.LANG === "fr" ? " : " : ": ";
-  const summary = `${count(report.blockingCount, "error", "errors")}, ${count(report.warningCount || 0, "warning", "warnings")}`;
-  // ValidationUiPresentation.perSetCounts: each validation set with errors or warnings, one a line.
-  const perSet = [...new Set(report.issues.map((i) => i.set))].map((set) => {
-    const of = report.issues.filter((i) => i.set === set);
-    const e = of.filter((i) => i.blocking).length, w = of.filter((i) => i.severity === "WARNING").length;
-    if (!e && !w) return null;
-    const counts = e ? `${count(e, "error", "errors")}${w ? `, ${count(w, "warning", "warnings")}` : ""}` : count(w, "warning", "warnings");
-    return `${tr(set)}${colon}${counts}`;
-  }).filter(Boolean).join("\n");
-  const guidance = state.doc.type === "PDF"
-    ? "Saving anyway allows XML schema, profile, or business-rule findings. The embedded XML must still be readable and the Factur-X attachment, XMP, PDF/A-3, and other PDF safety checks must pass."
-    : "Saving anyway writes the edited standalone XML even when its syntax, schema, profile, or business-rule validation reports findings. Use this low-level option only when you intentionally need an invalid XML file for testing.";
-  const buttons = { yes: tr("Review findings"), no: tr("Save anyway"), cancel: tr("Cancel") };
-  const choice = await tauri.dialog.message(
-    `${tr("Validation found \u0001.").replace("\u0001", summary)}\n\n${perSet}\n\n${tr(guidance)}`,
-    { title: tr("Save invalid invoice?"), kind: "warning", buttons });
-  if (choice === "Yes" || choice === buttons.yes) {
-    window.faktShell?.setDrawer(true);
-    return null;
-  }
-  return choice === "No" || choice === buttons.no ? { allowInvalid: true } : null;
-}
-
+// Ctrl+S: the invoice's own file (Java's saveInvoice asks first), or an output's file.
 async function save() {
   if (isOutput()) return saveOutput();
-  if (!state.doc || !isDirty()) return;
-  // Save writes into the invoice's own file: ask first (FacturxDesktopApp.chooseInvoiceSaveTarget).
-  const replace = await dialog.ask(
-    `${tr("Replace the original invoice?")}\n\n${tr("Saving replaces the invoice XML in this file. No backup is created. To keep the original, choose Cancel, then File > Save as")}`,
-    { title: "Save invoice", kind: "warning", okLabel: "Save changes", cancelLabel: "Cancel" });
-  if (!replace) return;
-  busy(true);
+  if (!state.doc || !isDirty() || state.saving) return;
+  const choice = await faktDialog.ask({
+    title: "Save invoice",
+    header: "Replace the original invoice?",
+    body: [faktDialog.fill("Saving replaces the invoice XML in this file. No backup is created. To keep the original, choose Cancel, then File > Save as")],
+    buttons: [{ id: "save", label: "Save changes", style: "primary", default: true }, { label: "Cancel" }],
+  });
+  if (choice === "save") await writeInvoice(null);
+}
+
+// The checks, the question about an invalid invoice and the write (saveInvoiceToTarget); with a
+// target, into a copy that then opens.
+async function writeInvoice(target) {
+  if (state.saving) return;
+  state.saving = true;
+  // While the file is checked and written the window takes no input (runBackgroundWork), so the
+  // XML, the tab and the invoice stay the ones being saved.
+  const hold = (on) => {
+    busy(on);
+    faktDialog.block(on);
+  };
+  hold(true);
+  const xml = xmlText();
+  const path = state.path;
   try {
-    const xml = xmlText();
-    const check = await checkBeforeSave(state.path, xml);
-    if (!check) return;
+    status("Validating edited XML...");
+    const check = await invoke("check_save", { path, xml });
+    let allowInvalid = false;
+    if (check.blockingCount > 0) {
+      hold(false);
+      const pdf = state.doc.type === "PDF";
+      const perSet = [...new Set(check.issues.map((i) => i.set))]
+        .map((set) => {
+          const of = check.issues.filter((i) => i.set === set);
+          const errors = of.filter((i) => i.blocking).length;
+          const warnings = of.filter((i) => i.severity === "WARNING").length;
+          const counts = [errors ? faktDialog.count(errors, "error") : "", warnings ? faktDialog.count(warnings, "warning") : ""].filter(Boolean).join(", ");
+          return counts ? `${tr(set)}: ${counts}` : "";
+        })
+        .filter(Boolean)
+        .join("\n");
+      await setReport(check, false);
+      countsStatus("Save validation found issues: \u0001.", check);
+      const choice = await faktDialog.ask({
+        kind: "warning",
+        title: "Save invalid invoice?",
+        header: faktDialog.fill("Validation found {0}.", faktDialog.summary(check)),
+        body: [
+          perSet,
+          faktDialog.fill(pdf
+            ? "Saving anyway allows XML schema, profile, or business-rule findings. The embedded XML must still be readable and the Factur-X attachment, XMP, PDF/A-3, and other PDF safety checks must pass."
+            : "Saving anyway writes the edited standalone XML even when its syntax, schema, profile, or business-rule validation reports findings. Use this low-level option only when you intentionally need an invalid XML file for testing."),
+        ],
+        details: check.copyText,
+        buttons: [{ id: "review", label: "Review findings" }, { id: "anyway", label: "Save anyway", style: "risky" }, { label: "Cancel", default: true }],
+      });
+      if (choice === "review") window.faktShell.setDrawer(true);
+      if (choice !== "anyway") return;
+      allowInvalid = true;
+      hold(true);
+    }
     status("Saving invoice...");
-    const result = await invoke("save_invoice", { path: state.path, xml, allowInvalid: check.allowInvalid });
-    state.savedXml = xml;
-    await setReport(result.report, false);
-    updateDirty();
+    let result = await invoke("save_invoice", { path, xml, target, allowInvalid, openFiles: openFiles() });
+    if (result.signed) {
+      hold(false);
+      result = await offerUnsignedCopy(path, xml, target, allowInvalid, result.signed);
+      if (!result) return;
+      target = result.wrote;
+    }
+    await afterSave(result, target, xml);
+  } catch (e) {
+    status("");
+    hold(false);
+    await faktDialog.ask({ kind: "error", title: "Save failed", header: "Save failed", body: [String(e)], buttons: [{ label: "Close", default: true }] });
+  } finally {
+    state.saving = false;
+    hold(false);
+  }
+}
+
+async function offerUnsignedCopy(path, xml, attempted, allowInvalid, message) {
+  const choice = await faktDialog.ask({
+    kind: "warning",
+    title: "Save signed invoice failed",
+    header: "The PDF signature cannot survive the edited XML save.",
+    body: [message],
+    buttons: [{ id: "unsigned", label: "Save unsigned test copy", style: "risky" }, { label: "Cancel", default: true }],
+  });
+  if (choice !== "unsigned") return null;
+  const target = await dialog.save({
+    title: "Save unsigned Factur-X test copy",
+    defaultPath: joinPath(folderOf(state.doc.source), `${baseName(attempted || path).replace(/\.[^.]*$/, "")}-invalid.pdf`),
+    filters: [{ name: "PDF invoice", extensions: ["pdf"] }],
+  });
+  if (!target) return null;
+  return await invoke("save_unsigned_copy", { path, xml, target, allowInvalid, openFiles: openFiles() });
+}
+
+async function afterSave(result, target, xml) {
+  state.savedXml = xml;
+  if (target) {
+    // The copy is now the open invoice (applyLoadedDocument); converted outputs stay beside it.
+    const before = state.tabs;
+    const outputs = before.filter((t) => t.kind === "output");
+    await openPath(result.wrote);
+    // A copy that could not be opened leaves the window, and its tabs, as they were.
+    if (state.tabs !== before) {
+      state.tabs.push(...outputs);
+      renderTabs();
+    }
+  } else {
     // A save can change the container (a ZUGFeRD PDF is written as Factur-X): read it again.
     try {
       const doc = await invoke("open_invoice", { path: state.path });
-      $("docFormat").textContent = (doc.summary && doc.summary.profile) || doc.format;
       state.doc = Object.assign(state.doc, { format: doc.format, summary: doc.summary });
+      // The editor shows what was written.
+      if (doc.xml.replace(/\r\n?/g, "\n") !== xmlText()) xmlEditor.value = doc.xml;
+      state.savedXml = xmlText();
       renderOverview(doc.summary, doc);
     } catch (_) {
       /* the save itself succeeded */
     }
     pdfCache.original = null;
-    if (activeTab() && activeTab().mode === "PDF") showMode();
-    // "Saved invoice.pdf. 0 errors, 1 warning." (saved.format)
-    countsStatus(`Saved ${state.doc.name}. \u0001.`, result.report);
-  } catch (e) {
-    status("");
-    await dialog.message(String(e), { title: "Save failed", kind: "error" });
-  } finally {
-    busy(false);
   }
+  await setReport(result.report, false);
+  updateDirty();
+  if (activeTab() && activeTab().mode !== "XML") setMode("XML");
+  // "Saved invoice.pdf. 0 errors, 1 warning." (saved.format)
+  countsStatus(`Saved ${baseName(result.wrote)}. \u0001.`, result.report);
 }
 
+// File > Save as: an output's file, or a copy of the invoice in its own kind (saveInvoiceAs).
 async function saveXmlAs() {
-  if (!state.doc) return;
-  const base = selectedSourceName().replace(/\.(pdf|xml)$/i, "");
+  if (!state.doc || state.saving) return;
+  if (isOutput()) return saveOutput();
+  const pdf = state.doc.type === "PDF";
+  const name = baseName(state.doc.source);
+  const extension = pdf ? "pdf" : "xml";
   const path = await dialog.save({
-    defaultPath: `${base}.xml`,
-    filters: [{ name: "XML", extensions: ["xml"] }],
+    title: "Save invoice copy",
+    defaultPath: joinPath(folderOf(state.doc.source), `${name.replace(/\.[^.]*$/, "")}-copy.${extension}`),
+    filters: [{ name: pdf ? "PDF invoice" : "XML invoice", extensions: [extension] }],
   });
-  if (!path) return;
-  if (path === state.path) {
-    toast("That is the invoice itself. Use Save to write into it.", true);
-    return;
-  }
-  try {
-    const wrote = await invoke("save_xml_as", { path, xml: xmlText() });
-    status(`Saved ${baseName(wrote)}.`);
-  } catch (e) {
-    toast(String(e), true);
-  }
+  if (path) await writeInvoice(path);
 }
 
 function updateDirty() {
@@ -805,9 +865,10 @@ function stash() {
 }
 
 async function selectTab(index) {
-  if (typeof hideFindingCard === "function") hideFindingCard();
   if (index === state.active || !state.tabs[index]) return;
+  window.faktPeppol?.leaveCard();
   clearTimeout(state.validateTimer);
+  window.faktCard.hide(false);
   stash();
   state.active = index;
   const tab = activeTab();
@@ -925,6 +986,7 @@ function availableModes() {
 }
 
 function setMode(mode) {
+  window.faktPeppol?.leaveCard();
   const tab = activeTab();
   if (!tab || !availableModes().includes(mode)) return;
   tab.mode = mode;
@@ -932,7 +994,6 @@ function setMode(mode) {
 }
 
 async function showMode() {
-  if (typeof hideFindingCard === "function" && activeTab()?.mode !== "XML") hideFindingCard();
   const tab = activeTab();
   if (!tab) return;
   const modes = availableModes();
@@ -943,6 +1004,7 @@ async function showMode() {
     b.setAttribute("aria-selected", String(b.dataset.mode === tab.mode));
   }
   const xml = tab.mode === "XML";
+  if (!xml) window.faktCard.hide(false);
   $("editorView").hidden = !xml;
   $("pdfView").hidden = xml;
   document.querySelector(".xml-tools").hidden = !xml;
@@ -1039,25 +1101,7 @@ async function repairPdfContainer() {
   const go = await dialog.ask(
     `${tr("Rebuild the hybrid PDF container?")}\n\n${tr(`The app will preserve the embedded invoice XML, rebuild the Factur-X XMP and attachment metadata, validate the staged PDF, and write the repaired copy to:\n\n${path}`)}`,
     { title: "Repair Factur-X PDF", kind: "info", okLabel: "Create repaired copy", cancelLabel: "Cancel" });
-  if (!go) return;
-  busy(true);
-  try {
-    const check = await checkBeforeSave(state.doc.source, xmlText());
-    if (!check) return;
-    status("Saving invoice...");
-    const result = await invoke("repair_pdf", { source: state.doc.source, target: path, xml: xmlText(), allowInvalid: check.allowInvalid });
-    busy(false);
-    rememberRecent(result.wrote);
-    await openPath(result.wrote);
-    // The drawer shows the save's report, as after Save (showSaveReport).
-    if (state.path && samePath(state.path, result.wrote)) await setReport(result.report, false);
-    countsStatus(`Saved ${baseName(result.wrote)}. \u0001.`, result.report);
-  } catch (e) {
-    status("");
-    await dialog.message(String(e), { title: "Save failed", kind: "error" });
-  } finally {
-    busy(false);
-  }
+  if (go) await writeInvoice(path);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1467,6 +1511,7 @@ setAppZoom(Number(localStorage.getItem(ZOOM_KEY)) || 1, false);
 async function closeInvoice() {
   if (!state.doc || !(await confirmDiscard())) return;
   clearTimeout(state.validateTimer);
+  window.faktCard.hide(false);
   state.doc = null;
   state.tabs = [];
   state.active = 0;
@@ -1629,7 +1674,7 @@ $("formatBtn").addEventListener("click", async () => {
 });
 
 function onEdit() {
-  if (typeof placeFindingCard === "function") requestAnimationFrame(placeFindingCard);
+  window.faktCard.edited();
   pdfCache.stale = true;
   updateDirty();
   updateGutter();
@@ -1637,6 +1682,7 @@ function onEdit() {
 }
 
 xmlEditor = window.FaktCM.create($("editorView"), { onChange: onEdit, onCursor: updateCursor });
+window.faktCard.attach();
 
 $("copyReport").addEventListener("click", () => {
   if (!state.report) return;
@@ -1746,159 +1792,6 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "Escape" && document.querySelector(".menu:not([hidden])")) { closeMenus(); }
 });
 
-// ---------------------------------------------------------------------------------------------
-// The finding card over the XML (FindingCard.forXml in FindingCardOverlay): it hangs under the finding's
-// line, drawn over the lines below without becoming part of the text, with a light band on the line and a
-// row of dots under the element. The header has the rule, Previous, "2 / 7", Next and Close; then the
-// message, the element, the expected values and the technical details with Copy.
-
-var findingCard = { index: -1, techOpen: false, nodes: null }; // var: hideFindingCard can run before this line
-
-const ENGINE_LABELS = { INPUT: "Input checks", DDD: "Profile detection (DDD)", PHIVE: "Invoice rules (phive)", KALTBLUT: "Factur-X container (Kaltblut)", MUSTANG: "Factur-X (Mustang)", XML: "XML structure", SAVE: "Save operation" };
-const engineLabel = (issue) => (ENGINE_LABELS[issue.layer] ? tr(ENGINE_LABELS[issue.layer]) : issue.validationLib || "");
-const roleText = (role) => {
-  const text = String(role || "").replace(/\bfatal(?:[_ -]?error)?\b/gi, "ERROR").trim();
-  const upper = text.toUpperCase();
-  return upper === "ERROR" ? tr("Error") : upper === "WARNING" || upper === "WARN" ? tr("Warning") : upper === "INFO" || upper === "INFORMATION" ? tr("Information") : text;
-};
-
-function hideFindingCard() {
-  findingCard.index = -1;
-  if (findingCard.nodes) for (const n of findingCard.nodes) n.remove();
-  findingCard.nodes = null;
-  if (xmlEditor) xmlEditor.view.contentDOM.style.paddingBottom = "";
-}
-
-function findingCardHtml(issue, index) {
-  const rows = [...document.querySelectorAll("#findings .finding")];
-  const position = rows.findIndex((r) => Number(r.dataset.index) === index) + 1;
-  const severity = issue.blocking ? "Error" : issue.severity === "WARNING" ? "Warning" : "Information";
-  let subtitle = `${tr(severity)} · ${tr(issue.set)}`;
-  if (state.stale) subtitle = tr(`${subtitle} · out of date, the element may have moved`);
-  const target = findingTarget(issue);
-  const named = termOfText(issue.code, issue.message);
-  const term = (named && termName(named)) || (target ? target.term : "");
-  const crumbs = target ? [...target.crumbs, ...(target.attribute ? [`@${target.attribute}`] : [])] : [];
-  const element = !term && !crumbs.length
-    ? `<span class="finding-label">${esc(tr("No element reported"))}</span>`
-    : `${term ? `<span class="finding-term" data-no-i18n>${esc(term)}</span>` : ""}${crumbs.length ? `<span class="finding-crumb" data-no-i18n title="${esc(issue.location)}">${esc(crumbs.join(" › "))}</span>` : ""}`;
-  const tech = [
-    ["Validator test", String(issue.test || "").trim().toLowerCase() === "false" ? "" : issue.test, true],
-    ["Layer / engine", engineLabel(issue), false],
-    ["Rule artefact", issue.artefact, true],
-    ["Context", issue.location, true],
-    ["Source document", issue.sourceLocation, true],
-    ["Validator flag / role", roleText(issue.role), false],
-  ].filter(([, v]) => v && String(v).trim());
-  const summary = [issue.artefact, engineLabel(issue), roleText(issue.role)].filter((p) => p && String(p).trim()).join(" · ");
-  const open = findingCard.techOpen;
-  return `<div class="finding-header">${icon(issue.blocking ? "ERROR_ICON" : issue.severity === "WARNING" ? "WARNING_ICON" : "INFO_ICON", 16, issue.blocking ? "sev-error" : issue.severity === "WARNING" ? "sev-warning" : "sev-info")}
-      <span class="finding-code" data-no-i18n>${esc(issue.code)}</span><span class="finding-set" data-no-i18n>${esc(subtitle)}</span><span class="spacer"></span>
-      <button type="button" class="quiet-button icon finding-nav" data-fc="prev" title="${esc(tr("Previous finding (Shift+F8)"))}" aria-label="${esc(tr("Previous finding"))}">${icon("UP_ICON", 14)}</button>
-      <span class="finding-position" data-no-i18n>${position} / ${rows.length}</span>
-      <button type="button" class="quiet-button icon finding-nav" data-fc="next" title="${esc(tr("Next finding (F8)"))}" aria-label="${esc(tr("Next finding"))}">${icon("DOWN_ICON", 14)}</button>
-      <button type="button" class="quiet-button icon finding-nav" data-fc="close" title="${esc(tr("Close (Esc)"))}" aria-label="${esc(tr("Close finding"))}">${icon("CLOSE_ICON", 14)}</button></div>
-    <div class="finding-message" data-no-i18n>${esc(cleanMessage(issue))}</div>
-    <div class="finding-line-info"><span class="finding-label">${esc(tr("Element"))}</span>${element}</div>
-    ${issue.guidance && issue.guidance.trim() ? `<div class="finding-line-info"><span class="finding-label">${esc(tr("Expected / allowed values"))}</span><span class="finding-guidance" data-no-i18n>${esc(issue.guidance.trim())}</span></div>` : ""}
-    <div class="finding-tech">
-      <div class="finding-tech-line"><button type="button" class="finding-tech-toggle" data-fc="tech" aria-expanded="${open}">${icon(open ? "DOWN_ICON" : "NEXT_ICON", 14)}${esc(tr("Technical details"))}</button>
-        <span class="finding-tech-summary" data-no-i18n${open ? " hidden" : ""}>${esc(summary)}</span><span class="spacer"></span>
-        <button type="button" class="finding-tech-toggle" data-fc="copy" title="${esc(tr("Copy this finding with its technical context (Ctrl+C)"))}">${icon("COPY_ICON", 14)}${esc(tr("Copy"))}</button></div>
-      <dl class="finding-tech-grid"${open ? "" : " hidden"}>${tech.map(([k, v, mono]) => `<dt>${esc(tr(k))}</dt><dd class="${mono ? "mono" : ""}" data-no-i18n>${esc(String(v).trim())}</dd>`).join("")}</dl>
-    </div>`;
-}
-
-function showFindingCard(index) {
-  const issue = state.report && state.report.issues[index];
-  const line = state.lines[index];
-  const tab = activeTab();
-  if (!issue || !line || !tab || tab.mode !== "XML" || isOutput()) { hideFindingCard(); return; }
-  hideFindingCard();
-  findingCard.index = index;
-  const scroller = xmlEditor.view.scrollDOM;
-  const warning = !issue.blocking;
-  const band = document.createElement("div");
-  band.className = `finding-line-band${warning ? " finding-line-warning" : ""}`;
-  const dots = document.createElement("div");
-  dots.className = `finding-line-dots${warning ? " finding-line-warning" : ""}`;
-  const card = document.createElement("div");
-  card.className = `finding-card finding-card-tinted ${warning ? "finding-card-warning" : "finding-card-error"}`;
-  card.setAttribute("role", "group");
-  card.setAttribute("aria-label", `${issue.code}: ${cleanMessage(issue)}`);
-  card.innerHTML = findingCardHtml(issue, index);
-  scroller.append(band, dots, card);
-  findingCard.nodes = [band, dots, card];
-  placeFindingCard();
-  requestAnimationFrame(placeFindingCard);
-}
-
-// Places the band, the dots and the card under the finding's line, in the scroller's own coordinates so
-// that they scroll with the text.
-function placeFindingCard() {
-  if (!findingCard.nodes) return;
-  const [band, dots, card] = findingCard.nodes;
-  const view = xmlEditor.view;
-  const scroller = view.scrollDOM;
-  const doc = view.state.doc;
-  const at = state.lines[findingCard.index];
-  if (!at) return hideFindingCard();
-  const line = doc.line(Math.max(1, Math.min(at[0], doc.lines)));
-  const block = view.lineBlockAt(line.from);
-  const box = scroller.getBoundingClientRect();
-  const top = view.documentTop - box.top + scroller.scrollTop;
-  const left = view.contentDOM.getBoundingClientRect().left - box.left + scroller.scrollLeft;
-  Object.assign(band.style, { top: `${top + block.top}px`, height: `${block.height}px`, left: `${left}px`, width: `${Math.max(0, scroller.scrollWidth - left)}px` });
-  const first = line.from + Math.max(0, line.text.search(/\S/));
-  const start = view.coordsAtPos(Math.min(Math.max(first, line.from + (at[1] || 1) - 1), line.to));
-  const end = view.coordsAtPos(line.to);
-  if (start && end && end.right > start.left) {
-    Object.assign(dots.style, { display: "", top: `${top + block.bottom - 3}px`, left: `${start.left - box.left + scroller.scrollLeft}px`, width: `${end.right - start.left}px` });
-  } else dots.style.display = "none";
-  const cardLeft = Math.min(left + 24, 56 + left);
-  card.style.left = `${cardLeft}px`;
-  card.style.width = `${Math.max(240, Math.min(700, scroller.clientWidth - cardLeft - 18))}px`;
-  card.style.top = `${top + block.bottom + 8}px`;
-  // The editor scrolls no further than its text: under the last lines, make room for the card.
-  const needed = top + block.bottom + 8 + card.offsetHeight + 8 - (top + view.contentHeight);
-  view.contentDOM.style.paddingBottom = needed > 0 ? `${needed}px` : "";
-}
-
-if (xmlEditor) {
-  new ResizeObserver(() => placeFindingCard()).observe(xmlEditor.view.scrollDOM);
-}
-
-document.addEventListener("click", (e) => {
-  const button = e.target.closest && e.target.closest(".finding-card [data-fc]");
-  if (!button) return;
-  const action = button.dataset.fc;
-  if (action === "prev" || action === "next") stepFinding(action === "prev" ? -1 : 1);
-  else if (action === "close") closeFindingCardToRow();
-  else if (action === "copy") copyFindingAt(findingCard.index);
-  else if (action === "tech") {
-    findingCard.techOpen = !findingCard.techOpen;
-    const index = findingCard.index;
-    const card = findingCard.nodes && findingCard.nodes[2];
-    if (card) { card.innerHTML = findingCardHtml(state.report.issues[index], index); placeFindingCard(); card.querySelector('[data-fc="tech"]').focus(); }
-  }
-});
-
-// Esc or the card's close button: the card goes, and the focus goes back to the finding's row.
-function closeFindingCardToRow() {
-  const index = findingCard.index;
-  hideFindingCard();
-  const row = document.querySelector(`#findings .finding[data-index="${index}"]`);
-  if (row) row.focus({ preventScroll: true });
-}
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && findingCard.nodes && !document.querySelector(".menu:not([hidden])")
-      && (e.target.closest?.(".finding-card, #findings, .cm-editor"))) {
-    e.preventDefault();
-    e.stopPropagation();
-    closeFindingCardToRow();
-  }
-}, true);
-
 // The WebView's own reload (Ctrl+R, Ctrl+Shift+R, Ctrl+F5, Shift+F5, the Refresh key) would start the app
 // again and drop unsaved XML without asking; the Java app has no such key. F5 itself validates (below).
 document.addEventListener("keydown", (e) => {
@@ -1908,6 +1801,18 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
   }
 }, true);
+
+// The web view's other shortcuts that leave the page or open the browser's own bars, and the mouse's
+// Back and Forward buttons. This listens last, after the editor and the app have had the key.
+window.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if ((mod && !e.altKey && ["g", "j", "u", "d"].includes(key)) || e.key === "F3" || e.key === "F7"
+      || (e.altKey && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home"))) e.preventDefault();
+});
+for (const type of ["mousedown", "mouseup", "auxclick"]) {
+  window.addEventListener(type, (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); }, true);
+}
 
 // Right-click: the app's own menus, as in the Java app, never the WebView's (Back, Refresh, Print,
 // Inspect): its Refresh started the app again and dropped unsaved XML. The XML editor has Copy, Paste and
@@ -2058,6 +1963,8 @@ tauri.event.listen("tauri://drag-leave", () => ($("dropHint").hidden = true));
 tauri.event.listen("tauri://drag-drop", async (event) => {
   $("dropHint").hidden = true;
   const paths = (event.payload && event.payload.paths) || [];
+  // A question on screen, or a save under way, takes no dropped file (the Java dialogs are modal).
+  if (document.querySelector(".app-dialog-layer, .app-busy-layer")) return;
   if (paths.length && (await confirmDiscard())) await openPath(paths[0]);
 });
 

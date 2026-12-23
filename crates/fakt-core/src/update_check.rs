@@ -92,8 +92,13 @@ impl UpdateNotice {
         if !is_version(released) {
             return Err("Not a version".into());
         }
-        let known = is_version(installed);
-        if known && !is_newer(released, installed) {
+        // A release candidate ("2.4.9-RC1") counts as its number, and its final release is newer than it.
+        let (number, candidate) = match installed.split_once('-') {
+            Some((number, label)) if !label.is_empty() => (number, true),
+            _ => (installed, false),
+        };
+        let known = is_version(number);
+        if known && !(is_newer(released, number) || (candidate && released == number)) {
             return Ok(UpdateNotice {
                 header: "Fakt-utils is up to date".into(),
                 text: format!("You have R{installed}. The newest release is R{released}."),

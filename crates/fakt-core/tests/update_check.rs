@@ -112,3 +112,13 @@ fn offers_a_page_only_for_a_newer_release() {
     assert!(newer.text.starts_with("You have R2.4.7."));
     assert_eq!(RELEASE_PAGE, "https://github.com/Duclevn/fakt-utils-rust/releases/latest");
 }
+
+#[test]
+fn a_release_candidate_is_older_than_its_final_release_only() {
+    let older = UpdateNotice::of("2.4.7", "2.4.9-RC1", false).unwrap();
+    assert_eq!(older.header, "Fakt-utils is up to date");
+    assert_eq!(older.text, "You have R2.4.9-RC1. The newest release is R2.4.7.");
+    let last = UpdateNotice::of("2.4.9", "2.4.9-RC1", false).unwrap();
+    assert_eq!(last.header, "Fakt-utils R2.4.9 is available");
+    assert!(last.text.starts_with("You have R2.4.9-RC1."));
+}

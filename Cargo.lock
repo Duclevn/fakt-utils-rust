@@ -1006,14 +1006,14 @@ dependencies = [
 
 [[package]]
 name = "fakt-cli"
-version = "2.4.9"
+version = "2.4.9-RC1"
 dependencies = [
  "fakt-core",
 ]
 
 [[package]]
 name = "fakt-core"
-version = "2.4.9"
+version = "2.4.9-RC1"
 dependencies = [
  "fakt-xpath",
  "fakt-xsd",
@@ -1037,7 +1037,7 @@ dependencies = [
 
 [[package]]
 name = "fakt-desktop"
-version = "2.4.9"
+version = "2.4.9-RC1"
 dependencies = [
  "fakt-core",
  "java-compat",

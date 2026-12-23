@@ -64,7 +64,7 @@ jobs:
           tagName: ${{ inputs.tag || github.ref_name }}
           releaseName: Fakt-utils ${{ inputs.tag || github.ref_name }}
           releaseBody: |
-            Fakt-utils ${{ inputs.tag || github.ref_name }}, the Rust port of Fakt-utils 2.4.7.
+            Fakt-utils ${{ inputs.tag || github.ref_name }}, the Rust port of Fakt-utils 2.4.9.
 
             - Windows: run the `-setup.exe` installer.
             - macOS: open the `.dmg` and drag Fakt-utils to Applications. The app is not signed yet:
@@ -73,5 +73,5 @@ jobs:
 
             The installers are not signed, so Windows SmartScreen and macOS Gatekeeper warn on first start.
           releaseDraft: true
-          prerelease: false
+          prerelease: ${{ contains(inputs.tag || github.ref_name, 'RC') }}
           args: ${{ matrix.args }}

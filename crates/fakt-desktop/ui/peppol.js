@@ -102,14 +102,40 @@
     $("peppolPanel").hidden = false;
     document.body.classList.add("peppol-open");
     $("peppolField").focus();
+    const inCard = place();
     fitTabs();
-    if (typeof status === "function") status("Peppol lookup is open beside the invoice. Esc or Ctrl+L closes it.");
+    if (typeof status === "function") {
+      const hint = faktDialog.fill("Esc or {0} closes it.", keysText("Ctrl+L"));
+      status(faktDialog.fill(inCard ? "Peppol lookup is open in place of the Document card. {0}" : "Peppol lookup is open beside the invoice. {0}", hint));
+    }
+  }
+
+  // In a window too narrow to keep the Document card usable beside the panel, the panel takes the
+  // card's place (lookupInInvoiceCard: a 440px card and the 348px panel at 100%).
+  function place() {
+    const panel = $("peppolPanel");
+    const area = document.querySelector(".work-area");
+    const inCard = !panel.hidden && !$("workspace").hidden && area.clientWidth < $("overview").offsetWidth + 440 + 348 + 32;
+    const slot = inCard ? document.querySelector("#workspace .summary-canvas") : area;
+    if (panel.parentElement !== slot) {
+      const focused = panel.contains(document.activeElement) ? document.activeElement : null;
+      slot.appendChild(panel);
+      focused?.focus({ preventScroll: true });
+    }
+    document.body.classList.toggle("lookup-over-document", inCard);
+    return inCard;
+  }
+
+  // Something of the document is asked for while the panel stands in its place: the panel closes.
+  function leaveCard() {
+    if (document.body.classList.contains("lookup-over-document")) close();
   }
 
   function close() {
     $("peppolPanel").hidden = true;
     document.body.classList.remove("peppol-open");
     $("peppolPrivacyNote").hidden = true;
+    place();
   }
 
   // The button says what Enter will do, and the filters show only for search text.
@@ -668,5 +694,8 @@
 
   updateMode();
   render();
-  window.faktPeppol = { refreshInvoice, open, close, lookup: (id) => lookup(id), submit, looksLikeParticipantId };
+  new ResizeObserver(() => place()).observe(document.querySelector(".work-area"));
+  new MutationObserver(() => place()).observe($("workspace"), { attributes: true, attributeFilter: ["hidden"] });
+
+  window.faktPeppol = { refreshInvoice, open, close, leaveCard, lookup: (id) => lookup(id), submit, looksLikeParticipantId };
 })();

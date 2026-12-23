@@ -1,0 +1,104 @@
+/* The dialogs of the save flow and the finding card (peppol-utils*.css). */
+
+/* ---- Dialogs ---- */
+.app-dialog-layer { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: var(--app-scrim, rgba(16, 24, 40, .3)); }
+.app-dialog {
+  width: min(34em, calc(100% - 3em)); max-height: calc(100% - 3em); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 22px 18px; background: var(--app-surface); color: var(--app-text);
+  border: 1px solid var(--app-border-strong); border-radius: 10px; box-shadow: 0 12px 34px var(--app-shadow-overlay, rgba(16, 24, 40, .32));
+}
+.app-dialog-title { color: var(--app-text-secondary); font-size: 0.917em; }
+.app-dialog-header { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 1.167em; }
+.app-dialog-glyph { flex: none; fill: var(--app-accent); }
+.app-dialog-warning .app-dialog-glyph { fill: var(--app-warning-icon); }
+.app-dialog-error .app-dialog-glyph { fill: var(--app-error); }
+.app-dialog-body p { margin: 0 0 8px; white-space: pre-line; line-height: 1.45; overflow-wrap: anywhere; }
+.app-dialog-body p:last-child { margin-bottom: 0; }
+.app-dialog-details summary { cursor: pointer; color: var(--app-text-secondary); }
+.app-dialog-details pre { max-height: 14em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 0; padding: 8px; font-size: 0.917em; user-select: text; border: 1px solid var(--app-border); border-radius: 6px; }
+.app-dialog-buttons { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.app-dialog-button { min-width: 6.5em; height: 2.4em; padding: 0 14px; font: inherit; border-radius: 6px; cursor: pointer; background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-control-edge); }
+.app-dialog-button:hover { background: var(--app-button-hover); }
+.app-dialog-button.primary { background: var(--app-accent); border-color: var(--app-accent); color: var(--app-on-accent); font-weight: 600; }
+.app-dialog-button.primary:hover { background: var(--app-accent-hover); }
+.app-dialog-button.risky { color: var(--app-error-ink); border-color: var(--app-error-border); }
+.app-dialog-button:focus-visible, .app-dialog-button:focus { outline: 2px solid var(--app-focus); outline-offset: 2px; }
+
+.app-busy-layer { position: fixed; inset: 0; z-index: 65; cursor: progress; }
+
+/* ---- The finding card ---- */
+.finding-layer { position: absolute; z-index: 8; overflow: hidden; pointer-events: none; }
+.finding-band { position: absolute; left: 0; right: 0; background: var(--app-error-line); }
+.finding-band.warning { background: var(--app-warning-line); }
+.finding-dots { position: absolute; height: 3px; background: radial-gradient(circle, var(--app-error) 1.2px, transparent 1.5px) 0 0 / 5px 3px repeat-x; }
+.finding-dots.warning { background-image: radial-gradient(circle, var(--app-warning-border) 1.2px, transparent 1.5px); }
+.finding-notch { position: absolute; width: 12px; height: 12px; transform: rotate(45deg); background: var(--finding-card-fill); border-left: 1px solid var(--finding-card-edge); border-top: 1px solid var(--finding-card-edge); z-index: 1; }
+.finding-card {
+  box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 6px 14px;
+  background: var(--finding-card-fill); color: var(--app-text); border: 1px solid var(--finding-card-edge); border-left: 4px solid var(--app-error); border-radius: 12px;
+  font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; line-height: 1.4; user-select: text; white-space: normal; cursor: default;
+}
+.finding-card-warning { border-left-color: var(--app-warning-icon); }
+.finding-layer > .finding-card { position: absolute; overflow: auto; pointer-events: auto; box-shadow: 0 7px 22px var(--app-shadow-overlay); }
+.finding-header { display: flex; align-items: center; gap: 8px; }
+.finding-header > svg { flex: none; }
+.finding-code { font-weight: 700; white-space: nowrap; }
+.finding-card-error .finding-code { color: var(--app-error-ink); }
+.finding-card-warning .finding-code { color: var(--state-badge-warning); }
+.finding-set { color: var(--app-text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.finding-position { color: var(--app-text-secondary); font-size: 0.917em; white-space: nowrap; }
+.finding-card .spacer { flex: 1; }
+.finding-card .quiet-button, .finding-card .quiet-button svg { color: var(--app-text); }
+.finding-card .quiet-button svg { fill: var(--app-text-secondary); }
+.finding-nav { flex: none; }
+.finding-message { overflow-wrap: anywhere; }
+.finding-note { color: var(--app-text-secondary); font-style: italic; }
+.finding-element { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 0.917em; }
+.finding-label { color: var(--app-text-secondary); white-space: nowrap; }
+.finding-term { white-space: nowrap; }
+.finding-crumb { color: var(--app-text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.finding-guidance { overflow-wrap: anywhere; }
+.finding-tech { border-top: 1px solid var(--app-finding-rule); padding-top: 4px; }
+.finding-tech-line { display: flex; align-items: center; gap: 8px; }
+.finding-tech-toggle { display: inline-flex; align-items: center; gap: 4px; flex: none; background: transparent; border: 0; border-radius: 4px; padding: 2px 6px 2px 4px; color: var(--app-text-secondary); font: inherit; font-size: 0.917em; cursor: pointer; }
+.finding-tech-toggle svg { fill: var(--app-text-secondary); }
+.finding-tech-toggle:hover { background: var(--app-row-hover); }
+.finding-copy { color: var(--app-text); }
+.finding-tech-summary { color: var(--app-text-secondary); font-size: 0.917em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.finding-tech-grid { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 14px; margin: 4px 0 2px; padding: 6px 8px; background: var(--app-surface); border: 1px solid var(--app-border); border-radius: 6px; font-size: 0.917em; }
+.finding-tech-grid[hidden], .finding-tech-summary[hidden] { display: none; }
+.finding-tech-grid dt { color: var(--app-text-secondary); }
+.finding-tech-grid dd { margin: 0; overflow-wrap: anywhere; }
+.finding-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.finding-clamp.open { display: block; }
+/* Under its row of the table: flat, with no header. */
+.findings li.finding-row-card { display: block; padding: 0; }
+.finding-card.finding-card-row { border: 0; border-radius: 0; padding: 6px 12px 10px 40px; background: var(--app-finding-surface); }
+
+/* The lookup panel in the Document card's place (a narrow window). */
+body.lookup-over-document #workspace .document-card { display: none; }
+body.lookup-over-document .summary-canvas > .lookup-column { flex: 1; min-width: 0; max-width: none; }
+
+/* Overview: a long "Peppol lookup" (Recherche Peppol, Peppol-Abfrage) goes under its party's heading, as one line. */
+.overview-section-head { flex-wrap: wrap; row-gap: 2px; }
+.overview-party-lookup { white-space: nowrap; }
+
+.menu .keys { white-space: nowrap; flex: none; }
+
+/* A narrow Document card: the texts and the rule set give way, the drawer's buttons stay. */
+.drawer-head { min-width: 0; }
+.drawer-head > .drawer-title, .drawer-head > .rule-pick { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.drawer-head > .drawer-title { flex: 0 20 auto; min-width: 8em; }
+.drawer-head > .verdict { flex: 0 0 auto; }
+.drawer-head > .rule-pick { flex: 0 1 auto; }
+.drawer-head > .rule-pick > .rule-pick-label { flex: none; white-space: nowrap; }
+.drawer-head > .rule-pick > select { min-width: 0; text-overflow: ellipsis; }
+.drawer-head > button, .drawer-head > .menu-wrap { flex: none; }
+@media (max-width: 1100px) { .drawer-head > .rule-pick > .rule-pick-label { display: none; } }
+
+/* The toolbar of a narrow Document card keeps the icons; their names stay in the tooltips. */
+.document-toolbar { container-type: inline-size; }
+@container (max-width: 640px) {
+  .document-toolbar .xml-tools > button.quiet-button:not(.icon) { font-size: 0; gap: 0; }
+  .document-toolbar .xml-tools > .toolbar-status { display: none; }
+}

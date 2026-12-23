@@ -1,4 +1,4 @@
-R2.4.9
+R2.4.9-RC1
 Desktop language :: Choose English, French, German, Spanish or Dutch from the globe menu. Confirm the restart to reopen your invoice in the selected language.
 Print :: Press Ctrl+P (Command+P on Mac) in Original PDF or Visualize from XML. The printer centres each page and shrinks it only when needed.
 Change log :: About lists what changed in each version.

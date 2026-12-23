@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fakt_core::document::{self, FacturxDocument, InvoiceSourceType};
+use fakt_core::document::{self, FacturxDocument};
 use fakt_core::registry::RuleSetVersions;
 use fakt_core::{ValidationProfile, ValidationReport};
 use serde_json::{json, Value};
@@ -118,6 +118,7 @@ fn report_json(report: &ValidationReport) -> Value {
                 "code": i.code,
                 "message": i.message,
                 "location": i.location,
+                "displayLocation": i.display_location(),
                 "artefact": i.artefact,
                 "sourceLocation": i.details.source_location,
                 "guidance": i.guidance,
@@ -266,60 +267,88 @@ async fn validate_text(path: String, xml: String, rule_set_version: Option<Strin
     .await
 }
 
-/// Saves edited XML into the invoice's own file, with the strict checks of the Java app.
+/// The check a save makes before it writes (`saveValidationReport`): the Default rules over the XML
+/// that is about to be written. The window asks before writing XML that this report blocks.
 #[tauri::command]
-async fn save_invoice(path: String, xml: String, allow_invalid: Option<bool>) -> Result<Value, String> {
+async fn check_save(path: String, xml: String) -> Result<Value, String> {
     blocking(move || {
-        let p = PathBuf::from(&path);
+        let name = if is_pdf_name(&path) {
+            "edited.xml".to_string()
+        } else {
+            Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
+        };
+        report_json(&fakt_core::validate::validate_xml(xml.as_bytes(), &name, ValidationProfile::Default, ""))
+    })
+    .await
+}
+
+fn is_pdf_name(path: &str) -> bool {
+    path.to_lowercase().ends_with(".pdf")
+}
+
+fn save_options(allow_invalid: bool) -> fakt_core::pdf_save::SaveOptions {
+    if allow_invalid { fakt_core::pdf_save::SaveOptions::ALLOW_INVALID_XML } else { fakt_core::pdf_save::SaveOptions::STRICT }
+}
+
+/// The file a copy is written to: never one that is open, and never the source itself.
+fn copy_target(source: &str, target: &str, open_files: &[String]) -> Result<PathBuf, String> {
+    let mut open: Vec<PathBuf> = open_files.iter().map(PathBuf::from).collect();
+    open.push(PathBuf::from(source));
+    actions::new_file_target(Path::new(target), if is_pdf_name(source) { ".pdf" } else { ".xml" }, &open)
+}
+
+/// Saves edited XML: into the invoice's own file, or, with `target`, into a copy (Save as and Repair
+/// PDF container). Without `allow_invalid` the XML must pass the strict checks; with it (the user's
+/// "Save anyway") only what keeps the file readable is still required. A signed PDF that cannot be
+/// written answers `{ "signed": message }`, for the offer of an unsigned test copy.
+#[tauri::command]
+async fn save_invoice(path: String, xml: String, target: Option<String>, allow_invalid: bool, open_files: Vec<String>) -> Result<Value, String> {
+    blocking(move || {
+        let source = PathBuf::from(&path);
+        let target = target.map(|t| copy_target(&path, &t, &open_files)).transpose()?;
         let options = save_options(allow_invalid);
-        let source_type = if path.to_lowercase().ends_with(".pdf") { InvoiceSourceType::Pdf } else { InvoiceSourceType::Xml };
-        let result = match source_type {
-            InvoiceSourceType::Pdf => fakt_core::pdf_save::overwrite_pdf(&p, xml.as_bytes(), options),
-            InvoiceSourceType::Xml => document::overwrite_xml(&p, xml.as_bytes(), options),
-        }
-        .map_err(|e| e.to_string())?;
-        Ok(json!({ "wrote": result.output_path.display().to_string(), "report": report_json(&result.report) }))
-    })
-    .await?
-}
-
-/// Repair PDF container (FacturxDesktopApp.repairPdfContainer and saveDocument): the Factur-X PDF saved again
-/// with its XML into a new file, so its XMP and attachment metadata are rebuilt and the staged PDF is checked;
-/// the original is never touched. The source is copied next to the target and saved in place there, then
-/// moved over the target.
-#[tauri::command]
-async fn repair_pdf(source: String, target: String, xml: String, allow_invalid: Option<bool>) -> Result<Value, String> {
-    blocking(move || {
-        let source = std::path::absolute(&source).map_err(|e| e.to_string())?;
-        let target = std::path::absolute(&target).map_err(|e| e.to_string())?;
-        if fakt_core::pdf_save::normalize_path(&source) == fakt_core::pdf_save::normalize_path(&target) {
-            return Err("PDF repair creates a separate copy so the original invoice remains unchanged.".to_string());
-        }
-        if target.parent().is_none() {
-            return Err("The selected output path has no parent directory.".to_string());
-        }
-        let staged = fakt_core::pdf_save::create_save_temp_pdf(&target).map_err(|e| e.to_string())?;
-        let result = std::fs::copy(&source, &staged)
-            .map_err(|e| e.to_string())
-            .and_then(|_| {
-                fakt_core::pdf_save::overwrite_pdf(&staged, xml.as_bytes(), save_options(allow_invalid)).map_err(|e| e.to_string())
-            })
-            .and_then(|saved| fakt_core::atomic::replace(&staged, &target).map(|_| saved).map_err(|e| e.to_string()));
+        let result = match (&target, is_pdf_name(&path)) {
+            (None, true) => fakt_core::pdf_save::overwrite_pdf(&source, xml.as_bytes(), options),
+            (None, false) => document::overwrite_xml(&source, xml.as_bytes(), options),
+            (Some(to), true) => save_pdf_copy(&source, to, xml.as_bytes(), options),
+            (Some(to), false) => document::overwrite_xml(to, xml.as_bytes(), options),
+        };
         match result {
-            Ok(saved) => Ok(json!({ "wrote": target.display().to_string(), "report": report_json(&saved.report) })),
-            Err(e) => {
-                let _ = std::fs::remove_file(&staged);
-                Err(e)
-            }
+            Ok(r) => Ok(json!({ "wrote": r.output_path.display().to_string(), "report": report_json(&r.report) })),
+            Err(fakt_core::FaktError::SignedPdfSave { message, .. }) => Ok(json!({ "signed": message })),
+            Err(e) => Err(e.to_string()),
         }
     })
     .await?
 }
 
-/// Save anyway (FacturxDesktopApp.handleInvalidSave): the user chose to write XML with findings, so the
-/// save allows them (ALLOW_INVALID_XML); the PDF safety checks still apply.
-fn save_options(allow_invalid: Option<bool>) -> fakt_core::pdf_save::SaveOptions {
-    if allow_invalid.unwrap_or(false) { fakt_core::pdf_save::SaveOptions::ALLOW_INVALID_XML } else { fakt_core::pdf_save::SaveOptions::STRICT }
+/// The source PDF with the edited XML, written to `target`: the source is copied next to the target,
+/// saved there and only then moved into place, so a refused save leaves no file behind.
+fn save_pdf_copy(source: &Path, target: &Path, xml: &[u8], options: fakt_core::pdf_save::SaveOptions) -> fakt_core::Result<fakt_core::pdf_save::SaveResult> {
+    let staged = fakt_core::pdf_save::create_save_temp_pdf(target)?;
+    let result = std::fs::copy(source, &staged)
+        .map_err(fakt_core::FaktError::from)
+        .and_then(|_| fakt_core::pdf_save::overwrite_pdf(&staged, xml, options))
+        .and_then(|r| {
+            fakt_core::atomic::replace(&staged, target)?;
+            Ok(fakt_core::pdf_save::SaveResult { output_path: target.to_path_buf(), report: r.report })
+        });
+    if result.is_err() {
+        let _ = std::fs::remove_file(&staged);
+    }
+    result
+}
+
+/// The unsigned Factur-X test copy of a signed invoice whose signature cannot survive the edit.
+#[tauri::command]
+async fn save_unsigned_copy(path: String, xml: String, target: String, allow_invalid: bool, open_files: Vec<String>) -> Result<Value, String> {
+    blocking(move || {
+        let target = copy_target(&path, &target, &open_files)?;
+        fakt_core::pdf_save::save_unsigned_facturx_copy(Path::new(&path), xml.as_bytes(), &target, save_options(allow_invalid))
+            .map(|r| json!({ "wrote": r.output_path.display().to_string(), "report": report_json(&r.report) }))
+            .map_err(|e| e.to_string())
+    })
+    .await?
 }
 
 /// Writes XML text to a new file (Save XML as).
@@ -703,7 +732,8 @@ fn main() {
             validate_file,
             validate_text,
             save_invoice,
-            repair_pdf,
+            check_save,
+            save_unsigned_copy,
             save_visualization,
             save_xml_as,
             locate,
@@ -763,6 +793,40 @@ mod tests {
             "Raw location: /rsm:CrossIndustryInvoice[1]",
             "Validator flag / role: ERROR",
         ]);
+    }
+
+    #[test]
+    fn a_pdf_copy_is_written_whole_or_not_at_all() {
+        let dir = std::env::temp_dir().join(format!("fakt-save-copy-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let xml = include_bytes!("../../fakt-core/tests/data/anonymize-cii.xml");
+        let source = dir.join("source.pdf");
+        std::fs::write(&source, fakt_core::facturx_pdf::anonymize_to_facturx(xml).unwrap()).unwrap();
+        let before = std::fs::read(&source).unwrap();
+        let target = dir.join("copy.pdf");
+
+        // Unreadable XML is refused even with "Save anyway", and no half-written file is left.
+        assert!(save_pdf_copy(&source, &target, b"<not xml", save_options(true)).is_err());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+
+        let saved = save_pdf_copy(&source, &target, xml, save_options(true)).unwrap();
+        assert_eq!(saved.output_path, target);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+        assert_eq!(std::fs::read(&source).unwrap(), before);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_copy_never_replaces_its_source_or_an_open_file() {
+        let source = std::env::temp_dir().join("fakt-source.pdf");
+        let source = source.to_str().unwrap();
+        assert!(copy_target(source, source, &[]).is_err());
+        let other = std::env::temp_dir().join("fakt-open.pdf");
+        let other = other.to_str().unwrap().to_string();
+        assert!(copy_target(source, &other, std::slice::from_ref(&other)).is_err());
+        let chosen = std::env::temp_dir().join("fakt-new-copy-no-extension");
+        assert!(copy_target(source, chosen.to_str().unwrap(), &[]).unwrap().to_string_lossy().ends_with(".pdf"));
     }
 
     #[test]

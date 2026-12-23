@@ -81,6 +81,11 @@
     $("drawerMax").title = max ? "Return the validation results to their usual height" : "Give the validation results the height of the Document column";
     $("drawerMax").setAttribute("aria-label", max ? "Restore" : "Maximize");
   }
+  // A finding that has a place in the XML needs the document in sight again.
+  function restoreDrawer() {
+    $("drawer").classList.remove("maximized");
+    showMaximize();
+  }
   $("drawerMax").addEventListener("click", () => {
     if (!$("drawer").classList.contains("open")) return;
     $("drawer").classList.toggle("maximized");
@@ -173,5 +178,5 @@
   $("xmlZoomIn").addEventListener("click", () => step(1));
   setXmlZoom(xmlZoom);
 
-  window.faktShell = { paintIcons, renderOverview, refreshValidateLabel, setDrawer };
+  window.faktShell = { paintIcons, renderOverview, refreshValidateLabel, setDrawer, restoreDrawer };
 })();

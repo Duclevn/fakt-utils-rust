@@ -28,14 +28,8 @@ pub fn decode(bytes: &[u8]) -> std::result::Result<String, String> {
         let name = head.split("encoding").nth(1).and_then(|e| e.split(['"', '\'']).nth(1)).unwrap_or("");
         return Err(format!("Invalid encoding name \"{}\".", name.to_uppercase()));
     }
-    let encoding = head
-        .strip_prefix("<?xml")
-        .and_then(|d| d.split("?>").next())
-        .and_then(|d| d.split("encoding").nth(1))
-        .and_then(|e| e.split(['"', '\'']).nth(1))
-        .unwrap_or("utf-8")
-        .to_string();
-    match encoding.as_str() {
+    let encoding = declared_encoding(&head).unwrap_or("utf-8");
+    match encoding {
         "iso-8859-1" | "latin1" | "iso8859-1" | "us-ascii" | "ascii" => Ok(bytes.iter().map(|&b| b as char).collect()),
         "windows-1252" | "cp1252" => Ok(bytes.iter().map(|&b| cp1252(b)).collect()),
         _ => String::from_utf8(bytes.to_vec()).map_err(|e| {
@@ -43,6 +37,102 @@ pub fn decode(bytes: &[u8]) -> std::result::Result<String, String> {
             format!("Invalid byte {} of UTF-8 sequence at offset {at}.", bytes.get(at).copied().unwrap_or(0))
         }),
     }
+}
+
+/// The encoding named by the XML declaration at the start of `head`, which is in lower case.
+fn declared_encoding(head: &str) -> Option<&str> {
+    let declaration = head.strip_prefix("<?xml")?.split("?>").next()?;
+    declaration.split("encoding").nth(1)?.split(['"', '\'']).nth(1)
+}
+
+/// The start of `text` that an XML declaration can be in, in lower case.
+fn head(text: &str) -> String {
+    let mut end = text.len().min(200);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    text[..end].to_ascii_lowercase()
+}
+
+/// The name of the encoding [`encode`] writes `text` in.
+pub fn encoding_name(text: &str, mark: ByteOrderMark) -> String {
+    match mark {
+        ByteOrderMark::Utf8 => "UTF-8 (BOM)".into(),
+        ByteOrderMark::Utf16Le => "UTF-16 LE".into(),
+        ByteOrderMark::Utf16Be => "UTF-16 BE".into(),
+        ByteOrderMark::None => match declared_encoding(&head(text)) {
+            Some(name) if !name.starts_with("utf") => name.to_uppercase(),
+            _ => "UTF-8".into(),
+        },
+    }
+}
+
+/// The byte order mark a file starts with. The text [`decode`] gives does not hold it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ByteOrderMark {
+    #[default]
+    None,
+    Utf8,
+    Utf16Le,
+    Utf16Be,
+}
+
+impl ByteOrderMark {
+    pub fn of(bytes: &[u8]) -> ByteOrderMark {
+        match bytes {
+            [0xEF, 0xBB, 0xBF, ..] => ByteOrderMark::Utf8,
+            [0xFF, 0xFE, ..] => ByteOrderMark::Utf16Le,
+            [0xFE, 0xFF, ..] => ByteOrderMark::Utf16Be,
+            _ => ByteOrderMark::None,
+        }
+    }
+}
+
+/// Why a text cannot be written in the encoding it declares.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum EncodeError {
+    /// `at` is the character's byte offset in the text.
+    #[error("The character \"{character}\" cannot be written in {encoding}, the encoding the XML declares.")]
+    Character { character: char, at: usize, encoding: String },
+    #[error("The encoding the XML declares, {0}, is not supported for text beyond ASCII.")]
+    Encoding(String),
+    #[error("The XML's encoding declaration is not correct.")]
+    Declaration,
+}
+
+/// Writes `text` as bytes the way [`decode`] reads them: after `mark`, or without one in the encoding the
+/// XML declaration names. What this returns always decodes to `text` again.
+pub fn encode(text: &str, mark: ByteOrderMark) -> std::result::Result<Vec<u8>, EncodeError> {
+    let utf16 = |bom: [u8; 2], bytes: fn(u16) -> [u8; 2]| {
+        let mut out = Vec::with_capacity(2 + text.len() * 2);
+        out.extend(bom);
+        out.extend(text.encode_utf16().flat_map(bytes));
+        out
+    };
+    let bytes = match mark {
+        ByteOrderMark::Utf8 => [b"\xEF\xBB\xBF", text.as_bytes()].concat(),
+        ByteOrderMark::Utf16Le => utf16([0xFF, 0xFE], u16::to_le_bytes),
+        ByteOrderMark::Utf16Be => utf16([0xFE, 0xFF], u16::to_be_bytes),
+        ByteOrderMark::None => {
+            let head = head(text);
+            let encoding = declared_encoding(&head).unwrap_or("utf-8");
+            let single = |byte: fn(char) -> Option<u8>| -> std::result::Result<Vec<u8>, EncodeError> {
+                text.char_indices()
+                    .map(|(at, c)| byte(c).ok_or_else(|| EncodeError::Character { character: c, at, encoding: encoding.to_uppercase() }))
+                    .collect()
+            };
+            match encoding {
+                "iso-8859-1" | "latin1" | "iso8859-1" => single(|c| u8::try_from(c as u32).ok())?,
+                "us-ascii" | "ascii" => single(|c| u8::try_from(c as u32).ok().filter(u8::is_ascii))?,
+                "windows-1252" | "cp1252" => single(cp1252_byte)?,
+                // `decode` reads these as UTF-8: .NET writes "utf-16" into files that are not.
+                e if e.starts_with("utf") || text.is_ascii() => text.as_bytes().to_vec(),
+                e => return Err(EncodeError::Encoding(e.to_uppercase())),
+            }
+        }
+    };
+    // A text that starts like a byte order mark, or has a broken declaration, would not come back the same.
+    if decode(&bytes).as_deref() == Ok(text) { Ok(bytes) } else { Err(EncodeError::Declaration) }
 }
 
 /// Whether the encoding an XML declaration names, if any, is a legal `EncName`
@@ -57,12 +147,21 @@ pub fn declared_encoding_is_legal(text: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
+/// The characters of windows-1252 from 0x80 to 0x9F; the others are those of Latin-1.
+const CP1252_HIGH: [char; 32] = [
+    '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–',
+    '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+];
+
 fn cp1252(b: u8) -> char {
-    const HIGH: [char; 32] = [
-        '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–',
-        '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
-    ];
-    if (0x80..0xA0).contains(&b) { HIGH[(b - 0x80) as usize] } else { b as char }
+    if (0x80..0xA0).contains(&b) { CP1252_HIGH[(b - 0x80) as usize] } else { b as char }
+}
+
+fn cp1252_byte(c: char) -> Option<u8> {
+    match CP1252_HIGH.iter().position(|h| *h == c) {
+        Some(i) => Some(0x80 + i as u8),
+        None => u8::try_from(c as u32).ok().filter(|b| !(0x80..0xA0).contains(b)),
+    }
 }
 
 /// Parsed XML that owns its text.
@@ -146,4 +245,54 @@ pub fn read_xml_file(path: &std::path::Path) -> Result<Vec<u8>> {
 
 fn xml_file_limit() -> String {
     format!("XML file exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encode_gives_the_bytes_decode_read() {
+        let mut files: Vec<Vec<u8>> = vec![
+            b"<a>x\r\ny\n</a>".to_vec(),
+            "<?xml version='1.0' encoding='UTF-8'?>\n<a>ł€</a>".into(),
+            "\u{feff}<a>é</a>\r\n".into(),
+            "<?xml version=\"1.0\" encoding=\"utf-16\"?><a>é, as .NET writes it</a>".into(),
+            b"<?xml version=\"1.0\" encoding=\"ISO-8859-15\"?><a/>".to_vec(),
+        ];
+        for name in ["ISO-8859-1", "windows-1252"] {
+            let mut all = format!("<?xml version=\"1.0\" encoding=\"{name}\"?><a>").into_bytes();
+            all.extend(0x20..=0xFFu8);
+            files.push(all);
+        }
+        for le in [true, false] {
+            let text = "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-16\"?><a>é漢😀</a>";
+            files.push(text.encode_utf16().flat_map(|u| if le { u.to_le_bytes() } else { u.to_be_bytes() }).collect());
+        }
+        for bytes in files {
+            let text = decode(&bytes).unwrap();
+            assert_eq!(encode(&text, ByteOrderMark::of(&bytes)).as_ref(), Ok(&bytes), "{text}");
+        }
+    }
+
+    #[test]
+    fn ascii_holds_ascii_only() {
+        let text = "<?xml version='1.0' encoding='US-ASCII'?><a>e</a>";
+        assert_eq!(encode(text, ByteOrderMark::None).unwrap(), text.as_bytes());
+        assert!(matches!(encode(&text.replace(">e<", ">é<"), ByteOrderMark::None), Err(EncodeError::Character { character: 'é', .. })));
+    }
+
+    #[test]
+    fn encode_refuses_what_would_not_come_back() {
+        let latin = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><a>€</a>";
+        assert_eq!(
+            encode(latin, ByteOrderMark::None),
+            Err(EncodeError::Character { character: '€', at: latin.find('€').unwrap(), encoding: "ISO-8859-1".into() })
+        );
+        assert_eq!(encode(latin, ByteOrderMark::Utf8).unwrap().len(), latin.len() + 3);
+        let other = "<?xml version=\"1.0\" encoding=\"ISO-8859-15\"?><a>é</a>";
+        assert_eq!(encode(other, ByteOrderMark::None), Err(EncodeError::Encoding("ISO-8859-15".into())));
+        assert_eq!(encode("<?xml version=\"1.0\" encoding=\"-\"?><a/>", ByteOrderMark::None), Err(EncodeError::Declaration));
+        assert_eq!(encode("\u{feff}\u{feff}<a/>", ByteOrderMark::None), Err(EncodeError::Declaration));
+    }
 }

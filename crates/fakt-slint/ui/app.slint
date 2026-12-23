@@ -1,0 +1,324 @@
+import "../fonts/CascadiaMono-Regular.ttf";
+import { Theme, Icons, Icon } from "theme.slint";
+import { Action, TopMenu, AmberButton, SlateButton, FlatButton } from "controls.slint";
+import { XmlEditor, EditorRow, RowPart, RowFold, FindingView } from "editor.slint";
+import { FindingsDrawer, FindingRow, CheckState } from "findings.slint";
+import { Question, About, Answer } from "dialogs.slint";
+
+export { Action, EditorRow, RowPart, RowFold, FindingView, FindingRow, CheckState, Answer, Theme }
+
+export enum Dialog { none, question, about }
+
+export component AppWindow inherits Window {
+    title: root.document == "" ? "Fakt-utils" : (root.changed-text ? "• " : "") + root.document + " – Fakt-utils";
+    min-width: 640px;
+    min-height: 420px;
+    preferred-width: 1120px;
+    preferred-height: 780px;
+    background: Theme.canvas;
+    default-font-family: Theme.ui-font;
+    default-font-size: 13px;
+    forward-focus: keys;
+
+    // The document. Its name is empty when none is open.
+    in property <string> document;
+    in property <string> path;
+    in property <bool> changed-text;
+    in property <string> position;
+    in property <string> encoding;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <string> zoom: "100%";
+    // Something the user did had no effect, and why.
+    in property <string> notice;
+
+    // Validation.
+    in property <CheckState> check;
+    in property <[FindingRow]> findings;
+    in property <int> errors;
+    in property <int> warnings;
+    in property <string> rules;
+    in property <bool> rules-not-run;
+    in property <string> failure;
+    in property <int> selected-finding: -1;
+    in-out property <bool> drawer-open <=> drawer.open;
+
+    in property <Dialog> dialog;
+    in property <string> question-title;
+    in property <string> question-message;
+    in property <string> question-yes;
+    in property <string> question-no;
+    in property <string> question-cancel;
+    in-out property <int> question-number;
+    in property <string> version;
+    in property <string> font-licence;
+
+    // The editor, as the program fills it.
+    in property <length> font-size <=> editor.font-size;
+    in property <length> line-height <=> editor.line-height;
+    in property <[EditorRow]> rows <=> editor.rows;
+    in property <int> first <=> editor.first;
+    in property <length> shift <=> editor.shift;
+    in property <length> left <=> editor.left;
+    in property <length> gutter <=> editor.gutter;
+    in property <int> caret-view <=> editor.caret-view;
+    in property <length> caret-x <=> editor.caret-x;
+    in property <bool> composing <=> editor.composing;
+    in property <length> composing-x <=> editor.composing-x;
+    in property <length> composing-width <=> editor.composing-width;
+    in-out property <string> input-text <=> editor.input-text;
+    in property <string> input-label <=> editor.input-label;
+    in property <float> thumb-at <=> editor.thumb-at;
+    in property <float> thumb-size <=> editor.thumb-size;
+    in property <float> across-at <=> editor.across-at;
+    in property <float> across-size <=> editor.across-size;
+    in property <FindingView> finding <=> editor.finding;
+    in property <bool> finding-shown <=> editor.finding-shown;
+    in property <int> finding-view <=> editor.finding-view;
+    in property <length> finding-x <=> editor.finding-x;
+    in-out property <bool> find-shown <=> editor.find-shown;
+    in-out property <bool> replace-shown <=> editor.replace-shown;
+    in-out property <string> find-what <=> editor.find-what;
+    in-out property <string> find-with <=> editor.find-with;
+    in property <string> find-status <=> editor.find-status;
+    in property <string> probe <=> editor.probe;
+    out property <length> probe-width: editor.probe-width;
+    out property <length> text-width: editor.text-width;
+    out property <length> text-height: editor.text-height;
+    out property <bool> text-focused: editor.text-focused;
+    out property <length> finding-height: editor.finding-height;
+
+    callback run(Action);
+    // A key anywhere in the window, before what has the focus gets it.
+    callback shortcut(KeyEvent) -> EventResult;
+    callback answer(Answer);
+    callback about-closed;
+    // A validation ended; called from the validating thread's message to the window.
+    callback validated;
+    callback choose-finding(int);
+    callback key <=> editor.key;
+    callback input-edited <=> editor.input-edited;
+    callback press <=> editor.press;
+    callback drag <=> editor.drag;
+    callback release <=> editor.release;
+    callback double-press <=> editor.double-press;
+    callback gutter-press <=> editor.gutter-press;
+    callback fold <=> editor.fold;
+    callback wheel <=> editor.wheel;
+    callback scroll-to <=> editor.scroll-to;
+    callback scroll-across <=> editor.scroll-across;
+    callback resized <=> editor.resized;
+    callback find-edited <=> editor.find-edited;
+    callback find-step <=> editor.find-step;
+    callback find-replace <=> editor.find-replace;
+    callback find-left <=> editor.find-left;
+
+    public function focus-text() { editor.focus-text(); }
+    public function focus-start() { keys.focus(); }
+    public function focus-find() { editor.focus-find(); }
+    public function select(anchor: int, caret: int) { editor.select(anchor, caret); }
+    public function awake() { editor.awake(); }
+    public function show-finding(i: int) { drawer.show(i); }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if root.dialog != Dialog.none {
+                return reject;
+            }
+            if event.text == Key.F10 {
+                file-menu.open();
+                return accept;
+            }
+            return root.shortcut(event);
+        }
+        VerticalLayout {
+            Rectangle {
+                height: 40px;
+                background: Theme.bar;
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 14px;
+                    padding-top: 6px;
+                    padding-bottom: 6px;
+                    spacing: 2px;
+                    file-menu := TopMenu {
+                        title: @tr("File");
+                        entries: [
+                            { text: @tr("Open…"), keys: "Ctrl+O", action: Action.open, enabled: true },
+                            { text: @tr("Save"), keys: "Ctrl+S", action: Action.save, enabled: root.document != "", apart: true },
+                            { text: @tr("Save as…"), keys: "Ctrl+Shift+S", action: Action.save-as, enabled: root.document != "" },
+                            { text: @tr("Close"), keys: "Ctrl+W", action: Action.close, enabled: root.document != "", apart: true },
+                            { text: @tr("Exit"), action: Action.quit, enabled: true },
+                        ];
+                        run(action) => { root.run(action); }
+                    }
+                    TopMenu {
+                        title: @tr("Edit");
+                        entries: [
+                            { text: @tr("Undo"), keys: "Ctrl+Z", action: Action.undo, enabled: root.can-undo },
+                            { text: @tr("Redo"), keys: "Ctrl+Y", action: Action.redo, enabled: root.can-redo },
+                            { text: @tr("Cut"), keys: "Ctrl+X", action: Action.cut, enabled: root.document != "", apart: true },
+                            { text: @tr("Copy"), keys: "Ctrl+C", action: Action.copy, enabled: root.document != "" },
+                            { text: @tr("Paste"), keys: "Ctrl+V", action: Action.paste, enabled: root.document != "" },
+                            { text: @tr("Select all"), keys: "Ctrl+A", action: Action.select-all, enabled: root.document != "" },
+                            { text: @tr("Find…"), keys: "Ctrl+F", action: Action.find, enabled: root.document != "", apart: true },
+                            { text: @tr("Replace…"), keys: "Ctrl+H", action: Action.replace, enabled: root.document != "" },
+                        ];
+                        run(action) => { root.run(action); }
+                    }
+                    TopMenu {
+                        title: @tr("View");
+                        entries: [
+                            { text: @tr("Next finding"), keys: "F8", action: Action.next-finding, enabled: root.findings.length > 0 },
+                            { text: @tr("Previous finding"), keys: "Shift+F8", action: Action.previous-finding, enabled: root.findings.length > 0 },
+                            { text: @tr("Collapse all elements"), action: Action.fold-all, enabled: root.document != "", apart: true },
+                            { text: @tr("Expand all elements"), action: Action.unfold-all, enabled: root.document != "" },
+                            { text: @tr("Larger text"), keys: "Ctrl++", action: Action.zoom-in, enabled: true, apart: true },
+                            { text: @tr("Smaller text"), keys: "Ctrl+-", action: Action.zoom-out, enabled: true },
+                            { text: @tr("Text at 100%"), keys: "Ctrl+0", action: Action.zoom-reset, enabled: true },
+                        ];
+                        run(action) => { root.run(action); }
+                    }
+                    TopMenu {
+                        title: @tr("Help");
+                        entries: [{ text: @tr("About Fakt-utils"), action: Action.about, enabled: true }];
+                        run(action) => { root.run(action); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+            }
+
+            work := Rectangle {
+                vertical-stretch: 1;
+                if root.document == "" : VerticalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    Text { text: "Fakt-utils"; font-size: 28px; font-weight: 700; color: Theme.text; horizontal-alignment: center; }
+                    Text { text: @tr("Check and edit XML e-invoices on this computer."); color: Theme.text-soft; horizontal-alignment: center; }
+                    HorizontalLayout {
+                        alignment: center;
+                        padding-top: 8px;
+                        AmberButton { height: 34px; icon: Icons.invoice; text: @tr("Open invoice"); clicked => { root.run(Action.open); } }
+                    }
+                    Text { text: @tr("Ctrl+O, or drop a UBL or CII file here"); font-size: 12px; color: Theme.text-soft; horizontal-alignment: center; }
+                    if root.notice != "" : Text { text: root.notice; color: Theme.error; horizontal-alignment: center; wrap: word-wrap; }
+                }
+
+                VerticalLayout {
+                    // Its own place keeps its size out of the window's: the findings' height comes from there.
+                    y: 0;
+                    visible: root.document != "";
+                    padding: 10px;
+                    padding-bottom: 8px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        height: 32px;
+                        spacing: 10px;
+                        Text { text: root.document; font-size: 15px; font-weight: 700; color: Theme.text; vertical-alignment: center; overflow: elide; }
+                        Text {
+                            text: root.changed-text ? @tr("Edited") : @tr("Saved");
+                            font-size: 12px;
+                            color: root.changed-text ? Theme.warning : Theme.text-soft;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        AmberButton {
+                            height: 32px;
+                            icon: Icons.validate;
+                            text: root.check == CheckState.running ? @tr("Validating…") : @tr("Validate");
+                            label: @tr("Validate (F5)");
+                            enabled: root.check != CheckState.running;
+                            clicked => { root.run(Action.validate); }
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.card-head;
+                        border-radius: 14px;
+                        border-width: 1px;
+                        border-color: Theme.card-edge;
+                        clip: true;
+                        VerticalLayout {
+                            padding: 1px;
+                            HorizontalLayout {
+                                height: 40px;
+                                padding-left: 14px;
+                                padding-right: 10px;
+                                spacing: 4px;
+                                Text { text: "XML"; color: Theme.cream; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                                for tool in [
+                                    { icon: Icons.save, text: @tr("Save"), label: @tr("Save (Ctrl+S)"), action: Action.save },
+                                    { icon: Icons.search, text: @tr("Find"), label: @tr("Find (Ctrl+F)"), action: Action.find },
+                                    { icon: Icons.minus, text: "", label: @tr("Smaller text"), action: Action.zoom-out },
+                                ] : VerticalLayout {
+                                    alignment: center;
+                                    SlateButton { icon: tool.icon; text: tool.text; label: tool.label; clicked => { root.run(tool.action); } }
+                                }
+                                Text { width: 40px; text: root.zoom; font-size: 12px; color: Theme.slate-soft; vertical-alignment: center; horizontal-alignment: center; }
+                                VerticalLayout {
+                                    alignment: center;
+                                    SlateButton { icon: Icons.plus; label: @tr("Larger text"); clicked => { root.run(Action.zoom-in); } }
+                                }
+                            }
+                            editor := XmlEditor {
+                                vertical-stretch: 1;
+                                min-height: 60px;
+                                out-of-date: root.check != CheckState.current;
+                                run(action) => { root.run(action); }
+                            }
+                            if root.notice != "" : Rectangle {
+                                background: Theme.error-band;
+                                HorizontalLayout {
+                                    padding: 8px;
+                                    padding-left: 14px;
+                                    spacing: 8px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon { commands: Icons.warning; fill: Theme.slate-error; }
+                                    }
+                                    Text { text: root.notice; color: Theme.cream; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: assertive; }
+                                }
+                            }
+                            drawer := FindingsDrawer {
+                                most-height: max(80px, work.height - 280px);
+                                check: root.check;
+                                findings: root.findings;
+                                errors: root.errors;
+                                warnings: root.warnings;
+                                rules: root.rules;
+                                rules-not-run: root.rules-not-run;
+                                failure: root.failure;
+                                selected: root.selected-finding;
+                                choose(i) => { root.choose-finding(i); }
+                                run(action) => { root.run(action); }
+                                back-to-text => { root.focus-text(); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        Text { text: root.path; font-size: 12px; color: Theme.text-soft; overflow: elide; horizontal-stretch: 1; }
+                        Text { text: root.encoding; font-size: 12px; color: Theme.text-soft; }
+                        Text { text: root.position; font-size: 12px; color: Theme.text-soft; }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.dialog == Dialog.question : Question {
+        title: root.question-title;
+        message: root.question-message;
+        yes: root.question-yes;
+        no: root.question-no;
+        cancel: root.question-cancel;
+        number: root.question-number;
+        answer(answer) => { root.answer(answer); }
+    }
+    if root.dialog == Dialog.about : About {
+        version: root.version;
+        font-licence: root.font-licence;
+        closed => { root.about-closed(); }
+    }
+}

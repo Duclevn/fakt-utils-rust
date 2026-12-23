@@ -10,4 +10,4 @@ pub mod schematron;
 pub mod ves;
 
 pub use schematron::{CompiledSchematron, FindingKind, SchematronError, SvrlFinding};
-pub use ves::{execute, ExecutorResult, PhiveError, Validity, VesError};
+pub use ves::{execute, execute_until, ExecutorResult, PhiveError, Validity, VesError};

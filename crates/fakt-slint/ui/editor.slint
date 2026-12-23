@@ -1,0 +1,533 @@
+import { Theme, Icons, Icon } from "theme.slint";
+import { SlateButton, FlatButton, SlateField, Action } from "controls.slint";
+
+export enum RowFold { none, open, closed }
+
+export struct RowPart { x: length, width: length, error: bool }
+
+// One row of the text on screen. `x` and widths are in the text's own coordinates, before scrolling.
+export struct EditorRow {
+    // Its place among the rows not folded away; -1 when the slot is empty.
+    view: int,
+    text: styled-text,
+    plain: string,
+    // Where the text starts: blanks in front are not in `text`.
+    x: length,
+    line: string,
+    // 0 nothing, 1 a warning, 2 an error.
+    level: int,
+    fold: RowFold,
+    selected-x: length,
+    selected-width: length,
+    marked: [RowPart],
+}
+
+export struct FindingView {
+    code: string,
+    error: bool,
+    // "Error · Invoice profile rules"
+    kind: string,
+    position: string,
+    message: string,
+    element: string,
+    guidance: string,
+    // Why it has no place in the text; empty when it has one.
+    no-place: string,
+    summary: string,
+    test: string,
+    context: string,
+    artefact: string,
+    source: string,
+    role: string,
+}
+
+component Fact inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    spacing: 10px;
+    Text { width: 130px; text: root.name; color: Theme.text-soft; font-size: 12px; }
+    Text { text: root.value; color: Theme.text; font-size: 12px; wrap: word-wrap; horizontal-stretch: 1; }
+}
+
+component FindingCard inherits Rectangle {
+    in property <FindingView> finding;
+    in property <bool> out-of-date;
+    in property <length> notch-x: 22px;
+    in property <bool> above;
+    in property <length> most-height;
+    in-out property <bool> details;
+    callback run(Action);
+    property <color> ink: root.finding.error ? Theme.error : Theme.finding-warning;
+
+    height: min(body.preferred-height, root.most-height);
+    background: Theme.finding;
+    border-radius: 12px;
+    drop-shadow-blur: 22px;
+    drop-shadow-offset-y: 7px;
+    drop-shadow-color: #10182852;
+    accessible-role: groupbox;
+    accessible-label: root.finding.code + ", " + root.finding.kind + ", " + root.finding.position + ". " + root.finding.message;
+
+    // Clicks and the wheel on the card are not for the text under it.
+    TouchArea { }
+    if root.finding.no-place == "" : Path {
+        x: root.notch-x;
+        y: root.above ? root.height : -8px;
+        width: 16px;
+        height: 8px;
+        viewbox-width: 16;
+        viewbox-height: 8;
+        commands: root.above ? "M 0 0 L 16 0 L 8 8 Z" : "M 0 8 L 16 8 L 8 0 Z";
+        fill: Theme.finding;
+    }
+    Rectangle {
+        clip: true;
+        border-radius: 12px;
+        Rectangle { x: 0; width: 4px; background: root.finding.error ? Theme.finding-error-bar : Theme.finding-warning-bar; }
+        body := VerticalLayout {
+            y: 0;
+            padding: 8px;
+            padding-left: 16px;
+            padding-bottom: 10px;
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon { commands: root.finding.error ? Icons.error : Icons.warning; fill: root.ink; }
+                }
+                Text { text: root.finding.code; font-weight: 700; color: root.ink; vertical-alignment: center; overflow: elide; }
+                Text {
+                    text: root.out-of-date ? @tr("{} · out of date, the element may have moved", root.finding.kind) : root.finding.kind;
+                    font-size: 12px;
+                    color: Theme.text-soft;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                FlatButton { icon: Icons.up; icon-size: 14px; label: @tr("Previous finding (Shift+F8)"); clicked => { root.run(Action.previous-finding); } }
+                Text { text: root.finding.position; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
+                FlatButton { icon: Icons.down; icon-size: 14px; label: @tr("Next finding (F8)"); clicked => { root.run(Action.next-finding); } }
+                FlatButton { icon: Icons.close; icon-size: 14px; label: @tr("Close (Esc)"); clicked => { root.run(Action.close-finding); } }
+            }
+            Text { text: root.finding.message; color: Theme.text; wrap: word-wrap; }
+            if root.finding.no-place != "" : Text { text: root.finding.no-place; font-size: 12px; color: Theme.text-soft; wrap: word-wrap; }
+            if root.finding.element != "" : HorizontalLayout {
+                spacing: 8px;
+                Text { text: @tr("Element"); font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
+                Text { text: root.finding.element; font-size: 12px; font-family: Theme.mono-font; color: Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+            }
+            if root.finding.guidance != "" : Text { text: @tr("Expected / allowed values: {}", root.finding.guidance); font-size: 12px; color: Theme.text; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 8px;
+                FlatButton {
+                    icon: root.details ? Icons.down : Icons.next;
+                    icon-size: 14px;
+                    text: @tr("Technical details");
+                    pad: 4px;
+                    clicked => { root.details = !root.details; }
+                }
+                Text {
+                    text: root.details ? "" : root.finding.summary;
+                    font-size: 12px;
+                    color: Theme.text-soft;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                FlatButton { icon: Icons.copy; icon-size: 14px; text: @tr("Copy"); pad: 6px; clicked => { root.run(Action.copy-finding); } }
+            }
+            if root.details : VerticalLayout {
+                spacing: 4px;
+                if root.finding.test != "" : Fact { name: @tr("Validator test"); value: root.finding.test; }
+                if root.finding.artefact != "" : Fact { name: @tr("Rule artefact"); value: root.finding.artefact; }
+                if root.finding.context != "" : Fact { name: @tr("Context"); value: root.finding.context; }
+                if root.finding.source != "" : Fact { name: @tr("Source document"); value: root.finding.source; }
+                if root.finding.role != "" : Fact { name: @tr("Validator flag / role"); value: root.finding.role; }
+            }
+        }
+    }
+}
+
+component FindBar inherits Rectangle {
+    in-out property <string> what;
+    in-out property <string> with;
+    in property <string> status;
+    in property <bool> replacing;
+    callback edited;
+    callback step(bool);
+    callback replace(bool);
+    callback left;
+    public function take-focus() { what-field.take-focus(); }
+
+    width: 400px;
+    height: rows.preferred-height;
+    background: Theme.find-ground;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.find-edge;
+    drop-shadow-blur: 12px;
+    drop-shadow-offset-y: 3px;
+    drop-shadow-color: #00000050;
+    TouchArea { }
+    rows := VerticalLayout {
+        padding: 6px;
+        spacing: 5px;
+        HorizontalLayout {
+            spacing: 4px;
+            what-field := SlateField {
+                horizontal-stretch: 1;
+                placeholder: @tr("Find");
+                text <=> root.what;
+                edited => { root.edited(); }
+                entered(back) => { root.step(!back); }
+                left => { root.left(); }
+            }
+            Text { width: 74px; text: root.status; font-size: 12px; color: Theme.slate-soft; vertical-alignment: center; horizontal-alignment: center; overflow: elide; }
+            SlateButton { icon: Icons.up; label: @tr("Previous match (Shift+Enter)"); clicked => { root.step(false); } }
+            SlateButton { icon: Icons.down; label: @tr("Next match (Enter)"); clicked => { root.step(true); } }
+            SlateButton { icon: Icons.close; icon-size: 14px; label: @tr("Close (Esc)"); clicked => { root.left(); } }
+        }
+        if root.replacing : HorizontalLayout {
+            spacing: 4px;
+            SlateField {
+                horizontal-stretch: 1;
+                placeholder: @tr("Replace");
+                text <=> root.with;
+                entered(back) => { root.replace(false); }
+                left => { root.left(); }
+            }
+            SlateButton { text: @tr("Replace"); label: @tr("Replace this match"); clicked => { root.replace(false); } }
+            SlateButton { text: @tr("Replace all"); clicked => { root.replace(true); } }
+        }
+    }
+}
+
+export component XmlEditor inherits Rectangle {
+    in property <length> font-size: 12.6px;
+    in property <length> line-height: 18px;
+
+    // What the program computed to be on screen.
+    in property <[EditorRow]> rows;
+    in property <int> first;
+    in property <length> shift;
+    in property <length> left;
+    in property <length> gutter: 60px;
+    in property <int> caret-view: -1;
+    in property <length> caret-x;
+    in property <bool> composing;
+    in property <length> composing-x;
+    in property <length> composing-width;
+    in-out property <string> input-text;
+    in property <string> input-label;
+    in property <float> thumb-at;
+    in property <float> thumb-size: 1;
+    in property <float> across-at;
+    in property <float> across-size: 1;
+
+    in property <FindingView> finding;
+    in property <bool> finding-shown;
+    in property <bool> out-of-date;
+    // The row of the shown finding; -1 when it has none in sight of the folds.
+    in property <int> finding-view: -1;
+    in property <length> finding-x;
+
+    in-out property <bool> find-shown;
+    in-out property <bool> replace-shown;
+    in-out property <string> find-what;
+    in-out property <string> find-with;
+    in property <string> find-status;
+
+    // Rust asks here how wide a text is; it is not on screen.
+    in property <string> probe;
+    out property <length> probe-width: probe-text.preferred-width;
+    out property <length> text-width: max(0px, pane.width - root.gutter - 14px);
+    out property <length> text-height: max(0px, pane.height);
+    out property <bool> text-focused: input.has-focus;
+    out property <length> finding-height: card.height;
+
+    callback key(KeyEvent) -> EventResult;
+    callback input-edited(string);
+    callback press(length, length, bool);
+    callback drag(length, length);
+    callback release;
+    callback double-press(length, length);
+    callback gutter-press(length, bool);
+    callback fold(int);
+    callback wheel(length, length);
+    callback scroll-to(float);
+    callback scroll-across(float);
+    callback resized;
+    callback run(Action);
+    callback find-edited;
+    callback find-step(bool);
+    callback find-replace(bool);
+    callback find-left;
+
+    public function focus-text() { input.focus(); }
+    public function focus-find() { find-bar.take-focus(); }
+    public function select(anchor: int, caret: int) { input.set-selection-offsets(anchor, caret); }
+    // The caret shows at once and blinks from here on.
+    public function awake() {
+        root.caret-on = true;
+        blink.restart();
+    }
+    property <bool> caret-on: true;
+
+    changed text-width => { root.resized(); }
+    changed text-height => { root.resized(); }
+
+    blink := Timer {
+        interval: 530ms;
+        running: input.has-focus;
+        triggered => { root.caret-on = !root.caret-on; }
+    }
+
+    background: Theme.ground;
+    Rectangle {
+        width: 0;
+        height: 0;
+        clip: true;
+        probe-text := Text { width: 0px; text: root.probe; font-family: Theme.mono-font; font-size: root.font-size; wrap: no-wrap; accessible-role: none; }
+    }
+
+    pane := Rectangle {
+        clip: true;
+        pure function y-of(view: int) -> length { return (view - root.first) * root.line-height - root.shift; }
+
+        if root.caret-view >= 0 : Rectangle { y: pane.y-of(root.caret-view); height: root.line-height; background: Theme.caret-row; }
+        if root.finding-shown && root.finding-view >= 0 : Rectangle {
+            y: pane.y-of(root.finding-view);
+            height: root.line-height;
+            background: root.finding.error ? Theme.error-band : Theme.warning-band;
+        }
+
+        text-area := Rectangle {
+            x: root.gutter;
+            width: parent.width - self.x;
+            clip: true;
+            for row in root.rows : Rectangle {
+                y: pane.y-of(row.view);
+                height: root.line-height;
+                visible: row.view >= 0;
+                if row.selected-width > 0 : Rectangle { x: row.selected-x - root.left; width: row.selected-width; background: Theme.selection; }
+                if !(root.composing && row.view == root.caret-view) : StyledText {
+                    x: row.x - root.left;
+                    width: 20000px;
+                    height: root.line-height;
+                    text: row.text;
+                    default-font-family: Theme.mono-font;
+                    default-font-size: root.font-size;
+                    default-color: Theme.cream;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                    // The caret's row is the input's to tell.
+                    accessible-label: row.view == root.caret-view ? "" : row.plain;
+                }
+                for part in row.marked : Rectangle {
+                    x: part.x - root.left;
+                    y: root.line-height - 2px;
+                    width: part.width;
+                    height: 1px;
+                    background: part.error ? Theme.slate-error : Theme.slate-warning;
+                }
+            }
+
+            // What the user types goes here first: keys, input methods and assistive programs. It holds the
+            // caret's row, and shows it only while an input method composes. It stays within the pane even
+            // when its row is scrolled away: Slint gives no keys to an input out of sight.
+            input := TextInput {
+                x: -root.left;
+                y: max(1px - root.line-height, min(text-area.height - 1px, pane.y-of(root.caret-view)));
+                width: 20000px;
+                height: root.line-height;
+                text <=> root.input-text;
+                font-family: Theme.mono-font;
+                font-size: root.font-size;
+                single-line: true;
+                vertical-alignment: center;
+                text-cursor-width: 0px;
+                color: root.composing ? Theme.cream : transparent;
+                selection-background-color: transparent;
+                selection-foreground-color: self.color;
+                accessible-role: text-input;
+                accessible-label: root.input-label;
+                key-pressed(event) => { return root.key(event); }
+                edited => { root.input-edited(self.text); }
+            }
+            if root.composing : Rectangle {
+                x: root.composing-x - root.left;
+                y: pane.y-of(root.caret-view) + root.line-height - 2px;
+                width: root.composing-width;
+                height: 1px;
+                background: Theme.cream;
+            }
+            if root.caret-view >= 0 && (root.caret-on || root.composing) && input.has-focus : Rectangle {
+                x: root.caret-x - root.left;
+                y: pane.y-of(root.caret-view) + 1px;
+                width: 2px;
+                height: root.line-height - 2px;
+                background: Theme.caret;
+            }
+        }
+
+        for row in root.rows : Rectangle {
+            x: 0;
+            y: pane.y-of(row.view);
+            width: root.gutter;
+            height: root.line-height;
+            visible: row.view >= 0;
+            if row.level > 0 && row.line != "" : Rectangle {
+                x: 0;
+                width: 3px;
+                background: row.level == 2 ? Theme.slate-error : Theme.slate-warning;
+            }
+            Text {
+                x: 0;
+                width: parent.width - 20px;
+                text: row.line;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                font-family: Theme.mono-font;
+                font-size: root.font-size;
+                color: row.level == 2 ? Theme.slate-error : row.level == 1 ? Theme.slate-warning : Theme.slate-soft;
+                accessible-role: none;
+            }
+            if row.fold != RowFold.none : Path {
+                x: parent.width - 15px;
+                y: (parent.height - self.height) / 2;
+                width: 8px;
+                height: 8px;
+                viewbox-width: 8;
+                viewbox-height: 8;
+                commands: row.fold == RowFold.closed ? "M 2 0 L 6 4 L 2 8 Z" : "M 0 2 L 8 2 L 4 6 Z";
+                fill: Theme.slate-soft;
+                accessible-role: button;
+                accessible-label: row.fold == RowFold.closed ? @tr("Expand the element on line {}", row.line) : @tr("Collapse the element on line {}", row.line);
+                accessible-action-default => { root.fold(row.view); }
+            }
+        }
+
+        touch := TouchArea {
+            width: parent.width - 14px;
+            mouse-cursor: self.mouse-x < root.gutter ? default : text;
+            property <bool> in-text;
+            pointer-event(event) => {
+                if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                    input.focus();
+                    self.in-text = self.mouse-x >= root.gutter - 2px;
+                    if self.in-text {
+                        root.press(self.mouse-x - root.gutter, self.mouse-y, event.modifiers.shift);
+                    } else {
+                        root.gutter-press(self.mouse-y, self.mouse-x > root.gutter - 20px);
+                    }
+                }
+                if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                    root.release();
+                }
+            }
+            moved => {
+                if self.in-text { root.drag(self.mouse-x - root.gutter, self.mouse-y); }
+            }
+            double-clicked => {
+                if self.in-text { root.double-press(self.mouse-x - root.gutter, self.mouse-y); }
+            }
+            scroll-event(event) => {
+                if event.modifiers.shift && event.delta-x == 0 {
+                    root.wheel(event.delta-y, 0px);
+                } else {
+                    root.wheel(event.delta-x, event.delta-y);
+                }
+                return accept;
+            }
+        }
+        // Goes on selecting while the pointer rests above or below the pane.
+        Timer {
+            interval: 40ms;
+            running: touch.pressed && touch.in-text && (touch.mouse-y < 0 || touch.mouse-y > touch.height);
+            triggered => { root.drag(touch.mouse-x - root.gutter, touch.mouse-y); }
+        }
+
+        down-bar := Rectangle {
+            x: parent.width - 14px;
+            width: 14px;
+            background: #2b394b;
+            down-touch := TouchArea {
+                property <length> grab;
+                function go() { root.scroll-to((self.mouse-y - self.grab) / max(1px, down-bar.height - down-thumb.height)); }
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        self.grab = self.mouse-y >= down-thumb.y && self.mouse-y <= down-thumb.y + down-thumb.height ? self.mouse-y - down-thumb.y : down-thumb.height / 2;
+                        self.go();
+                    }
+                }
+                moved => { self.go(); }
+            }
+            down-thumb := Rectangle {
+                x: 3px;
+                y: (parent.height - self.height) * root.thumb-at;
+                width: 8px;
+                height: max(28px, parent.height * root.thumb-size);
+                border-radius: 4px;
+                visible: root.thumb-size < 1;
+                background: down-touch.has-hover || down-touch.pressed ? Theme.thumb-hover : Theme.thumb;
+            }
+        }
+        if root.across-size < 1 : Rectangle {
+            x: root.gutter;
+            y: parent.height - 12px;
+            width: root.text-width;
+            height: 12px;
+            across-touch := TouchArea {
+                property <length> grab;
+                function go() { root.scroll-across((self.mouse-x - self.grab) / max(1px, parent.width - across-thumb.width)); }
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        self.grab = self.mouse-x >= across-thumb.x && self.mouse-x <= across-thumb.x + across-thumb.width ? self.mouse-x - across-thumb.x : across-thumb.width / 2;
+                        self.go();
+                    }
+                }
+                moved => { self.go(); }
+            }
+            across-thumb := Rectangle {
+                x: (parent.width - self.width) * root.across-at;
+                y: 3px;
+                width: max(28px, parent.width * root.across-size);
+                height: 7px;
+                border-radius: 3.5px;
+                background: across-touch.has-hover || across-touch.pressed ? Theme.thumb-hover : Theme.thumb;
+            }
+        }
+
+        // The finding over the text: under its row, or above it near the pane's lower edge.
+        card := FindingCard {
+            property <length> row-y: pane.y-of(root.finding-view);
+            property <bool> has-row: root.finding-view >= 0;
+            property <length> under: self.row-y + root.line-height + 8px;
+            visible: root.finding-shown && (!self.has-row || (self.row-y + root.line-height > 0px && self.row-y < pane.height));
+            x: root.gutter + 4px;
+            y: !self.has-row ? 12px : self.above ? self.row-y - 8px - self.height : self.under;
+            width: min(pane.width - self.x - 24px, 700px);
+            most-height: max(120px, pane.height - 24px);
+            above: self.has-row && self.under + self.height + 6px > pane.height && self.row-y - 8px - self.height > 0px;
+            notch-x: max(14px, min(root.finding-x - root.left + 12px, self.width - 30px));
+            finding: root.finding;
+            out-of-date: root.out-of-date;
+            run(action) => { root.run(action); }
+        }
+
+        find-bar := FindBar {
+            x: max(0px, parent.width - self.width - 22px);
+            y: 8px;
+            visible: root.find-shown;
+            what <=> root.find-what;
+            with <=> root.find-with;
+            status: root.find-status;
+            replacing: root.replace-shown;
+            edited => { root.find-edited(); }
+            step(forward) => { root.find-step(forward); }
+            replace(all) => { root.find-replace(all); }
+            left => { root.find-left(); }
+        }
+    }
+}

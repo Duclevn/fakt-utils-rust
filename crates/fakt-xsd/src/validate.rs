@@ -35,12 +35,22 @@ struct Validator<'s, 'd> {
     set: &'s SchemaSet,
     doc: &'d roxmltree::Document<'d>,
     errors: Vec<XsdError>,
+    /// The place an error was last reported at, as an offset, a line and a column. The next is mostly
+    /// further on, so the text is gone through once and not once for each error.
+    last: (usize, u32, u32),
+    stop: &'s dyn Fn() -> bool,
+    stopped: bool,
 }
 
 impl SchemaSet {
     /// Validates `doc` and returns every error found, in document order.
     pub fn validate(&self, doc: &roxmltree::Document<'_>) -> Vec<XsdError> {
-        let mut v = Validator { set: self, doc, errors: Vec::new() };
+        self.validate_until(doc, &|| false).unwrap_or_default()
+    }
+
+    /// [`SchemaSet::validate`] that gives up, without a result, soon after `stop` says so.
+    pub fn validate_until(&self, doc: &roxmltree::Document<'_>, stop: &dyn Fn() -> bool) -> Option<Vec<XsdError>> {
+        let mut v = Validator { set: self, doc, errors: Vec::new(), last: (0, 1, 1), stop, stopped: false };
         let root = doc.root_element();
         let name = qn(root.tag_name().namespace().unwrap_or(""), root.tag_name().name());
         match self.elements.get(&name) {
@@ -50,7 +60,7 @@ impl SchemaSet {
                 v.lax_children(root);
             }
         }
-        v.errors
+        (!v.stopped).then_some(v.errors)
     }
 }
 
@@ -89,8 +99,16 @@ fn attr_display(a: &roxmltree::Attribute<'_, '_>, owner: Node<'_, '_>) -> String
 
 impl<'s, 'd> Validator<'s, 'd> {
     fn error(&mut self, n: Node<'_, '_>, message: String) {
-        let pos = self.doc.text_pos_at(n.range().start);
-        self.errors.push(XsdError { line: pos.row, column: pos.col, message, node: n.id() });
+        let at = n.range().start;
+        if at < self.last.0 {
+            self.last = (0, 1, 1);
+        }
+        let (mut line, mut column) = (self.last.1, self.last.2);
+        for c in self.doc.input_text()[self.last.0..at].chars() {
+            (line, column) = if c == '\n' { (line + 1, 1) } else { (line, column + 1) };
+        }
+        self.last = (at, line, column);
+        self.errors.push(XsdError { line, column, message, node: n.id() });
     }
 
     fn type_name(&self, r: &TypeRef) -> String {
@@ -102,6 +120,10 @@ impl<'s, 'd> Validator<'s, 'd> {
     }
 
     fn element(&mut self, n: Node<'d, 'd>, decl: &ElementDecl) {
+        self.stopped = self.stopped || (self.stop)();
+        if self.stopped {
+            return;
+        }
         if decl.is_abstract {
             self.error(n, format!("cvc-elt.2: The value of {{abstract}} in the element declaration for '{}' must be false.", display(n)));
             return;
@@ -365,6 +387,10 @@ impl<'s, 'd> Validator<'s, 'd> {
 
     /// Validates an element by its global declaration, or its children if it has none.
     fn lax(&mut self, k: Node<'d, 'd>) {
+        self.stopped = self.stopped || (self.stop)();
+        if self.stopped {
+            return;
+        }
         let q = qn(k.tag_name().namespace().unwrap_or(""), k.tag_name().name());
         match self.set.elements.get(&q).cloned() {
             Some(d) => self.element(k, &d),

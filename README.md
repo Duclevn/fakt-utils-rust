@@ -14,6 +14,9 @@ Check for updates reads the newest of them.
 | `crates/fakt-core` | The app's own logic, ported from `facturx-core`. Depends only on Rust crates and on `port-java-to-rust`. |
 | `crates/fakt-cli` | The `fakt-utils` command line (`inspect`, `extract`, `validate`, `save`). |
 | `crates/fakt-desktop` | The desktop app (Tauri 2): `ui/` holds its window, plain HTML, CSS and JavaScript. |
+| `crates/fakt-slint` | The XML invoice editor (`fakt-utils-editor`), an app of its own drawn with Slint: the window and the glue, nothing else. |
+| `crates/fakt-app` | What that app does without a window: which document is open, which text a result belongs to, the validation worker, findings, files. |
+| `crates/fakt-editor` | Its text editor without a window: text, undo, folds, search, keys, what is on screen. |
 | `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches. |
 | `xtask` | Maintenance commands, such as `cargo xtask helger-status`. |
 
@@ -31,6 +34,19 @@ metadata and pages as the Java app on 2903 files.
 
 The desktop app (`crates/fakt-desktop`, Tauri 2) opens, validates, edits and saves invoices with the
 same code; its release build is about 11 MB on Linux, as it uses the system's web view.
+
+The XML editor (`crates/fakt-slint`) opens, edits, validates and saves XML invoices on Windows and Linux without
+a web view. It is the first step of moving the window to Slint, and is built by name:
+
+```
+cargo build --release -p fakt-slint
+target/release/fakt-utils-editor [invoice.xml]
+```
+
+It draws with the processor, without the graphics driver. Slint is used under its [royalty-free licence
+2.0](https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md), which asks for the
+"Made with Slint" mark in Help > About; whoever passes the app on has to keep it. The editor's font is Cascadia Mono
+(SIL Open Font License 1.1, see `crates/fakt-slint/fonts`).
 
 ## Helger update flow
 

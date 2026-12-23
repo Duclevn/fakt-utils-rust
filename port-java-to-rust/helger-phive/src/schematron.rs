@@ -22,6 +22,8 @@ pub enum SchematronError {
     XPath { expr: String, source: XPathError },
     #[error("while running rule '{context}' ({id}): {source}")]
     Runtime { context: String, id: String, source: XPathError },
+    #[error("stopped before its end")]
+    Stopped,
 }
 
 fn xp(expr: &str, ns: &Namespaces) -> Result<Expr, SchematronError> {
@@ -452,6 +454,12 @@ impl CompiledSchematron {
 
     /// Validates `doc` and returns every failed assert and successful report, in SVRL order.
     pub fn validate<'d>(&self, doc: &'d roxmltree::Document<'d>, document_uri: &str) -> Result<Vec<SvrlFinding>, SchematronError> {
+        self.validate_until(doc, document_uri, &|| false)
+    }
+
+    /// [`Self::validate`] that ends with [`SchematronError::Stopped`] soon after `stop` says so. It is asked
+    /// before every rule step.
+    pub fn validate_until<'d>(&self, doc: &'d roxmltree::Document<'d>, document_uri: &str, stop: &dyn Fn() -> bool) -> Result<Vec<SvrlFinding>, SchematronError> {
         let documents = self
             .documents
             .iter()
@@ -460,7 +468,7 @@ impl CompiledSchematron {
         let host = RunHost { program: self, documents: &documents, globals: RefCell::new(HashMap::new()), in_progress: RefCell::new(HashSet::new()), keys: RefCell::new(HashMap::new()) };
         let mut ev = Evaluator::new(doc, &host);
         ev.document_uri = Rc::from(document_uri);
-        let mut run = Run { program: self, index: HashMap::new(), findings: Vec::new(), pattern: String::new(), selections: SelectionCache::default(), _d: std::marker::PhantomData };
+        let mut run = Run { program: self, index: HashMap::new(), findings: Vec::new(), pattern: String::new(), selections: SelectionCache::default(), stop, _d: std::marker::PhantomData };
         let root = ev.root;
         for p in &self.patterns {
             run.pattern = p.id.clone();
@@ -510,6 +518,7 @@ struct Run<'p, 'd> {
     pattern: String,
     /// Patterns that cannot be matched step by step, evaluated once per document.
     selections: SelectionCache,
+    stop: &'p dyn Fn() -> bool,
     _d: std::marker::PhantomData<&'d ()>,
 }
 
@@ -566,6 +575,9 @@ impl<'p, 'd> Run<'p, 'd> {
         self.build_index(mode);
         for item in nodes {
             let Item::Node(n) = item else { continue };
+            if (self.stop)() {
+                return Err(SchematronError::Stopped);
+            }
             match self.find_template(ev, *n, mode) {
                 Some(i) => {
                     let t = &self.program.modes[mode][i];
@@ -596,6 +608,9 @@ impl<'p, 'd> Run<'p, 'd> {
         let focus = Focus::node(n);
         let rt = |id: &str, source: XPathError| SchematronError::Runtime { context: context.to_string(), id: id.to_string(), source };
         for op in body {
+            if (self.stop)() {
+                return Err(SchematronError::Stopped);
+            }
             match op {
                 Op::Var(name, v) => {
                     let value = eval_var(ev, v, &focus).map_err(|e| rt(name, e))?;

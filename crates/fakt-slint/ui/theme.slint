@@ -1,0 +1,78 @@
+// Colours, sizes and icons of the Java app's Light theme, whose editor card is dark.
+
+export global Theme {
+    // Set by the program: the system's interface font, where it has a name.
+    in-out property <string> ui-font;
+    out property <string> mono-font: "Cascadia Mono";
+
+    out property <color> bar: #2f5d8a;
+    out property <color> bar-text: #f6c44d;
+    out property <color> bar-hover: #3d6c9a;
+    out property <color> canvas: #f8fafd;
+    out property <color> text: #101828;
+    out property <color> text-soft: #5d6878;
+    out property <color> line: #d5dce6;
+    out property <color> accent: #2f5d8a;
+    out property <color> hover: #e4eaf3;
+    out property <color> armed: #d5deeb;
+
+    out property <color> amber: #f6c44d;
+    out property <color> amber-hover: #efb830;
+    out property <color> amber-armed: #e2a71b;
+    out property <color> amber-ink: #1d2f45;
+
+    out property <color> error: #b42318;
+    out property <color> warning: #884900;
+    out property <color> passed: #066942;
+
+    out property <color> card-head: #38495d;
+    out property <color> card-edge: #4d6178;
+    out property <color> ground: #253242;
+    out property <color> cream: #f3ecdf;
+    out property <color> slate-soft: #bac6d3;
+    out property <color> slate-hover: #40536a;
+    out property <color> slate-armed: #4a5f78;
+    out property <color> caret: #f6c44d;
+    out property <color> caret-row: #2d3c4f;
+    out property <color> selection: #3b526d;
+    out property <color> find-ground: #334356;
+    out property <color> find-edge: #93a2b3;
+    out property <color> thumb: #8c9bac;
+    out property <color> thumb-hover: #b8c4d1;
+    out property <color> slate-error: #ff9a8b;
+    out property <color> slate-warning: #f0c95a;
+    out property <color> error-band: #4d3d48;
+    out property <color> warning-band: #46443f;
+
+    out property <color> finding: #e8edf5;
+    out property <color> finding-error-bar: #d92d20;
+    out property <color> finding-warning-bar: #b98000;
+    out property <color> finding-warning: #92580a;
+}
+
+// 24 units wide and high.
+export global Icons {
+    out property <string> search: "M19.6 21 13.3 14.7q-0.75 0.6 -1.725 0.95t-2.075 0.35q-2.725 0 -4.612 -1.887T3 9.5q0 -2.725 1.888 -4.612T9.5 3q2.725 0 4.613 1.888T16 9.5q0 1.1 -0.35 2.075t-0.95 1.725l6.3 6.3 -1.4 1.4ZM9.5 14q1.875 0 3.188 -1.312T14 9.5q0 -1.875 -1.312 -3.187T9.5 5q-1.875 0 -3.187 1.313T5 9.5q0 1.875 1.313 3.188T9.5 14Z";
+    out property <string> plus: "M11 13H5v-2h6v-6h2v6h6v2H13v6h-2v-6Z";
+    out property <string> minus: "M5 13v-2h14v2H5Z";
+    out property <string> up: "m7.4 15.375 -1.4 -1.4 6 -6 6 6 -1.4 1.4 -4.6 -4.6 -4.6 4.6Z";
+    out property <string> down: "M12 15.375 6 9.375l1.4 -1.4 4.6 4.6 4.6 -4.6 1.4 1.4 -6 6Z";
+    out property <string> next: "M12.6 12 8 7.4l1.4 -1.4 6 6 -6 6 -1.4 -1.4 4.6 -4.6Z";
+    out property <string> close: "m6.4 19 -1.4 -1.4 5.6 -5.6 -5.6 -5.6 1.4 -1.4 5.6 5.6 5.6 -5.6 1.4 1.4 -5.6 5.6 5.6 5.6 -1.4 1.4 -5.6 -5.6 -5.6 5.6Z";
+    out property <string> copy: "M9 18q-0.825 0 -1.412 -0.587T7 16v-12q0 -0.825 0.588 -1.412T9 2h9q0.825 0 1.413 0.588T20 4v12q0 0.825 -0.587 1.413T18 18H9Zm0 -2h9v-12H9v12ZM5 22q-0.825 0 -1.412 -0.587T3 20v-14h2v14h11v2H5Z";
+    out property <string> save: "M21 7v12q0 0.825 -0.587 1.413T19 21H5q-0.825 0 -1.412 -0.587T3 19v-14q0 -0.825 0.588 -1.412T5 3h12l4 4Zm-2 0.85L16.15 5H5v14h14v-11.15ZM12 18q1.25 0 2.125 -0.875t0.875 -2.125q0 -1.25 -0.875 -2.125t-2.125 -0.875q-1.25 0 -2.125 0.875t-0.875 2.125q0 1.25 0.875 2.125t2.125 0.875ZM6 10h9v-4H6v4Z";
+    out property <string> validate: "M3 16v-2h8v2H3Zm0 -4v-2h12v2H3Zm0 -4v-2h12v2H3Zm13.35 11L12.8 15.45l1.4 -1.4 2.15 2.1 4.25 -4.25 1.4 1.45 -5.65 5.65Z";
+    out property <string> invoice: "M8 18h8v-2H8v2Zm0 -4h8v-2H8v2ZM6 22q-0.825 0 -1.412 -0.587T4 20v-16q0 -0.825 0.588 -1.412T6 2h8l6 6v12q0 0.825 -0.587 1.413T18 22H6Zm7 -13v-5H6v16h12v-11H13Z";
+    out property <string> error: "m8.4 17 3.6 -3.6 3.6 3.6 1.4 -1.4 -3.6 -3.6 3.6 -3.6 -1.4 -1.4 -3.6 3.6 -3.6 -3.6 -1.4 1.4 3.6 3.6 -3.6 3.6 1.4 1.4ZM12 22q-2.075 0 -3.9 -0.787T4.925 19.075q-1.35 -1.35 -2.137 -3.175T2 12q0 -2.075 0.788 -3.9T4.925 4.925q1.35 -1.35 3.175 -2.137T12 2q2.075 0 3.9 0.788T19.075 4.925q1.35 1.35 2.138 3.175T22 12q0 2.075 -0.787 3.9T19.075 19.075q-1.35 1.35 -3.175 2.138T12 22Zm0 -2q3.35 0 5.675 -2.325t2.325 -5.675q0 -3.35 -2.325 -5.675t-5.675 -2.325q-3.35 0 -5.675 2.325t-2.325 5.675q0 3.35 2.325 5.675t5.675 2.325Z";
+    out property <string> warning: "m1 21 11 -19 11 19H1Zm3.45 -2h15.1L12 6 4.45 19Zm7.55 -1q0.425 0 0.713 -0.287T13 17q0 -0.425 -0.287 -0.712T12 16q-0.425 0 -0.712 0.288T11 17q0 0.425 0.288 0.713T12 18Zm-1 -3h2v-5h-2v5Z";
+    out property <string> check: "m10.6 16.6 7.05 -7.05 -1.4 -1.4 -5.65 5.65 -2.85 -2.85 -1.4 1.4 4.25 4.25Zm1.4 5.4q-2.075 0 -3.9 -0.787T4.925 19.075q-1.35 -1.35 -2.137 -3.175T2 12q0 -2.075 0.788 -3.9T4.925 4.925q1.35 -1.35 3.175 -2.137T12 2q2.075 0 3.9 0.788T19.075 4.925q1.35 1.35 2.138 3.175T22 12q0 2.075 -0.787 3.9T19.075 19.075q-1.35 1.35 -3.175 2.138T12 22Zm0 -2q3.35 0 5.675 -2.325t2.325 -5.675q0 -3.35 -2.325 -5.675t-5.675 -2.325q-3.35 0 -5.675 2.325t-2.325 5.675q0 3.35 2.325 5.675t5.675 2.325Z";
+}
+
+export component Icon inherits Path {
+    in property <length> size: 16px;
+    width: root.size;
+    height: root.size;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke-width: 0px;
+}

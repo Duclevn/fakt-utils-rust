@@ -1,0 +1,28 @@
+[package]
+name = "fakt-slint"
+description = "The fakt-utils editor for XML invoices, drawn with Slint."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.95"
+publish = false
+
+[[bin]]
+name = "fakt-utils-editor"
+path = "src/main.rs"
+
+[features]
+# Lets a test program drive the app through its standard input; see src/drive.rs. Never in a release.
+drive = []
+
+[dependencies]
+fakt-app.workspace = true
+fakt-core.workspace = true
+fakt-editor.workspace = true
+# One version exactly: the clipboard and the key events are reached through Slint's own modules, which may
+# change with any release. Raise both together.
+slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "raw-window-handle-06", "unstable-winit-030"] }
+rfd = "0.18"
+
+[build-dependencies]
+slint-build = "=1.19.1"

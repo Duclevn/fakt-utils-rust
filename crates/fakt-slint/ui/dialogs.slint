@@ -1,0 +1,101 @@
+import { AboutSlint, ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { FlatButton, AmberButton } from "controls.slint";
+
+// Dims the window and holds what the user has to answer first.
+component Modal inherits Rectangle {
+    in property <string> title;
+    in property <length> card-width: 440px;
+    background: #1018286b;
+    TouchArea { }
+    card := Rectangle {
+        width: min(root.card-width, parent.width - 40px);
+        height: min(inner.preferred-height, parent.height - 40px);
+        background: white;
+        border-radius: 12px;
+        drop-shadow-blur: 30px;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-color: #10182866;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        inner := VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            Text { text: root.title; font-size: 16px; font-weight: 700; color: Theme.text; wrap: word-wrap; }
+            @children
+        }
+    }
+}
+
+export enum Answer { yes, no, cancel }
+
+export component Question inherits Modal {
+    in property <string> message;
+    in property <string> yes;
+    // No button when empty.
+    in property <string> no;
+    in property <string> cancel;
+    // One question can follow another without this being made anew: it takes the keyboard for each.
+    in property <int> number;
+    callback answer(Answer);
+    init => { keys.focus(); }
+    changed number => { keys.focus(); }
+    Text { text: root.message; color: Theme.text; wrap: word-wrap; }
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.answer(Answer.cancel);
+                return accept;
+            }
+            if event.text == Key.Return {
+                root.answer(Answer.yes);
+                return accept;
+            }
+            return reject;
+        }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 8px;
+            if root.cancel != "" : FlatButton { text: root.cancel; ground: Theme.hover; clicked => { root.answer(Answer.cancel); } }
+            if root.no != "" : FlatButton { text: root.no; ground: Theme.hover; clicked => { root.answer(Answer.no); } }
+            AmberButton { text: root.yes; clicked => { root.answer(Answer.yes); } }
+        }
+    }
+}
+
+export component About inherits Modal {
+    in property <string> version;
+    in property <string> font-licence;
+    callback closed;
+    property <bool> licence-shown;
+    title: @tr("About Fakt-utils");
+    card-width: 520px;
+    init => { keys.focus(); }
+    Text { text: @tr("Version {}", root.version) + "\n" + @tr("Checks and edits e-invoices on this computer."); color: Theme.text; wrap: word-wrap; }
+    // The attribution Slint's royalty-free licence asks for.
+    HorizontalLayout {
+        alignment: center;
+        AboutSlint { width: 260px; }
+    }
+    Text { text: @tr("The editor's font is Cascadia Mono by Microsoft, under the SIL Open Font License 1.1."); color: Theme.text-soft; font-size: 12px; wrap: word-wrap; }
+    if root.licence-shown : ScrollView {
+        height: 180px;
+        Text { width: 450px; text: root.font-licence; color: Theme.text-soft; font-size: 11px; wrap: word-wrap; }
+    }
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape || event.text == Key.Return {
+                root.closed();
+                return accept;
+            }
+            return reject;
+        }
+        HorizontalLayout {
+            alignment: space-between;
+            FlatButton { text: root.licence-shown ? @tr("Hide the font licence") : @tr("Show the font licence"); clicked => { root.licence-shown = !root.licence-shown; } }
+            AmberButton { text: @tr("Close"); clicked => { root.closed(); } }
+        }
+    }
+}

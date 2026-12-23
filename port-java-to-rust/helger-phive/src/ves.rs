@@ -57,11 +57,26 @@ pub enum VesError {
     Schematron(#[from] crate::SchematronError),
 }
 
+impl VesError {
+    /// Whether [`execute_until`] was told to stop.
+    pub fn is_stopped(&self) -> bool {
+        matches!(self, VesError::Schematron(crate::SchematronError::Stopped))
+    }
+}
+
 /// Runs every executor of `ves` on `doc`. `system_id` is the document's name, as XSLT sees it.
 pub fn execute<'d>(ves: &'static VesDef, doc: &'d roxmltree::Document<'d>, system_id: &str) -> Result<Vec<ExecutorResult>, VesError> {
+    execute_until(ves, doc, system_id, &|| false)
+}
+
+/// [`execute`] that gives up soon after `stop` says so, with an error that [`VesError::is_stopped`].
+pub fn execute_until<'d>(ves: &'static VesDef, doc: &'d roxmltree::Document<'d>, system_id: &str, stop_now: &dyn Fn() -> bool) -> Result<Vec<ExecutorResult>, VesError> {
     let mut results = Vec::new();
     let mut stop = false;
     for executor in ves.executors {
+        if stop_now() {
+            return Err(crate::SchematronError::Stopped.into());
+        }
         if stop {
             results.push(ExecutorResult { executor, validity: Validity::Skipped, errors: Vec::new() });
             continue;
@@ -72,7 +87,8 @@ pub fn execute<'d>(ves: &'static VesDef, doc: &'d roxmltree::Document<'d>, syste
                     executor.schema_sources().into_iter().map(|(p, t)| (p, t.to_string())).collect();
                 let set = fakt_xsd::SchemaSet::from_sources(&sources).map_err(|e| VesError::Schema(e.to_string()))?;
                 let errors: Vec<PhiveError> = set
-                    .validate(doc)
+                    .validate_until(doc, stop_now)
+                    .ok_or(crate::SchematronError::Stopped)?
                     .into_iter()
                     .map(|e| PhiveError {
                         level: Level::Error,
@@ -101,7 +117,7 @@ pub fn execute<'d>(ves: &'static VesDef, doc: &'d roxmltree::Document<'d>, syste
                     helger_phive_rules::file(&format!("{dir}/{name}")).map(|t| t.to_string())
                 })?;
                 // phive lists every failed assertion first, then every successful report.
-                let mut findings = program.validate(doc, system_id)?;
+                let mut findings = program.validate_until(doc, system_id, stop_now)?;
                 findings.sort_by_key(|f| f.kind != crate::FindingKind::FailedAssert);
                 let errors: Vec<PhiveError> = findings
                     .into_iter()

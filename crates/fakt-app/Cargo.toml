@@ -1,0 +1,12 @@
+[package]
+name = "fakt-app"
+description = "What the fakt-utils editor does without its windows: documents, saving, findings and validation in the background."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version = "1.88"
+
+[dependencies]
+fakt-core.workspace = true
+fakt-editor.workspace = true
+roxmltree.workspace = true

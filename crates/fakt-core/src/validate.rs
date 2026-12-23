@@ -28,6 +28,23 @@ pub fn validate_xml(xml_bytes: &[u8], system_id: &str, profile: ValidationProfil
     report
 }
 
+/// [`validate_xml`] that can be given up: `None` soon after `stop` says so. It is asked often, from the
+/// thread that validates.
+pub fn validate_xml_until(
+    xml_bytes: &[u8],
+    system_id: &str,
+    profile: ValidationProfile,
+    rule_set_version: &str,
+    stop: &dyn Fn() -> bool,
+) -> Option<ValidationReport> {
+    let mut report = validate_checked(xml_bytes, system_id, profile, &HybridIdentity::default(), rule_set_version, stop).ok()?;
+    report.add_ok_if_empty();
+    Some(report)
+}
+
+/// A validation was told to stop and has no report.
+struct Stopped;
+
 pub(crate) fn validate_xml_with(
     xml_bytes: &[u8],
     system_id: &str,
@@ -35,20 +52,40 @@ pub(crate) fn validate_xml_with(
     hybrid: &HybridIdentity,
     rule_set_version: &str,
 ) -> ValidationReport {
+    match validate_checked(xml_bytes, system_id, profile, hybrid, rule_set_version, &|| false) {
+        Ok(report) => report,
+        Err(Stopped) => unreachable!("nothing told it to stop"),
+    }
+}
+
+fn validate_checked(
+    xml_bytes: &[u8],
+    system_id: &str,
+    profile: ValidationProfile,
+    hybrid: &HybridIdentity,
+    rule_set_version: &str,
+    stop: &dyn Fn() -> bool,
+) -> Result<ValidationReport, Stopped> {
     let mut report = ValidationReport::new();
     if xml_bytes.len() > MAX_XML_BYTES {
         let m = format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024));
         report.add(Severity::Fatal, ValidationLayer::Xml, "XML-LIMIT", &m, system_id);
-        return report;
+        return Ok(report);
     }
     let parsed = match XmlDocument::parse(xml_bytes) {
         Ok(p) => p,
         Err(e) => {
             report.add(Severity::Fatal, ValidationLayer::Xml, "XML-MALFORMED", &e.to_string(), system_id);
-            return report;
+            return Ok(report);
         }
     };
     let doc = parsed.doc();
+    // The schemas and rules are checked by functions that call themselves for each level.
+    if is_deeper_than(doc, MAX_XML_DEPTH) {
+        let m = format!("The XML has elements more than {MAX_XML_DEPTH} levels deep. No invoice format has that; it is not validated.");
+        report.add(Severity::Fatal, ValidationLayer::Xml, "XML-TOO-DEEP", &m, system_id);
+        return Ok(report);
+    }
     let identity = identity::document_identity(doc, hybrid);
     identity::add_ddd_profile_info(&mut report, &identity, system_id);
 
@@ -57,36 +94,58 @@ pub(crate) fn validate_xml_with(
     if identity::is_france_flux_ves_id(&identity.ves_id) {
         let Some(ves) = registry::find_ves(&identity.ves_id) else {
             not_registered(&mut report, &identity.ves_id, system_id);
-            return report;
+            return Ok(report);
         };
         let Some(ves) = choose_rule_set_version(&mut report, ves, None, rule_set_version, system_id) else {
-            return report;
+            return Ok(report);
         };
-        add_phive_validation(&mut report, doc, system_id, ves, ValidationLayer::Phive, false, false, true);
+        add_phive_validation(&mut report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)?;
         report.add_ok_if_empty();
-        return report;
+        return Ok(report);
     }
 
     if profile == ValidationProfile::FranceCtc {
-        add_france_ctc_validation(&mut report, doc, &identity, system_id, rule_set_version);
+        add_france_ctc_validation(&mut report, doc, &identity, system_id, rule_set_version, stop)?;
         report.add_ok_if_empty();
-        return report;
+        return Ok(report);
     }
 
     if identity.ves_id.is_empty() {
         report.add(Severity::Fatal, ValidationLayer::Ddd, "VESID-NOT-DETERMINED", "DDD could not determine a VESID for this XML payload.", system_id);
-        return report;
+        return Ok(report);
     }
     let Some(ves) = registry::find_ves(&identity.ves_id) else {
         not_registered(&mut report, &identity.ves_id, system_id);
-        return report;
+        return Ok(report);
     };
     let Some(ves) = choose_rule_set_version(&mut report, ves, None, rule_set_version, system_id) else {
-        return report;
+        return Ok(report);
     };
-    add_phive_validation(&mut report, doc, system_id, ves, ValidationLayer::Phive, false, false, true);
+    add_phive_validation(&mut report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)?;
     report.add_ok_if_empty();
-    report
+    Ok(report)
+}
+
+/// The most levels of elements a validated document can have.
+const MAX_XML_DEPTH: usize = 1000;
+
+fn is_deeper_than(doc: &roxmltree::Document<'_>, most: usize) -> bool {
+    let (mut node, mut depth) = (doc.root(), 0);
+    loop {
+        if let Some(child) = node.first_child() {
+            (node, depth) = (child, depth + 1);
+            if depth > most {
+                return true;
+            }
+            continue;
+        }
+        while node.next_sibling().is_none() {
+            let Some(parent) = node.parent() else { return false };
+            (node, depth) = (parent, depth - 1);
+        }
+        let Some(next) = node.next_sibling() else { return false };
+        node = next;
+    }
 }
 
 fn not_registered(report: &mut ValidationReport, ves_id: &str, system_id: &str) {
@@ -136,7 +195,8 @@ fn add_france_ctc_validation<'d>(
     identity: &identity::DocumentIdentity,
     system_id: &str,
     rule_set_version: &str,
-) {
+    stop: &dyn Fn() -> bool,
+) -> Result<(), Stopped> {
     let france_artifact = identity::france_ctc_artifact_id(doc, identity);
     let Some(france_ves) = registry::latest_ves(FRANCE_CTC_GROUP, &france_artifact) else {
         report.add(
@@ -146,7 +206,7 @@ fn add_france_ctc_validation<'d>(
             "Helger phive France CTC validation is not available for this XML profile.",
             system_id,
         );
-        return;
+        return Ok(());
     };
     // A Factur-X profile has its own France CTC set only from 1.4-04 on: an older release runs
     // its CII set.
@@ -162,7 +222,7 @@ fn add_france_ctc_validation<'d>(
         }
     }
     let Some(france_ves) = choose_rule_set_version(report, france_ves, Some(versions), rule_set_version, system_id) else {
-        return;
+        return Ok(());
     };
 
     let mut compliance = registry::find_ves(&identity.ves_id);
@@ -186,19 +246,20 @@ fn add_france_ctc_validation<'d>(
             format!("No layer-1 phive rule set is registered for VESID {}.", identity.ves_id)
         };
         report.add(Severity::Fatal, ValidationLayer::Phive, "COMPLIANCE-VESID-NOT-REGISTERED", &m, system_id);
-        return;
+        return Ok(());
     };
     let (cid, fid) = (compliance.id(), france_ves.id());
     report.add_with_artefact(Severity::Info, ValidationLayer::Phive, "COMPLIANCE-VESID", &cid, system_id, &cid);
     report.add_with_artefact(Severity::Info, ValidationLayer::FrCtc, "FR-CTC-VESID", &fid, system_id, &fid);
     if std::ptr::eq(compliance, france_ves) {
-        add_phive_validation(report, doc, system_id, france_ves, ValidationLayer::Phive, false, true, true);
+        add_phive_validation(report, doc, system_id, france_ves, ValidationLayer::Phive, false, true, true, stop)?;
     } else {
-        let schema_errors = add_phive_validation(report, doc, system_id, compliance, ValidationLayer::Phive, false, false, true);
+        let schema_errors = add_phive_validation(report, doc, system_id, compliance, ValidationLayer::Phive, false, false, true, stop)?;
         // The France sets can use another schema than layer 1; an error of it is dropped only when
         // layer 1 has schema errors too.
-        add_phive_validation(report, doc, system_id, france_ves, ValidationLayer::FrCtc, true, false, !schema_errors);
+        add_phive_validation(report, doc, system_id, france_ves, ValidationLayer::FrCtc, true, false, !schema_errors, stop)?;
     }
+    Ok(())
 }
 
 fn is_france_ctc_rule_artefact(artefact: &str) -> bool {
@@ -219,17 +280,20 @@ fn add_phive_validation<'d>(
     france_only: bool,
     split_france: bool,
     with_schema_errors: bool,
-) -> bool {
-    let results: Vec<ExecutorResult> = match helger_phive::execute(ves, doc, system_id) {
+    stop: &dyn Fn() -> bool,
+) -> Result<bool, Stopped> {
+    let results: Vec<ExecutorResult> = match helger_phive::execute_until(ves, doc, system_id, stop) {
         Ok(r) => r,
+        Err(e) if e.is_stopped() => return Err(Stopped),
         Err(e) => {
             let code = if default_layer == ValidationLayer::FrCtc { "FR-CTC-PHIVE-ERROR" } else { "PHIVE-ERROR" };
             report.add(Severity::Fatal, default_layer, code, &e.to_string(), system_id);
-            return false;
+            return Ok(false);
         }
     };
     let mut schema_failed = false;
     let mut skipped: Vec<ValidationLayer> = Vec::new();
+    let mut positions = Positions::default();
     for result in &results {
         let artefact = result.executor.resource();
         let france_artefact = is_france_ctc_rule_artefact(artefact);
@@ -243,8 +307,11 @@ fn add_phive_validation<'d>(
             skipped.push(layer);
         }
         for error in &result.errors {
+            if stop() {
+                return Err(Stopped);
+            }
             let location = if schema {
-                error.node.and_then(|n| doc.get_node(n)).map(schema_error_path).unwrap_or_default()
+                error.node.and_then(|n| doc.get_node(n)).map(|n| schema_error_path(n, &mut positions)).unwrap_or_default()
             } else {
                 String::new()
             };
@@ -276,7 +343,7 @@ fn add_phive_validation<'d>(
         let m = format!("{lead} were not run because the XML does not match the schema. Correct the XSD errors and validate again.");
         report.add_with_artefact(Severity::Info, layer, RULES_NOT_RUN_CODE, &m, system_id, &ves.id());
     }
-    schema_failed
+    Ok(schema_failed)
 }
 
 fn severity_of(level: Level) -> Severity {
@@ -297,17 +364,33 @@ fn level_name(level: Level) -> &'static str {
     }
 }
 
+/// Which element of its name each child of a parent is, from 1; worked out for all children at once.
+#[derive(Default)]
+struct Positions {
+    known: std::collections::HashMap<roxmltree::NodeId, usize>,
+}
+
+impl Positions {
+    fn of(&mut self, e: roxmltree::Node<'_, '_>) -> usize {
+        if !self.known.contains_key(&e.id()) {
+            let mut counts = std::collections::HashMap::new();
+            for s in e.parent().into_iter().flat_map(|p| p.children()).filter(|s| s.is_element()) {
+                let count = counts.entry((s.tag_name().namespace(), s.tag_name().name())).or_insert(0);
+                *count += 1;
+                self.known.insert(s.id(), *count);
+            }
+        }
+        self.known.get(&e.id()).copied().unwrap_or(1)
+    }
+}
+
 /// The element's path as the Schematron findings write it: `/ubl:Invoice[1]/cbc:ID[1]`.
-fn schema_error_path(n: roxmltree::Node<'_, '_>) -> String {
+fn schema_error_path(n: roxmltree::Node<'_, '_>, positions: &mut Positions) -> String {
     let mut steps = Vec::new();
     for e in n.ancestors().filter(|a| a.is_element()) {
         let local = e.tag_name().name();
         let ns = e.tag_name().namespace();
-        let position = 1 + e
-            .prev_siblings()
-            .skip(1)
-            .filter(|s| s.is_element() && s.tag_name().name() == local && s.tag_name().namespace() == ns)
-            .count();
+        let position = positions.of(e);
         steps.push(match ns {
             None => format!("/{local}[{position}]"),
             Some(ns) => format!("/*:{local}[namespace-uri()='{ns}'][{position}]"),
@@ -391,6 +474,28 @@ mod tests {
             "/ubl:Invoice[1]/*:X[namespace-uri()='urn:x'][2]"
         );
         assert_eq!(normalize_location("/a[1]"), "/a[1]");
+    }
+
+    #[test]
+    fn deep_xml_is_reported_and_not_followed() {
+        let xml = |depth: usize| format!("{}{}", "<x>".repeat(depth), "</x>".repeat(depth));
+        let too_deep = |depth| validate_xml(xml(depth).as_bytes(), "x.xml", ValidationProfile::Default, "").issues().iter().any(|i| i.code == "XML-TOO-DEEP");
+        assert!(!too_deep(MAX_XML_DEPTH));
+        assert!(too_deep(MAX_XML_DEPTH + 1));
+        assert!(too_deep(200_000));
+    }
+
+    #[test]
+    fn schema_errors_name_the_place_of_their_element() {
+        let xml = "<Invoice xmlns='urn:oasis:names:specification:ubl:schema:xsd:Invoice-2' xmlns:a='urn:a' xmlns:b='urn:b'><a:x/><b:x/><a:x><y/><z/><y/></a:x></Invoice>";
+        let doc = roxmltree::Document::parse(xml).unwrap();
+        let mut positions = Positions::default();
+        let paths: Vec<_> = doc.root_element().descendants().map(|n| schema_error_path(n, &mut positions)).collect();
+        let x = "/ubl:Invoice[1]/*:x[namespace-uri()='urn:a']";
+        assert_eq!(paths[1], format!("{x}[1]"));
+        assert_eq!(paths[2], "/ubl:Invoice[1]/*:x[namespace-uri()='urn:b'][1]");
+        assert_eq!(paths[3], format!("{x}[2]"));
+        assert_eq!(paths[6], format!("{x}[2]/ubl:y[2]"));
     }
 }
 

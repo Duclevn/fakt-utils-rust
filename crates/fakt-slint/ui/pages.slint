@@ -1,0 +1,153 @@
+import { Theme, Icons, Icon } from "theme.slint";
+import { SlateScrollBar } from "controls.slint";
+
+// A sheet of paper in sight, and a picture of a part of one. The program computes both to whole pixels.
+export struct Sheet { page: int, x: length, y: length, width: length, height: length }
+export struct Tile { picture: image, x: length, y: length, width: length, height: length }
+
+// The pages of a PDF, as the program lays them out.
+export global Pages {
+    in property <[Sheet]> sheets;
+    in property <[Tile]> tiles;
+    in property <float> down-at;
+    in property <float> down-size: 1;
+    in property <float> across-at;
+    in property <float> across-size: 1;
+    // From 1. None is shown while the count is 0.
+    in property <int> page;
+    in property <int> count;
+    in property <string> zoom: "100%";
+    // In place of pages: that they are on their way, or why there are none.
+    in property <string> message;
+
+    // Set by the view on screen.
+    in-out property <length> width;
+    in-out property <length> height;
+
+    callback resized;
+    callback wheel(length, length, bool);
+    callback drag(length, length);
+    callback scroll-to(float);
+    callback scroll-across(float);
+    // By so many pages; and to the first or last one.
+    callback turn(int);
+    callback to-end(bool);
+}
+
+export component PageView inherits Rectangle {
+    out property <bool> has-focus: keys.has-focus;
+    public function take-focus() { keys.focus(); }
+
+    background: Theme.desk;
+    clip: true;
+    property <length> pages-width: root.width - 14px;
+    changed pages-width => { self.tell-size(); }
+    changed height => { self.tell-size(); }
+    init => { self.tell-size(); }
+    function tell-size() {
+        Pages.width = root.pages-width;
+        Pages.height = root.height;
+        Pages.resized();
+    }
+
+    keys := FocusScope {
+        x: 0;
+        width: root.pages-width;
+        accessible-role: groupbox;
+        accessible-label: Pages.count > 0 ? @tr("PDF page {} of {}, zoom {}", Pages.page, Pages.count, Pages.zoom) : Pages.message;
+        key-pressed(event) => {
+            if event.modifiers.control || event.modifiers.alt {
+                return reject;
+            }
+            if event.text == Key.DownArrow {
+                Pages.wheel(0px, -60px, false);
+            } else if event.text == Key.UpArrow {
+                Pages.wheel(0px, 60px, false);
+            } else if event.text == Key.LeftArrow {
+                Pages.wheel(60px, 0px, false);
+            } else if event.text == Key.RightArrow {
+                Pages.wheel(-60px, 0px, false);
+            } else if event.text == Key.PageDown || (event.text == Key.Space && !event.modifiers.shift) {
+                Pages.wheel(0px, -0.9 * root.height, false);
+            } else if event.text == Key.PageUp || event.text == Key.Space {
+                Pages.wheel(0px, 0.9 * root.height, false);
+            } else if event.text == Key.Home {
+                Pages.to-end(false);
+            } else if event.text == Key.End {
+                Pages.to-end(true);
+            } else {
+                return reject;
+            }
+            return accept;
+        }
+
+        for sheet in Pages.sheets : Rectangle {
+            x: sheet.x;
+            y: sheet.y;
+            width: sheet.width;
+            height: sheet.height;
+            background: white;
+            accessible-role: image;
+            accessible-label: @tr("Page {}", sheet.page);
+        }
+        for tile in Pages.tiles : Image {
+            x: tile.x;
+            y: tile.y;
+            width: tile.width;
+            height: tile.height;
+            source: tile.picture;
+            image-fit: fill;
+            accessible-role: none;
+        }
+        if Pages.message != "" : Text {
+            width: min(parent.width - 60px, 560px);
+            text: Pages.message;
+            color: Theme.cream;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-live-region: polite;
+        }
+
+        hand := TouchArea {
+            property <length> from-x;
+            property <length> from-y;
+            mouse-cursor: self.pressed ? grabbing : Pages.down-size < 1 || Pages.across-size < 1 ? grab : default;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    keys.focus();
+                    self.from-x = self.mouse-x;
+                    self.from-y = self.mouse-y;
+                }
+            }
+            moved => {
+                Pages.drag(self.mouse-x - self.from-x, self.mouse-y - self.from-y);
+                self.from-x = self.mouse-x;
+                self.from-y = self.mouse-y;
+            }
+            scroll-event(event) => {
+                if event.modifiers.shift && event.delta-x == 0 {
+                    Pages.wheel(event.delta-y, 0px, event.modifiers.control);
+                } else {
+                    Pages.wheel(event.delta-x, event.delta-y, event.modifiers.control);
+                }
+                return accept;
+            }
+        }
+        // For a user who goes by keys.
+        focus-gained(reason) => { self.by-key = reason == FocusReason.tab-navigation; }
+        property <bool> by-key;
+        if keys.has-focus && keys.by-key : Rectangle { border-width: 1px; border-color: Theme.amber; }
+    }
+    SlateScrollBar { x: root.pages-width; width: 14px; at: Pages.down-at; size: Pages.down-size; go-to(at) => { Pages.scroll-to(at); } }
+    if Pages.across-size < 1 : SlateScrollBar {
+        across: true;
+        x: 0;
+        y: parent.height - 12px;
+        height: 12px;
+        width: root.pages-width;
+        at: Pages.across-at;
+        size: Pages.across-size;
+        go-to(at) => { Pages.scroll-across(at); }
+    }
+}

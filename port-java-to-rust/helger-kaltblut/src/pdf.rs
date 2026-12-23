@@ -93,12 +93,27 @@ fn pdf_doc_char(c: u8) -> char {
     }
 }
 
+/// No stream of an invoice comes near this. A small file that unpacks to more is made to use up the memory.
+pub const MAX_DECODED: usize = 256 << 20;
+
 /// A stream's content with its filters applied.
 pub fn decoded(stream: &Stream) -> Result<Vec<u8>, String> {
     if stream.dict.get(b"Filter").is_err() {
         return Ok(stream.content.clone());
     }
-    stream.decompressed_content().map_err(|e| e.to_string())
+    stream.decompressed_content_with_limit(MAX_DECODED).map_err(|e| e.to_string())
+}
+
+/// The nodes of a name tree in their order. One that is its own kid, or that of many, comes once.
+pub fn name_tree_nodes<'a>(doc: &'a Document, root: &'a Dictionary) -> Vec<&'a Dictionary> {
+    let (mut nodes, mut waiting, mut seen) = (vec![], vec![root], std::collections::HashSet::new());
+    while let Some(node) = waiting.pop() {
+        if seen.insert(std::ptr::from_ref(node)) {
+            waiting.extend(name_tree_node(doc, node).1.into_iter().rev());
+            nodes.push(node);
+        }
+    }
+    nodes
 }
 
 /// The entries of a name tree node (`/Names`) in their order, and its kids.

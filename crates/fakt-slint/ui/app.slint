@@ -1,11 +1,13 @@
 import "../fonts/CascadiaMono-Regular.ttf";
 import { Theme, Icons, Icon } from "theme.slint";
-import { Action, TopMenu, AmberButton, SlateButton, FlatButton } from "controls.slint";
+import { Action, TopMenu, AmberButton } from "controls.slint";
 import { XmlEditor, EditorRow, RowPart, RowFold, FindingView } from "editor.slint";
 import { FindingsDrawer, FindingRow, CheckState } from "findings.slint";
-import { Question, About, Answer } from "dialogs.slint";
+import { Question, About, Answer, Waiting } from "dialogs.slint";
+import { Pages, PageView, Sheet, Tile } from "pages.slint";
+import { Showing, DocumentRow, CardHeader } from "document.slint";
 
-export { Action, EditorRow, RowPart, RowFold, FindingView, FindingRow, CheckState, Answer, Theme }
+export { Action, EditorRow, RowPart, RowFold, FindingView, FindingRow, CheckState, Answer, Theme, Pages, Sheet, Tile, Showing }
 
 export enum Dialog { none, question, about }
 
@@ -13,8 +15,8 @@ export component AppWindow inherits Window {
     title: root.document == "" ? "Fakt-utils" : (root.changed-text ? "• " : "") + root.document + " – Fakt-utils";
     min-width: 640px;
     min-height: 420px;
-    preferred-width: 1120px;
-    preferred-height: 780px;
+    preferred-width: 1280px;
+    preferred-height: 820px;
     background: Theme.canvas;
     default-font-family: Theme.ui-font;
     default-font-size: 13px;
@@ -22,15 +24,26 @@ export component AppWindow inherits Window {
 
     // The document. Its name is empty when none is open.
     in property <string> document;
-    in property <string> path;
+    in property <string> profile;
+    in property <Showing> showing;
+    in property <bool> has-pdf;
+    in property <bool> has-visual;
+    // There are documents the app cannot draw.
+    in property <bool> can-visualize: true;
     in property <bool> changed-text;
     in property <string> position;
     in property <string> encoding;
     in property <bool> can-undo;
     in property <bool> can-redo;
     in property <string> zoom: "100%";
+    // What the last thing the user did came to.
+    in property <string> status;
     // Something the user did had no effect, and why.
     in property <string> notice;
+
+    // What the user waits for; nothing else can be done meanwhile.
+    in property <string> waiting;
+    in property <bool> can-stop;
 
     // Validation.
     in property <CheckState> check;
@@ -49,6 +62,7 @@ export component AppWindow inherits Window {
     in property <string> question-yes;
     in property <string> question-no;
     in property <string> question-cancel;
+    in property <bool> question-risky;
     in-out property <int> question-number;
     in property <string> version;
     in property <string> font-licence;
@@ -86,15 +100,19 @@ export component AppWindow inherits Window {
     out property <length> text-width: editor.text-width;
     out property <length> text-height: editor.text-height;
     out property <bool> text-focused: editor.text-focused;
+    out property <bool> pages-focused: page-view.has-focus;
     out property <length> finding-height: editor.finding-height;
 
     callback run(Action);
     // A key anywhere in the window, before what has the focus gets it.
     callback shortcut(KeyEvent) -> EventResult;
     callback answer(Answer);
+    callback stop;
     callback about-closed;
-    // A validation ended; called from the validating thread's message to the window.
-    callback validated;
+    // Something came from another thread, and waits for the program.
+    callback arrived;
+    // The pages of a PDF were out of sight for a while.
+    callback release-pages;
     callback choose-finding(int);
     callback key <=> editor.key;
     callback input-edited <=> editor.input-edited;
@@ -114,6 +132,7 @@ export component AppWindow inherits Window {
     callback find-left <=> editor.find-left;
 
     public function focus-text() { editor.focus-text(); }
+    public function focus-pages() { page-view.take-focus(); }
     public function focus-start() { keys.focus(); }
     public function focus-find() { editor.focus-find(); }
     public function select(anchor: int, caret: int) { editor.select(anchor, caret); }
@@ -123,6 +142,12 @@ export component AppWindow inherits Window {
     keys := FocusScope {
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
+            if root.waiting != "" {
+                if event.text == Key.Escape && root.can-stop {
+                    root.stop();
+                }
+                return accept;
+            }
             if root.dialog != Dialog.none {
                 return reject;
             }
@@ -148,6 +173,8 @@ export component AppWindow inherits Window {
                             { text: @tr("Open…"), keys: "Ctrl+O", action: Action.open, enabled: true },
                             { text: @tr("Save"), keys: "Ctrl+S", action: Action.save, enabled: root.document != "", apart: true },
                             { text: @tr("Save as…"), keys: "Ctrl+Shift+S", action: Action.save-as, enabled: root.document != "" },
+                            { text: @tr("Repair PDF container…"), action: Action.repair, enabled: root.has-pdf && !root.changed-text },
+                            { text: @tr("Print from the PDF viewer"), keys: "Ctrl+P", action: Action.print, enabled: root.document != "" && root.showing != Showing.xml, apart: true },
                             { text: @tr("Close"), keys: "Ctrl+W", action: Action.close, enabled: root.document != "", apart: true },
                             { text: @tr("Exit"), action: Action.quit, enabled: true },
                         ];
@@ -170,13 +197,17 @@ export component AppWindow inherits Window {
                     TopMenu {
                         title: @tr("View");
                         entries: [
-                            { text: @tr("Next finding"), keys: "F8", action: Action.next-finding, enabled: root.findings.length > 0 },
+                            { text: @tr("Original PDF"), action: Action.show-pdf, enabled: root.has-pdf },
+                            { text: "XML", action: Action.show-xml, enabled: root.document != "" },
+                            { text: @tr("Visualize from XML"), action: Action.show-visual, enabled: root.document != "" && root.can-visualize },
+                            { text: @tr("Next view"), keys: "Ctrl+Tab", action: Action.next-view, enabled: root.document != "" },
+                            { text: @tr("Next finding"), keys: "F8", action: Action.next-finding, enabled: root.findings.length > 0, apart: true },
                             { text: @tr("Previous finding"), keys: "Shift+F8", action: Action.previous-finding, enabled: root.findings.length > 0 },
                             { text: @tr("Collapse all elements"), action: Action.fold-all, enabled: root.document != "", apart: true },
                             { text: @tr("Expand all elements"), action: Action.unfold-all, enabled: root.document != "" },
-                            { text: @tr("Larger text"), keys: "Ctrl++", action: Action.zoom-in, enabled: true, apart: true },
-                            { text: @tr("Smaller text"), keys: "Ctrl+-", action: Action.zoom-out, enabled: true },
-                            { text: @tr("Text at 100%"), keys: "Ctrl+0", action: Action.zoom-reset, enabled: true },
+                            { text: @tr("Larger"), keys: "Ctrl++", action: Action.zoom-in, enabled: true, apart: true },
+                            { text: @tr("Smaller"), keys: "Ctrl+-", action: Action.zoom-out, enabled: true },
+                            { text: @tr("Size 100%"), keys: "Ctrl+0", action: Action.zoom-reset, enabled: true },
                         ];
                         run(action) => { root.run(action); }
                     }
@@ -195,13 +226,13 @@ export component AppWindow inherits Window {
                     alignment: center;
                     spacing: 10px;
                     Text { text: "Fakt-utils"; font-size: 28px; font-weight: 700; color: Theme.text; horizontal-alignment: center; }
-                    Text { text: @tr("Check and edit XML e-invoices on this computer."); color: Theme.text-soft; horizontal-alignment: center; }
+                    Text { text: @tr("Check and edit e-invoices on this computer."); color: Theme.text-soft; horizontal-alignment: center; }
                     HorizontalLayout {
                         alignment: center;
                         padding-top: 8px;
                         AmberButton { height: 34px; icon: Icons.invoice; text: @tr("Open invoice"); clicked => { root.run(Action.open); } }
                     }
-                    Text { text: @tr("Ctrl+O, or drop a UBL or CII file here"); font-size: 12px; color: Theme.text-soft; horizontal-alignment: center; }
+                    Text { text: @tr("Ctrl+O, or drop a Factur-X PDF, UBL or CII file here"); font-size: 12px; color: Theme.text-soft; horizontal-alignment: center; }
                     if root.notice != "" : Text { text: root.notice; color: Theme.error; horizontal-alignment: center; wrap: word-wrap; }
                 }
 
@@ -212,25 +243,12 @@ export component AppWindow inherits Window {
                     padding: 10px;
                     padding-bottom: 8px;
                     spacing: 8px;
-                    HorizontalLayout {
-                        height: 32px;
-                        spacing: 10px;
-                        Text { text: root.document; font-size: 15px; font-weight: 700; color: Theme.text; vertical-alignment: center; overflow: elide; }
-                        Text {
-                            text: root.changed-text ? @tr("Edited") : @tr("Saved");
-                            font-size: 12px;
-                            color: root.changed-text ? Theme.warning : Theme.text-soft;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        AmberButton {
-                            height: 32px;
-                            icon: Icons.validate;
-                            text: root.check == CheckState.running ? @tr("Validating…") : @tr("Validate");
-                            label: @tr("Validate (F5)");
-                            enabled: root.check != CheckState.running;
-                            clicked => { root.run(Action.validate); }
-                        }
+                    DocumentRow {
+                        name: root.document;
+                        profile: root.profile;
+                        changed-text: root.changed-text;
+                        check: root.check;
+                        run(action) => { root.run(action); }
                     }
                     Rectangle {
                         vertical-stretch: 1;
@@ -241,31 +259,27 @@ export component AppWindow inherits Window {
                         clip: true;
                         VerticalLayout {
                             padding: 1px;
-                            HorizontalLayout {
-                                height: 40px;
-                                padding-left: 14px;
-                                padding-right: 10px;
-                                spacing: 4px;
-                                Text { text: "XML"; color: Theme.cream; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
-                                for tool in [
-                                    { icon: Icons.save, text: @tr("Save"), label: @tr("Save (Ctrl+S)"), action: Action.save },
-                                    { icon: Icons.search, text: @tr("Find"), label: @tr("Find (Ctrl+F)"), action: Action.find },
-                                    { icon: Icons.minus, text: "", label: @tr("Smaller text"), action: Action.zoom-out },
-                                ] : VerticalLayout {
-                                    alignment: center;
-                                    SlateButton { icon: tool.icon; text: tool.text; label: tool.label; clicked => { root.run(tool.action); } }
-                                }
-                                Text { width: 40px; text: root.zoom; font-size: 12px; color: Theme.slate-soft; vertical-alignment: center; horizontal-alignment: center; }
-                                VerticalLayout {
-                                    alignment: center;
-                                    SlateButton { icon: Icons.plus; label: @tr("Larger text"); clicked => { root.run(Action.zoom-in); } }
-                                }
+                            CardHeader {
+                                showing: root.showing;
+                                has-pdf: root.has-pdf;
+                                has-visual: root.has-visual;
+                                can-visualize: root.can-visualize;
+                                text-zoom: root.zoom;
+                                narrow: root.width < 760px;
+                                run(action) => { root.run(action); }
                             }
-                            editor := XmlEditor {
+                            // The views lie on each other: each keeps its place while another one is seen.
+                            Rectangle {
                                 vertical-stretch: 1;
                                 min-height: 60px;
-                                out-of-date: root.check != CheckState.current;
-                                run(action) => { root.run(action); }
+                                editor := XmlEditor {
+                                    visible: root.showing == Showing.xml;
+                                    out-of-date: root.check != CheckState.current;
+                                    run(action) => { root.run(action); }
+                                }
+                                page-view := PageView {
+                                    visible: root.showing != Showing.xml;
+                                }
                             }
                             if root.notice != "" : Rectangle {
                                 background: Theme.error-band;
@@ -290,6 +304,7 @@ export component AppWindow inherits Window {
                                 rules-not-run: root.rules-not-run;
                                 failure: root.failure;
                                 selected: root.selected-finding;
+                                can-repair: root.has-pdf && !root.changed-text && root.check == CheckState.current && root.errors > 0;
                                 choose(i) => { root.choose-finding(i); }
                                 run(action) => { root.run(action); }
                                 back-to-text => { root.focus-text(); }
@@ -298,9 +313,9 @@ export component AppWindow inherits Window {
                     }
                     HorizontalLayout {
                         spacing: 16px;
-                        Text { text: root.path; font-size: 12px; color: Theme.text-soft; overflow: elide; horizontal-stretch: 1; }
-                        Text { text: root.encoding; font-size: 12px; color: Theme.text-soft; }
-                        Text { text: root.position; font-size: 12px; color: Theme.text-soft; }
+                        Text { text: root.status; font-size: 12px; color: Theme.text-soft; overflow: elide; horizontal-stretch: 1; accessible-live-region: polite; }
+                        if root.showing == Showing.xml : Text { text: root.encoding; font-size: 12px; color: Theme.text-soft; }
+                        if root.showing == Showing.xml : Text { text: root.position; font-size: 12px; color: Theme.text-soft; }
                     }
                 }
             }
@@ -313,6 +328,7 @@ export component AppWindow inherits Window {
         yes: root.question-yes;
         no: root.question-no;
         cancel: root.question-cancel;
+        risky: root.question-risky;
         number: root.question-number;
         answer(answer) => { root.answer(answer); }
     }
@@ -320,5 +336,10 @@ export component AppWindow inherits Window {
         version: root.version;
         font-licence: root.font-licence;
         closed => { root.about-closed(); }
+    }
+    if root.waiting != "" : Waiting {
+        text: root.waiting;
+        can-stop: root.can-stop;
+        stop => { root.stop(); }
     }
 }

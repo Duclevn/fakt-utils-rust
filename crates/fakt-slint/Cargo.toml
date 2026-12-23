@@ -1,6 +1,6 @@
 [package]
 name = "fakt-slint"
-description = "The fakt-utils editor for XML invoices, drawn with Slint."
+description = "The Fakt-utils app, drawn with Slint."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -19,10 +19,13 @@ drive = []
 fakt-app.workspace = true
 fakt-core.workspace = true
 fakt-editor.workspace = true
+fakt-pages.workspace = true
 # One version exactly: the clipboard and the key events are reached through Slint's own modules, which may
 # change with any release. Raise both together.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "raw-window-handle-06", "unstable-winit-030"] }
 rfd = "0.18"
+# Opens a file with the program the system has for it.
+open = "5"
 
 [build-dependencies]
 slint-build = "=1.19.1"

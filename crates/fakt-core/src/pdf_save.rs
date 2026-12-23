@@ -2,9 +2,10 @@
 //! the Java core, with the PDF written as Mustang's `ZUGFeRDExporterFromA3` writes it (the XML as
 //! `factur-x.xml`, new XMP metadata, an sRGB output intent) and the `/AF` array normalised.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use helger_kaltblut::pdf::{as_array, as_dict, dict_get, get_string, name_tree_node, text_string};
+use helger_kaltblut::pdf::{as_array, as_dict, dict_get, get_string, name_tree_node, name_tree_nodes, text_string};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat};
 
 use crate::identity;
@@ -132,8 +133,22 @@ fn new_temp(source: &Path) -> Result<PathBuf> {
     let parent = source.parent().map(Path::to_path_buf).unwrap_or_else(std::env::temp_dir);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let path = parent.join(format!(".facturx-save-{}-{nanos}.pdf", std::process::id()));
-    std::fs::OpenOptions::new().write(true).create_new(true).open(&path)?;
+    create_like(source, &path)?;
     Ok(path)
+}
+
+/// Creates an empty file at `path` for a copy of `file`. Nobody reads the copy who may not read the file.
+fn create_like(file: &Path, path: &Path) -> std::io::Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    if let Ok(file) = std::fs::metadata(file) {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        options.mode(file.permissions().mode() & 0o777 | 0o600);
+    }
+    #[cfg(not(unix))]
+    let _ = file;
+    options.open(path).map(drop)
 }
 
 fn has_unreadable_xml(report: &ValidationReport) -> bool {
@@ -737,6 +752,15 @@ fn attach_file(doc: &mut Document, root: ObjectId, filename: &str, rel: &str, xm
     // The embedded-files tree: the root node's names, this one added, sorted.
     let names_id = sub_dictionary_id(doc, root, b"Names")?;
     let tree_id = sub_dictionary_id(doc, names_id, b"EmbeddedFiles")?;
+    // An invoice further down would stay in the PDF beside the new one, and readers could take it.
+    let kids: Vec<ObjectId> = {
+        let tree = doc.get_dictionary(tree_id).map_err(lopdf_err)?;
+        dict_get(doc, tree, b"Kids").and_then(|o| as_array(doc, o)).into_iter().flatten().filter_map(|k| k.as_reference().ok()).collect()
+    };
+    let mut done = HashMap::new();
+    for kid in kids {
+        prune_tree(doc, kid, 1, &mut done)?;
+    }
     let mut entries: Vec<(String, Object, Object)> = Vec::new();
     if let Ok(tree) = doc.get_dictionary(tree_id)
         && let Some(arr) = dict_get(doc, tree, b"Names").and_then(|o| as_array(doc, o))
@@ -836,7 +860,7 @@ fn normalize_associated_files(doc: &mut Document, root: ObjectId) -> Result<()> 
                 && let Some(names) = dict_get(doc, catalog, b"Names").and_then(|o| as_dict(doc, o))
                 && let Some(tree) = dict_get(doc, names, b"EmbeddedFiles").and_then(|o| as_dict(doc, o))
             {
-                collect_tree_specs(doc, tree, 0, &mut found);
+                collect_tree_specs(doc, tree, &mut found);
             }
             if found.is_empty() {
                 return Ok(());
@@ -863,21 +887,14 @@ fn normalize_associated_files(doc: &mut Document, root: ObjectId) -> Result<()> 
     Ok(())
 }
 
-fn collect_tree_specs(doc: &Document, node: &Dictionary, depth: usize, out: &mut Vec<Object>) {
-    if depth > 32 {
-        return;
-    }
-    let (names, kids) = name_tree_node(doc, node);
-    for (key, value) in names {
+fn collect_tree_specs(doc: &Document, root: &Dictionary, out: &mut Vec<Object>) {
+    for (key, value) in name_tree_nodes(doc, root).into_iter().flat_map(|node| name_tree_node(doc, node).0) {
         if let Some(spec) = as_dict(doc, value) {
             let name = first_non_blank(&[helger_kaltblut::pdf::file_spec_filename(doc, spec), get_string(doc, spec, b"UF"), Some(key)]);
             if is_facturx_filename(&name) {
                 out.push(value.clone());
             }
         }
-    }
-    for kid in kids {
-        collect_tree_specs(doc, kid, depth + 1, out);
     }
 }
 
@@ -930,16 +947,21 @@ pub(crate) fn remove_facturx_attachment_references(doc: &mut Document, root: Obj
         return Ok(());
     }
     let tree_id = sub_dictionary_id(doc, names_id, b"EmbeddedFiles")?;
-    if !prune_tree(doc, tree_id, 0)? {
+    if !prune_tree(doc, tree_id, 0, &mut HashMap::new())? {
         doc.get_dictionary_mut(names_id).map_err(lopdf_err)?.remove(b"EmbeddedFiles");
     }
     Ok(())
 }
 
 /// Removes the Factur-X entries of a names node and its kids; false when nothing is left.
-fn prune_tree(doc: &mut Document, node_id: ObjectId, depth: usize) -> Result<bool> {
+fn prune_tree(doc: &mut Document, node_id: ObjectId, depth: usize, done: &mut HashMap<ObjectId, bool>) -> Result<bool> {
     if depth > 32 {
         return Ok(true);
+    }
+    // One that is the kid of many is pruned once, and one that is its own kid stays.
+    if let Some(is_left) = done.insert(node_id, true) {
+        done.insert(node_id, is_left);
+        return Ok(is_left);
     }
     let (names, kids) = {
         let node = doc.get_dictionary(node_id).map_err(lopdf_err)?;
@@ -972,7 +994,7 @@ fn prune_tree(doc: &mut Document, node_id: ObjectId, depth: usize) -> Result<boo
     let mut kept_kids: Vec<Object> = Vec::new();
     for kid in kids.iter().flatten() {
         if let Object::Reference(id) = kid {
-            if prune_tree(doc, *id, depth + 1)? {
+            if prune_tree(doc, *id, depth + 1, done)? {
                 kept_kids.push(kid.clone());
             }
         } else {
@@ -994,7 +1016,9 @@ fn prune_tree(doc: &mut Document, node_id: ObjectId, depth: usize) -> Result<boo
             node.set("Kids", Object::Array(kept_kids.clone()));
         }
     }
-    Ok(!kept_names.is_empty() || !kept_kids.is_empty())
+    let is_left = !kept_names.is_empty() || !kept_kids.is_empty();
+    done.insert(node_id, is_left);
+    Ok(is_left)
 }
 
 pub(crate) fn remove_empty_acro_form(doc: &mut Document, root: ObjectId) -> Result<()> {
@@ -1052,7 +1076,7 @@ fn replace_embedded_xml(pdf_bytes: &[u8], xml: &[u8], export_failure: &FaktError
             if let Some(names) = dict_get(&doc, catalog, b"Names").and_then(|o| as_dict(&doc, o))
                 && let Some(tree) = dict_get(&doc, names, b"EmbeddedFiles").and_then(|o| as_dict(&doc, o))
             {
-                collect_tree_spec_ids(&doc, tree, 0, &mut specs);
+                collect_tree_spec_ids(&doc, tree, &mut specs);
             }
         }
         if specs.is_empty() && direct_af.is_empty() {
@@ -1109,11 +1133,8 @@ fn replace_embedded_xml(pdf_bytes: &[u8], xml: &[u8], export_failure: &FaktError
     })
 }
 
-fn collect_tree_spec_ids(doc: &Document, node: &Dictionary, depth: usize, out: &mut Vec<ObjectId>) {
-    if depth > 32 {
-        return;
-    }
-    if let Some(arr) = dict_get(doc, node, b"Names").and_then(|o| as_array(doc, o)) {
+fn collect_tree_spec_ids(doc: &Document, root: &Dictionary, out: &mut Vec<ObjectId>) {
+    for arr in name_tree_nodes(doc, root).into_iter().filter_map(|node| dict_get(doc, node, b"Names").and_then(|o| as_array(doc, o))) {
         for pair in arr.chunks(2) {
             if let [k, Object::Reference(id)] = pair {
                 let key = key_text(doc_resolve(doc, k));
@@ -1123,13 +1144,6 @@ fn collect_tree_spec_ids(doc: &Document, node: &Dictionary, depth: usize, out: &
                         out.push(*id);
                     }
                 }
-            }
-        }
-    }
-    if let Some(kids) = dict_get(doc, node, b"Kids").and_then(|o| as_array(doc, o)) {
-        for kid in kids {
-            if let Some(k) = as_dict(doc, kid) {
-                collect_tree_spec_ids(doc, k, depth + 1, out);
             }
         }
     }
@@ -1205,6 +1219,15 @@ pub fn has_pdf_digital_signature(pdf: &Path) -> Result<bool> {
         Ok(has_digital_signature(&doc))
     };
     inspect().map_err(|m| facturx(format!("Could not inspect PDF signatures: {m}")))
+}
+
+/// Whether somebody signed it: a signature is there, and not only a place for one.
+pub fn is_signed(pdf: &[u8]) -> Result<bool> {
+    let doc = load(pdf)?;
+    let has_value = |o: &Object| !matches!(resolve(&doc, o), Object::Null);
+    let is_filled = |id: &Option<ObjectId>| id.and_then(|id| doc.get_dictionary(id).ok()).and_then(|f| f.get(b"V").ok()).is_some_and(has_value);
+    let perms = catalog_dict(&doc).and_then(|c| dict_get(&doc, c, b"Perms")).and_then(|o| as_dict(&doc, o));
+    Ok(signature_fields(&doc).iter().any(is_filled) || perms.is_some_and(|p| p.get(b"DocMDP").is_ok_and(has_value)))
 }
 
 fn catalog_dict(doc: &Document) -> Option<&Dictionary> {
@@ -1470,11 +1493,11 @@ fn same_path(a: &Path, b: &Path) -> bool {
     }
 }
 
-fn temp_in(parent: &Path, prefix: &str) -> Result<PathBuf> {
+fn temp_in(parent: &Path, prefix: &str, target: &Path) -> Result<PathBuf> {
     for attempt in 0u32..100 {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
         let path = parent.join(format!("{prefix}{}-{nanos}-{attempt}.pdf", std::process::id()));
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+        match create_like(target, &path) {
             Ok(_) => return Ok(path),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e.into()),
@@ -1511,9 +1534,9 @@ pub fn save_unsigned_facturx_copy(source_pdf: &Path, edited_xml: &[u8], output_p
         let parent = target.parent().ok_or_else(|| facturx("The selected output path has no parent directory."))?;
         std::fs::create_dir_all(parent)?;
         let effective = if options.allow_invalid_xml { SaveOptions::ALLOW_INVALID_SCHEMATRON } else { options };
-        let staged = temp_in(parent, ".facturx-invalid-source-")?;
+        let staged = temp_in(parent, ".facturx-invalid-source-", &target)?;
         temps.push(staged.clone());
-        let unsigned = temp_in(parent, ".facturx-invalid-unsigned-")?;
+        let unsigned = temp_in(parent, ".facturx-invalid-unsigned-", &target)?;
         temps.push(unsigned.clone());
         std::fs::write(&unsigned, strip_pdf_signatures(&original)?)?;
         crate::atomic::replace(&unsigned, &staged)?;

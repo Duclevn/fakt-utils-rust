@@ -202,7 +202,7 @@ impl Scan<'_> {
         let doc = self.doc;
         let complete = match doc.get_object(form).ok().and_then(|o| o.as_stream().ok()) {
             Some(s) => {
-                let bytes = s.decompressed_content().unwrap_or_else(|_| s.content.clone());
+                let bytes = helger_kaltblut::pdf::decoded(s).unwrap_or_else(|_| s.content.clone());
                 self.content(&bytes, form_resources(doc, form), inherited)
             }
             None => false,
@@ -220,10 +220,10 @@ fn used_font_codes(doc: &Document) -> (HashMap<FontKey, HashSet<u8>>, bool) {
     let mut scan = Scan { doc, used: HashMap::new(), active: HashSet::new(), completed: HashSet::new() };
     let mut complete = true;
     for (_, page) in doc.get_pages() {
-        let bytes = doc.get_page_content(page);
-        if !scan.content(&bytes, page_resources(doc, page), None) {
-            complete = false;
-        }
+        complete &= match doc.get_page_content_with_limit(page, helger_kaltblut::pdf::MAX_DECODED) {
+            Ok(bytes) => scan.content(&bytes, page_resources(doc, page), None),
+            Err(_) => false,
+        };
     }
     (scan.used, complete)
 }

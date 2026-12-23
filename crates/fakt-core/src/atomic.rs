@@ -74,8 +74,8 @@ pub fn write_fully(out: &mut impl Write, mut bytes: &[u8]) -> std::io::Result<()
     Ok(())
 }
 
-/// `replace`: moves `temp` onto `target`. The original is backed up first and put back when the
-/// move fails.
+/// `replace`: moves `temp` onto `target`. The original is backed up first and put back when it is gone
+/// after a move that failed.
 pub fn replace(temp: &Path, target: &Path) -> std::io::Result<()> {
     replace_with(temp, target, |from, to| std::fs::copy(from, to).map(|_| ()))
 }
@@ -94,13 +94,18 @@ pub fn replace_with(temp: &Path, target: &Path, backup_copier: impl FnOnce(&Path
             backup = Some(b.clone());
             backup_copier(&target, &b)?;
             backup_complete = true;
+            // The file keeps who may read it.
+            #[cfg(unix)]
+            std::fs::set_permissions(temp, std::fs::metadata(&target)?.permissions())?;
         }
         std::fs::rename(temp, &target)
     })();
     let result = match result {
         Ok(()) => Ok(()),
         Err(failure) => {
-            if backup_complete && let Some(b) = &backup {
+            // A move that failed leaves the file as it was. One that is still there is the original, or what
+            // another program just wrote: neither may be written over.
+            if backup_complete && matches!(target.try_exists(), Ok(false)) && let Some(b) = &backup {
                 if let Err(restore) = std::fs::copy(b, &target) {
                     // The complete backup is kept: the message points the user at it.
                     return Err(std::io::Error::other(format!(

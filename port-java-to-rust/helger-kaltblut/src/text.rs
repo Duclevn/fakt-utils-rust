@@ -27,7 +27,7 @@ pub fn pages_without_text(doc: &Document) -> Vec<usize> {
 }
 
 fn page_has_text(doc: &Document, page: ObjectId) -> bool {
-    let content = doc.get_page_content(page);
+    let content = doc.get_page_content_with_limit(page, crate::pdf::MAX_DECODED).unwrap_or_default();
     let resources = page_resources(doc, page);
     let mut fonts = FontCache::default();
     has_text(doc, &content, &resources, &mut fonts, 0)
@@ -57,6 +57,8 @@ fn lookup<'a>(doc: &'a Document, resources: &[&'a Dictionary], category: &[u8], 
 #[derive(Default)]
 struct FontCache {
     fonts: HashMap<*const Dictionary, FontInfo>,
+    /// The forms looked into: one that draws itself, or that many draw, is looked into once.
+    forms: std::collections::HashSet<*const lopdf::Stream>,
 }
 
 struct FontInfo {
@@ -147,6 +149,9 @@ fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &m
                 let Some(name) = op.operands.first().and_then(|o| o.as_name().ok()) else { continue };
                 let Some(stream) = lookup(doc, resources, b"XObject", name).and_then(|o| as_stream(doc, o)) else { continue };
                 if get_name_as_string(doc, &stream.dict, b"Subtype").as_deref() != Some("Form") {
+                    continue;
+                }
+                if !fonts.forms.insert(std::ptr::from_ref(stream)) {
                     continue;
                 }
                 let Ok(inner) = decoded(stream) else { continue };

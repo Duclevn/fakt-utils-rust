@@ -2,12 +2,25 @@ import { AboutSlint, ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { FlatButton, AmberButton } from "controls.slint";
 
+// Before the first and after the last thing in a dialog that Tab goes to.
+component Edge inherits FocusScope {
+    callback taken;
+    x: 0;
+    y: 0;
+    width: 1px;
+    height: 1px;
+    changed has-focus => { if self.has-focus { root.taken(); } }
+}
+
 // Dims the window and holds what the user has to answer first.
 component Modal inherits Rectangle {
     in property <string> title;
     in property <length> card-width: 440px;
-    background: #1018286b;
+    // Its buttons get the keyboard back: it does not leave the dialog.
+    callback take-keyboard;
+    background: Theme.scrim;
     TouchArea { }
+    Edge { taken => { root.take-keyboard(); } }
     card := Rectangle {
         width: min(root.card-width, parent.width - 40px);
         height: min(inner.preferred-height, parent.height - 40px);
@@ -25,6 +38,7 @@ component Modal inherits Rectangle {
             @children
         }
     }
+    Edge { taken => { root.take-keyboard(); } }
 }
 
 export enum Answer { yes, no, cancel }
@@ -34,11 +48,14 @@ export component Question inherits Modal {
     in property <string> yes;
     // No button when empty.
     in property <string> no;
+    // "No" is the answer that can do harm.
+    in property <bool> risky;
     in property <string> cancel;
     // One question can follow another without this being made anew: it takes the keyboard for each.
     in property <int> number;
     callback answer(Answer);
     init => { keys.focus(); }
+    take-keyboard => { keys.focus(); }
     changed number => { keys.focus(); }
     Text { text: root.message; color: Theme.text; wrap: word-wrap; }
     keys := FocusScope {
@@ -49,7 +66,7 @@ export component Question inherits Modal {
                 return accept;
             }
             if event.text == Key.Return {
-                root.answer(Answer.yes);
+                root.answer(root.yes != "" ? Answer.yes : Answer.cancel);
                 return accept;
             }
             return reject;
@@ -58,8 +75,34 @@ export component Question inherits Modal {
             alignment: end;
             spacing: 8px;
             if root.cancel != "" : FlatButton { text: root.cancel; ground: Theme.hover; clicked => { root.answer(Answer.cancel); } }
-            if root.no != "" : FlatButton { text: root.no; ground: Theme.hover; clicked => { root.answer(Answer.no); } }
-            AmberButton { text: root.yes; clicked => { root.answer(Answer.yes); } }
+            if root.no != "" : FlatButton { text: root.no; ground: Theme.hover; ink: root.risky ? Theme.risk : Theme.text; clicked => { root.answer(Answer.no); } }
+            if root.yes != "" : AmberButton { text: root.yes; clicked => { root.answer(Answer.yes); } }
+        }
+    }
+}
+
+// Something the user waits for. The window takes no input at once; it says why only when that lasts.
+export component Waiting inherits Rectangle {
+    in property <string> text;
+    in property <bool> can-stop;
+    callback stop;
+    property <bool> shown;
+    Timer { interval: 350ms; running: !root.shown; triggered => { root.shown = true; } }
+    background: root.shown ? Theme.scrim : transparent;
+    TouchArea { mouse-cursor: root.shown ? default : wait; }
+    if root.shown : Rectangle {
+        width: min(420px, parent.width - 40px);
+        height: inner.preferred-height;
+        background: white;
+        border-radius: 12px;
+        inner := HorizontalLayout {
+            padding: 18px;
+            spacing: 12px;
+            Text { text: root.text; color: Theme.text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: polite; }
+            if root.can-stop : VerticalLayout {
+                alignment: center;
+                FlatButton { text: @tr("Cancel"); ground: Theme.hover; clicked => { root.stop(); } }
+            }
         }
     }
 }
@@ -72,6 +115,7 @@ export component About inherits Modal {
     title: @tr("About Fakt-utils");
     card-width: 520px;
     init => { keys.focus(); }
+    take-keyboard => { keys.focus(); }
     Text { text: @tr("Version {}", root.version) + "\n" + @tr("Checks and edits e-invoices on this computer."); color: Theme.text; wrap: word-wrap; }
     // The attribution Slint's royalty-free licence asks for.
     HorizontalLayout {

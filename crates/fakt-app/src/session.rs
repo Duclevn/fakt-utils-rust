@@ -1,350 +1,596 @@
 //! What is open, and the one rule for results of work in the background: a result counts only for the
-//! document and the very text it was asked for.
+//! document, the very text and the rules it was asked for.
 
+use crate::background::{Newest, STACK, guarded};
+use crate::checks::{Facts, Rules, Snapshot};
 use crate::document::{Check, Document, DocumentId};
-use crate::validator::{Job, Outcome, Validator};
+use crate::files::{self, Embed, NotSaved, OnDisk, Target};
+use crate::findings::Findings;
+use fakt_core::pdf::LoadedPdf;
 use fakt_editor::Revision;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-/// Names the text a validation is about. No other text of any document has the same one.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+/// Names the state of a document that work is about: its text, the PDF around it, and the rules chosen. No
+/// other text of any document has the same one.
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Ticket {
-    document: DocumentId,
-    revision: Revision,
+    pub(crate) document: DocumentId,
+    pub(crate) revision: Revision,
+    pub(crate) container: u32,
+    pub(crate) rules: Rules,
 }
 
+impl Ticket {
+    pub fn document(&self) -> DocumentId {
+        self.document
+    }
+    /// Whether it is the same text, in whatever PDF and by whatever rules.
+    fn is_text_of(&self, other: &Ticket) -> bool {
+        self.document == other.document && self.revision == other.revision
+    }
+}
+
+/// What a save writes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind {
+    /// The invoice as it is now.
+    Invoice,
+    /// The PDF's container built anew around the same invoice.
+    Repaired,
+    /// A signed PDF without its signatures, for tests.
+    Unsigned,
+}
+
+/// A save that was checked. It goes from question to question before anything is written; only
+/// [`Session::prepare_save`] makes one.
+#[derive(Debug)]
+pub struct Save {
+    /// The text the user asked to save.
+    ticket: Ticket,
+    kind: Kind,
+    target: Target,
+    /// It goes over the file that was opened, which the user has not agreed to yet.
+    replaces: Option<Original>,
+    errors: usize,
+    warnings: usize,
+    /// The user saw the findings and saves anyway.
+    allow_invalid: bool,
+}
+
+/// The file a save would write over.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Original {
+    /// Another program wrote to it since the app read or wrote it.
+    pub is_touched: bool,
+}
+
+impl Save {
+    pub fn document(&self) -> DocumentId {
+        self.ticket.document
+    }
+    pub fn path(&self) -> &Path {
+        self.target.path()
+    }
+    /// The user agrees to write over the original.
+    pub fn over_original(self) -> News {
+        Save { replaces: None, ..self }.next()
+    }
+    /// The user saves whatever the findings are.
+    pub fn despite_findings(self) -> News {
+        Save { allow_invalid: true, ..self }.next()
+    }
+    /// The next thing to ask, or that all was.
+    fn next(self) -> News {
+        match self.replaces {
+            Some(original) => News::Replaces(self, original),
+            None if self.errors > 0 && !self.allow_invalid => {
+                let (errors, warnings) = (self.errors, self.warnings);
+                News::Invalid(self, errors, warnings)
+            }
+            None => News::MaySave(self),
+        }
+    }
+}
+
+/// Work the user waits for. There is one at a time.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Task {
+    Opening(PathBuf),
+    CheckingSave,
+    Saving(PathBuf),
+}
+
+impl Task {
+    /// Whether it can be given up. What writes a file goes on to its end.
+    pub fn can_stop(&self) -> bool {
+        !matches!(self, Task::Saving(_))
+    }
+}
+
+/// A result from another thread. Only [`Session::accept`] decides whether it still counts.
+pub struct Arrived(Work);
+
+enum Work {
+    Findings(Ticket, Result<Findings, String>),
+    Visual(Ticket, Result<Vec<u8>, String>),
+    Facts(Ticket, Facts),
+    Task(u64, Done),
+}
+
+enum Done {
+    /// It met a fault nobody foresaw.
+    Failed(String),
+    Opened(PathBuf, Result<Box<Document>, String>),
+    /// Nothing when there is nothing to save. The findings are there when they are new.
+    SaveChecked(DocumentId, Result<Option<(Save, Option<Findings>)>, String>),
+    Saved(Save, Result<Written, NotSaved>),
+    FileSaved(PathBuf, Result<(), NotSaved>),
+}
+
+struct Written {
+    file: OnDisk,
+    pdf: Option<Arc<LoadedPdf>>,
+    facts: Facts,
+    /// The check of the PDF, when it was built anew.
+    findings: Option<Findings>,
+}
+
+/// What a result changed, for the window to act on.
+pub enum News {
+    /// It was about something that is gone.
+    Nothing,
+    /// What the user waited for came to nothing.
+    Failed(String),
+    Validated,
+    Visualized,
+    /// The invoice says something else about itself now.
+    Analyzed,
+    /// It can be opened now with [`Session::show`], in place of what is open.
+    Opened(Box<Document>),
+    NotOpened(PathBuf, String),
+    NothingToSave,
+    /// The save goes over the original. The user decides.
+    Replaces(Save, Original),
+    /// The invoice may be saved: nothing stands against it.
+    MaySave(Save),
+    /// The invoice has so many errors and warnings. The user decides.
+    Invalid(Save, usize, usize),
+    Saved(Save),
+    NotSaved(DocumentId, NotSaved),
+    FileSaved(PathBuf),
+    FileNotSaved(PathBuf, NotSaved),
+}
+
+type Deliver = Arc<dyn Fn(Arrived) + Send + Sync>;
+
 pub struct Session {
-    document: Option<Document>,
-    validator: Validator,
-    /// The validation that runs or waits now.
-    waiting: Option<Ticket>,
-    /// The user asked for a validation of this document, so later texts are checked too.
-    follow: bool,
-    /// Why the last validation gave no findings, for the text it was asked for.
-    failure: Option<(Ticket, String)>,
+    /// The opened invoice first, then what the app made from it.
+    documents: Vec<Document>,
+    current: Option<DocumentId>,
+    deliver: Deliver,
+    validator: Newest<Snapshot>,
+    visualizer: Newest<Snapshot>,
+    analyzer: Newest<Snapshot>,
+    /// What the validator and the visualizer work on now.
+    validating: Option<Ticket>,
+    visualizing: Option<Ticket>,
+    task: Option<Running>,
+    tasks: u64,
+}
+
+struct Running {
+    number: u64,
+    task: Task,
+    stop: Arc<AtomicBool>,
 }
 
 impl Session {
-    /// `deliver` gets every finished validation, on another thread; it has to bring it to
-    /// [`Session::accept`] on the session's own.
-    pub fn new(deliver: impl Fn(Outcome) + Send + 'static) -> Session {
-        Session { document: None, validator: Validator::new(deliver), waiting: None, follow: false, failure: None }
+    /// `deliver` gets every result, on another thread; it has to bring it to [`Session::accept`] on the
+    /// session's own.
+    pub fn new(deliver: impl Fn(Arrived) + Send + Sync + 'static) -> Session {
+        let deliver: Deliver = Arc::new(deliver);
+        let (findings, visual, facts) = (deliver.clone(), deliver.clone(), deliver.clone());
+        Session {
+            documents: vec![],
+            current: None,
+            deliver,
+            validator: Newest::new("validation", move |job: Snapshot, stop| {
+                if let Some(result) = job.validate(&job.ticket.rules, stop) {
+                    findings(Arrived(Work::Findings(job.ticket, result)));
+                }
+            }),
+            visualizer: Newest::new("visualization", move |job: Snapshot, stop| {
+                let result = job.visualize();
+                if !stop() {
+                    visual(Arrived(Work::Visual(job.ticket, result)));
+                }
+            }),
+            analyzer: Newest::new("analysis", move |job: Snapshot, stop| {
+                let result = job.facts();
+                if !stop() {
+                    facts(Arrived(Work::Facts(job.ticket, result)));
+                }
+            }),
+            validating: None,
+            visualizing: None,
+            task: None,
+            tasks: 0,
+        }
     }
 
+    // Documents.
+
+    pub fn documents(&self) -> &[Document] {
+        &self.documents
+    }
     pub fn document(&self) -> Option<&Document> {
-        self.document.as_ref()
+        self.documents.iter().find(|d| Some(d.id()) == self.current)
     }
     pub fn document_mut(&mut self) -> Option<&mut Document> {
-        self.document.as_mut()
+        let current = self.current;
+        self.documents.iter_mut().find(|d| Some(d.id()) == current)
+    }
+    fn get(&mut self, id: DocumentId) -> Option<&mut Document> {
+        self.documents.iter_mut().find(|d| d.id() == id)
     }
 
-    /// Opens a file in place of the document open now, which stays when the file cannot be read.
-    pub fn open(&mut self, path: &Path) -> Result<(), String> {
-        let document = Document::open(path)?;
+    /// Shows an opened invoice in place of all that is open.
+    pub fn show(&mut self, document: Document) {
         self.close();
-        self.document = Some(document);
-        Ok(())
+        self.add(document);
     }
 
+    /// Adds something the app made from the invoice, and shows it.
+    pub fn add(&mut self, document: Document) {
+        self.current = Some(document.id());
+        self.documents.push(document);
+    }
+
+    /// Shows another of the open documents. True when that is one.
+    pub fn switch(&mut self, id: DocumentId) -> bool {
+        let is_open = self.get(id).is_some();
+        if is_open {
+            self.current = Some(id);
+        }
+        is_open
+    }
+
+    /// Closes one document: the invoice with all that was made from it, or one of those.
+    pub fn close_one(&mut self, id: DocumentId) {
+        if self.documents.first().is_some_and(|d| d.id() == id) {
+            return self.close();
+        }
+        self.stop_for(|t| t.document == id);
+        self.documents.retain(|d| d.id() != id);
+        if self.current == Some(id) {
+            self.current = self.documents.first().map(Document::id);
+        }
+    }
+
+    /// Closes all there is. A file still on its way does not come after that.
     pub fn close(&mut self) {
-        self.stop();
-        self.follow = false;
-        self.failure = None;
-        self.document = None;
+        self.stop_task();
+        self.stop_for(|_| true);
+        self.documents.clear();
+        self.current = None;
         crate::memory::give_back();
     }
 
-    fn ticket(&self) -> Option<Ticket> {
-        self.document.as_ref().map(|d| Ticket { document: d.id(), revision: d.view.buffer.revision() })
+    fn stop_for(&mut self, which: impl Fn(&Ticket) -> bool) {
+        if self.validating.take_if(|t| which(t)).is_some() {
+            self.validator.cancel();
+        }
+        if self.visualizing.take_if(|t| which(t)).is_some() {
+            self.visualizer.cancel();
+        }
     }
+
+    // Findings and pictures.
 
     /// Validates the text as it is now, unless that is done or under way.
     pub fn validate(&mut self) {
-        let (Some(ticket), Some(document)) = (self.ticket(), self.document.as_mut()) else { return };
-        self.follow = true;
-        if self.waiting == Some(ticket) || document.check() == Check::Current {
+        let Some(document) = self.document_mut() else { return };
+        document.follow = true;
+        let ticket = document.ticket();
+        if document.check() == Check::Current {
             return;
         }
-        // Undo must be able to come back to exactly this text.
-        document.view.buffer.seal();
-        self.failure = None;
-        self.waiting = Some(ticket);
-        self.validator.submit(Job { ticket, text: document.view.buffer.text().to_string(), mark: document.mark(), name: document.name() });
+        if self.validating.as_ref() != Some(&ticket) {
+            let job = self.document_mut().expect("it is open").snapshot();
+            self.validating = Some(ticket);
+            self.validator.submit(job);
+        }
     }
 
     /// Whether findings about the text as it is now are on their way.
     pub fn is_validating(&self) -> bool {
-        self.waiting.is_some()
+        self.validating.is_some() && self.validating == self.document().map(Document::ticket)
     }
 
-    /// Why the text as it is now could not be validated.
-    pub fn failure(&self) -> Option<&str> {
-        self.failure.as_ref().filter(|(t, _)| Some(*t) == self.ticket()).map(|(_, m)| m.as_str())
+    /// Whether the text as it is now is to be validated without being asked: the document was before.
+    pub fn is_validation_due(&self) -> bool {
+        self.document().is_some_and(|d| d.follow && d.check() != Check::Current && d.failure().is_none())
     }
 
-    fn stop(&mut self) {
-        if self.waiting.take().is_some() {
-            self.validator.cancel();
+    /// Checks the current document by other rules from now on.
+    pub fn set_rules(&mut self, rules: Rules) {
+        if let Some(d) = self.document_mut() {
+            d.choose_rules(rules);
         }
     }
 
-    /// Takes the result of a validation. False, and nothing changed, when it is about another document or
-    /// another text than the one that is open now.
-    pub fn accept(&mut self, outcome: Outcome) -> bool {
-        let now = self.ticket();
-        if self.waiting == Some(outcome.ticket) {
-            self.waiting = None;
+    /// Draws the invoice from the text as it is now, unless that is done or under way.
+    pub fn visualize(&mut self) {
+        let Some(document) = self.document_mut().filter(|d| d.visual().is_none()) else { return };
+        let ticket = document.ticket();
+        if self.visualizing.as_ref().is_none_or(|t| !t.is_text_of(&ticket)) {
+            let job = self.document_mut().expect("it is open").snapshot();
+            self.visualizing = Some(ticket);
+            self.visualizer.submit(job);
         }
-        let Some(document) = self.document.as_mut().filter(|_| now == Some(outcome.ticket)) else { return false };
-        match outcome.result {
-            Ok(findings) => {
-                document.set_findings(findings);
-                self.failure = None;
-            }
-            Err(why) => self.failure = Some((outcome.ticket, why)),
+    }
+
+    /// To be called after every change of the current document's text.
+    pub fn text_changed(&mut self) {
+        let Some(document) = self.document_mut() else { return };
+        document.text_changed();
+        let now = document.ticket();
+        self.stop_for(|t| t.document == now.document && !t.is_text_of(&now));
+    }
+
+    /// Finds out what the text as it is now says about itself; [`News::Analyzed`] follows. To be called when
+    /// the user pauses.
+    pub fn analyze(&mut self) {
+        if let Some(document) = self.document_mut() {
+            let job = document.snapshot();
+            self.analyzer.submit(job);
         }
+    }
+
+    // Work the user waits for.
+
+    /// What the user waits for now. Nothing else can start meanwhile, and the documents are not to change.
+    pub fn task(&self) -> Option<&Task> {
+        self.task.as_ref().map(|r| &r.task)
+    }
+
+    /// Gives up what the user waits for, if that can be. Its result will not count.
+    pub fn stop_task(&mut self) -> bool {
+        let stopped = self.task.take_if(|r| r.task.can_stop());
+        if let Some(r) = &stopped {
+            r.stop.store(true, Ordering::Relaxed);
+        }
+        stopped.is_some()
+    }
+
+    /// Does `work`, unless the user waits for something else: then it is false, and nothing happens.
+    fn start(&mut self, task: Task, work: impl FnOnce(&dyn Fn() -> bool) -> Done + Send + 'static) -> bool {
+        if self.task.is_some() {
+            return false;
+        }
+        self.tasks += 1;
+        let (number, deliver, stop) = (self.tasks, self.deliver.clone(), Arc::new(AtomicBool::new(false)));
+        self.task = Some(Running { number, task, stop: stop.clone() });
+        // One thread for each: one that hangs on a lost network drive holds up no other.
+        std::thread::Builder::new()
+            .name("task".into())
+            .stack_size(STACK)
+            .spawn(move || {
+                let done = guarded(|| work(&|| stop.load(Ordering::Relaxed))).unwrap_or_else(Done::Failed);
+                crate::memory::give_back();
+                deliver(Arrived(Work::Task(number, done)));
+            })
+            .expect("a thread could not start");
         true
     }
 
-    /// To be called after every change of the text. Returns whether a new validation is due once the user
-    /// pauses: the document was validated before and this text was not.
-    pub fn text_changed(&mut self) -> bool {
-        let now = self.ticket();
-        if self.waiting.is_some() && self.waiting != now {
-            self.stop();
+    /// Reads a file; [`News::Opened`] follows. False when the user waits for something else.
+    pub fn open(&mut self, path: &Path) -> bool {
+        let path = path.to_path_buf();
+        self.start(Task::Opening(path.clone()), move |stop| Done::Opened(path.clone(), Document::open(&path, stop).map(Box::new)))
+    }
+
+    /// Finds out whether anything stands against saving a document to `chosen`, or to its own file: the next
+    /// thing to ask follows, or [`News::MaySave`]. Only the invoice itself goes into its own file. False
+    /// when this cannot begin.
+    pub fn prepare_save(&mut self, id: DocumentId, kind: Kind, chosen: Option<&Path>) -> bool {
+        let open: Vec<PathBuf> = self.documents.iter().filter_map(Document::path).map(Path::to_path_buf).collect();
+        let Some(document) = self.get(id) else { return false };
+        let to = match (chosen, document.file()) {
+            // It promises to keep the invoice, and makes a new container around it.
+            _ if kind == Kind::Repaired && (document.pdf().is_none() || document.is_edited()) => return false,
+            (Some(chosen), _) => To::Chosen { path: chosen.to_path_buf(), extension: document.extension(), open },
+            (None, Some((file, ours))) if kind == Kind::Invoice => To::Own { file: file.clone(), ours },
+            (None, _) => return false,
+        };
+        let is_known = document.check() == Check::Current && document.rules == Rules::default() && document.is_checked_by_text();
+        let known = document.findings().filter(|_| is_known).map(|f| (f.errors, f.warnings));
+        let job = document.snapshot();
+        self.start(Task::CheckingSave, move |stop| Done::SaveChecked(id, prepare(&job, kind, to, known, stop)))
+    }
+
+    /// Writes the invoice; [`News::Saved`] or [`News::NotSaved`] follows. False when the document
+    /// is not what was checked any more, or not all was asked.
+    pub fn save(&mut self, save: Save) -> bool {
+        let is_ready = save.replaces.is_none() && (save.errors == 0 || save.allow_invalid);
+        let is_same = |d: &&mut Document| d.ticket().is_text_of(&save.ticket) && d.ticket().container == save.ticket.container;
+        let Some(document) = self.get(save.ticket.document).filter(is_same).filter(|_| is_ready) else { return false };
+        let job = document.snapshot();
+        self.start(Task::Saving(save.path().to_path_buf()), move |_| {
+            let written = guarded(|| write(&job, &save)).unwrap_or_else(|why| Err(NotSaved::Other(why)));
+            Done::Saved(save, written)
+        })
+    }
+
+    /// Writes the picture of the current document's text as it is now; [`News::FileSaved`] or
+    /// [`News::FileNotSaved`] follows. False when there is none.
+    pub fn save_visual(&mut self, chosen: &Path) -> bool {
+        let Some(Ok(pdf)) = self.document().and_then(Document::visual) else { return false };
+        let (pdf, chosen) = (pdf.clone(), chosen.to_path_buf());
+        let open: Vec<PathBuf> = self.documents.iter().filter_map(Document::path).map(Path::to_path_buf).collect();
+        self.start(Task::Saving(chosen.clone()), move |_| {
+            let written = chosen_target(&chosen, "pdf", &open).map_err(NotSaved::Other).and_then(|target| {
+                files::write(&target, &pdf)?;
+                Ok(target.path().to_path_buf())
+            });
+            match written {
+                Ok(path) => Done::FileSaved(path, Ok(())),
+                Err(why) => Done::FileSaved(chosen, Err(why)),
+            }
+        })
+    }
+
+    // Results.
+
+    /// Takes a result. It changes nothing when it is about another document, another text or other rules
+    /// than there are now.
+    pub fn accept(&mut self, arrived: Arrived) -> News {
+        match arrived.0 {
+            Work::Findings(ticket, result) => {
+                self.validating.take_if(|t| *t == ticket);
+                match self.get(ticket.document).filter(|d| d.ticket() == ticket) {
+                    Some(document) => {
+                        document.set_findings(result);
+                        News::Validated
+                    }
+                    None => News::Nothing,
+                }
+            }
+            Work::Visual(ticket, result) => {
+                self.visualizing.take_if(|t| *t == ticket);
+                match self.get(ticket.document).filter(|d| d.ticket().is_text_of(&ticket)) {
+                    Some(document) => {
+                        document.set_visual(result);
+                        News::Visualized
+                    }
+                    None => News::Nothing,
+                }
+            }
+            Work::Facts(ticket, facts) => match self.get(ticket.document).filter(|d| d.ticket().is_text_of(&ticket)) {
+                Some(document) => {
+                    document.set_facts(facts);
+                    News::Analyzed
+                }
+                None => News::Nothing,
+            },
+            Work::Task(number, done) => match self.task.take_if(|r| r.number == number) {
+                Some(_) => self.done(done),
+                None => News::Nothing,
+            },
         }
-        let Some(document) = self.document.as_mut() else { return false };
-        document.text_changed();
-        self.follow && document.check() != Check::Current
+    }
+
+    fn done(&mut self, done: Done) -> News {
+        match done {
+            Done::Failed(why) => News::Failed(why),
+            Done::Opened(_, Ok(document)) => News::Opened(document),
+            Done::Opened(path, Err(why)) => News::NotOpened(path, why),
+            Done::SaveChecked(_, Ok(None)) => News::NothingToSave,
+            Done::SaveChecked(id, Err(why)) => News::NotSaved(id, NotSaved::Other(why)),
+            Done::SaveChecked(id, Ok(Some((save, findings)))) => {
+                let Some(document) = self.get(id).filter(|d| d.ticket().is_text_of(&save.ticket)) else { return News::Nothing };
+                // Of a PDF nobody edited they are only a part: they say nothing about the PDF.
+                if document.rules == Rules::default()
+                    && document.is_checked_by_text()
+                    && let Some(findings) = findings
+                {
+                    document.set_findings(Ok(findings));
+                }
+                save.next()
+            }
+            Done::Saved(save, Ok(written)) => {
+                let Some(document) = self.get(save.ticket.document) else { return News::Nothing };
+                document.set_saved(written.file, written.pdf, &save.ticket);
+                if document.ticket().is_text_of(&save.ticket) {
+                    document.set_facts(written.facts);
+                    if let Some(findings) = written.findings.filter(|_| document.rules == Rules::default()) {
+                        document.set_findings(Ok(findings));
+                    }
+                }
+                // What is under way may be about the PDF before it.
+                let now = document.ticket();
+                if self.validating.take_if(|t| t.document == now.document && *t != now).is_some() {
+                    self.validator.cancel();
+                }
+                News::Saved(save)
+            }
+            Done::Saved(save, Err(why)) => News::NotSaved(save.ticket.document, why),
+            Done::FileSaved(path, Ok(())) => News::FileSaved(path),
+            Done::FileSaved(path, Err(why)) => News::FileNotSaved(path, why),
+        }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use fakt_editor::{Command, Measure};
-    use std::path::PathBuf;
-    use std::sync::mpsc::{Receiver, channel};
-    use std::time::Duration;
+/// Where a save goes.
+enum To {
+    Chosen { path: PathBuf, extension: &'static str, open: Vec<PathBuf> },
+    Own { file: OnDisk, ours: bool },
+}
 
-    struct Plain;
-    impl Measure for Plain {
-        fn width(&self, shown: &str) -> f32 {
-            shown.chars().count() as f32 * 7.
+/// The file a chosen name stands for. None of those open in the app.
+fn chosen_target(chosen: &Path, extension: &str, open: &[PathBuf]) -> Result<Target, String> {
+    let path = files::target_of(chosen, extension)?;
+    if open.iter().any(|open| files::same_file(&path, open)) {
+        return Err("Choose another file name: that file is open in Fakt-utils, and a copy is never saved over it.".into());
+    }
+    Target::look(&path).map_err(|e| e.to_string())
+}
+
+/// Looks at the file and at the invoice, away from the window: a network drive can take its time.
+fn prepare(job: &Snapshot, kind: Kind, to: To, known: Option<(usize, usize)>, stop: &dyn Fn() -> bool) -> Result<Option<(Save, Option<Findings>)>, String> {
+    let (target, replaces) = match to {
+        To::Chosen { path, extension, open } => (chosen_target(&path, extension, &open)?, None),
+        To::Own { file, ours } => {
+            let target = Target::look(&file.path).map_err(|e| e.to_string())?;
+            let is_touched = !target.is_still(&file);
+            if !job.changed && !is_touched {
+                return Ok(None);
+            }
+            (target, (is_touched || !ours).then_some(Original { is_touched }))
         }
+    };
+    let mut save = Save { ticket: job.ticket.clone(), kind, target, replaces, errors: 0, warnings: 0, allow_invalid: false };
+    if kind == Kind::Unsigned {
+        // A copy for tests; the user has seen its findings by now.
+        save.allow_invalid = true;
+        return Ok(Some((save, None)));
     }
-
-    /// A folder of the test's own, gone at its end.
-    struct Folder(PathBuf);
-    impl Folder {
-        fn new(name: &str) -> Folder {
-            let path = std::env::temp_dir().join(format!("fakt-app-{}-{name}", std::process::id()));
-            std::fs::create_dir_all(&path).unwrap();
-            Folder(path)
+    let findings = match known {
+        Some((errors, warnings)) => {
+            (save.errors, save.warnings) = (errors, warnings);
+            None
         }
-        fn file(&self, name: &str, bytes: &[u8]) -> PathBuf {
-            let path = self.0.join(name);
-            std::fs::write(&path, bytes).unwrap();
-            path
+        None => {
+            // An invoice whose text cannot be written cannot be saved either.
+            let findings = job.validate_for_save(stop).ok_or(files::STOPPED)??;
+            (save.errors, save.warnings) = (findings.errors, findings.warnings);
+            Some(findings)
         }
-    }
-    impl Drop for Folder {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
-    }
+    };
+    Ok(Some((save, findings)))
+}
 
-    fn session() -> (Session, Receiver<Outcome>) {
-        let (send, receive) = channel();
-        (Session::new(move |o| drop(send.send(o))), receive)
+fn write(job: &Snapshot, save: &Save) -> Result<Written, NotSaved> {
+    let xml = job.bytes().map_err(NotSaved::Other)?;
+    let path = save.path().to_path_buf();
+    let Some(pdf) = &job.pdf else {
+        files::write(&save.target, &xml)?;
+        return Ok(Written { file: OnDisk::new(path, &xml), pdf: None, facts: Facts::of(&xml, None), findings: None });
+    };
+    if !job.changed && save.kind == Kind::Invoice {
+        // Nothing to put in: the copy is the same file, with any signature in it.
+        files::write(&save.target, &pdf.bytes)?;
+        let copy = LoadedPdf { path: path.clone(), bytes: pdf.bytes.clone(), inspection: pdf.inspection.clone(), xml: pdf.xml.clone() };
+        return Ok(Written { file: OnDisk::new(path, &pdf.bytes), facts: Facts::of(&xml, Some(pdf)), pdf: Some(Arc::new(copy)), findings: None });
     }
-    fn next(receive: &Receiver<Outcome>) -> Outcome {
-        receive.recv_timeout(Duration::from_secs(60)).expect("no result")
-    }
-    fn type_text(s: &mut Session, text: &str) -> bool {
-        s.document_mut().unwrap().view.apply(&Command::Type(text.into()), &Plain);
-        s.text_changed()
-    }
-    fn lines_invoice(lines: usize) -> Vec<u8> {
-        let line = "<cac:InvoiceLine><cbc:ID>1</cbc:ID></cac:InvoiceLine>\n".repeat(lines);
-        format!(
-            "<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\"><cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID><cbc:ID>1</cbc:ID>\n{line}</Invoice>"
-        )
-        .into_bytes()
-    }
-
-    #[test]
-    fn save_and_reopen_keep_every_byte() {
-        let folder = Folder::new("bytes");
-        let utf16: Vec<u8> = "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<a>é</a>".encode_utf16().flat_map(u16::to_le_bytes).collect();
-        let files: [&[u8]; 6] = [
-            b"<a>\r\n  <b/>\r\n</a>\r\n",
-            b"\xEF\xBB\xBF<a>\n\t<b/>\r\n</a>",
-            b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n<a>\xE9\xE8</a>\n\n",
-            &utf16,
-            b"<a>\r<b>\r\r\n</a",
-            b"",
-        ];
-        for (i, bytes) in files.iter().enumerate() {
-            let (mut s, _r) = session();
-            let source = folder.file(&format!("{i}.xml"), bytes);
-            s.open(&source).unwrap();
-            let copy = folder.0.join(format!("copy-{i}.xml"));
-            s.document_mut().unwrap().save_as(&copy).unwrap();
-            assert_eq!(std::fs::read(&copy).unwrap(), *bytes);
-            // An edit and its undo leave no trace either; and the copy reopens the same.
-            type_text(&mut s, "x\u{e9}");
-            assert!(s.document().unwrap().is_changed());
-            s.document_mut().unwrap().view.apply(&Command::Undo, &Plain);
-            assert!(!s.document().unwrap().is_changed());
-            s.document_mut().unwrap().save_as(&copy).unwrap();
-            s.open(&copy).unwrap();
-            s.document_mut().unwrap().save_as(&folder.0.join(format!("again-{i}.xml"))).unwrap();
-            assert_eq!(std::fs::read(folder.0.join(format!("again-{i}.xml"))).unwrap(), *bytes);
-        }
-    }
-
-    #[test]
-    fn the_opened_file_is_never_written() {
-        let folder = Folder::new("source");
-        let source = folder.file("in.xml", b"<a/>");
-        let (mut s, _r) = session();
-        s.open(&source).unwrap();
-        type_text(&mut s, "<!-- x -->");
-        let d = s.document_mut().unwrap();
-        assert_eq!(d.own_copy(), None, "the first save asks for a name");
-        assert!(d.save_as(&folder.0.join(".").join("in.xml")).is_err());
-        assert!(d.save_as(&folder.0.join("in")).is_err(), "in.xml exists");
-        assert_eq!(std::fs::read(&source).unwrap(), b"<a/>");
-        d.save_as(&folder.0.join("out")).unwrap();
-        assert_eq!((d.name(), d.is_changed()), ("out.xml".to_string(), false));
-        assert_eq!(d.own_copy(), Some(d.path()));
-        // Another program wrote to the copy, as many bytes and with the same date: Save asks again.
-        let ours = std::fs::read(d.path()).unwrap();
-        let date = std::fs::metadata(d.path()).unwrap().modified().unwrap();
-        folder.file("out.xml", &vec![b' '; ours.len()]);
-        std::fs::File::options().write(true).open(d.path()).unwrap().set_modified(date).unwrap();
-        assert_eq!(d.own_copy(), None);
-        folder.file("out.xml", &ours);
-        assert_eq!(d.own_copy(), Some(d.path()));
-        folder.file("out.xml", b"<other/>");
-        assert_eq!(d.own_copy(), None);
-        assert!(d.save_as(&source).is_err(), "still not the opened one");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_file_opened_through_a_link_is_never_written() {
-        let folder = Folder::new("link");
-        let source = folder.file("original.xml", b"<a/>");
-        let link = folder.0.join("current.xml");
-        std::os::unix::fs::symlink(&source, &link).unwrap();
-        let (mut s, _r) = session();
-        s.open(&link).unwrap();
-        type_text(&mut s, "<!-- x -->");
-        std::fs::remove_file(&link).unwrap();
-        assert!(s.document_mut().unwrap().save_as(&source).is_err());
-        assert_eq!(std::fs::read(&source).unwrap(), b"<a/>");
-    }
-
-    #[test]
-    fn a_file_that_cannot_be_read_leaves_the_open_one() {
-        let folder = Folder::new("unread");
-        let (mut s, _r) = session();
-        s.open(&folder.file("in.xml", b"<a/>")).unwrap();
-        for (name, bytes) in [("a.pdf", &b"x"[..]), ("b.xml", b"%PDF-1.7"), ("c.xml", b"<a>\xE9</a>"), ("d.xml", b"\xFF\xFE<\0a")] {
-            assert!(s.open(&folder.file(name, bytes)).is_err(), "{name}");
-        }
-        assert!(s.open(&folder.file("e.xml", &vec![b' '; 10 * 1024 * 1024 + 1])).is_err());
-        assert!(s.open(&folder.0.join("missing.xml")).is_err());
-        assert_eq!(s.document().unwrap().name(), "in.xml");
-    }
-
-    #[test]
-    fn what_the_encoding_cannot_hold_is_not_saved() {
-        let folder = Folder::new("encoding");
-        let (mut s, r) = session();
-        s.open(&folder.file("in.xml", b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n<a>\xE9</a>")).unwrap();
-        s.document_mut().unwrap().view.buffer.set_caret(48, false);
-        type_text(&mut s, "€");
-        let why = s.document_mut().unwrap().save_as(&folder.0.join("out.xml")).unwrap_err();
-        assert!(why.starts_with("Line 2 has the character \"€\""), "{why}");
-        assert!(!folder.0.join("out.xml").exists());
-        s.validate();
-        assert!(s.accept(next(&r)));
-        assert!(s.failure().unwrap().starts_with("Line 2"));
-        type_text(&mut s, "x");
-        assert_eq!(s.failure(), None, "that was about another text");
-    }
-
-    #[test]
-    fn a_result_counts_only_for_the_text_it_was_asked_for() {
-        let folder = Folder::new("results");
-        let bytes = lines_invoice(1);
-        let (first, second) = (folder.file("1.xml", &bytes), folder.file("2.xml", &bytes));
-        let (mut s, r) = session();
-        s.open(&first).unwrap();
-        s.validate();
-        assert!(s.is_validating());
-        let late = next(&r);
-        // The same bytes in another document, even the same file opened again, are another text.
-        s.open(&second).unwrap();
-        assert!(!s.is_validating());
-        assert!(!s.accept(late));
-        assert_eq!(s.document().unwrap().check(), Check::Never);
-        s.open(&first).unwrap();
-        s.validate();
-        let old = next(&r);
-        // An edit while the result is on its way.
-        assert!(type_text(&mut s, "x"), "the new text is to be validated");
-        assert!(!s.is_validating() && !s.accept(old));
-        assert_eq!(s.document().unwrap().check(), Check::Never);
-        s.validate();
-        assert!(s.accept(next(&r)));
-        assert_eq!(s.document().unwrap().check(), Check::Current);
-        assert_eq!(&*s.document().unwrap().findings().unwrap().items[0].code, "XML-MALFORMED");
-    }
-
-    #[test]
-    fn findings_go_out_of_date_and_come_back_with_undo() {
-        let folder = Folder::new("undo");
-        let (mut s, r) = session();
-        s.open(&folder.file("1.xml", &lines_invoice(2))).unwrap();
-        s.validate();
-        assert!(s.accept(next(&r)));
-        let d = s.document_mut().unwrap();
-        assert!(d.findings().unwrap().errors > 0 && d.view.buffer.marks().len() > 0);
-        let marks = d.view.buffer.marks().to_vec();
-        assert_eq!(d.step(false), Some(d.findings().unwrap().items.len() - 1));
-        let i = d.step(true).unwrap();
-        d.select(Some(i));
-        d.view.buffer.set_caret(0, false);
-        // Take the marked elements out altogether, so that their marks fall together.
-        let end = d.view.buffer.text().len();
-        d.view.buffer.select(0..end);
-        assert!(type_text(&mut s, "<a/>"));
-        assert_eq!(s.document().unwrap().check(), Check::OutOfDate);
-        s.document_mut().unwrap().view.apply(&Command::Undo, &Plain);
-        assert!(!s.text_changed(), "nothing to validate: this text was");
-        assert_eq!(s.document().unwrap().check(), Check::Current);
-        assert_eq!(s.document().unwrap().view.buffer.marks(), marks);
-        s.validate();
-        assert!(!s.is_validating());
-    }
-
-    #[test]
-    fn an_outdated_validation_stops_soon() {
-        let folder = Folder::new("stop");
-        let (mut s, r) = session();
-        s.open(&folder.file("big.xml", &lines_invoice(if cfg!(debug_assertions) { 20_000 } else { 100_000 }))).unwrap();
-        let small = folder.file("small.xml", &lines_invoice(1));
-        s.validate();
-        std::thread::sleep(Duration::from_millis(100));
-        s.open(&small).unwrap();
-        s.validate();
-        let o = next(&r);
-        assert!(s.accept(o), "the first result is the small file's: the big one never delivered");
-        assert_eq!(s.document().unwrap().check(), Check::Current);
-        assert!(r.recv_timeout(Duration::from_millis(200)).is_err());
-    }
+    let embed = if save.kind == Kind::Unsigned { Embed::Unsigned } else { Embed::Keep };
+    let (written, report) = files::write_pdf(pdf, &xml, &save.target, embed, save.allow_invalid)?;
+    Ok(Written {
+        file: OnDisk::new(path, &written.bytes),
+        facts: Facts::of(&xml, Some(&written)),
+        findings: Findings::new(&report, &job.text, &|| false),
+        pdf: Some(Arc::new(written)),
+    })
 }

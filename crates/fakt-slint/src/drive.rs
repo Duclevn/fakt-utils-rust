@@ -2,7 +2,9 @@
 //! standard output. Keys take the way of the window's own, and times are to the end of drawing.
 
 use crate::app::App;
-use crate::{Action, AppWindow, Dialog};
+use crate::files::Question;
+use crate::{Action, AppWindow, Dialog, Pages};
+use fakt_app::{Kind, Showing};
 use slint::platform::{Key, WindowEvent};
 use slint::winit_030::winit::event::{ElementState, Ime, WindowEvent as WinitEvent};
 use slint::{ComponentHandle, Model, SharedString};
@@ -113,9 +115,37 @@ fn state(app: &App) -> String {
             b.selection(),
             b.marks().len(),
             d.view.is_composing(),
-            d.path().display()
+            d.path().unwrap_or("".as_ref()).display()
         )
     });
+    let (tiles, pixels, done, question) = {
+        let state = &*app.state.borrow();
+        let question = match &state.question {
+            None => "none",
+            Some(Question::Told) => "told",
+            Some(Question::Leave(..)) => "leave",
+            Some(Question::Replace(_)) => "replace",
+            Some(Question::Invalid(_)) => "invalid",
+            Some(Question::Signed(_)) => "signed",
+            Some(Question::Repair(_)) => "repair",
+        };
+        (ui.global::<Pages>().get_tiles().row_count(), state.pages.pixels(), state.pages.is_done(), question)
+    };
+    let pages = ui.global::<Pages>();
+    let text = format!(
+        "showing={:?} profile={:?} waiting={:?} status={:?} page={} count={} page-zoom={:?} message={:?} tiles={tiles} pixels={pixels} done={done} question={question} title={:?} says={:?} {}",
+        ui.get_showing(),
+        ui.get_profile(),
+        ui.get_waiting(),
+        ui.get_status(),
+        pages.get_page(),
+        pages.get_count(),
+        pages.get_zoom(),
+        pages.get_message(),
+        ui.get_question_title(),
+        ui.get_question_message(),
+        text.unwrap_or_default()
+    );
     format!(
         "document={:?} changed={} position={:?} check={:?} errors={} warnings={} findings={} selected-finding={} card={} finding-view={} find={:?} notice={:?} dialog={:?} {}",
         ui.get_document(),
@@ -131,7 +161,7 @@ fn state(app: &App) -> String {
         ui.get_find_status(),
         ui.get_notice(),
         ui.get_dialog(),
-        text.unwrap_or_default()
+        text
     )
 }
 
@@ -142,7 +172,40 @@ fn run(app: &Rc<App>, line: &str) {
     let numbers = || rest.split(' ').filter_map(|n| n.parse().ok()).collect::<Vec<f32>>();
     match command {
         "open" => app.open(rest.into()),
-        "save" => app.save_now(rest.as_ref(), None),
+        // Saves to a file without the system's dialog, as if the user had chosen it there.
+        "save" | "repair-to" | "unsigned-to" => {
+            let kind = match command {
+                "save" => Kind::Invoice,
+                "repair-to" => Kind::Repaired,
+                _ => Kind::Unsigned,
+            };
+            if let Some(id) = app.with_document(|d| d.id()) {
+                app.prepare(id, kind, Some(rest.as_ref()));
+            }
+        }
+        "visual-to" => app.save_visual_to(rest.as_ref()),
+        "show" => app.show(match rest {
+            "pdf" => Showing::Pdf,
+            "xml" => Showing::Xml,
+            _ => Showing::Visual,
+        }),
+        "stop" => ui.invoke_stop(),
+        "pages-wheel" => {
+            let n = numbers();
+            ui.global::<Pages>().invoke_wheel(n[0], n[1], n.get(2).is_some_and(|z| *z > 0.));
+        }
+        "pages-end" => ui.global::<Pages>().invoke_to_end(rest == "last"),
+        "turn" => ui.global::<Pages>().invoke_turn(rest.parse().unwrap_or(1)),
+        // Goes through the pages, a wheel's notch at a time.
+        "pages-scroll" => {
+            let mut left = rest.parse().unwrap_or(200);
+            return repeat(16, move || {
+                KEY_AT.set(Some(Instant::now()));
+                ui.global::<Pages>().invoke_wheel(0., -90., false);
+                left -= 1;
+                left == 0
+            });
+        }
         "action" => app.do_action(match rest {
             "validate" => Action::Validate,
             "next" => Action::NextFinding,
@@ -164,6 +227,13 @@ fn run(app: &Rc<App>, line: &str) {
             "open" => Action::Open,
             "save" => Action::Save,
             "quit" => Action::Quit,
+            "save-as" => Action::SaveAs,
+            "repair" => Action::Repair,
+            "print" => Action::Print,
+            "next-view" => Action::NextView,
+            "previous-view" => Action::PreviousView,
+            "next-page" => Action::NextPage,
+            "previous-page" => Action::PreviousPage,
             _ => return say("?"),
         }),
         "answer" => ui.invoke_answer(match rest {

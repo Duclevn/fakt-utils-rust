@@ -1,7 +1,8 @@
 //! Hybrid PDF invoices: `FacturxPdfInspectionSupport`, `BoundedPdfStream`, `KaltblutHybridSupport`
 //! and `FacturxValidationSupport.validatePdf` of the Java core.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use helger_kaltblut::pdf::*;
 use helger_kaltblut::{HybridLimits, LayerKind};
@@ -36,7 +37,7 @@ pub struct PdfInspection {
 }
 
 /// `requireSourceFileWithinLimit` then the bytes.
-pub(crate) fn read_source(pdf: &Path) -> std::result::Result<Vec<u8>, FaktError> {
+pub fn read_source(pdf: &Path) -> std::result::Result<Vec<u8>, FaktError> {
     let abs = std::path::absolute(pdf).unwrap_or_else(|_| pdf.to_path_buf());
     match std::fs::metadata(&abs) {
         Ok(m) if m.is_file() => {
@@ -58,7 +59,11 @@ pub fn inspect_pdf(pdf: &Path) -> Result<PdfInspection> {
         FaktError::Io(io) => facturx(format!("Could not determine PDF page count: {io}")),
         other => other,
     })?;
-    let doc = load(&bytes).map_err(|e| facturx(format!("Could not determine PDF page count: {e}")))?;
+    inspect_bytes(&bytes)
+}
+
+fn inspect_bytes(bytes: &[u8]) -> Result<PdfInspection> {
+    let doc = load(bytes).map_err(|e| facturx(format!("Could not determine PDF page count: {e}")))?;
     let page_count = page_count(&doc);
     if page_count > MAX_PDF_PAGES {
         return Err(facturx(format!("PDF exceeds the {MAX_PDF_PAGES} page limit.")));
@@ -172,27 +177,17 @@ fn hybrid_attachment_filename(doc: &Document) -> String {
             }
         }
     }
-    embedded_files_root(doc).map(|root| tree_filename(doc, root, 0)).unwrap_or_default()
+    embedded_files_root(doc).map(|root| tree_filename(doc, root)).unwrap_or_default()
 }
 
-fn tree_filename(doc: &Document, node: &Dictionary, depth: usize) -> String {
-    if depth > 32 {
-        return String::new();
-    }
-    let (names, kids) = name_tree_node(doc, node);
-    for (key, value) in names {
+fn tree_filename(doc: &Document, root: &Dictionary) -> String {
+    for (key, value) in name_tree_nodes(doc, root).into_iter().flat_map(|node| name_tree_node(doc, node).0) {
         let name = match as_dict(doc, value) {
             Some(spec) => first_non_blank(&[file_spec_filename(doc, spec), get_string(doc, spec, b"UF"), Some(key.clone())]),
             None => key,
         };
         if standard_from_filename(&name) != HybridStandard::None {
             return name;
-        }
-    }
-    for kid in kids {
-        let n = tree_filename(doc, kid, depth + 1);
-        if !n.is_empty() {
-            return n;
         }
     }
     String::new()
@@ -278,19 +273,11 @@ fn require_attachments_within_limits(doc: &Document) -> Result<()> {
             }
         }
         if let Some(root) = embedded_files_root(doc) {
-            let mut stack = vec![(root, 0usize)];
-            while let Some((node, depth)) = stack.pop() {
-                if depth > 32 {
-                    continue;
-                }
-                let (names, kids) = name_tree_node(doc, node);
-                for (k, v) in names {
+            for node in name_tree_nodes(doc, root) {
+                for (k, v) in name_tree_node(doc, node).0 {
                     if let Some(spec) = as_dict(doc, v) {
                         check(Some(k), spec)?;
                     }
-                }
-                for kid in kids.into_iter().rev() {
-                    stack.push((kid, depth + 1));
                 }
             }
         }
@@ -326,12 +313,15 @@ fn looks_like_xml(bytes: &[u8]) -> bool {
 
 /// The invoice XML of a hybrid PDF: Kaltblut's choice, else the first Factur-X attachment.
 pub fn extract_primary_xml(pdf: &Path) -> Result<Vec<u8>> {
-    let bytes = read_source(pdf)?;
+    primary_xml_of(&read_source(pdf)?)
+}
+
+fn primary_xml_of(bytes: &[u8]) -> Result<Vec<u8>> {
     let mut kaltblut_failure: Option<String> = None;
-    if let Ok(doc) = load(&bytes) {
+    if let Ok(doc) = load(bytes) {
         require_attachments_within_limits(&doc)?;
     }
-    match helger_kaltblut::extract_invoice_xml(&bytes, LIMITS) {
+    match helger_kaltblut::extract_invoice_xml(bytes, LIMITS) {
         Ok(Some(xml)) => {
             if xml.len() > MAX_XML_BYTES {
                 return Err(facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
@@ -343,7 +333,7 @@ pub fn extract_primary_xml(pdf: &Path) -> Result<Vec<u8>> {
         Ok(None) => {}
         Err(e) => kaltblut_failure = Some(e),
     }
-    let fallback = match extract_from_attachments(&bytes) {
+    let fallback = match extract_from_attachments(bytes) {
         Ok(xml) => return Ok(xml),
         Err(FaktError::Facturx(m)) => m,
         Err(other) => format!("Could not read embedded PDF attachments: {}", io_message(&other)),
@@ -379,19 +369,15 @@ fn extract_from_attachments(bytes: &[u8]) -> Result<Vec<u8>> {
         }
     }
     if let Some(root) = embedded_files_root(&doc)
-        && let Some(xml) = xml_from_tree(&doc, root, 0)?
+        && let Some(xml) = xml_from_tree(&doc, root)?
     {
         return Ok(xml);
     }
     Err(facturx("No embedded Factur-X XML was found in the PDF."))
 }
 
-fn xml_from_tree(doc: &Document, node: &Dictionary, depth: usize) -> Result<Option<Vec<u8>>> {
-    if depth > 64 {
-        return Ok(None);
-    }
-    let (names, kids) = name_tree_node(doc, node);
-    for (key, value) in names {
+fn xml_from_tree(doc: &Document, root: &Dictionary) -> Result<Option<Vec<u8>>> {
+    for (key, value) in name_tree_nodes(doc, root).into_iter().flat_map(|node| name_tree_node(doc, node).0) {
         let Some(spec) = as_dict(doc, value) else { continue };
         let filename = first_non_blank(&[file_spec_filename(doc, spec), get_string(doc, spec, b"UF"), Some(key)]);
         let Some(stream) = embedded_file(doc, spec, &[b"UF", b"F"]) else { continue };
@@ -423,24 +409,17 @@ fn xml_from_tree(doc: &Document, node: &Dictionary, depth: usize) -> Result<Opti
             return Ok(parses(&b).then_some(b));
         }
     }
-    for kid in kids {
-        if let Some(x) = xml_from_tree(doc, kid, depth + 1)? {
-            return Ok(Some(x));
-        }
-    }
     Ok(None)
-}
-
-/// The hybrid container rules as an invoice's recipient applies them (`KaltblutHybridSupport`).
-fn kaltblut_report(pdf: &Path) -> Result<ValidationReport> {
-    kaltblut_validate(pdf, true)
 }
 
 /// `KaltblutHybridSupport.validate`: the hybrid container rules. `german_relaxation` false holds a
 /// German domestic invoice to every rule, as the PDFs this application makes are tested.
 pub fn kaltblut_validate(pdf: &Path, german_relaxation: bool) -> Result<ValidationReport> {
-    let bytes = read_source(pdf)?;
-    if let Ok(doc) = load(&bytes) {
+    kaltblut_validate_bytes(&read_source(pdf)?, pdf, german_relaxation)
+}
+
+fn kaltblut_validate_bytes(bytes: &[u8], pdf: &Path, german_relaxation: bool) -> Result<ValidationReport> {
+    if let Ok(doc) = load(bytes) {
         require_attachments_within_limits(&doc)?;
     }
     let settings = helger_kaltblut::Settings {
@@ -451,7 +430,7 @@ pub fn kaltblut_validate(pdf: &Path, german_relaxation: bool) -> Result<Validati
         limits: LIMITS,
         reference_date: registry::reference_date(),
     };
-    let layers = helger_kaltblut::validate(&bytes, &settings).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
+    let layers = helger_kaltblut::validate(bytes, &settings).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
     let mut report = ValidationReport::new();
     for layer in layers {
         let artefact = match layer.kind {
@@ -483,7 +462,8 @@ fn io_message(e: &FaktError) -> String {
     }
 }
 
-/// Validates a hybrid PDF: its invoice XML, then the Kaltblut container rules.
+/// Validates a hybrid PDF: its invoice XML, then the Kaltblut container rules as the invoice's recipient
+/// applies them.
 pub fn validate_pdf(
     pdf: &Path,
     profile: ValidationProfile,
@@ -491,50 +471,88 @@ pub fn validate_pdf(
     known_inspection: Option<&PdfInspection>,
     known_xml: Option<&[u8]>,
 ) -> ValidationReport {
-    let mut report = ValidationReport::new();
-    let shown = pdf.display().to_string();
     let inspection = match known_inspection {
-        Some(i) => Some(i.clone()),
+        Some(i) => i.clone(),
         None => match inspect_pdf(pdf) {
-            Ok(i) => Some(i),
-            Err(FaktError::Facturx(m)) => {
-                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "PDF-XML", &m, &shown);
-                None
-            }
+            Ok(i) => i,
             Err(e) => {
-                let m = format!("Could not validate PDF with Kaltblut: {}", io_message(&e));
-                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown);
-                None
+                let mut report = ValidationReport::new();
+                add_failure(&mut report, pdf, "PDF-XML", "Could not validate PDF with Kaltblut", &e);
+                return report;
             }
         },
     };
-    if let Some(inspection) = &inspection {
-        let xml = match known_xml {
-            Some(x) => Ok(x.to_vec()),
-            None => extract_primary_xml(pdf),
-        };
-        match xml {
-            Ok(xml) => {
-                let name = pdf.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                report.add_all(validate::validate_xml_with(&xml, &name, profile, &inspection.hybrid, rule_set_version));
-            }
-            Err(FaktError::Facturx(m)) => report.add(Severity::Fatal, ValidationLayer::Kaltblut, "PDF-XML", &m, &shown),
-            Err(e) => {
-                let m = format!("Could not validate embedded XML: {}", io_message(&e));
-                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown);
-            }
+    let xml = match known_xml {
+        Some(x) => Ok(x.to_vec()),
+        None => extract_primary_xml(pdf),
+    };
+    validate_parts(pdf, &inspection, xml, || kaltblut_validate(pdf, true), profile, rule_set_version, &|| false).expect("nothing told it to stop")
+}
+
+/// A check of the PDF that could not be made.
+fn add_failure(report: &mut ValidationReport, pdf: &Path, code: &str, what: &str, e: &FaktError) {
+    let (code, message) = match e {
+        FaktError::Facturx(m) => (code, m.clone()),
+        other => ("KALTBLUT-ERROR", format!("{what}: {}", io_message(other))),
+    };
+    report.add(Severity::Fatal, ValidationLayer::Kaltblut, code, &message, &pdf.display().to_string());
+}
+
+/// `None` soon after `stop` says so.
+fn validate_parts(
+    pdf: &Path,
+    inspection: &PdfInspection,
+    xml: Result<Vec<u8>>,
+    container: impl FnOnce() -> Result<ValidationReport>,
+    profile: ValidationProfile,
+    rule_set_version: &str,
+    stop: &dyn Fn() -> bool,
+) -> Option<ValidationReport> {
+    let mut report = ValidationReport::new();
+    match xml {
+        Ok(xml) => {
+            let name = pdf.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            report.add_all(validate::validate_checked(&xml, &name, profile, &inspection.hybrid, rule_set_version, stop).ok()?);
         }
-        match kaltblut_report(pdf) {
-            Ok(r) => report.add_all(r),
-            Err(FaktError::Facturx(m)) => report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown),
-            Err(e) => {
-                let m = format!("Could not validate PDF with Kaltblut: {}", io_message(&e));
-                report.add(Severity::Fatal, ValidationLayer::Kaltblut, "KALTBLUT-ERROR", &m, &shown);
-            }
-        }
+        Err(e) => add_failure(&mut report, pdf, "PDF-XML", "Could not validate embedded XML", &e),
+    }
+    if stop() {
+        return None;
+    }
+    match container() {
+        Ok(r) => report.add_all(r),
+        Err(e) => add_failure(&mut report, pdf, "KALTBLUT-ERROR", "Could not validate PDF with Kaltblut", &e),
     }
     report.add_ok_if_empty();
-    report
+    Some(report)
+}
+
+/// A hybrid PDF as it was read. What is done with it later is about these bytes, whatever happened to the
+/// file meanwhile.
+#[derive(Debug)]
+pub struct LoadedPdf {
+    /// Where it was read from.
+    pub path: PathBuf,
+    pub bytes: Arc<Vec<u8>>,
+    pub inspection: PdfInspection,
+    /// The invoice in it.
+    pub xml: Vec<u8>,
+}
+
+impl LoadedPdf {
+    pub fn read(pdf: &Path) -> Result<LoadedPdf> {
+        Self::new(pdf.to_path_buf(), read_source(pdf)?)
+    }
+
+    pub fn new(path: PathBuf, bytes: Vec<u8>) -> Result<LoadedPdf> {
+        Ok(LoadedPdf { path, inspection: inspect_bytes(&bytes)?, xml: primary_xml_of(&bytes)?, bytes: Arc::new(bytes) })
+    }
+
+    /// [`validate_pdf`] of these bytes; `None` soon after `stop` says so.
+    pub fn validate_until(&self, profile: ValidationProfile, rule_set_version: &str, stop: &dyn Fn() -> bool) -> Option<ValidationReport> {
+        let container = || kaltblut_validate_bytes(&self.bytes, &self.path, true);
+        validate_parts(&self.path, &self.inspection, Ok(self.xml.clone()), container, profile, rule_set_version, stop)
+    }
 }
 
 #[cfg(test)]

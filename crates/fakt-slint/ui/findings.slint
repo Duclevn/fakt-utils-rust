@@ -28,6 +28,8 @@ export component FindingsDrawer inherits Rectangle {
     in property <bool> rules-not-run;
     in property <string> failure;
     in property <int> selected: -1;
+    // A PDF whose container can be built anew.
+    in property <bool> can-repair;
     in-out property <bool> open;
     in-out property <length> list-height: 200px;
     in property <length> most-height;
@@ -120,6 +122,10 @@ export component FindingsDrawer inherits Rectangle {
                     horizontal-alignment: right;
                     horizontal-stretch: 1;
                     overflow: elide;
+                }
+                if root.can-repair : VerticalLayout {
+                    alignment: center;
+                    FlatButton { text: @tr("Repair PDF container"); clicked => { root.run(Action.repair); } }
                 }
                 VerticalLayout {
                     alignment: center;

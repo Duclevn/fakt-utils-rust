@@ -37,13 +37,25 @@ pub fn validate_xml_until(
     rule_set_version: &str,
     stop: &dyn Fn() -> bool,
 ) -> Option<ValidationReport> {
-    let mut report = validate_checked(xml_bytes, system_id, profile, &HybridIdentity::default(), rule_set_version, stop).ok()?;
+    validate_xml_of_until(xml_bytes, system_id, &HybridIdentity::default(), profile, rule_set_version, stop)
+}
+
+/// [`validate_xml_until`] for the XML of a hybrid PDF, whose identity picks the rules.
+pub fn validate_xml_of_until(
+    xml_bytes: &[u8],
+    system_id: &str,
+    hybrid: &HybridIdentity,
+    profile: ValidationProfile,
+    rule_set_version: &str,
+    stop: &dyn Fn() -> bool,
+) -> Option<ValidationReport> {
+    let mut report = validate_checked(xml_bytes, system_id, profile, hybrid, rule_set_version, stop).ok()?;
     report.add_ok_if_empty();
     Some(report)
 }
 
 /// A validation was told to stop and has no report.
-struct Stopped;
+pub(crate) struct Stopped;
 
 pub(crate) fn validate_xml_with(
     xml_bytes: &[u8],
@@ -58,7 +70,7 @@ pub(crate) fn validate_xml_with(
     }
 }
 
-fn validate_checked(
+pub(crate) fn validate_checked(
     xml_bytes: &[u8],
     system_id: &str,
     profile: ValidationProfile,

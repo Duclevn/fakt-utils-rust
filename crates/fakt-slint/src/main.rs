@@ -1,19 +1,35 @@
-//! The fakt-utils editor: opens an XML invoice, edits and validates it, and saves it as a new file.
+//! Fakt-utils: opens an invoice as PDF or XML, shows, edits and validates it, and saves it.
 //!
 //! This crate only draws and passes on what the user does. The editor is `fakt-editor`, the documents,
-//! files and validation are `fakt-app`.
+//! files and validation are `fakt-app`, and the pages of a PDF `fakt-pages`.
 
 // No console window beside the app; a test program needs one's output.
 #![cfg_attr(all(windows, not(feature = "drive")), windows_subsystem = "windows")]
+
+use std::path::PathBuf;
 
 mod app;
 mod clipboard;
 #[cfg(feature = "drive")]
 mod drive;
+mod files;
+mod find;
+mod findings;
 mod keyboard;
+mod pages;
 mod paint;
+mod viewer;
+mod words;
 
 slint::include_modules!();
+
+/// The first invoice file the command line names. One that is not there is only opened, and so reported, when
+/// no other is.
+fn invoice_of(arguments: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
+    let mut named = arguments.filter(|a| a.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf") || e.eq_ignore_ascii_case("xml"))).peekable();
+    let first = named.peek().cloned();
+    named.find(|a| a.is_file()).or(first)
+}
 
 fn main() -> Result<(), slint::PlatformError> {
     fakt_app::memory::prepare();
@@ -25,8 +41,8 @@ fn main() -> Result<(), slint::PlatformError> {
     let app = app::App::start()?;
     #[cfg(feature = "drive")]
     drive::start(&app);
-    if let Some(file) = std::env::args_os().nth(1) {
-        app.open(file.into());
+    if let Some(file) = invoice_of(std::env::args_os().skip(1).map(PathBuf::from)) {
+        app.open(file);
     }
     app.run()
 }

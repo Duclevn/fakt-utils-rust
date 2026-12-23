@@ -49,10 +49,17 @@ pub fn shortcut(text: &str, mods: Mods) -> Option<Action> {
     if !control || alt {
         return None;
     }
+    if is(text, SlintKey::Tab) || is(text, SlintKey::Backtab) {
+        return Some(if shift { Action::PreviousView } else { Action::NextView });
+    }
+    if is(text, SlintKey::Return) {
+        return Some(Action::Validate);
+    }
     Some(match text.to_lowercase().as_str() {
         "o" => Action::Open,
         "s" if shift => Action::SaveAs,
         "s" => Action::Save,
+        "p" if !shift => Action::Print,
         "w" => Action::Close,
         "q" => Action::Quit,
         "f" => Action::Find,

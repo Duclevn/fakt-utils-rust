@@ -64,3 +64,27 @@ fn publishes_exact_bytes() {
     write_new_with(&target, |staged| std::fs::write(staged, expected)).unwrap();
     assert_eq!(expected.to_vec(), std::fs::read(&target).unwrap());
 }
+
+/// A viewer that has the PDF open is the usual reason for a move that fails.
+#[cfg(windows)]
+#[test]
+fn a_file_another_program_holds_stays_as_it_is_and_nothing_is_left_behind() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ_AND_WRITE: u32 = 3;
+    let dir = std::env::temp_dir().join(format!("fakt-atomic-held-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (staged, target) = (dir.join("staged.pdf"), dir.join("invoice.pdf"));
+    std::fs::write(&staged, "new").unwrap();
+    std::fs::write(&target, "original").unwrap();
+    let held = std::fs::OpenOptions::new().read(true).share_mode(SHARE_READ_AND_WRITE).open(&target).unwrap();
+    let result = replace_with(&staged, &target, |from, to| {
+        std::fs::copy(from, to)?;
+        // The other program writes after the backup was made.
+        std::fs::write(from, "theirs")
+    });
+    assert!(result.is_err());
+    drop(held);
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "theirs");
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no backup is left");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

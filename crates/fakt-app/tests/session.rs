@@ -1,0 +1,669 @@
+//! The session as a window uses it, on real files.
+
+#[allow(dead_code)]
+#[path = "../../fakt-core/tests/common/mod.rs"]
+mod common;
+
+use common::*;
+use fakt_app::{Arrived, Check, Document, Kind, News, NotSaved, Original, Rules, Session, Showing};
+use fakt_core::validate::ValidationProfile;
+use fakt_editor::{Command, Measure};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, channel};
+use std::time::Duration;
+
+struct Plain;
+impl Measure for Plain {
+    fn width(&self, shown: &str) -> f32 {
+        shown.chars().count() as f32 * 7.
+    }
+}
+
+/// A folder of the test's own, gone at its end.
+struct Folder(PathBuf);
+impl Folder {
+    fn new(name: &str) -> Folder {
+        let path = std::env::temp_dir().join(format!("fakt-app-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&path).unwrap();
+        Folder(path)
+    }
+    fn file(&self, name: &str, bytes: impl AsRef<[u8]>) -> PathBuf {
+        let path = self.0.join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path
+    }
+    /// No temporary file was left behind.
+    fn names(&self) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(&self.0).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    }
+}
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// A session, and what its threads deliver.
+struct App {
+    s: Session,
+    r: Receiver<Arrived>,
+}
+
+impl App {
+    fn new() -> App {
+        let (send, r) = channel();
+        App { s: Session::new(move |a| drop(send.send(a))), r }
+    }
+    fn arrived(&self) -> Arrived {
+        self.r.recv_timeout(Duration::from_secs(120)).expect("no result")
+    }
+    fn next(&mut self) -> News {
+        let arrived = self.arrived();
+        self.s.accept(arrived)
+    }
+    fn quiet(&self) -> bool {
+        self.r.recv_timeout(Duration::from_millis(300)).is_err()
+    }
+    /// Opens a file and waits for it.
+    fn open(&mut self, path: &Path) -> Result<(), String> {
+        assert!(self.s.open(path));
+        match self.next() {
+            News::Opened(d) => {
+                self.s.show(*d);
+                Ok(())
+            }
+            News::NotOpened(_, why) => Err(why),
+            _ => panic!("something else arrived"),
+        }
+    }
+    fn d(&mut self) -> &mut Document {
+        self.s.document_mut().expect("nothing is open")
+    }
+    fn write(&mut self, text: &str) {
+        self.command(Command::Type(text.into()));
+    }
+    fn command(&mut self, command: Command) {
+        self.d().view.apply(&command, &Plain);
+        self.s.text_changed();
+    }
+    /// Replaces the first `from` of the text.
+    fn change(&mut self, from: &str, to: &str) {
+        let at = self.d().view.buffer.text().find(from).expect(from);
+        self.d().view.buffer.select(at..at + from.len());
+        self.write(to);
+    }
+    /// The first thing there is to say about a save.
+    fn prepare(&mut self, kind: Kind, to: Option<&Path>) -> News {
+        let id = self.d().id();
+        assert!(self.s.prepare_save(id, kind, to));
+        self.next()
+    }
+    /// Why there is no save to that file.
+    fn refusal(&mut self, kind: Kind, to: &Path) -> String {
+        match self.prepare(kind, Some(to)) {
+            News::NotSaved(_, NotSaved::Other(why)) => why,
+            _ => panic!("it was not refused"),
+        }
+    }
+    /// Saves whatever there is to ask.
+    fn save(&mut self, kind: Kind, to: Option<&Path>) -> Result<(), String> {
+        let mut news = self.prepare(kind, to);
+        loop {
+            news = match news {
+                News::Replaces(save, _) => save.over_original(),
+                News::Invalid(save, ..) => save.despite_findings(),
+                News::MaySave(save) => {
+                    assert!(self.s.save(save));
+                    self.next()
+                }
+                News::Saved(_) | News::NothingToSave => return Ok(()),
+                News::NotSaved(_, NotSaved::Signed) => return Err("signed".into()),
+                News::NotSaved(_, NotSaved::Touched) => return Err("touched".into()),
+                News::NotSaved(_, NotSaved::Other(why)) => return Err(why),
+                _ => panic!("something else arrived"),
+            }
+        }
+    }
+    fn validate(&mut self) {
+        self.s.validate();
+        assert!(matches!(self.next(), News::Validated));
+    }
+    fn codes(&self) -> Vec<String> {
+        self.s.document().unwrap().findings().unwrap().items.iter().map(|f| f.code.to_string()).collect()
+    }
+}
+
+fn lines_invoice(lines: usize) -> Vec<u8> {
+    let line = "<cac:InvoiceLine><cbc:ID>1</cbc:ID></cac:InvoiceLine>\n".repeat(lines);
+    format!(
+        "<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\"><cbc:CustomizationID>urn:cen.eu:en16931:2017</cbc:CustomizationID><cbc:ID>1</cbc:ID>\n{line}</Invoice>"
+    )
+    .into_bytes()
+}
+
+/// A hybrid PDF no rule finds fault with.
+fn invoice_pdf(id: &str) -> Vec<u8> {
+    use fakt_core::test_invoice::*;
+    let (country, format) = (Country::France, Format::FacturxEn16931);
+    let day = fakt_core::date::Date::new(2026, 12, 8);
+    let invoice = TestInvoice::new(country, format, Process::S1, false, id, day, "", None, country.sample_lines(), vec![]).unwrap();
+    fakt_core::facturx_pdf::convert_to_facturx(&invoice.to_ubl()).unwrap()
+}
+
+fn embedded(path: &Path) -> String {
+    String::from_utf8(fakt_core::pdf::extract_primary_xml(path).unwrap()).unwrap()
+}
+
+// XML files.
+
+#[test]
+fn save_and_reopen_keep_every_byte() {
+    let folder = Folder::new("bytes");
+    let utf16: Vec<u8> = "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<a>é</a>".encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let files: [&[u8]; 6] = [
+        b"<a>\r\n  <b/>\r\n</a>\r\n",
+        b"\xEF\xBB\xBF<a>\n\t<b/>\r\n</a>",
+        b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n<a>\xE9\xE8</a>\n\n",
+        &utf16,
+        b"<a>\r<b>\r\r\n</a",
+        b"",
+    ];
+    for (i, bytes) in files.iter().enumerate() {
+        let mut app = App::new();
+        app.open(&folder.file(&format!("{i}.xml"), bytes)).unwrap();
+        let copy = folder.0.join(format!("copy-{i}.xml"));
+        app.save(Kind::Invoice, Some(&copy)).unwrap();
+        assert_eq!(std::fs::read(&copy).unwrap(), *bytes);
+        // An edit and its undo leave no trace either; and the copy reopens the same.
+        app.write("x\u{e9}");
+        assert!(app.d().is_changed());
+        app.command(Command::Undo);
+        assert!(!app.d().is_changed());
+        app.save(Kind::Invoice, None).unwrap();
+        app.open(&copy).unwrap();
+        let again = folder.0.join(format!("again-{i}.xml"));
+        app.save(Kind::Invoice, Some(&again)).unwrap();
+        assert_eq!(std::fs::read(again).unwrap(), *bytes);
+    }
+}
+
+#[test]
+fn the_original_is_written_over_only_when_the_user_agrees() {
+    let folder = Folder::new("ours");
+    let source = folder.file("in.xml", "<a/>");
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    assert!(matches!(app.prepare(Kind::Invoice, None), News::NothingToSave));
+    app.write("<!-- x -->");
+    let News::Replaces(save, Original { is_touched: false }) = app.prepare(Kind::Invoice, None) else { panic!("it is the original") };
+    assert!(!app.s.save(save), "nobody agreed yet");
+    assert!(app.refusal(Kind::Invoice, &folder.0.join(".").join("in.xml")).contains("is open in Fakt-utils"));
+    assert!(app.refusal(Kind::Invoice, &folder.0.join("in")).contains("exists already"));
+    assert!(app.refusal(Kind::Invoice, &folder.0.join("in.pdf")).contains(".xml"));
+    app.save(Kind::Invoice, Some(&folder.0.join("out"))).unwrap();
+    assert_eq!(std::fs::read(&source).unwrap(), b"<a/>");
+    assert_eq!((app.d().name(), app.d().is_changed()), ("out.xml".to_string(), false));
+    // The app wrote that file, so there is nothing to ask about it, but for the findings.
+    app.write("y");
+    assert!(matches!(app.prepare(Kind::Invoice, None), News::Invalid(..)));
+    app.command(Command::Undo);
+    // Another program wrote to it, as many bytes and with the same date: that is asked again.
+    let path = folder.0.join("out.xml");
+    let ours = std::fs::read(&path).unwrap();
+    let date = std::fs::metadata(&path).unwrap().modified().unwrap();
+    folder.file("out.xml", vec![b' '; ours.len()]);
+    std::fs::File::options().write(true).open(&path).unwrap().set_modified(date).unwrap();
+    assert!(matches!(app.prepare(Kind::Invoice, None), News::Replaces(_, Original { is_touched: true })));
+    folder.file("out.xml", &ours);
+    assert!(matches!(app.prepare(Kind::Invoice, None), News::NothingToSave));
+    assert_eq!(folder.names(), ["in.xml", "out.xml"]);
+}
+
+#[test]
+fn a_file_that_changes_while_the_user_decides_is_not_written_over() {
+    let folder = Folder::new("race");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", "<a/>")).unwrap();
+    app.write("<!-- x -->");
+    let agreed = |news: News| match news {
+        News::Replaces(save, _) => save.over_original(),
+        news => news,
+    };
+    for to in [None, Some(folder.0.join("new.xml"))] {
+        let news = app.prepare(Kind::Invoice, to.as_deref());
+        let News::Invalid(save, ..) = agreed(news) else { panic!("<a/> is no invoice") };
+        let News::MaySave(save) = save.despite_findings() else { panic!("all was asked") };
+        let path = save.path().to_path_buf();
+        std::fs::write(&path, "theirs").unwrap();
+        assert!(app.s.save(save));
+        assert!(matches!(app.next(), News::NotSaved(_, NotSaved::Touched)));
+        assert_eq!(std::fs::read(path).unwrap(), b"theirs");
+        assert!(app.d().is_changed());
+    }
+    assert_eq!(folder.names(), ["in.xml", "new.xml"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_stays_a_link_and_the_file_keeps_its_rights() {
+    use std::os::unix::fs::PermissionsExt;
+    let folder = Folder::new("link");
+    let source = folder.file("original.xml", "<a/>");
+    std::fs::set_permissions(&source, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let link = folder.0.join("current.xml");
+    std::os::unix::fs::symlink(&source, &link).unwrap();
+    let mut app = App::new();
+    app.open(&link).unwrap();
+    app.write(" ");
+    assert!(app.refusal(Kind::Invoice, &source).contains("is open in Fakt-utils"));
+    app.command(Command::Undo);
+    app.write("<!-- x -->");
+    app.save(Kind::Invoice, None).unwrap();
+    assert!(std::fs::symlink_metadata(&link).unwrap().is_symlink());
+    assert_eq!(std::fs::read(&source).unwrap(), b"<!-- x --><a/>");
+    assert_eq!(std::fs::metadata(&source).unwrap().permissions().mode() & 0o777, 0o600);
+}
+
+#[test]
+fn a_file_that_cannot_be_read_leaves_the_open_one() {
+    let folder = Folder::new("unread");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", "<a/>")).unwrap();
+    for (name, bytes) in [("a.pdf", &b"x"[..]), ("b.xml", b"%PDF-1.7"), ("c.xml", b"<a>\xE9</a>"), ("d.xml", b"\xFF\xFE<\0a")] {
+        assert!(app.open(&folder.file(name, bytes)).is_err(), "{name}");
+    }
+    assert!(app.open(&folder.file("no-invoice.pdf", blank_pdf(1))).is_err());
+    assert!(app.open(&folder.file("e.xml", vec![b' '; 10 * 1024 * 1024 + 1])).is_err());
+    assert!(app.open(&folder.0.join("missing.xml")).is_err());
+    assert_eq!(app.d().name(), "in.xml");
+}
+
+#[test]
+fn what_the_encoding_cannot_hold_is_not_saved() {
+    let folder = Folder::new("encoding");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n<a>\xE9</a>")).unwrap();
+    app.d().view.buffer.set_caret(48, false);
+    app.write("€");
+    let why = app.save(Kind::Invoice, Some(&folder.0.join("out.xml"))).unwrap_err();
+    assert!(why.starts_with("Line 2 has the character \"€\""), "{why}");
+    assert!(app.d().is_changed());
+    assert_eq!(folder.names(), ["in.xml"]);
+    app.s.validate();
+    assert!(matches!(app.next(), News::Validated));
+    assert!(app.d().failure().unwrap().starts_with("Line 2"));
+    app.write("x");
+    assert_eq!(app.d().failure(), None, "that was about another text");
+}
+
+// Results and the text they are about.
+
+#[test]
+fn a_result_counts_only_for_the_text_it_was_asked_for() {
+    let folder = Folder::new("results");
+    let bytes = lines_invoice(1);
+    let (first, second) = (folder.file("1.xml", &bytes), folder.file("2.xml", &bytes));
+    let mut app = App::new();
+    app.open(&first).unwrap();
+    app.s.validate();
+    assert!(app.s.is_validating());
+    let late = app.arrived();
+    // The same bytes in another document, even the same file opened again, are another text.
+    app.open(&second).unwrap();
+    assert!(!app.s.is_validating());
+    assert!(matches!(app.s.accept(late), News::Nothing));
+    assert_eq!(app.d().check(), Check::Never);
+    app.open(&first).unwrap();
+    app.s.validate();
+    let old = app.arrived();
+    // An edit while the result is on its way.
+    app.write("x");
+    assert!(app.s.is_validation_due());
+    assert!(!app.s.is_validating() && matches!(app.s.accept(old), News::Nothing));
+    assert_eq!(app.d().check(), Check::Never);
+    app.validate();
+    assert_eq!(app.d().check(), Check::Current);
+    assert_eq!(app.codes()[0], "XML-MALFORMED");
+}
+
+#[test]
+fn findings_go_out_of_date_and_come_back_with_undo() {
+    let folder = Folder::new("undo");
+    let mut app = App::new();
+    app.open(&folder.file("1.xml", lines_invoice(2))).unwrap();
+    app.validate();
+    let d = app.d();
+    assert!(d.findings().unwrap().errors > 0 && !d.view.buffer.marks().is_empty());
+    let marks = d.view.buffer.marks().to_vec();
+    assert_eq!(d.step(false), Some(d.findings().unwrap().items.len() - 1));
+    let i = d.step(true).unwrap();
+    d.select(Some(i));
+    d.view.buffer.set_caret(0, false);
+    // Take the marked elements out altogether, so that their marks fall together.
+    d.view.buffer.select_all();
+    app.write("<a/>");
+    assert_eq!(app.d().check(), Check::OutOfDate);
+    app.command(Command::Undo);
+    assert!(!app.s.is_validation_due(), "this text was validated");
+    assert_eq!(app.d().check(), Check::Current);
+    assert_eq!(app.d().view.buffer.marks(), marks);
+    app.s.validate();
+    assert!(!app.s.is_validating());
+}
+
+#[test]
+fn an_outdated_validation_stops_soon() {
+    let folder = Folder::new("stop");
+    let mut app = App::new();
+    app.open(&folder.file("big.xml", lines_invoice(if cfg!(debug_assertions) { 20_000 } else { 100_000 }))).unwrap();
+    let small = folder.file("small.xml", lines_invoice(1));
+    app.s.validate();
+    std::thread::sleep(Duration::from_millis(100));
+    app.open(&small).unwrap();
+    app.validate();
+    assert_eq!(app.d().check(), Check::Current);
+    assert!(app.quiet(), "the big one never delivered");
+}
+
+#[test]
+fn a_result_for_other_rules_does_not_count() {
+    let folder = Folder::new("rules");
+    let mut app = App::new();
+    app.open(&folder.file("1.xml", convertible_ubl_invoice_xml("RULES"))).unwrap();
+    app.s.validate();
+    let late = app.arrived();
+    let france = Rules { profile: ValidationProfile::FranceCtc, ..Rules::default() };
+    // Before the first validation finished.
+    app.s.set_rules(france.clone());
+    assert!(matches!(app.s.accept(late), News::Nothing));
+    app.validate();
+    assert_eq!(app.d().check(), Check::Current);
+    app.s.set_rules(Rules::default());
+    assert_eq!(app.d().check(), Check::OutOfDate);
+    assert!(app.s.is_validation_due());
+    app.s.set_rules(france);
+    assert_eq!(app.d().check(), Check::Current, "these findings were made by these rules");
+}
+
+#[test]
+fn each_open_document_keeps_its_own_results_and_file() {
+    let folder = Folder::new("tabs");
+    let source = folder.file("in.xml", convertible_invoice_xml("SOURCE"));
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    let invoice = app.d().id();
+    app.s.add(Document::generated("in-ubl.xml".into(), "<broken>".into()));
+    let output = app.d().id();
+    assert!(app.d().is_changed(), "it is nowhere yet");
+    // A validation that ends after another tab came to the front belongs to the tab it was started in.
+    app.s.validate();
+    app.s.switch(invoice);
+    assert!(!app.s.is_validating());
+    assert!(matches!(app.next(), News::Validated));
+    assert_eq!(app.d().check(), Check::Never);
+    app.s.switch(output);
+    assert_eq!(app.codes(), ["XML-MALFORMED"]);
+    // So does a save, whatever is in front when it ends.
+    assert!(!app.s.prepare_save(output, Kind::Invoice, None), "it has no file");
+    assert!(app.refusal(Kind::Invoice, &source).contains("is open in Fakt-utils"));
+    let target = folder.0.join("in-ubl.xml");
+    let News::Invalid(save, ..) = app.prepare(Kind::Invoice, Some(&target)) else { panic!("it is broken") };
+    let News::MaySave(save) = save.despite_findings() else { panic!("all was asked") };
+    app.s.save(save);
+    app.s.switch(invoice);
+    assert!(matches!(app.next(), News::Saved(_)));
+    assert_eq!((app.d().name(), app.d().path()), ("in.xml".to_string(), Some(source.as_path())));
+    app.s.switch(output);
+    let d = app.d();
+    assert_eq!((d.path(), d.is_changed()), (Some(target.as_path()), false));
+    app.s.close_one(output);
+    assert_eq!(app.d().id(), invoice);
+    app.s.add(Document::generated("x.xml".into(), "<a/>".into()));
+    app.s.close_one(invoice);
+    assert!(app.s.documents().is_empty());
+}
+
+#[test]
+fn work_the_user_waits_for_is_one_at_a_time_and_can_be_given_up() {
+    let folder = Folder::new("task");
+    let (first, second) = (folder.file("1.xml", "<a/>"), folder.file("2.xml", "<b/>"));
+    let mut app = App::new();
+    app.open(&first).unwrap();
+    let target = folder.0.join("3.xml");
+    let ready = |app: &mut App| {
+        let News::Invalid(save, ..) = app.prepare(Kind::Invoice, Some(&target)) else { panic!("it has findings") };
+        let News::MaySave(save) = save.despite_findings() else { panic!("all was asked") };
+        save
+    };
+    let (one, two, three) = (ready(&mut app), ready(&mut app), ready(&mut app));
+    assert!(app.s.open(&second));
+    let id = app.d().id();
+    assert!(!app.s.open(&first) && !app.s.save(one) && !app.s.prepare_save(id, Kind::Invoice, None), "one at a time");
+    assert!(app.s.stop_task());
+    assert!(matches!(app.next(), News::Nothing), "it was given up");
+    assert_eq!(app.d().name(), "1.xml");
+    assert!(app.quiet() && !target.exists());
+    assert!(app.s.save(two));
+    assert!(!app.s.stop_task(), "a file is written to its end");
+    assert!(matches!(app.next(), News::Saved(_)));
+    // The text the user asked to save is not there any more.
+    app.write("x");
+    assert!(!app.s.save(three));
+    assert!(app.s.task().is_none());
+}
+
+// Hybrid PDFs.
+
+#[test]
+fn an_edited_pdf_is_saved_with_the_new_invoice_in_it() {
+    let folder = Folder::new("pdf");
+    let source = folder.file("in.pdf", invoice_pdf("PDF-1"));
+    let before = std::fs::read(&source).unwrap();
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    assert_eq!(app.d().showing, Showing::Pdf);
+    assert!(!app.d().profile().is_empty());
+    app.change("PDF-1", "PDF-2");
+    // The copy.
+    let copy = folder.0.join("copy.pdf");
+    assert!(app.refusal(Kind::Invoice, &folder.0.join("copy.xml")).contains(".pdf"));
+    let save = match app.prepare(Kind::Invoice, Some(&copy)) {
+        News::MaySave(save) => save,
+        News::Invalid(..) => panic!("{:?}", app.codes()),
+        _ => panic!("something else arrived"),
+    };
+    app.s.save(save);
+    assert!(matches!(app.next(), News::Saved(_)));
+    assert!(embedded(&copy).contains("PDF-2"));
+    assert_eq!(std::fs::read(&source).unwrap(), before);
+    let d = app.d();
+    assert_eq!((d.path(), d.is_changed(), d.check()), (Some(copy.as_path()), false, Check::Current));
+    assert_eq!(*d.pdf().unwrap().bytes, std::fs::read(&copy).unwrap(), "what is shown is what was written");
+    // In place, and undo still knows the text before.
+    app.command(Command::Undo);
+    assert!(app.d().is_changed());
+    app.save(Kind::Invoice, None).unwrap();
+    assert!(embedded(&copy).contains("PDF-1"));
+    assert_eq!(folder.names(), ["copy.pdf", "in.pdf"]);
+}
+
+#[test]
+fn a_pdf_nobody_edited_is_validated_whole_and_copied_whole() {
+    let folder = Folder::new("whole");
+    let pdf = non_compliant_facturx_pdf(&folder.0, &mustang_invoice_xml("WHOLE"));
+    let mut app = App::new();
+    app.open(&pdf).unwrap();
+    // The file may change; what was opened is what is checked and copied.
+    let bytes = std::fs::read(&pdf).unwrap();
+    std::fs::write(&pdf, b"gone").unwrap();
+    app.validate();
+    assert!(app.codes().iter().any(|c| c.starts_with("VERAPDF-")), "{:?}", app.codes());
+    app.save(Kind::Invoice, Some(&folder.0.join("same.pdf"))).unwrap();
+    assert_eq!(std::fs::read(folder.0.join("same.pdf")).unwrap(), bytes);
+    assert_eq!(app.d().check(), Check::Current);
+    assert!(app.codes().iter().any(|c| c.starts_with("VERAPDF-")), "the check of its text took nothing away");
+    // Edited, it is its text that is checked; saving checks the whole again.
+    app.write(" ");
+    app.validate();
+    assert!(!app.codes().iter().any(|c| c.starts_with("VERAPDF-")), "{:?}", app.codes());
+}
+
+#[test]
+fn repair_builds_the_container_anew() {
+    let folder = Folder::new("repair");
+    let pdf = non_compliant_facturx_pdf(&folder.0, &embedded(&folder.file("good.pdf", invoice_pdf("REPAIR"))));
+    let mut app = App::new();
+    app.open(&pdf).unwrap();
+    app.validate();
+    let container = |app: &App| app.codes().iter().filter(|c| c.starts_with("VERAPDF-") || c.starts_with("BR-HYBRID")).count();
+    assert!(container(&app) > 0);
+    let id = app.d().id();
+    assert!(!app.s.prepare_save(id, Kind::Repaired, None), "never into the original");
+    app.write(" ");
+    assert!(!app.s.prepare_save(id, Kind::Repaired, Some(&folder.0.join("repaired.pdf"))), "it is not the invoice in the PDF any more");
+    app.command(Command::Undo);
+    let News::MaySave(save) = app.prepare(Kind::Repaired, Some(&folder.0.join("repaired.pdf"))) else { panic!("the container's faults do not count against its repair") };
+    // A check of the damaged PDF that is still under way says nothing about the new one.
+    app.s.set_rules(Rules { profile: ValidationProfile::FranceCtc, ..Rules::default() });
+    app.s.validate();
+    let late = app.arrived();
+    let source = app.d().path().unwrap().to_path_buf();
+    let News::MaySave(old) = app.prepare(Kind::Invoice, Some(&folder.0.join("old.pdf"))) else { panic!("there is nothing to ask") };
+    app.s.save(save);
+    assert!(matches!(app.next(), News::Saved(_)));
+    assert!(!app.s.save(old), "that was checked in the PDF before");
+    assert!(source.exists());
+    assert!(matches!(app.s.accept(late), News::Nothing));
+    app.s.set_rules(Rules::default());
+    assert_ne!(app.d().check(), Check::Current, "it was saved while other rules were chosen");
+    app.validate();
+    assert_eq!(app.d().name(), "repaired.pdf");
+    assert_eq!(app.d().check(), Check::Current);
+    assert_eq!(container(&app), 0, "{:?}", app.codes());
+}
+
+#[test]
+fn a_pdf_that_cannot_be_written_leaves_everything_as_it_was() {
+    let folder = Folder::new("refused");
+    let source = folder.file("in.pdf", invoice_pdf("REFUSED"));
+    let target = folder.file("other.pdf", "there before");
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    app.write("<broken");
+    let why = app.save(Kind::Invoice, Some(&target)).unwrap_err();
+    assert!(why.contains("Cannot save") || why.contains("Could not"), "{why}");
+    assert_eq!(std::fs::read(&target).unwrap(), b"there before");
+    let d = app.d();
+    assert!(d.is_changed() && d.path() == Some(&source));
+    assert_eq!(folder.names(), ["in.pdf", "other.pdf"]);
+}
+
+#[test]
+fn an_invoice_deep_in_the_name_tree_is_replaced_too() {
+    let folder = Folder::new("deep");
+    let source = folder.file("in.pdf", invoice_pdf("DEEP-1"));
+    edit_pdf(&source, &source, |doc| {
+        let names = doc.get_dictionary(catalog_id(doc)).unwrap().get(b"Names").unwrap().clone();
+        let names = names.as_reference().map(|id| doc.get_dictionary(id).unwrap().clone()).unwrap_or_else(|_| names.as_dict().unwrap().clone());
+        let leaf = names.get(b"EmbeddedFiles").unwrap().clone();
+        let leaf = if leaf.as_reference().is_ok() { leaf } else { doc.add_object(leaf).into() };
+        let mut tree = lopdf::Dictionary::new();
+        tree.set("Kids", vec![leaf]);
+        let tree = doc.add_object(tree);
+        let mut names = names;
+        names.set("EmbeddedFiles", tree);
+        let root = catalog_id(doc);
+        doc.get_dictionary_mut(root).unwrap().set("Names", names);
+    });
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    app.change("DEEP-1", "DEEP-2");
+    app.save(Kind::Invoice, None).unwrap();
+    assert!(embedded(&source).contains("DEEP-2"));
+}
+
+#[test]
+fn a_signed_pdf_is_only_saved_unsigned_and_elsewhere() {
+    let folder = Folder::new("signed");
+    let signed = add_placeholder_signature(&non_compliant_facturx_pdf(&folder.0, &mustang_invoice_xml("SIGNED")));
+    edit_pdf(&signed.clone(), &signed, |doc| {
+        let page = *doc.get_pages().values().next().unwrap();
+        let widget = doc.get_dictionary(page).unwrap().get(b"Annots").unwrap().as_array().unwrap()[0].as_reference().unwrap();
+        let w = doc.get_dictionary_mut(widget).unwrap();
+        w.set("F", 4);
+        w.set("Rect", vec![0.into(), 0.into(), 0.into(), 0.into()]);
+    });
+    let before = std::fs::read(&signed).unwrap();
+    let mut app = App::new();
+    app.open(&signed).unwrap();
+    app.change("SIGNED", "SIGNED-2");
+    assert_eq!(app.save(Kind::Invoice, None).unwrap_err(), "signed");
+    assert!(app.d().is_changed());
+    let copy = folder.0.join("unsigned.pdf");
+    let id = app.d().id();
+    assert!(!app.s.prepare_save(id, Kind::Unsigned, None), "never into the original");
+    assert!(app.refusal(Kind::Unsigned, &signed).contains("is open in Fakt-utils"));
+    app.save(Kind::Unsigned, Some(&copy)).unwrap();
+    assert!(embedded(&copy).contains("SIGNED-2"));
+    assert!(!fakt_core::pdf_save::has_pdf_digital_signature(&copy).unwrap());
+    assert_eq!(std::fs::read(&signed).unwrap(), before);
+    assert_eq!(app.d().name(), "unsigned.pdf");
+}
+
+// The picture drawn from the XML.
+
+#[test]
+fn the_picture_is_of_the_text_as_it_is_now() {
+    let folder = Folder::new("visual");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", convertible_invoice_xml("VISUAL"))).unwrap();
+    assert_eq!(app.d().showing, Showing::Visual);
+    assert!(!app.s.save_visual(&folder.0.join("v.pdf")), "nothing is drawn yet");
+    app.s.visualize();
+    let late = app.arrived();
+    app.write(" ");
+    assert!(matches!(app.s.accept(late), News::Nothing));
+    assert!(app.d().visual().is_none());
+    app.s.visualize();
+    assert!(matches!(app.next(), News::Visualized));
+    // That blank stands before the XML declaration.
+    assert!(app.d().visual().unwrap().is_err());
+    app.command(Command::Undo);
+    assert!(app.d().visual().is_none());
+    app.s.visualize();
+    assert!(matches!(app.next(), News::Visualized));
+    let pdf = app.d().visual().unwrap().unwrap().clone();
+    assert!(pdf.starts_with(b"%PDF-"));
+    let target = folder.0.join("v.pdf");
+    let source = folder.0.join("in.xml");
+    assert!(app.s.save_visual(&source.with_extension("")));
+    assert!(matches!(app.next(), News::FileSaved(_)), "in.pdf is free");
+    assert!(app.s.save_visual(&target) && !app.s.save_visual(&target), "one at a time");
+    assert!(matches!(app.next(), News::FileSaved(_)));
+    assert_eq!(std::fs::read(&target).unwrap(), *pdf);
+    assert_eq!(app.d().name(), "in.xml", "the invoice is still its own file");
+}
+
+#[test]
+fn a_life_cycle_message_has_its_own_rules_and_no_picture() {
+    let folder = Folder::new("cdar");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", cdar_xml())).unwrap();
+    assert_eq!((app.d().showing, app.d().rules().profile), (Showing::Xml, ValidationProfile::FranceCtc));
+    assert!(!app.d().can_visualize());
+    // An invoice that becomes one follows, and what the window says of it.
+    app.open(&folder.file("2.xml", convertible_invoice_xml("CDAR"))).unwrap();
+    assert!(app.d().showing == Showing::Visual && !app.d().profile().is_empty());
+    app.command(Command::SelectAll);
+    app.write(&cdar_xml());
+    app.s.analyze();
+    assert!(matches!(app.next(), News::Analyzed));
+    assert_eq!((app.d().showing, app.d().rules().profile, app.d().profile()), (Showing::Xml, ValidationProfile::FranceCtc, "France CTC CDAR"));
+    // What the user chose stays, whatever comes to light about the text.
+    app.s.set_rules(Rules::default());
+    app.s.analyze();
+    assert!(matches!(app.next(), News::Analyzed));
+    assert_eq!(app.d().rules(), &Rules::default());
+}

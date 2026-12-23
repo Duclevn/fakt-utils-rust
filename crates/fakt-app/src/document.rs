@@ -1,11 +1,16 @@
-//! One open invoice: its file, its text, and what the last validation said about which text.
+//! One open invoice: its file, its text, and what was worked out about which text.
 
-use crate::files;
+use crate::background::guarded;
+use crate::checks::{Facts, Rules, Snapshot};
+use crate::files::{self, Loaded, OnDisk};
 use crate::findings::Findings;
+use crate::session::Ticket;
+use fakt_core::pdf::LoadedPdf;
+use fakt_core::validate::ValidationProfile;
 use fakt_core::xml::ByteOrderMark;
 use fakt_editor::{LineEnd, Revision, View};
-use std::hash::Hasher;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// Tells documents apart, also two of the same file.
@@ -24,89 +29,155 @@ impl DocumentId {
 pub enum Check {
     /// Not validated yet.
     Never,
-    /// The findings are about the text as it is now.
+    /// The findings are about the text as it is now, by the rules chosen now.
     Current,
-    /// The text changed since; the findings are about what it was.
+    /// The text or the rules changed since.
     OutOfDate,
 }
 
-/// The findings, and the text they are about.
-struct Checked {
-    findings: Findings,
-    revision: Revision,
+/// What of the document is on screen.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+pub enum Showing {
+    /// The PDF it was opened from.
+    Pdf,
+    Xml,
+    /// The invoice drawn from its XML.
+    Visual,
 }
 
-/// The copy the app wrote last, and what it wrote.
-struct Written {
-    path: PathBuf,
-    size: u64,
-    digest: u64,
-}
-
-impl Written {
-    fn new(path: PathBuf, bytes: &[u8]) -> Written {
-        Written { path, size: bytes.len() as u64, digest: digest(bytes) }
-    }
-    fn is_untouched(&self) -> bool {
-        // Read, not told by its date: programs that sync or restore files can keep that.
-        std::fs::metadata(&self.path).is_ok_and(|m| m.len() == self.size) && std::fs::read(&self.path).is_ok_and(|b| digest(&b) == self.digest)
-    }
-}
-
-fn digest(bytes: &[u8]) -> u64 {
-    let mut hasher = std::hash::DefaultHasher::new();
-    hasher.write(bytes);
-    hasher.finish()
+/// Something that was worked out, and the state of the document it is about.
+struct About<T> {
+    ticket: Ticket,
+    what: T,
 }
 
 pub struct Document {
     id: DocumentId,
     pub view: View,
-    /// The file that was opened. The app never writes to it.
-    source: PathBuf,
-    /// Where `source` led when it was opened: it can be a link, and that can change.
-    source_file: PathBuf,
-    copy: Option<Written>,
+    pub showing: Showing,
+    pub(crate) rules: Rules,
+    /// The user chose them. Else they go by the kind of document.
+    are_rules_chosen: bool,
+    /// The file whose invoice this is: read last, or written last.
+    file: Option<OnDisk>,
+    /// The name to show while there is no file.
+    title: String,
+    /// The user let this app write the file, so that Save need not ask again.
+    ours: bool,
     mark: ByteOrderMark,
+    pdf: Option<Arc<LoadedPdf>>,
+    /// Counts the PDFs this was saved into: the findings about one are not about the next.
+    container: u32,
+    /// Of the text as it was a moment ago.
+    facts: Facts,
     saved: Revision,
-    checked: Option<Checked>,
+    /// The user asked for a validation, so later texts are checked too.
+    pub(crate) follow: bool,
+    checked: Option<About<Findings>>,
+    /// Why the last validation gave no findings.
+    failure: Option<About<String>>,
     /// Whether the editor's marks are at the places the findings were made with.
     marks_moved: bool,
     selected: Option<usize>,
+    visual: Option<About<Result<Arc<Vec<u8>>, String>>>,
 }
 
 impl Document {
-    pub fn open(path: &Path) -> Result<Document, String> {
+    /// `stop` tells that nobody wants it any more.
+    pub fn open(path: &Path, stop: &dyn Fn() -> bool) -> Result<Document, String> {
         let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-        let source_file = path.canonicalize().unwrap_or_else(|_| path.clone());
-        let files::Loaded { text, mark } = files::read(&path)?;
+        guarded(|| {
+            let Loaded { text, mark, pdf, file } = files::read(&path, stop)?;
+            if stop() {
+                return Err(files::STOPPED.into());
+            }
+            let bytes = files::to_bytes(&text, mark)?;
+            let mut document = Document::new(text, mark, String::new());
+            document.set_facts(Facts::of(&bytes, pdf.as_deref()));
+            document.showing = match &pdf {
+                Some(_) => Showing::Pdf,
+                // There is a picture only of a CII or UBL invoice.
+                None if document.can_visualize() && document.facts.summary.as_ref().is_some_and(|s| !s.syntax_id.is_empty()) => Showing::Visual,
+                None => Showing::Xml,
+            };
+            document.pdf = pdf;
+            document.file = Some(file);
+            Ok(document)
+        })?
+    }
+
+    /// An invoice the app made, which has no file yet.
+    pub fn generated(title: String, text: String) -> Document {
+        let mut document = Document::new(text, ByteOrderMark::None, title);
+        document.set_facts(Facts::of(document.view.buffer.text().as_bytes(), None));
+        document
+    }
+
+    fn new(text: String, mark: ByteOrderMark, title: String) -> Document {
         let view = View::new(text, files::text_limit(mark));
-        Ok(Document {
+        Document {
             id: DocumentId::next(),
             saved: view.buffer.revision(),
             view,
-            source: path,
-            source_file,
-            copy: None,
+            showing: Showing::Xml,
+            rules: Rules::default(),
+            are_rules_chosen: false,
+            file: None,
+            title,
+            ours: false,
             mark,
+            pdf: None,
+            container: 0,
+            facts: Facts::default(),
+            follow: false,
             checked: None,
+            failure: None,
             marks_moved: false,
             selected: None,
-        })
+            visual: None,
+        }
     }
 
     pub fn id(&self) -> DocumentId {
         self.id
     }
-    /// The file whose text this is: the last copy saved, else the file opened.
-    pub fn path(&self) -> &Path {
-        self.copy.as_ref().map_or(&self.source, |c| &c.path)
+    /// The file this is about; none for an invoice the app made and nobody saved.
+    pub fn path(&self) -> Option<&Path> {
+        self.file.as_ref().map(|f| f.path.as_path())
     }
     pub fn name(&self) -> String {
-        self.path().file_name().unwrap_or_default().to_string_lossy().into_owned()
+        self.path().map_or_else(|| self.title.clone(), |p| p.file_name().unwrap_or_default().to_string_lossy().into_owned())
     }
-    pub fn mark(&self) -> ByteOrderMark {
-        self.mark
+    pub fn pdf(&self) -> Option<&Arc<LoadedPdf>> {
+        self.pdf.as_ref()
+    }
+    /// Such as "EN 16931 (Comfort)"; empty when the XML says nothing known.
+    pub fn profile(&self) -> &str {
+        self.facts.summary.as_ref().map_or("", |s| &s.profile_name)
+    }
+    /// Whether the app can draw such a document.
+    pub fn can_visualize(&self) -> bool {
+        !self.facts.is_cdar
+    }
+    pub fn rules(&self) -> &Rules {
+        &self.rules
+    }
+    /// Checks it by these from now on, whatever kind of document it becomes.
+    pub(crate) fn choose_rules(&mut self, rules: Rules) {
+        self.rules = rules;
+        self.are_rules_chosen = true;
+        self.text_changed();
+    }
+    pub(crate) fn set_facts(&mut self, facts: Facts) {
+        if !self.are_rules_chosen {
+            let profile = if facts.is_cdar { ValidationProfile::FranceCtc } else { ValidationProfile::Default };
+            self.rules = Rules { profile, ..Rules::default() };
+        }
+        self.facts = facts;
+        if self.showing == Showing::Visual && !self.can_visualize() {
+            self.showing = Showing::Xml;
+        }
+        self.text_changed();
     }
     /// Such as "UTF-8 (BOM), CRLF".
     pub fn format(&self) -> String {
@@ -116,59 +187,97 @@ impl Document {
         };
         format!("{}, {lines}", fakt_core::xml::encoding_name(self.view.buffer.text(), self.mark))
     }
-    pub fn is_changed(&self) -> bool {
+    pub fn is_edited(&self) -> bool {
         self.view.buffer.revision() != self.saved
+    }
+    /// Whether closing it loses something.
+    pub fn is_changed(&self) -> bool {
+        self.file.is_none() || self.is_edited()
+    }
+
+    /// The state the document is in now.
+    pub fn ticket(&self) -> Ticket {
+        Ticket { document: self.id, revision: self.view.buffer.revision(), container: self.container, rules: self.rules.clone() }
+    }
+
+    pub(crate) fn snapshot(&mut self) -> Snapshot {
+        // Undo must be able to come back to exactly this text.
+        self.view.buffer.seal();
+        Snapshot {
+            ticket: self.ticket(),
+            text: self.view.buffer.text().to_string(),
+            mark: self.mark,
+            name: if self.pdf.is_some() && self.is_edited() { "edited.xml".into() } else { self.name() },
+            pdf: self.pdf.clone(),
+            changed: self.is_edited(),
+        }
     }
 
     // Saving.
 
-    /// The copy that Save can write again without asking: one this app wrote, and nobody changed since.
-    pub fn own_copy(&self) -> Option<&Path> {
-        self.copy.as_ref().filter(|c| c.is_untouched()).map(|c| c.path.as_path())
+    /// The document's file, and whether the user let the app write it before.
+    pub(crate) fn file(&self) -> Option<(&OnDisk, bool)> {
+        self.file.as_ref().map(|f| (f, self.ours))
+    }
+    pub fn extension(&self) -> &'static str {
+        if self.pdf.is_some() { "pdf" } else { "xml" }
+    }
+    /// A name to suggest for a new file, such as `invoice-copy.xml` for "copy".
+    pub fn suggested_name(&self, suffix: &str, extension: &str) -> String {
+        let name = PathBuf::from(self.name());
+        format!("{}-{suffix}.{extension}", name.file_stem().unwrap_or_default().to_string_lossy())
     }
 
-    /// A name to suggest for a new copy.
-    pub fn suggested_name(&self) -> String {
-        match &self.copy {
-            Some(_) => self.name(),
-            None => format!("{}-edited.xml", self.source.file_stem().unwrap_or_default().to_string_lossy()),
-        }
-    }
-
-    /// Writes the text to `path`, which becomes the document's file. The file that was opened is refused.
-    pub fn save_as(&mut self, path: &Path) -> Result<(), String> {
-        let target = files::target_of(path)?;
-        if [&self.source, &self.source_file].into_iter().any(|s| files::same_file(&target, s)) {
-            return Err("The invoice you opened is kept as it is. Choose another name for the edited one.".into());
-        }
-        let bytes = files::to_bytes(self.view.buffer.text(), self.mark)?;
-        let path = fakt_core::document::save_xml_without_validation(&target, &bytes).map_err(|e| e.to_string())?;
-        self.copy = Some(Written::new(path, &bytes));
-        self.view.buffer.seal();
-        self.saved = self.view.buffer.revision();
-        Ok(())
+    /// The document is about this file from now on.
+    pub(crate) fn set_saved(&mut self, file: OnDisk, pdf: Option<Arc<LoadedPdf>>, ticket: &Ticket) {
+        let is_same = match (&self.pdf, &pdf) {
+            (Some(before), Some(now)) => Arc::ptr_eq(&before.bytes, &now.bytes),
+            (before, now) => before.is_none() && now.is_none(),
+        };
+        self.container += u32::from(!is_same);
+        self.file = Some(file);
+        self.ours = true;
+        self.pdf = pdf;
+        self.saved = ticket.revision;
     }
 
     // Findings.
 
+    /// Whether a check of the text says all there is. A PDF nobody edited is checked as a whole.
+    pub(crate) fn is_checked_by_text(&self) -> bool {
+        self.pdf.is_none() || self.is_edited()
+    }
+
     pub fn check(&self) -> Check {
         match &self.checked {
             None => Check::Never,
-            Some(c) if c.revision == self.view.buffer.revision() => Check::Current,
+            Some(c) if c.ticket == self.ticket() => Check::Current,
             Some(_) => Check::OutOfDate,
         }
     }
     pub fn findings(&self) -> Option<&Findings> {
-        self.checked.as_ref().map(|c| &c.findings)
+        self.checked.as_ref().map(|c| &c.what)
+    }
+    /// Why the text as it is now could not be validated.
+    pub fn failure(&self) -> Option<&str> {
+        self.failure.as_ref().filter(|f| f.ticket == self.ticket()).map(|f| f.what.as_str())
     }
 
-    /// Takes findings made from the text as it is now.
-    pub(crate) fn set_findings(&mut self, findings: Findings) {
+    /// Takes findings made from the text as it is now, or why there are none.
+    pub(crate) fn set_findings(&mut self, result: Result<Findings, String>) {
+        let findings = match result {
+            Ok(findings) => findings,
+            Err(what) => {
+                self.failure = Some(About { ticket: self.ticket(), what });
+                return;
+            }
+        };
+        self.failure = None;
         // The same finding stays selected when it is still there.
         let before = self.selected.and_then(|i| self.findings()?.items.get(i).map(|f| (f.code.clone(), self.place_of(i))));
         self.view.buffer.set_marks(findings.marks());
         self.marks_moved = false;
-        self.checked = Some(Checked { findings, revision: self.view.buffer.revision() });
+        self.checked = Some(About { ticket: self.ticket(), what: findings });
         self.selected = before.and_then(|(code, place)| {
             let items = &self.findings()?.items;
             (0..items.len()).find(|i| items[*i].code == code && self.place_of(*i) == place)
@@ -180,7 +289,7 @@ impl Document {
     pub(crate) fn text_changed(&mut self) {
         match (&self.checked, self.check()) {
             (Some(c), Check::Current) if self.marks_moved => {
-                self.view.buffer.set_marks(c.findings.marks());
+                self.view.buffer.set_marks(c.what.marks());
                 self.marks_moved = false;
             }
             (Some(_), Check::OutOfDate) => self.marks_moved = true,
@@ -221,5 +330,15 @@ impl Document {
             (Some(i), true) => (i + 1) % count,
             (Some(i), false) => (i + count - 1) % count,
         })
+    }
+
+    // The picture drawn from the XML.
+
+    /// The PDF drawn from the text as it is now, or why there is none; nothing when it was not drawn yet.
+    pub fn visual(&self) -> Option<Result<&Arc<Vec<u8>>, &str>> {
+        self.visual.as_ref().filter(|v| v.ticket.revision == self.view.buffer.revision()).map(|v| v.what.as_ref().map_err(String::as_str))
+    }
+    pub(crate) fn set_visual(&mut self, result: Result<Vec<u8>, String>) {
+        self.visual = Some(About { ticket: self.ticket(), what: result.map(Arc::new) });
     }
 }

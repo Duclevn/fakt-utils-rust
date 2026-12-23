@@ -1,5 +1,5 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { SlateButton, FlatButton, SlateField, Action } from "controls.slint";
+import { SlateButton, FlatButton, SlateField, SlateScrollBar, Action } from "controls.slint";
 
 export enum RowFold { none, open, closed }
 
@@ -448,55 +448,16 @@ export component XmlEditor inherits Rectangle {
             triggered => { root.drag(touch.mouse-x - root.gutter, touch.mouse-y); }
         }
 
-        down-bar := Rectangle {
-            x: parent.width - 14px;
-            width: 14px;
-            background: #2b394b;
-            down-touch := TouchArea {
-                property <length> grab;
-                function go() { root.scroll-to((self.mouse-y - self.grab) / max(1px, down-bar.height - down-thumb.height)); }
-                pointer-event(event) => {
-                    if event.kind == PointerEventKind.down {
-                        self.grab = self.mouse-y >= down-thumb.y && self.mouse-y <= down-thumb.y + down-thumb.height ? self.mouse-y - down-thumb.y : down-thumb.height / 2;
-                        self.go();
-                    }
-                }
-                moved => { self.go(); }
-            }
-            down-thumb := Rectangle {
-                x: 3px;
-                y: (parent.height - self.height) * root.thumb-at;
-                width: 8px;
-                height: max(28px, parent.height * root.thumb-size);
-                border-radius: 4px;
-                visible: root.thumb-size < 1;
-                background: down-touch.has-hover || down-touch.pressed ? Theme.thumb-hover : Theme.thumb;
-            }
-        }
-        if root.across-size < 1 : Rectangle {
+        SlateScrollBar { x: parent.width - 14px; width: 14px; at: root.thumb-at; size: root.thumb-size; go-to(at) => { root.scroll-to(at); } }
+        if root.across-size < 1 : SlateScrollBar {
+            across: true;
             x: root.gutter;
             y: parent.height - 12px;
-            width: root.text-width;
             height: 12px;
-            across-touch := TouchArea {
-                property <length> grab;
-                function go() { root.scroll-across((self.mouse-x - self.grab) / max(1px, parent.width - across-thumb.width)); }
-                pointer-event(event) => {
-                    if event.kind == PointerEventKind.down {
-                        self.grab = self.mouse-x >= across-thumb.x && self.mouse-x <= across-thumb.x + across-thumb.width ? self.mouse-x - across-thumb.x : across-thumb.width / 2;
-                        self.go();
-                    }
-                }
-                moved => { self.go(); }
-            }
-            across-thumb := Rectangle {
-                x: (parent.width - self.width) * root.across-at;
-                y: 3px;
-                width: max(28px, parent.width * root.across-size);
-                height: 7px;
-                border-radius: 3.5px;
-                background: across-touch.has-hover || across-touch.pressed ? Theme.thumb-hover : Theme.thumb;
-            }
+            width: root.text-width;
+            at: root.across-at;
+            size: root.across-size;
+            go-to(at) => { root.scroll-across(at); }
         }
 
         // The finding over the text: under its row, or above it near the pane's lower edge.

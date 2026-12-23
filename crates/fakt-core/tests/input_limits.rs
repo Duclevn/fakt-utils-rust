@@ -65,6 +65,29 @@ fn attachment_fallback_skips_an_unrelated_attachment_over_the_xml_limit() {
 }
 
 #[test]
+fn a_name_tree_whose_nodes_are_shared_is_walked_once() {
+    let dir = temp("shared-tree");
+    let mut doc = Document::load_mem(&pdf_with_attachments(&[("factur-x.xml", "text/xml", CII.as_bytes().to_vec(), false)])).unwrap();
+    let catalog = doc.trailer.get(b"Root").unwrap().as_reference().unwrap();
+    let leaf = doc.get_dictionary(catalog).unwrap().get(b"Names").unwrap().as_dict().unwrap().get(b"EmbeddedFiles").unwrap().clone();
+    let mut tree = doc.add_object(leaf);
+    // Each node has the next one as its kid twice: 2^30 ways lead to the invoice.
+    for _ in 0..30 {
+        tree = doc.add_object(dictionary! { "Kids" => vec![tree.into(), tree.into()] });
+    }
+    let names = dictionary! { "EmbeddedFiles" => tree };
+    doc.get_dictionary_mut(catalog).unwrap().set("Names", names);
+    let pdf = dir.join("tree.pdf");
+    doc.save(&pdf).unwrap();
+    let started = std::time::Instant::now();
+    assert_eq!(CII.as_bytes(), fakt_core::pdf::extract_primary_xml_from_attachments(&pdf).unwrap());
+    let _ = fakt_core::pdf::inspect_pdf(&pdf).unwrap();
+    let _ = fakt_core::pdf_save::overwrite_pdf(&pdf, CII.as_bytes(), SaveOptions::ALLOW_INVALID_XML);
+    assert!(started.elapsed().as_secs() < 30);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn attachment_fallback_still_refuses_an_invoice_xml_over_the_limit() {
     let dir = temp("large-xml");
     let pdf = dir.join("large-xml.pdf");

@@ -10,6 +10,7 @@ use std::sync::OnceLock;
 pub struct FontFile {
     pub path: PathBuf,
     pub collection: bool,
+    pub index: u32,
 }
 
 fn font_dirs() -> Vec<PathBuf> {
@@ -125,7 +126,7 @@ fn index() -> &'static HashMap<String, FontFile> {
             } else {
                 vec![0]
             };
-            for off in offsets {
+            for (number, off) in offsets.into_iter().enumerate() {
                 let Some(t) = tables(&data, off) else { continue };
                 // PostScript-flavoured OpenType is another format; a font without a head table is skipped.
                 if t.contains_key(b"CFF ") || !t.contains_key(b"head") {
@@ -135,7 +136,7 @@ fn index() -> &'static HashMap<String, FontFile> {
                 if name.contains('|') {
                     continue;
                 }
-                let file = FontFile { path: path.clone(), collection };
+                let file = FontFile { path: path.clone(), collection, index: number as u32 };
                 map.insert(name.to_lowercase(), file.clone());
                 map.insert(name.replace('-', "").to_lowercase(), file);
             }

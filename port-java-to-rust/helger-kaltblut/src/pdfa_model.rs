@@ -662,8 +662,8 @@ fn collect_refs(doc: &Document, o: &Object, out: &mut HashSet<ObjectId>, depth: 
     }
     match o {
         Object::Reference(id) => {
-            out.insert(*id);
-            if let Ok(Object::Array(a)) = doc.get_object(*id) {
+            if out.insert(*id)
+                && let Ok(Object::Array(a)) = doc.get_object(*id) {
                 for e in a {
                     collect_refs(doc, e, out, depth + 1);
                 }

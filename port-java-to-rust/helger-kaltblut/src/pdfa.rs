@@ -331,11 +331,8 @@ fn associated_file_findings(doc: &lopdf::Document) -> Vec<HybridFinding> {
 /// root/EmbeddedFiles[i]: the values of the name tree, as a LinkedHashMap keeps them per node.
 fn embedded_file_specs(doc: &lopdf::Document) -> Vec<&Object> {
     let mut files: Vec<&Object> = Vec::new();
-    fn walk<'a>(doc: &'a lopdf::Document, node: &'a lopdf::Dictionary, depth: usize, files: &mut Vec<&'a Object>) {
-        if depth > 64 {
-            return;
-        }
-        let (names, kids) = name_tree_node(doc, node);
+    for node in embedded_files_root(doc).into_iter().flat_map(|root| name_tree_nodes(doc, root)) {
+        let (names, _) = name_tree_node(doc, node);
         let mut seen: Vec<String> = Vec::new();
         let mut values: Vec<&Object> = Vec::new();
         for (k, v) in names {
@@ -348,12 +345,6 @@ fn embedded_file_specs(doc: &lopdf::Document) -> Vec<&Object> {
             }
         }
         files.extend(values.into_iter().filter(|v| as_dict(doc, v).is_some()));
-        for kid in kids {
-            walk(doc, kid, depth + 1, files);
-        }
-    }
-    if let Some(root) = embedded_files_root(doc) {
-        walk(doc, root, 0, &mut files);
     }
     files
 }

@@ -5,6 +5,9 @@ export enum Action {
     open,
     save,
     save-as,
+    repair,
+    print,
+    save-visual,
     close,
     quit,
     undo,
@@ -22,6 +25,13 @@ export enum Action {
     previous-finding,
     copy-finding,
     close-finding,
+    show-pdf,
+    show-xml,
+    show-visual,
+    next-view,
+    previous-view,
+    next-page,
+    previous-page,
     zoom-in,
     zoom-out,
     zoom-reset,
@@ -107,6 +117,41 @@ export component AmberButton inherits FlatButton {
     ground-hover: Theme.amber-hover;
     ground-armed: Theme.amber-armed;
     pad: 14px;
+}
+
+// Scrolls something along its right edge, 14px wide, or its lower one, 12px high.
+export component SlateScrollBar inherits Rectangle {
+    in property <bool> across;
+    // The share of the way, and the share in view.
+    in property <float> at;
+    in property <float> size: 1;
+    callback go-to(float);
+    property <length> long: root.across ? root.width : root.height;
+    property <length> thumb-long: max(28px, root.long * root.size);
+    property <length> thumb-from: (root.long - root.thumb-long) * root.at;
+
+    background: root.across ? transparent : Theme.scroll-ground;
+    touch := TouchArea {
+        property <length> pointer: root.across ? self.mouse-x : self.mouse-y;
+        property <length> grab;
+        function go() { root.go-to((self.pointer - self.grab) / max(1px, root.long - root.thumb-long)); }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                self.grab = self.pointer >= root.thumb-from && self.pointer <= root.thumb-from + root.thumb-long ? self.pointer - root.thumb-from : root.thumb-long / 2;
+                self.go();
+            }
+        }
+        moved => { self.go(); }
+    }
+    Rectangle {
+        x: root.across ? root.thumb-from : 3px;
+        y: root.across ? 3px : root.thumb-from;
+        width: root.across ? root.thumb-long : 8px;
+        height: root.across ? 7px : root.thumb-long;
+        border-radius: 3.5px;
+        visible: root.size < 1;
+        background: touch.has-hover || touch.pressed ? Theme.thumb-hover : Theme.thumb;
+    }
 }
 
 export component SlateField inherits Rectangle {

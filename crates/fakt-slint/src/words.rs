@@ -1,0 +1,153 @@
+//! What the program itself says in the window. Texts that never change are in the `.slint` files; these
+//! depend on what happened. They are together so that they can be translated together.
+
+use fakt_app::NotSaved;
+use slint::{SharedString, format};
+use std::path::Path;
+
+pub fn name_of(path: &Path) -> String {
+    path.file_name().unwrap_or(path.as_os_str()).to_string_lossy().into_owned()
+}
+
+/// "2 errors, 1 warning"
+pub fn counts(errors: usize, warnings: usize) -> String {
+    let some = |n: usize, one: &str, many: &str| match n {
+        0 => None,
+        1 => Some(std::format!("1 {one}")),
+        n => Some(std::format!("{n} {many}")),
+    };
+    let parts: Vec<String> = [some(errors, "error", "errors"), some(warnings, "warning", "warnings")].into_iter().flatten().collect();
+    if parts.is_empty() { "No errors or warnings".into() } else { parts.join(", ") }
+}
+
+/// A question or a message, with its buttons. A button without words is not there.
+#[derive(Default)]
+pub struct Ask {
+    pub title: String,
+    pub message: String,
+    pub yes: &'static str,
+    pub no: &'static str,
+    pub cancel: &'static str,
+    pub risky: bool,
+}
+
+pub fn told(title: String, message: String) -> Ask {
+    Ask { title, message, yes: "OK", ..Ask::default() }
+}
+
+pub fn save_first(name: &str) -> Ask {
+    Ask { title: "Save the changes?".into(), message: std::format!("{name} has changes that are not saved."), yes: "Save", no: "Don't save", cancel: "Cancel", risky: false }
+}
+
+pub fn replace(name: &str, touched: bool, pdf: bool) -> Ask {
+    let what = if pdf { std::format!("Saving puts the edited invoice into {name}.") } else { std::format!("Saving replaces {name}.") };
+    let touched = if touched { "\n\nAnother program changed this file since Fakt-utils read it. Those changes would be lost." } else { "" };
+    Ask {
+        title: "Replace the original invoice?".into(),
+        message: std::format!("{what} No backup is made. To keep the original, choose Save as.{touched}"),
+        yes: "Save changes",
+        no: "Save as…",
+        cancel: "Cancel",
+        risky: false,
+    }
+}
+
+pub fn invalid(errors: usize, warnings: usize, pdf: bool) -> Ask {
+    let what = if pdf {
+        "Save anyway accepts these findings. The XML must still be readable, and the PDF must pass the checks of its Factur-X container."
+    } else {
+        "Save anyway writes the XML as it is, even when it is not well-formed. Such a file is good for tests only."
+    };
+    Ask {
+        title: "Save an invalid invoice?".into(),
+        message: std::format!("Validation found {}.\n\n{what}", counts(errors, warnings)),
+        yes: "Review findings",
+        no: "Save anyway",
+        cancel: "Cancel",
+        risky: true,
+    }
+}
+
+pub fn signed() -> Ask {
+    Ask {
+        title: "The PDF's signature cannot survive the change".into(),
+        message: "The PDF is signed, and a signature is only good for the file as it was. You can save a separate copy without any signatures. It is meant for tests, and has to be signed again before real use. The signed invoice stays as it is.".into(),
+        yes: "",
+        no: "Save unsigned test copy…",
+        cancel: "Cancel",
+        risky: true,
+    }
+}
+
+pub fn repair() -> Ask {
+    Ask {
+        title: "Rebuild the hybrid PDF container?".into(),
+        message: "The invoice in the PDF stays as it is. Its Factur-X metadata and attachment are built anew, the new PDF is validated, and it is written to a separate file. The original is not changed.".into(),
+        yes: "Create repaired copy…",
+        no: "",
+        cancel: "Cancel",
+        risky: false,
+    }
+}
+
+pub fn failed(why: String) -> Ask {
+    told("That did not work".into(), why)
+}
+pub fn not_opened(path: &Path, why: String) -> Ask {
+    told(std::format!("{} was not opened", name_of(path)), why)
+}
+pub fn not_saved(why: String) -> Ask {
+    told("The invoice was not saved".into(), why)
+}
+pub fn why_not_saved(why: NotSaved) -> String {
+    match why {
+        NotSaved::Signed => "The PDF is signed.".into(),
+        NotSaved::Touched => "Another program changed the file just now. Nothing was written over it. Save again to decide what to do.".into(),
+        NotSaved::Other(why) => why,
+    }
+}
+pub fn file_not_saved(path: &Path, why: String) -> Ask {
+    told(std::format!("{} was not saved", name_of(path)), why)
+}
+
+pub fn opening(path: &Path) -> SharedString {
+    format!("Opening {}…", name_of(path))
+}
+pub fn saving(path: &Path) -> SharedString {
+    format!("Saving {}…", name_of(path))
+}
+pub const CHECKING_SAVE: &str = "Checking the invoice before it is saved…";
+
+pub fn opened(path: &Path) -> SharedString {
+    format!("Opened {}.", path.display())
+}
+pub fn saved(path: &Path, counts: Option<String>) -> SharedString {
+    match counts {
+        Some(counts) => format!("Saved {}. {counts}.", path.display()),
+        None => format!("Saved {}.", path.display()),
+    }
+}
+
+pub const TOO_LONG: &str = "Not inserted: the XML would be larger than the 10 MB limit.";
+pub const NOT_COPIED: &str = "The text could not be put on the clipboard. Another program may be using it; try again.";
+pub const NOTHING_TO_SAVE: &str = "There are no changes to save.";
+pub const CHANGED_MEANWHILE: &str = "Not saved: the text changed meanwhile. Save again.";
+pub const OUT_OF_DATE: &str = "Out of date: the XML changed since validation.\n";
+
+pub const OPENING_PDF: &str = "Opening the PDF…";
+pub const PDF_NOT_SHOWN: &str = "The pages of this PDF cannot be shown here. The invoice in it can still be edited and validated.";
+pub const PAGE_NOT_SHOWN: &str = "A page of the PDF could not be shown.";
+pub const DRAWING: &str = "Drawing the invoice…";
+pub fn not_drawn(why: &str) -> SharedString {
+    format!("The invoice could not be drawn from its XML.\n\n{why}")
+}
+pub fn no_viewer(why: &str) -> SharedString {
+    format!("No PDF viewer could be opened: {why}")
+}
+pub const IN_VIEWER: &str = "The PDF opens in your PDF viewer. Print it from there.";
+
+pub const NO_MATCHES: &str = "No matches";
+pub const ERROR: &str = "Error";
+pub const WARNING: &str = "Warning";
+pub const NOT_IN_TEXT: &str = "No place in the XML: the element is not in the text.";
+pub const NO_ELEMENT: &str = "No place in the XML: the validator reported no element for this finding.";

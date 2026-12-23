@@ -1,0 +1,238 @@
+Unicode true
+RequestExecutionLevel user
+ManifestDPIAware true
+SetCompressor /SOLID lzma
+AllowSkipFiles off
+
+!include MUI2.nsh
+!include Sections.nsh
+!include x64.nsh
+!include Win\WinDef.nsh
+!include Win\COM.nsh
+!include out\payload.nsh
+
+!define DIR "$LOCALAPPDATA\Fakt-utils"
+!define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fakt-utils"
+!define TAURIKEY "Software\Duc Le\Fakt-utils"
+!define TAURI "fakt-utils-desktop.exe"
+!define MENU "$SMPROGRAMS\Fakt-utils.lnk"
+!define DESK "$DESKTOP\Fakt-utils.lnk"
+
+Name "Fakt-utils"
+!ifdef CHECK_ONLY
+OutFile "out\Fakt-utils-${VERSION}-windows-x64-CHECK-ONLY.exe"
+!else
+OutFile "out\Fakt-utils-${VERSION}-windows-x64-setup.exe"
+!endif
+InstallDir "${DIR}"
+VIProductVersion "${VERSIONINFO}"
+VIAddVersionKey "ProductName" "Fakt-utils"
+VIAddVersionKey "CompanyName" "Fakt-utils"
+VIAddVersionKey "LegalCopyright" "Copyright Le Minh Duc"
+VIAddVersionKey "FileDescription" "Fakt-utils Setup"
+VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "ProductVersion" "${VERSION}"
+!define MUI_ICON "assets\Fakt-utils.ico"
+!define MUI_UNICON "assets\Fakt-utils.ico"
+!insertmacro MUI_PAGE_LICENSE "assets\LICENSE"
+!define MUI_COMPONENTSPAGE_NODESC
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+
+Var Previous
+Var Target
+
+; Read an existing current-user .lnk without following or running it.
+!macro ReadTarget link
+  StrCpy $Target ""
+  ${If} ${FileExists} "${link}"
+    !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
+    ${If} $0 P<> 0
+      ${IUnknown::QueryInterface} $0 '("${IID_IPersistFile}",.r1).r3'
+      ${If} $3 = 0
+        Push "${link}"
+        ${IPersistFile::Load} $1 '(s,${STGM_READ}).r3'
+        ${If} $3 = 0
+          ${IShellLink::GetPath} $0 '(.r2,${MAX_PATH},0,0).r3'
+          ${If} $3 = 0
+            StrCpy $Target $2
+          ${EndIf}
+        ${EndIf}
+        ${IUnknown::Release} $1 ""
+      ${EndIf}
+      ${IUnknown::Release} $0 ""
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro CheckLink link
+  !insertmacro ReadTarget "${link}"
+  ${If} ${FileExists} "${link}"
+  ${AndIf} $Target != "$INSTDIR\$Previous"
+    Goto conflict
+  ${EndIf}
+!macroend
+
+; Never accept /D=, a registry path or an uninstaller's _?= as a destination.
+!macro Context
+  SetShellVarContext current
+  SetRegView 64
+  StrCpy $INSTDIR "${DIR}"
+  IfFileExists "$INSTDIR\Fakt-utils.exe" conflict
+  IfFileExists "$INSTDIR\Peppol-utils.exe" conflict
+  ; Inno's data files distinguish it from NSIS, even with 8.3 aliases enabled.
+  IfFileExists "$INSTDIR\unins*.dat" conflict
+!macroend
+
+; Refuse to proceed while the previous binary is in use.
+!macro CheckClosed
+  ${If} ${FileExists} "$INSTDIR\$Previous"
+    ClearErrors
+    FileOpen $0 "$INSTDIR\$Previous" a
+    ${If} ${Errors}
+      MessageBox MB_OK|MB_ICONSTOP "Close Fakt-utils and try again." /SD IDOK
+      Abort
+    ${EndIf}
+    FileClose $0
+  ${EndIf}
+!macroend
+
+Section "Fakt-utils" Main
+  SectionIn RO
+  ClearErrors
+  SetOutPath "$INSTDIR"
+  IfErrors failed
+  SetOverwrite on
+  !insertmacro InstallFiles
+  WriteUninstaller "$INSTDIR\uninstall.exe"
+  IfErrors failed
+
+  WriteRegStr HKCU "${ARP}" "DisplayName" "Fakt-utils"
+  WriteRegStr HKCU "${ARP}" "Publisher" "Fakt-utils"
+  WriteRegStr HKCU "${ARP}" "DisplayVersion" "${VERSION}"
+  WriteRegStr HKCU "${ARP}" "DisplayIcon" "$INSTDIR\Fakt-utils.ico"
+  WriteRegStr HKCU "${ARP}" "InstallLocation" '"$INSTDIR"'
+  WriteRegStr HKCU "${ARP}" "MainBinaryName" "${APP}"
+  WriteRegStr HKCU "${ARP}" "UninstallString" '"$INSTDIR\uninstall.exe"'
+  WriteRegStr HKCU "${ARP}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
+  WriteRegDWORD HKCU "${ARP}" "NoModify" 1
+  WriteRegDWORD HKCU "${ARP}" "NoRepair" 1
+  WriteRegDWORD HKCU "${ARP}" "EstimatedSize" ${SIZE_KB}
+  CreateShortcut "${MENU}" "$INSTDIR\${APP}" "" "$INSTDIR\Fakt-utils.ico"
+  IfErrors failed
+
+  ${If} $Previous == "${TAURI}"
+    Delete "$INSTDIR\${TAURI}"
+    DeleteRegValue HKCU "${TAURIKEY}" ""
+    DeleteRegValue HKCU "${TAURIKEY}" "Installer Language"
+    DeleteRegKey /ifempty HKCU "${TAURIKEY}"
+    DeleteRegKey /ifempty HKCU "Software\Duc Le"
+  ${EndIf}
+  !insertmacro RemoveRetired
+  Goto done
+failed:
+  Abort "Could not install Fakt-utils."
+done:
+SectionEnd
+
+Section /o "Desktop shortcut" Desktop
+  ClearErrors
+  CreateShortcut "${DESK}" "$INSTDIR\${APP}" "" "$INSTDIR\Fakt-utils.ico"
+  ${If} ${Errors}
+    Abort "Could not create the desktop shortcut."
+  ${EndIf}
+SectionEnd
+
+Section -Finish
+  ${IfNot} ${SectionIsSelected} ${Desktop}
+  ${AndIf} $Previous != ""
+    !insertmacro ReadTarget "${DESK}"
+    ${If} $Target == "$INSTDIR\$Previous"
+      Delete "${DESK}"
+    ${EndIf}
+  ${EndIf}
+SectionEnd
+
+Function .onInit
+  !ifdef CHECK_ONLY
+    Abort "Compiler check only. Rebuild without the drive feature."
+  !endif
+  ${IfNot} ${RunningX64}
+    MessageBox MB_OK|MB_ICONSTOP "Fakt-utils requires 64-bit Windows." /SD IDOK
+    Abort
+  ${EndIf}
+  !insertmacro Context
+  ReadRegStr $Previous HKCU "${ARP}" "MainBinaryName"
+  ${If} $Previous == ""
+    ReadRegStr $0 HKCU "${ARP}" "UninstallString"
+    StrCmp $0 "" 0 conflict
+    IfFileExists "$INSTDIR\*.*" conflict
+  ${Else}
+    ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
+    StrCmp $0 '"$INSTDIR"' 0 conflict
+    ReadRegStr $0 HKCU "${ARP}" "UninstallString"
+    StrCmp $0 '"$INSTDIR\uninstall.exe"' 0 conflict
+    IfFileExists "$INSTDIR\uninstall.exe" 0 conflict
+    ${If} $Previous == "${TAURI}"
+      ReadRegStr $0 HKCU "${ARP}" "Publisher"
+      StrCmp $0 "Duc Le" 0 conflict
+      ReadRegStr $0 HKCU "${TAURIKEY}" ""
+      StrCmp $0 "$INSTDIR" 0 conflict
+      IfFileExists "$INSTDIR\${TAURI}" 0 conflict
+      IfFileExists "$INSTDIR\${APP}" conflict
+    ${ElseIf} $Previous != "${APP}"
+      Goto conflict
+    ${Else}
+      ReadRegStr $0 HKCU "${ARP}" "Publisher"
+      StrCmp $0 "Fakt-utils" 0 conflict
+    ${EndIf}
+    !insertmacro CheckClosed
+  ${EndIf}
+  !insertmacro CheckLink "${MENU}"
+  !insertmacro CheckLink "${DESK}"
+  ${If} $Target != ""
+    !insertmacro SelectSection ${Desktop}
+  ${EndIf}
+  Return
+conflict:
+  MessageBox MB_OK|MB_ICONSTOP "An existing installation or shortcut could not be identified. Leave Java installed. Check for a custom Tauri install or a conflicting user shortcut." /SD IDOK
+  Abort
+FunctionEnd
+
+Function un.onInit
+  !insertmacro Context
+  ReadRegStr $Previous HKCU "${ARP}" "MainBinaryName"
+  StrCmp $Previous "${APP}" 0 conflict
+  ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
+  StrCmp $0 '"$INSTDIR"' 0 conflict
+  ReadRegStr $0 HKCU "${ARP}" "UninstallString"
+  StrCmp $0 '"$INSTDIR\uninstall.exe"' 0 conflict
+  !insertmacro CheckClosed
+  Return
+conflict:
+  MessageBox MB_OK|MB_ICONSTOP "Cannot verify this installation of Fakt-utils." /SD IDOK
+  Abort
+FunctionEnd
+
+Section "Uninstall"
+  !insertmacro ReadTarget "${MENU}"
+  ${If} $Target == "$INSTDIR\${APP}"
+    Delete "${MENU}"
+  ${EndIf}
+  !insertmacro ReadTarget "${DESK}"
+  ${If} $Target == "$INSTDIR\${APP}"
+    Delete "${DESK}"
+  ${EndIf}
+  ClearErrors
+  !insertmacro RemoveFiles
+  !insertmacro RemoveRetired
+  ${If} ${Errors}
+    Abort "Close Fakt-utils and retry uninstalling."
+  ${EndIf}
+  Delete "$INSTDIR\uninstall.exe"
+  DeleteRegKey HKCU "${ARP}"
+  RMDir "$INSTDIR"
+SectionEnd

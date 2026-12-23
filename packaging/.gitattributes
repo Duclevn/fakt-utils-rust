@@ -1,0 +1,5 @@
+*.desktop text eol=lf
+*.mjs text eol=lf
+*.nsi text eol=lf
+assets/LICENSE text eol=lf
+assets/NOTICE text eol=lf

@@ -17,7 +17,7 @@ fn temp(name: &str) -> std::path::PathBuf {
 
 fn message(r: fakt_core::Result<impl std::fmt::Debug>) -> String {
     match r {
-        Err(FaktError::Facturx(m)) => m,
+        Err(FaktError::Facturx(m)) => m.text,
         other => panic!("{other:?}"),
     }
 }
@@ -116,8 +116,14 @@ fn save_xml_checks_its_input_like_overwrite_xml() {
     let dir = temp("save-xml-limit");
     let target = dir.join("saved.xml");
     let too_large = vec![b' '; MAX_XML_BYTES + 1];
-    let m = message(fakt_core::document::save_xml(&target, &too_large, SaveOptions::ALLOW_INVALID_XML, ValidationProfile::Default));
-    assert!(m.contains("MiB limit"), "{m}");
+    let error = fakt_core::document::save_xml(&target, &too_large, SaveOptions::ALLOW_INVALID_XML, ValidationProfile::Default).unwrap_err();
+    assert_eq!(error.code(), Some(fakt_core::MessageCode::XML_LIMIT));
+    assert_eq!(error.params(), ["10"]);
+    assert_eq!(error.to_string(), "XML content exceeds the 10 MiB limit.");
+    let wrapped = fakt_core::document::save_xml_without_validation(&target, &too_large).unwrap_err();
+    assert_eq!(wrapped.code(), Some(fakt_core::MessageCode::SAVE_XML));
+    assert_eq!(wrapped.params(), [error.to_string()]);
+    assert_eq!(wrapped.to_string(), "Could not save XML file: XML content exceeds the 10 MiB limit.");
     assert!(!target.exists());
 }
 
@@ -155,8 +161,10 @@ fn a_small_attachment_still_reads_back() {
     let doc = Document::load(&pdf).unwrap();
     let stream = doc.objects.values().find_map(|o| o.as_stream().ok().filter(|s| s.dict.get(b"Type").ok().and_then(|t| t.as_name().ok()) == Some(b"EmbeddedFile".as_slice()))).unwrap();
     assert_eq!(xml.to_vec(), fakt_core::pdf::bounded(stream, 1024, "test").unwrap());
-    let m = message(fakt_core::pdf::bounded(stream, 8, "test"));
-    assert!(m.contains("exceeds"), "{m}");
+    let error = fakt_core::pdf::bounded(stream, 8, "test").unwrap_err();
+    assert_eq!(error.code(), Some(fakt_core::MessageCode::PDF_LIMIT));
+    assert_eq!(error.params(), ["test", "0"]);
+    assert_eq!(error.to_string(), "test exceeds the 0 MiB limit.");
     fakt_core::pdf::require_pdf_attachments_within_limits(&pdf).unwrap();
 }
 

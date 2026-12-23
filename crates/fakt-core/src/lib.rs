@@ -2,6 +2,10 @@
 
 use std::fmt;
 
+#[macro_use]
+mod message;
+pub use message::{CoreMessage, MessageCode};
+
 pub mod analyze;
 pub mod anonymize;
 pub mod atomic;
@@ -65,7 +69,7 @@ impl fmt::Display for Severity {
 pub enum FaktError {
     /// A failure the app reports to the user as is (the Java `FacturxException`).
     #[error("{0}")]
-    Facturx(String),
+    Facturx(CoreMessage),
     #[error("{0}")]
     Usage(String),
     /// A save that failed only because the source PDF's digital signature cannot survive the

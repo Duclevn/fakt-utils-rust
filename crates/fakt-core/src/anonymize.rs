@@ -586,16 +586,12 @@ fn describe_root(root: roxmltree::Node) -> String {
     }
 }
 
-fn err<T>(m: impl Into<String>) -> Result<T> {
-    Err(FaktError::Facturx(m.into()))
-}
-
 /// The anonymized invoice as UTF-8 XML (`XmlAnonymizationSupport.anonymize`).
 pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
     let parsed = XmlDocument::parse(xml)?;
     let doc = parsed.doc();
     let Some(syntax) = syntax_of(doc.root_element()) else {
-        return err(format!(
+        return Err(facturx!(ANONYMIZE_FORMAT,
             "Anonymize needs a CII invoice or a UBL invoice or credit note; this XML is {}.",
             describe_root(doc.root_element())
         ));
@@ -606,22 +602,23 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
     let copy = anonymized_document(syntax, &tree);
     // It is written with line breaks and can be larger. A file the app cannot open is of no use.
     let Some(anonymized) = crate::dom::serialize_within(&copy, true, MAX_XML_BYTES) else {
-        return err(format!("The anonymized copy would exceed the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)));
+        return Err(FaktError::Facturx(format!("The anonymized copy would exceed the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)).into()));
     };
     let anonymized = anonymized.into_bytes();
     let result = XmlDocument::parse(&anonymized)?;
     if syntax_of(result.doc().root_element()) != Some(syntax) {
-        return err(format!("Could not anonymize the invoice: the result is not a {} invoice.", syntax.name()));
+        return Err(facturx!(ANONYMIZE_RESULT, "Could not anonymize the invoice: the result is not a {} invoice.", syntax.name()));
     }
     let mut kept = kept_values(result.doc(), syntax, &identity);
     kept_texts(&copy.children, &identity, &mut kept);
     let kept = kept.len();
     if kept > 0 {
         // Never name the values: the message can end up in a bug report.
-        return err(format!(
-            "Could not anonymize the invoice: {kept}{} not replaced, so no copy was made.",
-            if kept == 1 { " name, identifier or address was" } else { " names, identifiers or addresses were" }
-        ));
+        return Err(if kept == 1 {
+            facturx!(IDENTITY_RETAINED, "Could not anonymize the invoice: {} name, identifier or address was not replaced, so no copy was made.", kept)
+        } else {
+            facturx!(IDENTITY_RETAINED, "Could not anonymize the invoice: {} names, identifiers or addresses were not replaced, so no copy was made.", kept)
+        });
     }
     Ok(anonymized)
 }

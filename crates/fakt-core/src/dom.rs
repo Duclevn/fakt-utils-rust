@@ -554,5 +554,5 @@ pub fn reserialize(bytes: &[u8], indent: bool) -> crate::Result<String> {
 /// `FacturxService.prettyPrintXml`: the XML indented, as the editor's Format command shows it.
 pub fn pretty_print_xml(bytes: &[u8]) -> crate::Result<String> {
     crate::document::require_xml_within_limit(bytes)?;
-    reserialize(bytes, true).map_err(|e| crate::FaktError::Facturx(format!("Could not format XML: {e}")))
+    reserialize(bytes, true).map_err(|e| facturx!(FORMAT_XML, "Could not format XML: {}", e))
 }

@@ -7,7 +7,7 @@ use crate::identity::{self, HybridIdentity};
 use crate::report::ValidationReport;
 use crate::validate::{self, ValidationProfile};
 use crate::xml::{self, XmlDocument, MAX_XML_BYTES};
-use crate::{FaktError, Result};
+use crate::Result;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InvoiceSummary {
@@ -85,14 +85,14 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
     match std::fs::metadata(&source) {
         Ok(m) if m.is_file() => {
             if m.len() > xml::MAX_SOURCE_FILE_BYTES {
-                return Err(FaktError::Facturx(format!(
+                return Err(facturx!(SOURCE_LIMIT,
                     "Invoice file exceeds the {} MiB limit.",
                     xml::MAX_SOURCE_FILE_BYTES / (1024 * 1024)
-                )));
+                ));
             }
         }
         _ => {
-            return Err(FaktError::Facturx(format!("Invoice file does not exist or is not a regular file: {}", source.display())));
+            return Err(facturx!(FILE_MISSING, "Invoice file does not exist or is not a regular file: {}", source.display()));
         }
     }
     if has_extension(&source, ".pdf") {
@@ -115,7 +115,7 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
         });
     }
     if !has_extension(&source, ".xml") {
-        return Err(FaktError::Facturx(OPEN_HINT.into()));
+        return Err(facturx!(INPUT_FORMAT, OPEN_HINT));
     }
     let bytes = xml::read_xml_file(&source)?;
     let summary = summarize(&bytes, &HybridIdentity::default())?;
@@ -139,7 +139,7 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
 /// The key facts of invoice XML (CII or UBL).
 pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary> {
     if bytes.len() > MAX_XML_BYTES {
-        return Err(FaktError::Facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
+        return Err(facturx!(XML_LIMIT, "XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)));
     }
     let parsed = XmlDocument::parse(bytes)?;
     Ok(summarize_doc(parsed.doc(), hybrid))
@@ -195,13 +195,8 @@ pub fn summarize_doc<'d>(doc: &'d roxmltree::Document<'d>, hybrid: &HybridIdenti
 /// rename, and returns the absolute path written.
 pub fn save_xml_without_validation(output: &Path, xml: &[u8]) -> Result<std::path::PathBuf> {
     let target = std::path::absolute(output).unwrap_or_else(|_| output.to_path_buf());
-    let wrap = |e: std::io::Error| FaktError::Facturx(format!("Could not save XML file: {e}"));
-    if xml.len() > MAX_XML_BYTES {
-        return Err(FaktError::Facturx(format!(
-            "Could not save XML file: XML content exceeds the {} MiB limit.",
-            MAX_XML_BYTES / (1024 * 1024)
-        )));
-    }
+    let wrap = |e: std::io::Error| facturx!(SAVE_XML, "Could not save XML file: {}", e);
+    require_xml_within_limit(xml).map_err(|e| facturx!(SAVE_XML, "Could not save XML file: {}", e))?;
     let parent = target.parent().map(Path::to_path_buf).unwrap_or_else(|| std::path::PathBuf::from("."));
     std::fs::create_dir_all(&parent).map_err(wrap)?;
     let temp = parent.join(format!(".facturx-save-{}-{}.xml", std::process::id(), unique_suffix()));
@@ -254,19 +249,19 @@ pub fn overwrite_xml_with(
     validator: Option<impl FnOnce(&[u8], &str) -> Option<ValidationReport>>,
 ) -> Result<crate::pdf_save::SaveResult> {
     let Some(validator) = validator else {
-        return Err(FaktError::Facturx("An XML save validator is required.".into()));
+        return Err(facturx!(VALIDATOR_REQUIRED, "An XML save validator is required."));
     };
     require_xml_within_limit(edited_xml)?;
     let name = target.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let Some(report) = validator(edited_xml, &name) else {
-        return Err(FaktError::Facturx("Cannot save: XML validation produced no report.".into()));
+        return Err(facturx!(NO_REPORT, "Cannot save: XML validation produced no report."));
     };
     if !crate::pdf_save::can_proceed(&report, options) {
-        return Err(FaktError::Facturx(format!("Cannot save: XML validation failed. {}", report.summary())));
+        return Err(facturx!(XML_VALIDATION, "Cannot save: XML validation failed. {}", report.summary()));
     }
-    let wrote = save_xml_without_validation(target, edited_xml).map_err(|e| match e {
-        FaktError::Facturx(m) => FaktError::Facturx(m.replacen("Could not save XML file", "Could not overwrite XML file", 1)),
-        other => other,
+    let wrote = save_xml_without_validation(target, edited_xml).map_err(|e| match (e.code(), e.params()) {
+        (Some(crate::MessageCode::SAVE_XML), [cause]) => facturx!(OVERWRITE_XML, "Could not overwrite XML file: {}", cause),
+        _ => e,
     })?;
     Ok(crate::pdf_save::SaveResult { output_path: wrote, report })
 }
@@ -277,7 +272,7 @@ pub fn save_xml(output: &Path, xml: &[u8], options: crate::pdf_save::SaveOptions
     let name = output.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let report = validate::validate_xml(xml, &name, profile, "");
     if !crate::pdf_save::can_proceed(&report, options) {
-        return Err(FaktError::Facturx(format!("Cannot save: XML validation failed. {}", report.summary())));
+        return Err(facturx!(XML_VALIDATION, "Cannot save: XML validation failed. {}", report.summary()));
     }
     let wrote = save_xml_without_validation(output, xml)?;
     Ok(crate::pdf_save::SaveResult { output_path: wrote, report })
@@ -286,7 +281,7 @@ pub fn save_xml(output: &Path, xml: &[u8], options: crate::pdf_save::SaveOptions
 /// `FacturxService.requireXmlWithinLimit`: the bytes back, or the limit's error.
 pub fn require_xml_within_limit(bytes: &[u8]) -> Result<&[u8]> {
     if bytes.len() > MAX_XML_BYTES {
-        return Err(FaktError::Facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
+        return Err(facturx!(XML_LIMIT, "XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)));
     }
     Ok(bytes)
 }
@@ -296,6 +291,6 @@ pub fn require_xml_within_limit(bytes: &[u8]) -> Result<&[u8]> {
 pub fn publish_staged_file(staged: &Path, target: &Path) -> Result<()> {
     crate::atomic::replace(staged, target).map_err(|e| {
         let target = std::path::absolute(target).unwrap_or_else(|_| target.to_path_buf());
-        FaktError::Facturx(format!("Could not replace {}: {e}", target.display()))
+        facturx!(REPLACE_FILE, "Could not replace {}: {}", target.display(), e)
     })
 }

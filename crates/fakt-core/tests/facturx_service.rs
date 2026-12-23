@@ -943,8 +943,9 @@ fn signed_placeholder_save_failure_is_not_offered_unsigned_recovery() {
     let before = std::fs::read(&signed).unwrap();
     let failure = overwrite_pdf(&signed, mustang_invoice_xml("INV-SIGNED-SAVE-EDITED").as_bytes(), SaveOptions::ALLOW_INVALID_SCHEMATRON);
     let Err(FaktError::Facturx(message)) = failure else { panic!("{failure:?}") };
+    assert_eq!(message.code, Some(fakt_core::MessageCode::PDF_VALIDATION));
     for code in ["VERAPDF-6.3.2-1", "VERAPDF-6.3.3-1", "VERAPDF-6.4.3-1"] {
-        assert!(message.contains(code), "{message}");
+        assert!(message.text.contains(code), "{message}");
     }
     assert_eq!(before, std::fs::read(&signed).unwrap());
 }

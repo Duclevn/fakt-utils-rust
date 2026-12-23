@@ -25,10 +25,6 @@ const LIMITS: HybridLimits = HybridLimits {
     max_attachment_count: MAX_ATTACHMENT_COUNT,
 };
 
-fn facturx(m: impl Into<String>) -> FaktError {
-    FaktError::Facturx(m.into())
-}
-
 /// The page count and hybrid identity of a PDF.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PdfInspection {
@@ -42,10 +38,10 @@ pub fn read_source(pdf: &Path) -> std::result::Result<Vec<u8>, FaktError> {
     match std::fs::metadata(&abs) {
         Ok(m) if m.is_file() => {
             if m.len() > MAX_SOURCE_FILE_BYTES {
-                return Err(facturx(format!("Invoice file exceeds the {} MiB limit.", MAX_SOURCE_FILE_BYTES / (1024 * 1024))));
+                return Err(facturx!(SOURCE_LIMIT, "Invoice file exceeds the {} MiB limit.", MAX_SOURCE_FILE_BYTES / (1024 * 1024)));
             }
         }
-        _ => return Err(facturx(format!("Invoice file does not exist or is not a regular file: {}", abs.display()))),
+        _ => return Err(facturx!(FILE_MISSING, "Invoice file does not exist or is not a regular file: {}", abs.display())),
     }
     std::fs::read(&abs).map_err(FaktError::Io)
 }
@@ -56,21 +52,21 @@ fn load(bytes: &[u8]) -> std::result::Result<Document, String> {
 
 pub fn inspect_pdf(pdf: &Path) -> Result<PdfInspection> {
     let bytes = read_source(pdf).map_err(|e| match e {
-        FaktError::Io(io) => facturx(format!("Could not determine PDF page count: {io}")),
+        FaktError::Io(io) => facturx!(PAGE_COUNT, "Could not determine PDF page count: {}", io),
         other => other,
     })?;
     inspect_bytes(&bytes)
 }
 
 fn inspect_bytes(bytes: &[u8]) -> Result<PdfInspection> {
-    let doc = load(bytes).map_err(|e| facturx(format!("Could not determine PDF page count: {e}")))?;
+    let doc = load(bytes).map_err(|e| facturx!(PAGE_COUNT, "Could not determine PDF page count: {}", e))?;
     let page_count = page_count(&doc);
     if page_count > MAX_PDF_PAGES {
-        return Err(facturx(format!("PDF exceeds the {MAX_PDF_PAGES} page limit.")));
+        return Err(facturx!(PAGE_LIMIT, "PDF exceeds the {} page limit.", MAX_PDF_PAGES));
     }
     let hybrid = hybrid_identity(&doc).map_err(|e| match e {
-        FaktError::Facturx(m) => facturx(m),
-        other => facturx(format!("Could not determine PDF page count: {}", io_message(&other))),
+        e @ FaktError::Facturx(_) => e,
+        other => facturx!(PAGE_COUNT, "Could not determine PDF page count: {}", io_message(&other)),
     })?;
     Ok(PdfInspection { page_count, hybrid })
 }
@@ -197,7 +193,7 @@ fn tree_filename(doc: &Document, root: &Dictionary) -> String {
 /// A plain FlateDecode stream is inflated only up to `max` bytes, so an attachment that decodes to
 /// far more is refused without being held in memory.
 pub fn bounded(stream: &lopdf::Stream, max: u64, what: &str) -> std::result::Result<Vec<u8>, FaktError> {
-    let too_large = || facturx(format!("{what} exceeds the {} MiB limit.", max / (1024 * 1024)));
+    let too_large = || facturx!(PDF_LIMIT, "{} exceeds the {} MiB limit.", what, max / (1024 * 1024));
     let flate_only = match stream.dict.get(b"Filter") {
         Ok(Object::Name(n)) => n == b"FlateDecode",
         Ok(Object::Array(a)) => a.len() == 1 && a[0].as_name().ok() == Some(b"FlateDecode".as_slice()),
@@ -224,7 +220,10 @@ pub fn bounded(stream: &lopdf::Stream, max: u64, what: &str) -> std::result::Res
 /// `FacturxPdfInspectionSupport.extractPrimaryXmlFromAttachments`: the invoice XML found among the
 /// PDF's attachments (the fallback after Kaltblut's reader).
 pub fn extract_primary_xml_from_attachments(pdf: &Path) -> Result<Vec<u8>> {
-    extract_from_attachments(&read_source(pdf)?)
+    read_source(pdf).and_then(|bytes| extract_from_attachments(&bytes)).map_err(|e| match e {
+        FaktError::Io(io) => facturx!(READ_ATTACHMENTS, "{}", io),
+        other => other,
+    })
 }
 
 /// `BoundedPdfStream.requireAttachmentsWithinLimits` for a PDF file.
@@ -259,7 +258,7 @@ fn require_attachments_within_limits(doc: &Document) -> Result<()> {
             let Ok(b) = decoded(stream) else { continue };
             let (max, what) = if xml { (MAX_XML_BYTES as u64, "embedded XML attachment") } else { (MAX_SOURCE_FILE_BYTES, "embedded attachment") };
             if b.len() as u64 > max {
-                return Err(facturx(format!("{what} exceeds the {} MiB limit.", max / (1024 * 1024))));
+                return Err(facturx!(PDF_LIMIT, "{} exceeds the {} MiB limit.", what, max / (1024 * 1024)));
             }
         }
         Ok(())
@@ -325,7 +324,7 @@ fn primary_xml_of(bytes: &[u8]) -> Result<Vec<u8>> {
     match helger_kaltblut::extract_invoice_xml(bytes, LIMITS) {
         Ok(Some(xml)) => {
             if xml.len() > MAX_XML_BYTES {
-                return Err(facturx(format!("XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024))));
+                return Err(facturx!(XML_LIMIT, "XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)));
             }
             if !xml.is_empty() && parses(&xml) {
                 return Ok(xml);
@@ -336,12 +335,12 @@ fn primary_xml_of(bytes: &[u8]) -> Result<Vec<u8>> {
     }
     let fallback = match extract_from_attachments(bytes) {
         Ok(xml) => return Ok(xml),
-        Err(FaktError::Facturx(m)) => m,
-        Err(other) => format!("Could not read embedded PDF attachments: {}", io_message(&other)),
+        Err(e @ FaktError::Facturx(_)) => e,
+        Err(other) => facturx!(READ_ATTACHMENTS, "Could not read embedded PDF attachments: {}", io_message(&other)),
     };
     match kaltblut_failure {
-        None => Err(facturx(fallback)),
-        Some(k) => Err(facturx(format!("Could not extract embedded XML with Kaltblut ({k}); PDFBox fallback also failed: {fallback}"))),
+        None => Err(fallback),
+        Some(k) => Err(facturx!(EXTRACT_XML, "Could not extract embedded XML with Kaltblut ({}); PDFBox fallback also failed: {}", k, fallback)),
     }
 }
 
@@ -374,7 +373,7 @@ fn extract_from_attachments(bytes: &[u8]) -> Result<Vec<u8>> {
     {
         return Ok(xml);
     }
-    Err(facturx("No embedded Factur-X XML was found in the PDF."))
+    Err(facturx!(EMBEDDED_MISSING, "No embedded Factur-X XML was found in the PDF."))
 }
 
 fn xml_from_tree(doc: &Document, root: &Dictionary) -> Result<Option<Vec<u8>>> {
@@ -493,7 +492,7 @@ pub fn validate_pdf(
 /// A check of the PDF that could not be made.
 fn add_failure(report: &mut ValidationReport, pdf: &Path, code: &str, what: &str, e: &FaktError) {
     let (code, message) = match e {
-        FaktError::Facturx(m) => (code, m.clone()),
+        FaktError::Facturx(m) => (code, m.text.clone()),
         other => ("KALTBLUT-ERROR", format!("{what}: {}", io_message(other))),
     };
     report.add(Severity::Fatal, ValidationLayer::Kaltblut, code, &message, &pdf.display().to_string());
@@ -542,7 +541,11 @@ pub struct LoadedPdf {
 
 impl LoadedPdf {
     pub fn read(pdf: &Path) -> Result<LoadedPdf> {
-        Self::new(pdf.to_path_buf(), read_source(pdf)?)
+        let bytes = read_source(pdf).map_err(|e| match e {
+            FaktError::Io(io) => facturx!(READ_PDF, "{}", io),
+            other => other,
+        })?;
+        Self::new(pdf.to_path_buf(), bytes)
     }
 
     pub fn new(path: PathBuf, bytes: Vec<u8>) -> Result<LoadedPdf> {

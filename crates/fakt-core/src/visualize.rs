@@ -28,7 +28,7 @@ pub fn substituted_for_oracle(xml: &[u8]) -> crate::Result<String> {
         ReadResult::NoOutput => "NO-OUTPUT".to_string(),
         ReadResult::Failed(e) => format!("READ-FAILED: {e}"),
         ReadResult::Invoice(inv, _) => {
-            let t = PhloxTemplate::new(TEMPLATE).map_err(crate::FaktError::Facturx)?;
+            let t = PhloxTemplate::new(TEMPLATE).map_err(|e| facturx!(VISUALIZATION, "{}", e))?;
             t.render_substituted(&inv)
         }
     })
@@ -41,7 +41,7 @@ pub fn ast_for_oracle(xml: &[u8]) -> crate::Result<String> {
         ReadResult::NoOutput => "NO-OUTPUT".to_string(),
         ReadResult::Failed(e) => format!("READ-FAILED: {e}"),
         ReadResult::Invoice(inv, _) => {
-            let t = PhloxTemplate::new(TEMPLATE).map_err(crate::FaktError::Facturx)?;
+            let t = PhloxTemplate::new(TEMPLATE).map_err(|e| facturx!(VISUALIZATION, "{}", e))?;
             let md = t.render_substituted(&inv);
             match helger_phlox::pdf::dump_ast(&md) {
                 Ok(s) => s,
@@ -161,11 +161,11 @@ const NO_OUTPUT: &str = "Could not visualize XML into PDF: the visualizer produc
 
 /// `FacturxService.visualizeXmlIntoPdf`: draws a CII or UBL invoice as a PDF.
 pub fn visualize_xml_into_pdf(xml: &[u8]) -> crate::Result<Vec<u8>> {
-    let fail = |m: String| crate::FaktError::Facturx(format!("Could not visualize XML into PDF: {m}"));
+    let fail = |m: String| facturx!(VISUALIZATION, "Could not visualize XML into PDF: {}", m);
     crate::document::require_xml_within_limit(xml)?;
     let doc = XmlDocument::parse(xml).map_err(|e| fail(e.to_string()))?;
     match read_document(doc.doc()) {
-        ReadResult::NoOutput => Err(crate::FaktError::Facturx(NO_OUTPUT.into())),
+        ReadResult::NoOutput => Err(facturx!(NO_VISUALIZATION, NO_OUTPUT)),
         ReadResult::Failed(e) => Err(fail(e.to_string())),
         ReadResult::Invoice(inv, _) => {
             let t = PhloxTemplate::new(TEMPLATE).map_err(fail)?;

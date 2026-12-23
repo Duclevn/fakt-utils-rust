@@ -261,10 +261,13 @@ pub fn new_file_target(
         name.push(extension);
         target.set_file_name(&name);
         if target.try_exists()? {
-            return Err(FaktError::Facturx(lang.format(
-                "choose.another.file.name.format",
-                &[&name.to_string_lossy()],
-            )));
+            return Err(FaktError::Facturx(
+                lang.format(
+                    "choose.another.file.name.format",
+                    &[&name.to_string_lossy()],
+                )
+                .into(),
+            ));
         }
     }
     for file in open_files {
@@ -324,7 +327,7 @@ impl Place {
 
     fn taken(lang: Language, path: &Path) -> FaktError {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        FaktError::Facturx(lang.format("choose.another.file.name.format", &[&name]))
+        FaktError::Facturx(lang.format("choose.another.file.name.format", &[&name]).into())
     }
 
     fn look(path: &Path) -> std::io::Result<Option<(u64, std::time::SystemTime)>> {
@@ -489,7 +492,7 @@ pub fn convert_syntax(lang: Language, xml: &[u8], source: &Path, to: Syntax) -> 
         )
     });
     Ok(Converted {
-        xml: fakt_core::xml::decode(&converted).map_err(FaktError::Facturx)?,
+        xml: fakt_core::xml::decode(&converted).map_err(|e| FaktError::Facturx(e.into()))?,
         suggested_path,
         syntax: to,
         title: lang.text(title),

@@ -123,9 +123,13 @@ pub struct CompiledSchematron {
     keys: HashMap<String, Key>,
     patterns: Vec<PatternRun>,
     modes: HashMap<String, Vec<Template>>,
-    /// Documents the rules open with `document('…')`, such as the Factur-X code lists. They are
-    /// parsed once and kept for the life of the process, like the rule set itself.
-    documents: HashMap<String, &'static roxmltree::Document<'static>>,
+    /// The text of each document the rules open with `document('…')`, such as the Factur-X code
+    /// lists. A validation parses them for its own run and drops them with it.
+    documents: HashMap<String, String>,
+}
+
+fn parse_xml(text: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
+    roxmltree::Document::parse_with_options(text, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() })
 }
 
 fn attr<'a>(n: roxmltree::Node<'a, 'a>, name: &str) -> Option<&'a str> {
@@ -172,9 +176,7 @@ impl CompiledSchematron {
             let Some(text) = resolve(&name) else {
                 return Err(SchematronError::Unsupported(format!("the rules open '{name}', which was not supplied")));
             };
-            let text: &'static str = Box::leak(text.into_boxed_str());
-            let doc = roxmltree::Document::parse_with_options(text, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() })?;
-            documents.insert(name, &*Box::leak(Box::new(doc)));
+            documents.insert(name, text);
         }
         let mut cs = Self::load_inner(xslt)?;
         cs.documents = documents;
@@ -182,7 +184,7 @@ impl CompiledSchematron {
     }
 
     fn load_inner(xslt: &str) -> Result<Self, SchematronError> {
-        let doc = roxmltree::Document::parse_with_options(xslt, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() })?;
+        let doc = parse_xml(xslt)?;
         let root = doc.root_element();
         let mut ns = Namespaces::new();
         for n in root.namespaces() {
@@ -450,7 +452,12 @@ impl CompiledSchematron {
 
     /// Validates `doc` and returns every failed assert and successful report, in SVRL order.
     pub fn validate<'d>(&self, doc: &'d roxmltree::Document<'d>, document_uri: &str) -> Result<Vec<SvrlFinding>, SchematronError> {
-        let host = RunHost { program: self, globals: RefCell::new(HashMap::new()), in_progress: RefCell::new(HashSet::new()), keys: RefCell::new(HashMap::new()) };
+        let documents = self
+            .documents
+            .iter()
+            .map(|(name, text)| Ok((name.as_str(), parse_xml(text)?)))
+            .collect::<Result<HashMap<_, _>, roxmltree::Error>>()?;
+        let host = RunHost { program: self, documents: &documents, globals: RefCell::new(HashMap::new()), in_progress: RefCell::new(HashSet::new()), keys: RefCell::new(HashMap::new()) };
         let mut ev = Evaluator::new(doc, &host);
         ev.document_uri = Rc::from(document_uri);
         let mut run = Run { program: self, index: HashMap::new(), findings: Vec::new(), pattern: String::new(), selections: SelectionCache::default(), _d: std::marker::PhantomData };
@@ -728,6 +735,8 @@ fn exec_function<'d>(ev: &mut Evaluator<'d, '_>, body: &[Op], focus: &Focus<'d>,
 
 struct RunHost<'p, 'd> {
     program: &'p CompiledSchematron,
+    /// The program's documents, parsed for this run.
+    documents: &'d HashMap<&'d str, roxmltree::Document<'d>>,
     globals: RefCell<HashMap<String, Rc<Seq<'d>>>>,
     in_progress: RefCell<HashSet<String>>,
     keys: RefCell<HashMap<String, Rc<HashMap<String, Vec<XNode<'d>>>>>>,
@@ -764,7 +773,7 @@ impl<'d> Host<'d> for RunHost<'_, 'd> {
             let mut out = Vec::new();
             for a in &args[0] {
                 let name = a.string_value();
-                match self.program.documents.get(&name) {
+                match self.documents.get(name.as_str()) {
                     Some(d) => out.push(Item::Node(XNode::new(d.root()))),
                     None => return Some(Err(XPathError::Dynamic(format!("document '{name}' is not available")))),
                 }

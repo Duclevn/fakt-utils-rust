@@ -65,6 +65,10 @@
   async function show(bytes) {
     const token = ++view.token;
     message("");
+    // The page before stays on screen until the new one is drawn, but it is not printed as the new one.
+    if (view.doc) view.doc.destroy();
+    view.doc = null;
+    labels();
     try {
       const pdf = await pdfjs();
       const doc = await pdf.getDocument({
@@ -76,7 +80,6 @@
         doc.destroy();
         return;
       }
-      if (view.doc) view.doc.destroy();
       view.doc = doc;
       view.page = 1;
       $("pdfView").scrollTop = 0;

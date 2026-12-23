@@ -300,7 +300,7 @@ html[data-theme=light] .document-card { border-color: #4d6178; }
 .findings li.finding.selected { background: var(--app-tool-surface-deep); box-shadow: inset 2px 0 0 var(--app-accent); }
 .findings li.finding .code, .findings li.finding .msg, .findings li.finding .element { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .findings li.finding .msg { color: var(--app-text-secondary); }
-.findings li.finding .ln, .findings li.findings-header .ln { text-align: right; color: var(--app-text-secondary); }
+.findings li.finding .ln, .findings li.findings-header .ln { text-align: right; white-space: nowrap; color: var(--app-text-secondary); }
 .findings .sev-error { fill: var(--app-error, #d92d20); }
 .findings .sev-warning { fill: var(--app-warning-icon, #f79009); }
 .findings .sev-info { fill: var(--app-link); }

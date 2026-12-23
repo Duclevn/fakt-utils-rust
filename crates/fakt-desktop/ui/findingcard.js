@@ -114,8 +114,8 @@
   };
 
   function xmlCard(issue, index) {
-    const rows = [...document.querySelectorAll("#findings .finding")];
-    const position = rows.findIndex((r) => Number(r.dataset.index) === index) + 1;
+    const rows = shownFindings();
+    const position = rows.indexOf(index) + 1;
     const card = base(issue);
     const header = el("div", "finding-header");
     header.innerHTML = icon(isError(issue) ? "ERROR_ICON" : "WARNING_ICON", 16, isError(issue) ? "sev-error" : "sev-warning");
@@ -196,12 +196,14 @@
     if (!issue) return;
     const line = state.lines[index];
     if (!line) {
-      const row = document.querySelector(`#findings .finding[data-index="${index}"]`);
+      const row = rowOf(index);
       if (!row) return;
       const item = el("li", "finding-row-card");
       item.append(rowCard(issue));
       row.after(item);
       item.scrollIntoView({ block: "nearest" });
+      // The keys follow, so that Ctrl+C copies this finding and not the one before.
+      if (document.activeElement?.closest("#findings")) rowOf(index)?.focus({ preventScroll: true });
       shown = { index, row: item };
       return;
     }
@@ -211,7 +213,7 @@
     xmlEditor.view.dispatch({ selection: { anchor: mark.caret } });
     updateCursor();
     // Stepping from the table leaves the keys with the table, as in the Java app.
-    if (!editorWasFocused) document.querySelector(`#findings .finding[data-index="${index}"]`)?.focus({ preventScroll: true });
+    if (!editorWasFocused) rowOf(index)?.focus({ preventScroll: true });
     const layer = el("div", "finding-layer");
     layer.id = "findingLayer";
     const band = el("div", `finding-band${isError(issue) ? "" : " warning"}`);
@@ -276,7 +278,7 @@
     shown.layer?.remove();
     shown.row?.remove();
     shown = null;
-    if (refocus) document.querySelector(`#findings .finding[data-index="${index}"]`)?.focus({ preventScroll: true });
+    if (refocus) rowOf(index)?.focus({ preventScroll: true });
   }
 
   // An edit at or above the card's line moves the line: the card closes.
@@ -297,5 +299,7 @@
     });
   }
 
-  window.faktCard = { show, hide, place, edited, attach, shownIndex: () => (shown ? shown.index : -1) };
+  window.faktCard = { show, hide, place, edited, attach, shownIndex: () => (shown ? shown.index : -1),
+    // The card open under a row of the table: its finding and its list item.
+    rowCard: () => (shown?.row ? { index: shown.index, item: shown.row } : null) };
 })();

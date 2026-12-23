@@ -27,7 +27,6 @@ const state = {
   filter: "all",
   selected: -1,
   validateTimer: 0,
-  validateRun: 0,
   profile: "DEFAULT", // Auto, or FRANCE_CTC
   ruleVersion: "",    // "" is the rule set's default version
   tabs: [],           // the opened invoice first, then the outputs made from it (Converted CII, ...)
@@ -118,12 +117,33 @@ async function pickAndOpen() {
   if (path) await openPath(Array.isArray(path) ? path[0] : path);
 }
 
-async function openPath(path) {
+let openRun = 0;
+// The save under way, from its first question to its last write. What would change the tab in view
+// waits for it, so that the invoice asked about is the one written.
+let saveWork = Promise.resolve();
+const saveDone = () => saveWork;
+// An invoice and the copy that Save as opened in its place are one family: results for one suit the other.
+const familyOf = (doc) => (doc.family ??= Symbol("invoice"));
+function saving(work) {
+  saveWork = Promise.allSettled([saveWork, work]);
+  return work;
+}
+
+async function openPath(path, ofSave = false) {
+  const run = ++openRun;
+  const before = state.tabs.map(tabXml);
   closePage();
   busy(true);
   status("Opening…");
   try {
     const doc = await invoke("open_invoice", { path });
+    if (!ofSave) await saveDone();
+    if (run !== openRun) return; // another file was opened meanwhile
+    // What was typed while the file loaded is not thrown away unasked.
+    if (state.tabs.length !== before.length || state.tabs.some((t, i) => tabXml(t) !== before[i])) {
+      status("");
+      if (!(await confirmDiscard()) || run !== openRun) return;
+    }
     // A CDAR message has only the France CTC rules: the profile switches, and the status says so.
     let note = "";
     if (doc.cdar && state.profile !== "FRANCE_CTC") {
@@ -137,10 +157,11 @@ async function openPath(path) {
     status(`Opened ${doc.name}.${note}`);
     window.faktPeppol?.refreshInvoice(doc.source, null);
   } catch (e) {
+    if (run !== openRun) return;
     status("");
     toast(String(e), true);
   } finally {
-    busy(false);
+    if (run === openRun) busy(false);
   }
 }
 
@@ -268,40 +289,53 @@ $("overview").addEventListener("click", (e) => {
 
 const SEVERITY_ORDER = { FATAL: 0, ERROR: 1, WARNING: 2, INFO: 3, OK: 4 };
 
-async function setReport(report, stale) {
-  window.faktCard?.hide(false);
+// Shows `report` on the tab it is about, made from that tab's text `xml`. The user may have gone to another
+// tab, typed or closed the invoice meanwhile: the report never lands on another tab, and says it is out of
+// date when the text has changed. False when it was dropped.
+async function setReport(report, stale, tab = activeTab(), xml = tab ? tabXml(tab) : "") {
   // No report (an invoice just opened): the drawer says "Not validated yet" with its hint.
   if (!report) {
-    ++state.validateRun;
+    window.faktCard?.hide(false);
     state.report = null;
     state.stale = false;
     state.selected = -1;
     state.lines = [];
     renderReport();
     updateGutter();
-    return;
+    return true;
   }
-  if (report.invoice && state.doc) renderOverview(report.invoice, state.doc);
   // The most serious findings first; within a severity, in the order the rules reported them.
   report.issues = report.issues
     .map((issue, i) => ({ issue, i }))
     .sort((a, b) => (SEVERITY_ORDER[a.issue.severity] ?? 5) - (SEVERITY_ORDER[b.issue.severity] ?? 5) || a.i - b.i)
     .map(({ issue }) => issue);
-  state.report = report;
-  state.stale = stale;
-  state.selected = -1;
-  const run = ++state.validateRun;
+  report.rules ??= rulesKey();
+  const run = (tab.reportRun = (tab.reportRun || 0) + 1);
   const locations = report.issues.map((i) => i.location || "");
   let lines = [];
   try {
-    lines = await invoke("locate_many", { xml: xmlText(), locations });
+    lines = await invoke("locate_many", { xml, locations });
   } catch (_) {
     lines = locations.map(() => null);
   }
-  if (run !== state.validateRun) return;
+  if (run !== tab.reportRun || !state.tabs.includes(tab)) return false;
+  const otherRules = report.rules !== rulesKey();
+  stale = stale || xml !== tabXml(tab) || otherRules;
+  if (tab !== activeTab()) {
+    Object.assign(tab, { report, lines, stale });
+    return true;
+  }
+  window.faktCard?.hide(false);
+  if (report.invoice && state.doc) renderOverview(report.invoice, state.doc);
+  state.report = report;
   state.lines = lines;
+  state.stale = stale;
+  state.selected = -1;
   renderReport();
   updateGutter();
+  // Another profile was chosen while this was checked: once more, with that one.
+  if (otherRules) scheduleValidation();
+  return true;
 }
 
 // ValidationVerdict.resultParts: "Validation results: passed", "… 2 errors, 1 warning", "… passed with 1 warning".
@@ -345,7 +379,7 @@ function matchesFilter(issue) {
 
 function renderReport() {
   // A card opened under a row goes with the rows: it comes back once they are drawn again.
-  const rowCard = document.querySelector("#findings .finding-row-card") ? window.faktCard.shownIndex() : -1;
+  const rowCard = window.faktCard.rowCard() ? window.faktCard.shownIndex() : -1;
   if (rowCard >= 0) window.faktCard.hide(false);
   renderVerdict();
   const r = state.report;
@@ -368,6 +402,7 @@ function renderReport() {
     $("versionGroup").classList.toggle("older", !rs.defaultUsed);
   }
   const list = $("findings");
+  table.rows = [];
   if (!r) {
     list.innerHTML = "";
     return;
@@ -388,26 +423,109 @@ function renderReport() {
     return;
   }
   const count = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-  const sevIcon = (s) => s === "ERROR" || s === "FATAL_ERROR" || s === "FATAL" ? icon("ERROR_ICON", 16, "sev-error") : s === "WARNING" ? icon("WARNING_ICON", 16, "sev-warning") : icon("INFO_ICON", 16, "sev-info");
-  let html = `<li class="findings-header"><span></span><span>Code</span><span>Message</span><span>Element</span><span class="ln">Line</span></li>`;
   for (const set of [...new Set([...sets, ...items.map(({ issue }) => issue.set)])]) {
     const group = items.filter(({ issue }) => issue.set === set);
     if (!group.length) continue;
     const errors = group.filter(({ issue }) => issue.blocking).length;
     const warnings = group.filter(({ issue }) => issue.severity === "WARNING").length;
     const parts = [errors ? count(errors, "error") : "", warnings ? count(warnings, "warning") : ""].filter(Boolean);
-    if (grouped) html += `<li class="findings-group"><span>${esc(set)}</span>${parts.length ? ` · ${parts.map((p) => `<span>${esc(p)}</span>`).join(", ")}` : ""}</li>`;
-    html += group.map(({ issue, i }) => {
-      const line = state.lines[i];
-      // The finding itself is the validator's text and stays as it is, as in the Java app.
-      return `<li class="finding${i === state.selected ? " selected" : ""}" data-index="${i}" tabindex="0" title="${esc(issue.copyText)}" data-no-i18n>
-        ${sevIcon(issue.severity)}<span class="code">${esc(issue.code)}</span><span class="msg">${esc(cleanMessage(issue))}</span><span class="element">${esc(elementOf(issue))}</span><span class="ln">${line ? esc(tr(`Ln ${line[0]}`)) : ""}</span>
-      </li>`;
-    }).join("");
+    if (grouped) table.rows.push({ i: -1, html: `<li class="findings-group"><span>${esc(set)}</span>${parts.length ? ` · ${parts.map((p) => `<span>${esc(p)}</span>`).join(", ")}` : ""}</li>` });
+    for (const { i } of group) table.rows.push({ i });
   }
-  list.innerHTML = html;
+  drawRows(true);
   if (rowCard >= 0 && rowCard === state.selected) window.faktCard.show(rowCard);
 }
+
+// The rows of the findings table as shown (a finding's index in the report, or a set's heading with -1).
+// Only those in sight, and some on each side, are in the page: a large invoice can have ten thousand.
+// `heights`: of a finding's row and of a heading, measured once drawn.
+const table = { rows: [], from: 0, to: 0, heights: { finding: 24, group: 26 } };
+const ROWS_BESIDE = 40;
+
+function findingRow(i) {
+  const issue = state.report.issues[i];
+  const line = state.lines[i];
+  const s = issue.severity;
+  const sev = s === "ERROR" || s === "FATAL_ERROR" || s === "FATAL" ? icon("ERROR_ICON", 16, "sev-error") : s === "WARNING" ? icon("WARNING_ICON", 16, "sev-warning") : icon("INFO_ICON", 16, "sev-info");
+  // The finding itself is the validator's text and stays as it is, as in the Java app.
+  return `<li class="finding${i === state.selected ? " selected" : ""}" data-index="${i}" tabindex="0" title="${esc(issue.copyText)}" data-no-i18n>
+        ${sev}<span class="code">${esc(issue.code)}</span><span class="msg">${esc(cleanMessage(issue))}</span><span class="element">${esc(elementOf(issue))}</span><span class="ln">${line ? esc(tr(`Ln ${line[0]}`)) : ""}</span>
+      </li>`;
+}
+
+// The height of the rows from `a` up to `b`, with the card open under one of them.
+function rowsHeight(a, b) {
+  let h = 0;
+  const card = window.faktCard.rowCard();
+  for (let k = a; k < b; k++) {
+    const { i } = table.rows[k];
+    h += i < 0 ? table.heights.group : table.heights.finding;
+    if (card && i === card.index) h += table.cardHeight || 0;
+  }
+  return h;
+}
+
+function drawRows(force = false) {
+  const list = $("findings");
+  const { rows } = table;
+  if (!rows.length) return;
+  // The rows in sight, from the scroll position.
+  const above = list.scrollTop, below = above + (list.clientHeight || 600);
+  let first = 0, last = rows.length;
+  for (let k = 0, y = 0; k < rows.length; k++) {
+    y += rowsHeight(k, k + 1);
+    if (y < above) first = k + 1;
+    if (y > below) { last = k + 1; break; }
+  }
+  if (!force && first >= table.from && last <= table.to) return;
+  const from = Math.max(0, first - ROWS_BESIDE), to = Math.min(rows.length, last + ROWS_BESIDE);
+  const card = window.faktCard.rowCard();
+  if (card?.item.isConnected) table.cardHeight = card.item.offsetHeight;
+  const focused = document.activeElement?.closest("#findings .finding")?.dataset.index;
+  table.from = from;
+  table.to = to;
+  const space = (h) => (h > 0 ? `<li aria-hidden="true" style="height:${h}px;padding:0;border:0"></li>` : "");
+  list.innerHTML = `<li class="findings-header"><span></span><span>Code</span><span>Message</span><span>Element</span><span class="ln">Line</span></li>`
+    + space(rowsHeight(0, from)) + rows.slice(from, to).map((row) => row.html || findingRow(row.i)).join("") + space(rowsHeight(to, rows.length));
+  if (card) list.querySelector(`.finding[data-index="${card.index}"]`)?.after(card.item);
+  // The keys stay with the table when the row that had them went out of sight.
+  if (focused !== undefined) (list.querySelector(`.finding[data-index="${focused}"]`) || list).focus({ preventScroll: true });
+  // Rows are one line high; the first ones drawn give the heights at this text size.
+  // Exact, without the interface zoom: a rounded height would add up over thousands of rows.
+  const scale = list.getBoundingClientRect().width / list.offsetWidth || 1;
+  const height = (row) => (row ? Math.round((row.getBoundingClientRect().height / scale) * 1000) / 1000 : 0);
+  const finding = height(list.querySelector(".finding")), group = height(list.querySelector(".findings-group"));
+  const changed = (finding && finding !== table.heights.finding) || (group && group !== table.heights.group);
+  if (finding) table.heights.finding = finding;
+  if (group) table.heights.group = group;
+  if (changed && !table.measuring) {
+    table.measuring = true;
+    drawRows(true);
+    table.measuring = false;
+  }
+}
+
+// The finding's row in the page, drawn and scrolled to when it was out of sight; null when the filter hides it.
+function rowOf(index) {
+  const list = $("findings");
+  const find = () => list.querySelector(`.finding[data-index="${index}"]`);
+  const at = table.rows.findIndex((row) => row.i === index);
+  if (at < 0) return null;
+  if (!find()) {
+    list.scrollTop = Math.max(0, rowsHeight(0, at) - list.clientHeight / 2);
+    drawRows(true);
+  }
+  return find();
+}
+
+// The findings shown, in the table's order.
+function shownFindings() {
+  return table.rows.filter((row) => row.i >= 0).map((row) => row.i);
+}
+
+$("findings").tabIndex = -1;
+$("findings").addEventListener("scroll", () => drawRows());
+new ResizeObserver(() => drawRows()).observe($("findings"));
 
 // The term table of BtPathTable: each term by id, and the terms at each path of the three syntaxes.
 let btTable = null;
@@ -535,13 +653,13 @@ document.addEventListener("keydown", (e) => {
 // The finding `delta` rows from the selected one in the table as shown; with none selected, F8 starts at
 // the first and Shift+F8 at the last.
 function stepFinding(delta) {
-  const rows = [...document.querySelectorAll("#findings .finding")];
+  const rows = shownFindings();
   if (!rows.length) return false;
-  const current = rows.findIndex((r) => Number(r.dataset.index) === state.selected);
+  const current = rows.indexOf(state.selected);
   const next = current < 0 ? (delta > 0 ? 0 : rows.length - 1) : (current + delta + rows.length) % rows.length;
   if (!$("drawer").classList.contains("open")) window.faktShell?.setDrawer(true);
-  selectFinding(Number(rows[next].dataset.index));
-  rows[next].scrollIntoView({ block: "nearest" });
+  selectFinding(rows[next]);
+  rowOf(rows[next])?.scrollIntoView({ block: "nearest" });
   return true;
 }
 
@@ -562,16 +680,29 @@ function selectFinding(index) {
 async function validateNow() {
   if (!state.doc) return;
   clearTimeout(state.validateTimer);
+  const tab = activeTab();
+  const xml = xmlText();
+  const profile = state.profile;
+  const rules = rulesKey();
+  const run = (tab.validateRun = (tab.validateRun || 0) + 1);
+  // An older report whose lines are still being looked up is not shown any more.
+  tab.reportRun = (tab.reportRun || 0) + 1;
   busy(true);
   status("Validating…");
   try {
     const report = isDirty() || isOutput()
-      ? await invoke("validate_text", { path: state.path, xml: xmlText(), ...ruleArgs() })
+      ? await invoke("validate_text", { path: state.path, xml, ...ruleArgs() })
       : await invoke("validate_file", { path: state.path, ...ruleArgs() });
-    await setReport(report, false);
-    if (report && (report.blockingCount > 0 || report.warningCount > 0)) window.faktShell?.setDrawer(true);
+    if (report) report.rules = rules;
+    // A newer validation of this tab, or a closed tab, needs no report.
+    if (run !== tab.validateRun || !(await setReport(report, false, tab, xml))) {
+      if (state.tabs.includes(tab)) status("");
+      return;
+    }
+    const shown = tab === activeTab();
+    if (shown && report && (report.blockingCount > 0 || report.warningCount > 0)) window.faktShell?.setDrawer(true);
     // "Auto validation finished: 0 errors, 2 warnings." (validation.finished.format)
-    countsStatus(`${state.profile === "FRANCE_CTC" ? "France CTC" : "Auto"} validation finished: \u0001.`, report, isOutput() ? activeTab() : null);
+    countsStatus(`${profile === "FRANCE_CTC" ? "France CTC" : "Auto"} validation finished: \u0001.`, report, tab.kind === "output" || !shown ? tab : null);
   } catch (e) {
     toast(String(e), true);
     status("");
@@ -579,6 +710,9 @@ async function validateNow() {
     busy(false);
   }
 }
+
+// The rules a report was made with: after another profile or version was chosen it is not current.
+const rulesKey = () => `${state.profile}|${state.ruleVersion || ""}`;
 
 function ruleArgs() {
   return { ruleSetVersion: state.ruleVersion || null, profile: state.profile };
@@ -590,10 +724,15 @@ function scheduleValidation() {
   renderVerdict();
   clearTimeout(state.validateTimer);
   state.validateTimer = setTimeout(async () => {
+    const tab = activeTab();
+    if (!tab) return;
     const xml = xmlText();
+    const rules = rulesKey();
+    const run = (tab.validateRun = (tab.validateRun || 0) + 1);
     try {
       const report = await invoke("validate_text", { path: state.path, xml, ...ruleArgs() });
-      if (xml === xmlText()) await setReport(report, false);
+      if (report) report.rules = rules;
+      if (run === tab.validateRun && state.tabs.includes(tab) && xml === tabXml(tab)) await setReport(report, false, tab, xml);
     } catch (_) {
       /* the next edit or Validate tries again */
     }
@@ -604,7 +743,11 @@ function scheduleValidation() {
 // Saving
 
 // Ctrl+S: the invoice's own file (Java's saveInvoice asks first), or an output's file.
-async function save() {
+function save() {
+  return saving(saveInvoice());
+}
+
+async function saveInvoice() {
   if (isOutput()) return saveOutput();
   if (!state.doc || !isDirty() || state.saving) return;
   const choice = await faktDialog.ask({
@@ -635,7 +778,6 @@ async function writeInvoice(target) {
     const check = await invoke("check_save", { path, xml });
     let allowInvalid = false;
     if (check.blockingCount > 0) {
-      hold(false);
       const pdf = state.doc.type === "PDF";
       const perSet = [...new Set(check.issues.map((i) => i.set))]
         .map((set) => {
@@ -647,7 +789,9 @@ async function writeInvoice(target) {
         })
         .filter(Boolean)
         .join("\n");
+      // The window takes input again only once the question is on screen.
       await setReport(check, false);
+      hold(false);
       countsStatus("Save validation found issues: \u0001.", check);
       const choice = await faktDialog.ask({
         kind: "warning",
@@ -671,7 +815,7 @@ async function writeInvoice(target) {
     let result = await invoke("save_invoice", { path, xml, target, allowInvalid, openFiles: openFiles() });
     if (result.signed) {
       hold(false);
-      result = await offerUnsignedCopy(path, xml, target, allowInvalid, result.signed);
+      result = await offerUnsignedCopy(path, xml, target, allowInvalid, result.signed, hold);
       if (!result) return;
       target = result.wrote;
     }
@@ -686,7 +830,7 @@ async function writeInvoice(target) {
   }
 }
 
-async function offerUnsignedCopy(path, xml, attempted, allowInvalid, message) {
+async function offerUnsignedCopy(path, xml, attempted, allowInvalid, message, hold) {
   const choice = await faktDialog.ask({
     kind: "warning",
     title: "Save signed invoice failed",
@@ -701,18 +845,22 @@ async function offerUnsignedCopy(path, xml, attempted, allowInvalid, message) {
     filters: [{ name: "PDF invoice", extensions: ["pdf"] }],
   });
   if (!target) return null;
+  hold(true);
   return await invoke("save_unsigned_copy", { path, xml, target, allowInvalid, openFiles: openFiles() });
 }
 
 async function afterSave(result, target, xml) {
-  state.savedXml = xml;
+  // A copy does not save the open invoice: it stays unsaved when the copy cannot be opened.
+  if (!target) state.savedXml = xml;
   if (target) {
     // The copy is now the open invoice (applyLoadedDocument); converted outputs stay beside it.
     const before = state.tabs;
     const outputs = before.filter((t) => t.kind === "output");
-    await openPath(result.wrote);
+    const family = familyOf(state.doc);
+    await openPath(result.wrote, true);
     // A copy that could not be opened leaves the window, and its tabs, as they were.
     if (state.tabs !== before) {
+      state.doc.family = family;
       state.tabs.push(...outputs);
       renderTabs();
     }
@@ -738,7 +886,11 @@ async function afterSave(result, target, xml) {
 }
 
 // File > Save as: an output's file, or a copy of the invoice in its own kind (saveInvoiceAs).
-async function saveXmlAs() {
+function saveXmlAs() {
+  return saving(saveInvoiceAs());
+}
+
+async function saveInvoiceAs() {
   if (!state.doc || state.saving) return;
   if (isOutput()) return saveOutput();
   const pdf = state.doc.type === "PDF";
@@ -876,7 +1028,6 @@ async function selectTab(index) {
   state.savedXml = tab.kind === "invoice" ? tab.saved : tab.saved ?? "";
   state.path = tab.path || tab.suggestedPath;
   state.selected = -1;
-  state.validateRun++;
   state.report = tab.report || null;
   state.lines = tab.lines || [];
   state.stale = !!tab.stale;
@@ -889,6 +1040,11 @@ async function selectTab(index) {
   updateDirty();
   renderTabs();
   showMode();
+  // Checked with other rules than those chosen now: out of date, and checked again.
+  if (tab.report && tab.report.rules !== rulesKey()) {
+    scheduleValidation();
+    updateGutter();
+  }
 }
 
 // The document row's tabs: the invoice's file, then each generated output (FacturxDesktopApp.documentRow).
@@ -950,14 +1106,17 @@ async function saveOutput() {
     return;
   }
   try {
-    const xml = xmlText();
+    const xml = tabXml(tab);
     const wrote = await invoke("save_xml_as", { path, xml });
     tab.path = wrote;
     rememberRecent(wrote);
     tab.saved = xml;
-    state.savedXml = xml;
-    state.path = wrote;
-    updateDirty();
+    // The window's own path and saved text change only while this output still shows.
+    if (tab === activeTab()) {
+      state.savedXml = xml;
+      state.path = wrote;
+      updateDirty();
+    } else renderTabs();
     status(`Saved ${baseName(wrote)}.`);
   } catch (e) {
     toast(String(e), true);
@@ -976,7 +1135,7 @@ function samePath(a, b) {
 // ---------------------------------------------------------------------------------------------
 // Views: the original PDF, the XML, and the invoice drawn from its XML.
 
-const pdfCache = { original: null, rendered: new Map(), stale: false };
+const pdfCache = { original: null, rendered: new Map(), stale: false, run: 0 };
 
 function availableModes() {
   const tab = activeTab();
@@ -1013,10 +1172,15 @@ async function showMode() {
   if (xml) return;
   if (tab.mode === "PDF") {
     try {
-      if (!pdfCache.original) pdfCache.original = await invoke("read_pdf", { path: state.doc.source });
+      if (!pdfCache.original) {
+        window.faktViewer.clear("");
+        const bytes = await invoke("read_pdf", { path: state.doc.source });
+        if (!state.tabs.includes(tab)) return; // another invoice was opened meanwhile
+        pdfCache.original = bytes;
+      }
       if (activeTab() === tab && tab.mode === "PDF") await window.faktViewer.show(pdfCache.original.slice(0));
     } catch (e) {
-      window.faktViewer.clear(String(e));
+      if (activeTab() === tab && tab.mode === "PDF") window.faktViewer.clear(String(e));
     }
     return;
   }
@@ -1027,16 +1191,22 @@ async function visualize(tab) {
   const xml = tabXml(tab);
   let bytes = pdfCache.rendered.get(xml);
   if (!bytes) {
+    const run = ++pdfCache.run;
     window.faktViewer.clear("Visualizing invoice…");
     busy(true);
     status("Visualizing invoice…");
     try {
       bytes = await invoke("visualize", { xml });
+      // Kept only while it is what the shown tab would draw.
+      if (tab !== activeTab() || xml !== tabXml(tab)) {
+        if (run === pdfCache.run) status("");
+        return;
+      }
       pdfCache.rendered.clear();
       pdfCache.rendered.set(xml, bytes);
       status("Rendered the invoice from its XML.");
     } catch (e) {
-      status("");
+      if (run === pdfCache.run) status("");
       if (activeTab() === tab && tab.mode === "RENDERED") window.faktViewer.clear(`Visualize failed: ${e}`);
       return;
     } finally {
@@ -1050,8 +1220,10 @@ async function visualize(tab) {
 // shows it, into a file beside the invoice named <invoice>-visualization.pdf.
 async function saveVisualizationAs() {
   const tab = activeTab();
-  if (!tab || !pdfCache.rendered.size) return;
-  const xml = [...pdfCache.rendered.keys()][0];
+  if (!tab) return;
+  // Only this tab's own rendering, never the one another tab left behind.
+  const xml = tabXml(tab);
+  if (!pdfCache.rendered.has(xml)) return;
   const source = state.doc ? state.doc.source : "";
   const stem = source ? baseName(source).replace(/\.[^.]+$/, "") : "invoice";
   const folder = source ? folderOf(source) : "";
@@ -1080,7 +1252,11 @@ async function saveVisualizationAs() {
 
 // Repair PDF container (FacturxDesktopApp.repairPdfContainer): the Factur-X PDF saved again into a new file,
 // its XMP and attachment metadata rebuilt; the original stays as it is, and the repaired copy opens.
-async function repairPdfContainer() {
+function repairPdfContainer() {
+  return saving(repairPdfContainerAs());
+}
+
+async function repairPdfContainerAs() {
   if (!state.doc || state.doc.type !== "PDF") return;
   if (state.tabs.some(tabDirty)) {
     await dialog.message("Save or discard the XML editor changes before repairing the PDF container.", { title: "Repair unavailable", kind: "error" });
@@ -1101,7 +1277,10 @@ async function repairPdfContainer() {
   const go = await dialog.ask(
     `${tr("Rebuild the hybrid PDF container?")}\n\n${tr(`The app will preserve the embedded invoice XML, rebuild the Factur-X XMP and attachment metadata, validate the staged PDF, and write the repaired copy to:\n\n${path}`)}`,
     { title: "Repair Factur-X PDF", kind: "info", okLabel: "Create repaired copy", cancelLabel: "Cancel" });
-  if (go) await writeInvoice(path);
+  if (!go) return;
+  // The invoice is repaired, whichever tab is in view.
+  if (isOutput()) await selectTab(0);
+  await writeInvoice(path);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1331,10 +1510,13 @@ function openFiles() {
 async function convertSyntax(to) {
   if (!state.doc) return;
   const from = to === "CII" ? "UBL" : "CII";
+  const family = familyOf(state.doc);
   busy(true);
   status(`Converting ${from} to ${to}...`);
   try {
     const result = await invoke("convert_syntax", { xml: xmlText(), source: state.doc.source, to });
+    await saveDone();
+    if (state.doc?.family !== family) return; // another invoice was opened meanwhile
     await addOutputTab(result);
     status(result.announce);
     if (result.lost.length) {
@@ -1350,6 +1532,7 @@ async function convertSyntax(to) {
 
 async function convertToPdf(xrechnung) {
   if (!state.doc) return;
+  const xml = xmlText();
   const title = xrechnung ? "Convert to ZUGFeRD XRECHNUNG PDF" : "Convert to Factur-X / ZUGFeRD PDF";
   const names = await invoke("default_names", { sourceName: selectedSourceName() });
   const path = await dialog.save({
@@ -1361,7 +1544,7 @@ async function convertToPdf(xrechnung) {
   busy(true);
   status(xrechnung ? "Converting to a ZUGFeRD XRECHNUNG PDF..." : "Converting to a Factur-X / ZUGFeRD PDF...");
   try {
-    const copy = await invoke("convert_to_pdf", { xml: xmlText(), target: path, xrechnung, openFiles: openFiles() });
+    const copy = await invoke("convert_to_pdf", { xml, target: path, xrechnung, openFiles: openFiles() });
     status(`Saved the PDF as ${copy.name}.`);
     rememberRecent(copy.path);
     busy(false);
@@ -1382,6 +1565,7 @@ async function convertToPdf(xrechnung) {
 
 async function saveAnonymizedCopy() {
   if (!state.doc) return;
+  const xml = xmlText();
   await refreshReasons();
   const syntax = reasons.syntax;
   if (!syntax) {
@@ -1404,7 +1588,7 @@ async function saveAnonymizedCopy() {
   busy(true);
   status("Anonymizing invoice...");
   try {
-    const result = await invoke("anonymized_copy", { xml: xmlText(), target: path, pdf: preferPdf, openFiles: openFiles() });
+    const result = await invoke("anonymized_copy", { xml, target: path, pdf: preferPdf, openFiles: openFiles() });
     rememberRecent(result.path);
     status(result.announce);
   } catch (e) {
@@ -1511,13 +1695,21 @@ setAppZoom(Number(localStorage.getItem(ZOOM_KEY)) || 1, false);
 async function closeInvoice() {
   if (!state.doc || !(await confirmDiscard())) return;
   clearTimeout(state.validateTimer);
+  // A file still being opened does not come back after this.
+  openRun++;
+  busy(false);
   window.faktCard.hide(false);
   state.doc = null;
   state.tabs = [];
   state.active = 0;
-  state.report = null;
   state.path = "";
+  state.savedXml = "";
   xmlEditor.value = "";
+  // Nothing of the closed invoice stays: its findings, its PDF, its rendering.
+  setReport(null, false);
+  pdfCache.original = null;
+  pdfCache.rendered.clear();
+  invoke("forget_visualization").catch(() => {});
   $("workspace").hidden = true;
   $("start").hidden = false;
   $("docTitle").hidden = true;
@@ -1665,9 +1857,19 @@ $("unfoldAllBtn").addEventListener("click", () => xmlEditor.unfoldAll());
 $("formatBtn").addEventListener("click", async () => {
   try {
     // The same indentation as the Java app's Format command, as one step of undo.
-    const formatted = await invoke("pretty_print", { xml: xmlEditor.value });
-    xmlEditor.replaceAll(formatted);
-    xmlEditor.focus();
+    const tab = activeTab();
+    const xml = xmlText();
+    const formatted = await invoke("pretty_print", { xml });
+    // Text typed meanwhile stays; so does the text of a tab chosen meanwhile.
+    if (!state.tabs.includes(tab) || tabXml(tab) !== xml) return;
+    if (tab === activeTab()) {
+      xmlEditor.replaceAll(formatted);
+      xmlEditor.focus();
+    } else {
+      tab.xml = formatted.replace(/\r\n?/g, "\n");
+      tab.stale = !!tab.report;
+      renderTabs();
+    }
   } catch (e) {
     toast(String(e), true);
   }
@@ -1677,8 +1879,8 @@ function onEdit() {
   window.faktCard.edited();
   pdfCache.stale = true;
   updateDirty();
-  updateGutter();
   scheduleValidation();
+  updateGutter();
 }
 
 xmlEditor = window.FaktCM.create($("editorView"), { onChange: onEdit, onCursor: updateCursor });

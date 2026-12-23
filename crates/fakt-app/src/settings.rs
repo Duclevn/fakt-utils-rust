@@ -1,0 +1,148 @@
+//! What the app keeps from one run to the next: a small text file with a line for each value. A file that
+//! cannot be read or written costs the user no work, so nobody is told.
+
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+const FILE: &str = "settings.txt";
+/// It never gets near this; whatever is larger is no file of this app.
+const MOST: u64 = 1 << 20;
+/// As many as the Java app keeps.
+pub const RECENT: usize = 3;
+
+/// One of these is read when the app starts, and written at every change.
+#[derive(Debug, Default)]
+pub struct Settings {
+    /// None when it is kept nowhere.
+    file: Option<PathBuf>,
+    /// The folder of the last invoice, for the next file dialog.
+    folder: Option<PathBuf>,
+    /// The last one first.
+    recent: Vec<PathBuf>,
+    /// Lines of another version of the app. They stay as they are.
+    other: Vec<String>,
+}
+
+/// The user's folder for the settings of this app.
+pub fn folder() -> Option<PathBuf> {
+    let from = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
+    if cfg!(windows) {
+        from("APPDATA").map(|p| p.join("Fakt-utils"))
+    } else if cfg!(target_os = "macos") {
+        from("HOME").map(|p| p.join("Library/Application Support/Fakt-utils"))
+    } else {
+        from("XDG_CONFIG_HOME").or_else(|| from("HOME").map(|p| p.join(".config"))).map(|p| p.join("fakt-utils"))
+    }
+}
+
+impl Settings {
+    pub fn load(folder: Option<&Path>) -> Settings {
+        let mut settings = Settings { file: folder.map(|f| f.join(FILE)), ..Settings::default() };
+        let text = settings.file.as_ref().and_then(|f| read(f).ok()).unwrap_or_default();
+        for line in text.lines().filter(|l| !l.trim().is_empty()) {
+            match line.split_once('=') {
+                Some(("folder", path)) => settings.folder = Some(path.into()),
+                Some(("recent", path)) if settings.recent.len() < RECENT => settings.recent.push(path.into()),
+                Some(("recent", _)) => {}
+                _ => settings.other.push(line.into()),
+            }
+        }
+        settings
+    }
+
+    /// Where the next file dialog starts. It may be gone; to look can take long on a network drive, and the
+    /// dialog does that on a thread of its own.
+    pub fn folder(&self) -> Option<&Path> {
+        self.folder.as_deref()
+    }
+    pub fn recent(&self) -> &[PathBuf] {
+        &self.recent
+    }
+
+    /// The user opened this file, or saved it.
+    pub fn remember(&mut self, file: &Path) {
+        self.recent.retain(|r| !is_same(r, file));
+        self.recent.insert(0, file.to_path_buf());
+        self.recent.truncate(RECENT);
+        self.save();
+    }
+    /// The user opened something from this folder.
+    pub fn set_folder(&mut self, folder: &Path) {
+        if self.folder.as_deref() != Some(folder) {
+            self.folder = Some(folder.to_path_buf());
+            self.save();
+        }
+    }
+    pub fn forget(&mut self, file: &Path) {
+        self.recent.retain(|r| !is_same(r, file));
+        self.save();
+    }
+    pub fn forget_all(&mut self) {
+        self.recent.clear();
+        self.save();
+    }
+
+    fn save(&self) {
+        let Some(file) = &self.file else { return };
+        let mut lines: Vec<String> = vec![];
+        // A name that is no Unicode, or has a line end in it, cannot be kept in a text file.
+        let mut add = |key: &str, path: &Path| lines.extend(path.to_str().filter(|p| !p.contains(['\n', '\r'])).map(|p| format!("{key}={p}")));
+        self.folder.iter().for_each(|f| add("folder", f));
+        self.recent.iter().for_each(|f| add("recent", f));
+        lines.extend(self.other.iter().cloned());
+        let _ = write(file, &(lines.join("\n") + "\n"));
+    }
+}
+
+/// Windows tells no difference between capital and small letters.
+fn is_same(a: &Path, b: &Path) -> bool {
+    a == b || cfg!(windows) && a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase()
+}
+
+/// All of it or nothing: the app can end at any moment.
+fn write(file: &Path, text: &str) -> std::io::Result<()> {
+    let folder = file.parent().unwrap_or(Path::new(""));
+    std::fs::create_dir_all(folder)?;
+    // A name nobody can foresee, for two windows of the app can write at once; and for this user only.
+    let mut new = tempfile::Builder::new().prefix(".settings-").tempfile_in(folder)?;
+    new.write_all(text.as_bytes())?;
+    new.persist(file).map(drop).map_err(|e| e.error)
+}
+
+fn read(file: &Path) -> std::io::Result<String> {
+    let mut text = String::new();
+    std::fs::File::open(file)?.take(MOST).read_to_string(&mut text)?;
+    Ok(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_next_run_finds_what_this_one_kept() {
+        let folder = std::env::temp_dir().join(format!("fakt-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let mut settings = Settings::load(Some(&folder));
+        assert!(settings.recent().is_empty() && settings.folder().is_none());
+        for name in ["a.xml", "b.xml", "é=ß.pdf", "a.xml", "d.xml"] {
+            settings.remember(Path::new(name));
+        }
+        settings.set_folder(&folder);
+        let recent = |s: &Settings| s.recent().iter().map(|p| p.display().to_string()).collect::<Vec<_>>();
+        assert_eq!(recent(&settings), ["d.xml", "a.xml", "é=ß.pdf"]);
+        let file = folder.join(FILE);
+        std::fs::write(&file, std::fs::read_to_string(&file).unwrap() + "theme=dark\n").unwrap();
+        let mut settings = Settings::load(Some(&folder));
+        assert_eq!((recent(&settings), settings.folder()), (vec!["d.xml".into(), "a.xml".into(), "é=ß.pdf".into()], Some(&*folder)));
+        settings.forget(Path::new("a.xml"));
+        assert_eq!(recent(&Settings::load(Some(&folder))), ["d.xml", "é=ß.pdf"]);
+        settings.forget_all();
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("theme=dark") && !text.contains("recent"), "{text}");
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1, "nothing is left beside it");
+        std::fs::remove_dir_all(&folder).unwrap();
+        // There is no place to keep anything.
+        Settings::load(None).remember(Path::new("a.xml"));
+    }
+}

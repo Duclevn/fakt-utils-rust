@@ -644,11 +644,22 @@ pub fn create(
     target: &Path,
     open_files: &[PathBuf],
 ) -> fakt_core::Result<Created> {
+    create_if(lang, form, target, open_files, &|| true)
+}
+
+/// [`create`], which asks `may_write` right before the file gets its name.
+pub fn create_if(
+    lang: Language,
+    form: &Form,
+    target: &Path,
+    open_files: &[PathBuf],
+    may_write: &dyn Fn() -> bool,
+) -> fakt_core::Result<Created> {
     let (state, invoice) = evaluate(lang, form);
     if let Some(reason) = state.message {
         return Err(fakt_core::FaktError::Facturx(reason));
     }
-    let target = actions::new_file_target(lang, target, state.extension, open_files)?;
+    let place = actions::Place::of(lang, target, state.extension, open_files)?;
     let invoice = invoice.expect("a complete form has a validated invoice");
     let format = state.format;
     let ubl = invoice.to_ubl();
@@ -660,7 +671,8 @@ pub fn create(
         ti::Container::Pdf => fakt_core::facturx_pdf::convert_to_facturx(&ubl)?,
     };
 
-    let path = actions::write_generated_file(&bytes, &target)?;
+    let file = place.staged(&bytes)?;
+    let path = place.publish(lang, file, may_write)?;
     let announce = lang.format(
         "saved.the.test.invoice.as.format",
         &[&path.file_name().unwrap().to_string_lossy()],

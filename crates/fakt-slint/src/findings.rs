@@ -66,8 +66,12 @@ impl App {
 
     /// Reads the invoice's profile and kind again once the user pauses.
     pub fn analyze_soon(self: &std::rc::Rc<Self>) {
+        let state = &*self.state.borrow();
+        if !state.session.is_analysis_due() {
+            return state.validating.glance.stop();
+        }
         let weak = std::rc::Rc::downgrade(self);
-        self.state.borrow().validating.glance.start(slint::TimerMode::SingleShot, GLANCE, move || {
+        state.validating.glance.start(slint::TimerMode::SingleShot, GLANCE, move || {
             if let Some(app) = weak.upgrade() {
                 app.state.borrow_mut().session.analyze();
             }
@@ -75,6 +79,9 @@ impl App {
     }
 
     pub fn validate(&self, asked: bool) {
+        if asked {
+            self.uncover();
+        }
         {
             let state = &mut *self.state.borrow_mut();
             let v = &mut state.validating;
@@ -132,6 +139,7 @@ impl App {
 
     /// Goes to a finding: its card, over its place in the XML.
     pub fn show_finding(&self, i: Option<usize>) {
+        self.uncover();
         {
             let state = &mut *self.state.borrow_mut();
             let Some(d) = state.session.document_mut().filter(|d| !d.view.is_composing()) else { return };

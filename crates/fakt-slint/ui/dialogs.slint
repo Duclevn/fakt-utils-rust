@@ -1,6 +1,5 @@
-import { AboutSlint, ScrollView } from "std-widgets.slint";
-import { Theme } from "theme.slint";
-import { FlatButton, AmberButton } from "controls.slint";
+import { Theme, Icons } from "theme.slint";
+import { FlatButton, AmberButton, CopyButton, Link, Scroll, Value } from "controls.slint";
 
 // Before the first and after the last thing in a dialog that Tab goes to.
 component Edge inherits FocusScope {
@@ -12,33 +11,48 @@ component Edge inherits FocusScope {
     changed has-focus => { if self.has-focus { root.taken(); } }
 }
 
-// Dims the window and holds what the user has to answer first.
+// Dims the window and holds what the user has to answer first. The keyboard does not leave it.
 component Modal inherits Rectangle {
     in property <string> title;
     in property <length> card-width: 440px;
-    // Its buttons get the keyboard back: it does not leave the dialog.
-    callback take-keyboard;
+    callback escape;
+    callback enter;
+    public function take-keyboard() { scope.focus(); }
     background: Theme.scrim;
     TouchArea { }
-    Edge { taken => { root.take-keyboard(); } }
+    Edge { taken => { scope.focus(); } }
     card := Rectangle {
         width: min(root.card-width, parent.width - 40px);
         height: min(inner.preferred-height, parent.height - 40px);
-        background: white;
+        background: Theme.surface;
         border-radius: 12px;
         drop-shadow-blur: 30px;
         drop-shadow-offset-y: 8px;
         drop-shadow-color: #10182866;
         accessible-role: groupbox;
         accessible-label: root.title;
-        inner := VerticalLayout {
-            padding: 20px;
-            spacing: 14px;
-            Text { text: root.title; font-size: 16px; font-weight: 700; color: Theme.text; wrap: word-wrap; }
-            @children
+        scope := FocusScope {
+            focus-on-tab-navigation: false;
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    root.escape();
+                    return accept;
+                }
+                if event.text == Key.Return {
+                    root.enter();
+                    return accept;
+                }
+                return reject;
+            }
+            inner := VerticalLayout {
+                padding: 20px;
+                spacing: 14px;
+                Text { text: root.title; font-size: 16px; font-weight: 700; color: Theme.text; wrap: word-wrap; }
+                @children
+            }
         }
     }
-    Edge { taken => { root.take-keyboard(); } }
+    Edge { taken => { scope.focus(); } }
 }
 
 export enum Answer { yes, no, cancel }
@@ -53,31 +67,42 @@ export component Question inherits Modal {
     in property <string> cancel;
     // One question can follow another without this being made anew: it takes the keyboard for each.
     in property <int> number;
+    // What only some want to read, behind a link.
+    in property <string> details;
+    callback copy(string) -> bool;
     callback answer(Answer);
-    init => { keys.focus(); }
-    take-keyboard => { keys.focus(); }
-    changed number => { keys.focus(); }
-    Text { text: root.message; color: Theme.text; wrap: word-wrap; }
-    keys := FocusScope {
-        focus-on-tab-navigation: false;
-        key-pressed(event) => {
-            if event.text == Key.Escape {
-                root.answer(Answer.cancel);
-                return accept;
-            }
-            if event.text == Key.Return {
-                root.answer(root.yes != "" ? Answer.yes : Answer.cancel);
-                return accept;
-            }
-            return reject;
+    property <bool> open;
+    init => { self.take-keyboard(); }
+    changed number => {
+        root.open = false;
+        self.take-keyboard();
+    }
+    escape => { root.answer(Answer.cancel); }
+    enter => { root.answer(root.yes != "" ? Answer.yes : Answer.cancel); }
+    card-width: root.open ? 640px : 460px;
+    Value { text: root.message; }
+    if root.details != "" : HorizontalLayout {
+        Link { icon: root.open ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Technical details"); clicked => { root.open = !root.open; } }
+        Rectangle { horizontal-stretch: 1; }
+        if root.open : CopyButton { value: root.details; what: @tr("the technical details"); copy(value) => { return root.copy(value); } }
+    }
+    if root.open : Rectangle {
+        height: 200px;
+        background: Theme.canvas;
+        border-radius: 6px;
+        border-width: 1px;
+        border-color: Theme.line;
+        Scroll {
+            pad: 10px;
+            Value { text: root.details; mono: true; font-size: 12px; ink: Theme.text-value; }
         }
-        HorizontalLayout {
-            alignment: end;
-            spacing: 8px;
-            if root.cancel != "" : FlatButton { text: root.cancel; ground: Theme.hover; clicked => { root.answer(Answer.cancel); } }
-            if root.no != "" : FlatButton { text: root.no; ground: Theme.hover; ink: root.risky ? Theme.risk : Theme.text; clicked => { root.answer(Answer.no); } }
-            if root.yes != "" : AmberButton { text: root.yes; clicked => { root.answer(Answer.yes); } }
-        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        if root.cancel != "" : FlatButton { text: root.cancel; ground: Theme.hover; clicked => { root.answer(Answer.cancel); } }
+        if root.no != "" : FlatButton { text: root.no; ground: Theme.hover; ink: root.risky ? Theme.risk : Theme.text; clicked => { root.answer(Answer.no); } }
+        if root.yes != "" : AmberButton { text: root.yes; clicked => { root.answer(Answer.yes); } }
     }
 }
 
@@ -93,7 +118,7 @@ export component Waiting inherits Rectangle {
     if root.shown : Rectangle {
         width: min(420px, parent.width - 40px);
         height: inner.preferred-height;
-        background: white;
+        background: Theme.surface;
         border-radius: 12px;
         inner := HorizontalLayout {
             padding: 18px;
@@ -103,43 +128,6 @@ export component Waiting inherits Rectangle {
                 alignment: center;
                 FlatButton { text: @tr("Cancel"); ground: Theme.hover; clicked => { root.stop(); } }
             }
-        }
-    }
-}
-
-export component About inherits Modal {
-    in property <string> version;
-    in property <string> font-licence;
-    callback closed;
-    property <bool> licence-shown;
-    title: @tr("About Fakt-utils");
-    card-width: 520px;
-    init => { keys.focus(); }
-    take-keyboard => { keys.focus(); }
-    Text { text: @tr("Version {}", root.version) + "\n" + @tr("Checks and edits e-invoices on this computer."); color: Theme.text; wrap: word-wrap; }
-    // The attribution Slint's royalty-free licence asks for.
-    HorizontalLayout {
-        alignment: center;
-        AboutSlint { width: 260px; }
-    }
-    Text { text: @tr("The editor's font is Cascadia Mono by Microsoft, under the SIL Open Font License 1.1."); color: Theme.text-soft; font-size: 12px; wrap: word-wrap; }
-    if root.licence-shown : ScrollView {
-        height: 180px;
-        Text { width: 450px; text: root.font-licence; color: Theme.text-soft; font-size: 11px; wrap: word-wrap; }
-    }
-    keys := FocusScope {
-        focus-on-tab-navigation: false;
-        key-pressed(event) => {
-            if event.text == Key.Escape || event.text == Key.Return {
-                root.closed();
-                return accept;
-            }
-            return reject;
-        }
-        HorizontalLayout {
-            alignment: space-between;
-            FlatButton { text: root.licence-shown ? @tr("Hide the font licence") : @tr("Show the font licence"); clicked => { root.licence-shown = !root.licence-shown; } }
-            AmberButton { text: @tr("Close"); clicked => { root.closed(); } }
         }
     }
 }

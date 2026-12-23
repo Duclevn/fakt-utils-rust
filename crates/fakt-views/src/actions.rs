@@ -134,7 +134,8 @@ fn reasons(
     }
 }
 
-const LISTED_LOSSES: usize = 8;
+/// A message names so many at most; the rest it counts.
+pub const LISTED_LOSSES: usize = 8;
 
 /// `lostContentList`: the first values as a bulleted list, the rest counted.
 pub fn lost_content_list(lang: Language, lost: &[String]) -> String {
@@ -295,6 +296,79 @@ pub(crate) fn write_generated_file(bytes: &[u8], target: &Path) -> std::io::Resu
     Ok(path)
 }
 
+/// Where a generated file goes, as it was when the user chose it. Making the file takes time, and what
+/// another program puts there meanwhile is not written over.
+pub(crate) struct Place {
+    path: PathBuf,
+    before: Option<(u64, std::time::SystemTime)>,
+}
+
+impl Place {
+    /// See [`new_file_target`].
+    pub(crate) fn of(
+        lang: Language,
+        chosen: &Path,
+        extension: &str,
+        open_files: &[PathBuf],
+    ) -> Result<Place> {
+        let path = new_file_target(lang, chosen, extension, open_files)?;
+        let before = Place::look(&path)?;
+        // Again, now that it is known what is there: a link may have led elsewhere a moment ago.
+        new_file_target(lang, chosen, extension, open_files)?;
+        // The file dialog asked about the name the user gave, not about the one with the extension.
+        if before.is_some() && path != std::path::absolute(chosen)? {
+            return Err(Place::taken(lang, &path));
+        }
+        Ok(Place { path, before })
+    }
+
+    fn taken(lang: Language, path: &Path) -> FaktError {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        FaktError::Facturx(lang.format("choose.another.file.name.format", &[&name]))
+    }
+
+    fn look(path: &Path) -> std::io::Result<Option<(u64, std::time::SystemTime)>> {
+        match std::fs::metadata(path) {
+            Ok(m) => Ok(Some((m.len(), m.modified()?))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    pub(crate) fn staged(&self, bytes: &[u8]) -> std::io::Result<tempfile::NamedTempFile> {
+        staged(bytes, &self.path)
+    }
+
+    /// Gives the file its name. `may_write` is asked last: once it says so, the file is written.
+    pub(crate) fn publish(
+        self,
+        lang: Language,
+        file: tempfile::NamedTempFile,
+        may_write: &dyn Fn() -> bool,
+    ) -> Result<PathBuf> {
+        let Place { path, before } = self;
+        if Place::look(&path)? != before {
+            return Err(Place::taken(lang, &path));
+        }
+        if !may_write() {
+            return Err(FaktError::Facturx("Stopped.".into()));
+        }
+        let file = match before {
+            Some(_) => file,
+            None => match file.persist_noclobber(&path) {
+                Ok(_) => return Ok(path),
+                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists || path.try_exists()? => {
+                    return Err(Place::taken(lang, &path));
+                }
+                // Some file systems cannot do that in one step.
+                Err(e) => e.file,
+            },
+        };
+        file.persist(&path).map_err(|e| e.error)?;
+        Ok(path)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct PdfCopy {
     pub path: PathBuf,
@@ -314,7 +388,20 @@ pub fn convert_to_pdf(
     xrechnung: bool,
     open_files: &[PathBuf],
 ) -> Result<PdfCopy> {
-    let path = new_file_target(lang, target, ".pdf", open_files)?;
+    convert_to_pdf_if(lang, xml, target, xrechnung, open_files, &|| true)
+}
+
+/// [`convert_to_pdf`], which asks `may_write` right before the file gets its name. Nothing is left behind
+/// when it may not.
+pub fn convert_to_pdf_if(
+    lang: Language,
+    xml: &[u8],
+    target: &Path,
+    xrechnung: bool,
+    open_files: &[PathBuf],
+    may_write: &dyn Fn() -> bool,
+) -> Result<PdfCopy> {
+    let place = Place::of(lang, target, ".pdf", open_files)?;
     let pdf = if xrechnung {
         fakt_core::facturx_pdf::convert_to_zugferd_xrechnung(xml)
     } else {
@@ -326,7 +413,7 @@ pub fn convert_to_pdf(
     } else {
         fakt_core::facturx_pdf::facturx_specification(&declared)
     }?;
-    let file = staged(&pdf, &path)?;
+    let file = place.staged(&pdf)?;
     let mut lost = Vec::new();
     if syntax_of(xml) == Some(Syntax::Ubl) {
         let cii = fakt_core::pdf::extract_primary_xml(file.path())?;
@@ -334,7 +421,7 @@ pub fn convert_to_pdf(
         // BT-24 has its own sentence.
         lost.retain(|v| !v.starts_with("CustomizationID: "));
     }
-    file.persist(&path).map_err(|e| e.error)?;
+    let path = place.publish(lang, file, may_write)?;
     let announce = lang.format(
         "saved.the.pdf.as.format",
         &[&path.file_name().unwrap().to_string_lossy()],
@@ -427,6 +514,18 @@ pub fn anonymized_copy(
     prefer_pdf: bool,
     open_files: &[PathBuf],
 ) -> Result<AnonymizedCopy> {
+    anonymized_copy_if(lang, xml, target, prefer_pdf, open_files, &|| true)
+}
+
+/// [`anonymized_copy`], which asks `may_write` right before the file gets its name.
+pub fn anonymized_copy_if(
+    lang: Language,
+    xml: &[u8],
+    target: &Path,
+    prefer_pdf: bool,
+    open_files: &[PathBuf],
+    may_write: &dyn Fn() -> bool,
+) -> Result<AnonymizedCopy> {
     let name = target
         .file_name()
         .unwrap_or_default()
@@ -438,13 +537,14 @@ pub fn anonymized_copy(
             lang.text("a.factur.x.pdf.carries.cii.xml").into(),
         ));
     }
-    let target = new_file_target(lang, target, if pdf { ".pdf" } else { ".xml" }, open_files)?;
+    let place = Place::of(lang, target, if pdf { ".pdf" } else { ".xml" }, open_files)?;
     let bytes = if pdf {
         fakt_core::facturx_pdf::anonymize_to_facturx(xml)
     } else {
         fakt_core::anonymize::anonymize_xml(xml)
     }?;
-    let path = write_generated_file(&bytes, &target)?;
+    let file = place.staged(&bytes)?;
+    let path = place.publish(lang, file, may_write)?;
     let mut announce = lang.format(
         "saved.an.anonymized.copy.as.format",
         &[&path.file_name().unwrap().to_string_lossy()],
@@ -476,6 +576,45 @@ mod tests {
         assert_eq!(lost_content_list(En, &eight).lines().count(), 8);
         let nine = s(&["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
         assert!(lost_content_list(En, &nine).ends_with("• 7\n• and 2 more"));
+    }
+
+    #[test]
+    fn what_came_to_the_place_meanwhile_is_not_written_over() {
+        let dir = std::env::temp_dir().join(format!("fakt-place-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let place = |name: &str| Place::of(En, &dir.join(name), ".pdf", &[]).unwrap();
+        let (new, old) = (dir.join("new.pdf"), dir.join("old.pdf"));
+
+        // It was free when the user chose it.
+        let p = place("new");
+        let file = p.staged(b"ours").unwrap();
+        std::fs::write(&new, "theirs").unwrap();
+        let why = p.publish(En, file, &|| true).unwrap_err().to_string();
+        assert!(why.contains("new.pdf exists already"), "{why}");
+        // Between the last look and the write.
+        std::fs::remove_file(&new).unwrap();
+        let p = place("new");
+        let file = p.staged(b"ours").unwrap();
+        let comes = || std::fs::write(&new, "theirs").is_ok();
+        assert!(p.publish(En, file, &comes).is_err());
+        assert_eq!(std::fs::read(&new).unwrap(), b"theirs");
+
+        // The user agreed to replace it as it was.
+        std::fs::write(&old, "old").unwrap();
+        let p = place("old.pdf");
+        let file = p.staged(b"ours").unwrap();
+        std::fs::write(&old, "theirs").unwrap();
+        assert!(p.publish(En, file, &|| true).is_err());
+        let p = place("old.pdf");
+        let file = p.staged(b"no").unwrap();
+        assert!(p.publish(En, file, &|| false).is_err());
+        assert_eq!(std::fs::read(&old).unwrap(), b"theirs");
+        let p = place("old.pdf");
+        let file = p.staged(b"ours").unwrap();
+        p.publish(En, file, &|| true).unwrap();
+        assert_eq!(std::fs::read(&old).unwrap(), b"ours");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "nothing is left");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

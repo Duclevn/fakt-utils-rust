@@ -13,19 +13,22 @@ path = "src/main.rs"
 
 [features]
 # Lets a test program drive the app through its standard input; see src/drive.rs. Never in a release.
-drive = []
+drive = ["dep:i-slint-backend-testing"]
 
 [dependencies]
 fakt-app.workspace = true
 fakt-core.workspace = true
 fakt-editor.workspace = true
 fakt-pages.workspace = true
+fakt-views.workspace = true
 # One version exactly: the clipboard and the key events are reached through Slint's own modules, which may
 # change with any release. Raise both together.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "accessibility", "raw-window-handle-06", "unstable-winit-030"] }
 rfd = "0.18"
 # Opens a file with the program the system has for it.
 open = "5"
+# Finds what is on screen by what a screen reader says of it, for tests.
+i-slint-backend-testing = { version = "=1.19.1", default-features = false, optional = true }
 
 [build-dependencies]
 slint-build = "=1.19.1"

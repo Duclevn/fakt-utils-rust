@@ -164,6 +164,28 @@ fn cp1252_byte(c: char) -> Option<u8> {
     }
 }
 
+/// The most levels of elements a document can have.
+pub(crate) const MAX_XML_DEPTH: usize = 1000;
+
+pub(crate) fn is_deeper_than(doc: &roxmltree::Document<'_>, most: usize) -> bool {
+    let (mut node, mut depth) = (doc.root(), 0);
+    loop {
+        if let Some(child) = node.first_child() {
+            (node, depth) = (child, depth + 1);
+            if depth > most {
+                return true;
+            }
+            continue;
+        }
+        while node.next_sibling().is_none() {
+            let Some(parent) = node.parent() else { return false };
+            (node, depth) = (parent, depth - 1);
+        }
+        let Some(next) = node.next_sibling() else { return false };
+        node = next;
+    }
+}
+
 /// Parsed XML that owns its text.
 pub struct XmlDocument {
     // The document borrows `text`, which is leaked for the life of the process only through this
@@ -173,8 +195,17 @@ pub struct XmlDocument {
 }
 
 impl XmlDocument {
-    /// Parses XML bytes; the error is "XML is not well-formed: …".
+    /// Parses XML bytes; the error is "XML is not well-formed: …", or that it is too deep: most of what works
+    /// on a document calls itself for each level.
     pub fn parse(bytes: &[u8]) -> Result<XmlDocument> {
+        let parsed = XmlDocument::parse_any_depth(bytes)?;
+        if is_deeper_than(parsed.doc(), MAX_XML_DEPTH) {
+            return Err(FaktError::Facturx(format!("The XML has elements more than {MAX_XML_DEPTH} levels deep. No invoice format has that.")));
+        }
+        Ok(parsed)
+    }
+
+    pub(crate) fn parse_any_depth(bytes: &[u8]) -> Result<XmlDocument> {
         let text = decode(bytes).map_err(|e| FaktError::Facturx(format!("XML is not well-formed: {e}")))?;
         let text: Box<str> = text.into_boxed_str();
         // SAFETY: `doc` borrows the heap buffer of `text`, which never moves or changes while

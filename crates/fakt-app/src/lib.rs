@@ -8,10 +8,14 @@ pub mod document;
 pub mod files;
 pub mod findings;
 pub mod memory;
+pub mod peppol;
 pub mod session;
+pub mod settings;
 
 pub use checks::Rules;
-pub use document::{Check, Document, DocumentId, Showing};
+pub use document::{Check, Document, DocumentId, Made, Showing};
 pub use files::NotSaved;
 pub use findings::{Finding, Findings};
-pub use session::{Arrived, Kind, News, Original, Save, Session, Task, Ticket};
+pub use peppol::Lookups;
+pub use session::{Arrived, Kind, Lost, News, Original, Save, Session, Task, Ticket};
+pub use settings::Settings;

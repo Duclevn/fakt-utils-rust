@@ -8,16 +8,26 @@
 
 use std::path::PathBuf;
 
+mod about;
 mod app;
 mod clipboard;
+mod codelists;
+mod convert;
 #[cfg(feature = "drive")]
 mod drive;
+mod faults;
 mod files;
 mod find;
 mod findings;
 mod keyboard;
+mod lookup;
+mod overview;
 mod pages;
 mod paint;
+mod palette;
+mod rows;
+mod start;
+mod testinvoice;
 mod viewer;
 mod words;
 
@@ -32,6 +42,7 @@ fn invoice_of(arguments: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
 }
 
 fn main() -> Result<(), slint::PlatformError> {
+    faults::watch();
     fakt_app::memory::prepare();
     // The software renderer keeps memory low and does not depend on a graphics driver. SLINT_BACKEND
     // still chooses another one, for tests.

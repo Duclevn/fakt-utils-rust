@@ -1,0 +1,357 @@
+import { ListView } from "std-widgets.slint";
+import { Theme, Icons, Icon } from "theme.slint";
+import { PageHeader, PartTab, Field, Choice, Scroll, Value, Link, CopyButton, FlatButton, Focus } from "controls.slint";
+
+export struct CodeColumn { header: string, width: float, mono: bool }
+export struct CodeRow { cells: [string], code: string, state: string, state-tone: int, label: string }
+// A value of an entry; with links in place of the value where it names other entries.
+export struct CodeDetail { label: string, value: string, mono: bool, copy: bool, links: [string], tip: string }
+
+export global CodeLists {
+    in property <[string]> titles;
+    in property <int> list;
+    in property <string> name-of-list;
+    in property <string> release;
+    in property <string> source;
+    in property <string> description;
+    in-out property <string> search;
+    // "All states", and so on; a list for each filter, and what is chosen in it.
+    in property <[string]> filter-names;
+    in property <[[string]]> filters;
+    in property <[int]> chosen;
+    in property <bool> is-filtered;
+    in property <string> count;
+    in property <[CodeColumn]> columns;
+    in property <[CodeRow]> rows;
+    // 0 for none; else the column from 1, less than 0 when it goes down.
+    in property <int> sorted-by;
+    in property <int> selected: -1;
+    // The list is to show the selected row, and takes the keyboard.
+    in property <int> reveal;
+    in property <string> name;
+    in property <string> code;
+    in property <string> state;
+    in property <int> state-tone;
+    in property <string> meaning;
+    in property <[CodeDetail]> details;
+    in property <string> failure;
+    in-out property <float> share: 0.67;
+    callback choose-list(int);
+    callback searched(string);
+    callback choose-filter(int, int);
+    callback clear;
+    callback sort(int);
+    callback select(int);
+    callback follow(int, int);
+    callback copy(string) -> bool;
+    callback open-source;
+    public pure function ink(tone: int) -> color {
+        return tone == 0 ? Theme.passed : tone == 1 ? Theme.finding-warning : Theme.error;
+    }
+}
+
+component StateBadge inherits Rectangle {
+    in property <string> text;
+    in property <int> tone;
+    height: 19px;
+    width: words.preferred-width + 16px;
+    border-radius: 9.5px;
+    border-width: 1px;
+    border-color: CodeLists.ink(root.tone);
+    words := Text { text: root.text; font-size: 11px; font-weight: 600; color: CodeLists.ink(root.tone); vertical-alignment: center; horizontal-alignment: center; }
+}
+
+component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.line;
+    clip: true;
+}
+
+component Table inherits Card {
+    property <int> reveal: CodeLists.reveal;
+    public function take() { keys.focus(); }
+    property <length> room: root.width - 32px;
+    function go(i: int) {
+        if CodeLists.rows.length > 0 {
+            CodeLists.select(max(0, min(CodeLists.rows.length - 1, i)));
+            root.show();
+        }
+    }
+    function show() {
+        if list.content-y + CodeLists.selected * 30px < 0px {
+            list.content-y = -CodeLists.selected * 30px;
+        } else if list.content-y + (CodeLists.selected + 1) * 30px > list.visible-height {
+            list.content-y = list.visible-height - (CodeLists.selected + 1) * 30px;
+        }
+    }
+    changed reveal => {
+        keys.focus();
+        root.show();
+    }
+    property <int> shown: CodeLists.list;
+    changed shown => { root.show(); }
+    init => { root.show(); }
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.modifiers.control {
+                if event.text == "c" || event.text == "C" {
+                    CodeLists.copy(CodeLists.code);
+                    return accept;
+                }
+                return reject;
+            }
+            if event.text == Key.DownArrow {
+                root.go(CodeLists.selected + 1);
+            } else if event.text == Key.UpArrow {
+                root.go(CodeLists.selected - 1);
+            } else if event.text == Key.PageDown {
+                root.go(CodeLists.selected + 15);
+            } else if event.text == Key.PageUp {
+                root.go(CodeLists.selected - 15);
+            } else if event.text == Key.Home {
+                root.go(0);
+            } else if event.text == Key.End {
+                root.go(CodeLists.rows.length - 1);
+            } else {
+                return reject;
+            }
+            return accept;
+        }
+        VerticalLayout {
+            padding: 2px;
+            Rectangle {
+                height: 34px;
+                HorizontalLayout {
+                    padding-left: 13px;
+                    for column[i] in CodeLists.columns : Rectangle {
+                        width: root.room * column.width;
+                        accessible-role: button;
+                        accessible-label: @tr("Sort by {}", column.header);
+                        accessible-action-default => { CodeLists.sort(i); }
+                        Text { x: 0; width: parent.width - 8px; text: column.header + (CodeLists.sorted-by == i + 1 ? " ▲" : CodeLists.sorted-by == -i - 1 ? " ▼" : ""); font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
+                        TouchArea { clicked => { CodeLists.sort(i); } }
+                    }
+                }
+                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                list := ListView {
+                    accessible-role: AccessibleRole.list;
+                    accessible-label: CodeLists.name-of-list;
+                    for row[i] in CodeLists.rows : Rectangle {
+                        height: 30px;
+                        background: CodeLists.selected == i ? Theme.tonal : touch.has-hover ? Theme.active : transparent;
+                        accessible-role: list-item;
+                        accessible-label: row.label;
+                        accessible-item-selected: CodeLists.selected == i;
+                        accessible-action-default => { CodeLists.select(i); }
+                        if CodeLists.selected == i : Rectangle { x: 0; width: 3px; background: Theme.accent; }
+                        HorizontalLayout {
+                            padding-left: 13px;
+                            for cell[c] in row.cells : Rectangle {
+                                width: root.room * (c < CodeLists.columns.length ? CodeLists.columns[c].width : 0);
+                                if cell == "\u{1}" : StateBadge { x: 0; y: 5px; text: row.state; tone: row.state-tone; }
+                                if cell != "\u{1}" : Text { x: 0; width: parent.width - 8px; text: cell; color: c == 0 ? Theme.text : Theme.text-value; font-family: c < CodeLists.columns.length && CodeLists.columns[c].mono ? Theme.mono-font : Theme.ui-font; font-size: c < CodeLists.columns.length && CodeLists.columns[c].mono ? 12px : 13px; vertical-alignment: center; overflow: elide; accessible-role: none; }
+                            }
+                        }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Theme.hover; }
+                        touch := TouchArea {
+                            clicked => {
+                                keys.focus();
+                                CodeLists.select(i);
+                            }
+                        }
+                    }
+                }
+                if CodeLists.rows.length == 0 : Text { y: 30px; text: CodeLists.failure != "" ? CodeLists.failure : @tr("No row matches the search and filters."); color: Theme.text-soft; horizontal-alignment: center; wrap: word-wrap; }
+            }
+        }
+    }
+    if keys.has-focus : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.accent; }
+}
+
+component CodeLink inherits Rectangle {
+    in property <string> text;
+    in property <string> tip;
+    in property <bool> mono;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-description: root.tip;
+    accessible-action-default => { root.clicked(); }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+        changed has-focus => { if self.has-focus { Focus.tell(root.absolute-position, root.height); } }
+    }
+    VerticalLayout {
+        padding-top: 1px;
+        padding-bottom: 1px;
+        Text { text: root.text; color: touch.has-hover ? Theme.link-hover : Theme.link; font-family: root.mono ? Theme.mono-font : Theme.ui-font; font-size: root.mono ? 12px : 13px; wrap: word-wrap; accessible-role: none; }
+    }
+    if keys.has-focus : Rectangle { x: -3px; width: parent.width + 6px; border-radius: 4px; border-width: 2px; border-color: Theme.accent; }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+component Details inherits Card {
+    property <string> entry: CodeLists.code;
+    changed entry => { sheet.to(0px); }
+    sheet := Scroll {
+        pad: 16px;
+        if CodeLists.code == "" : Text { text: @tr("Select a row to see its details."); color: Theme.text-soft; wrap: word-wrap; }
+        if CodeLists.code != "" : VerticalLayout {
+            spacing: 14px;
+            VerticalLayout {
+                spacing: 6px;
+                Value { text: CodeLists.name; font-size: 16px; font-weight: 700; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        StateBadge { text: CodeLists.state; tone: CodeLists.state-tone; }
+                    }
+                    Text { text: CodeLists.meaning; color: Theme.text-soft; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+                }
+            }
+            Rectangle {
+                background: Theme.tonal;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.line;
+                HorizontalLayout {
+                    padding: 12px;
+                    padding-right: 8px;
+                    spacing: 8px;
+                    Value { text: CodeLists.code; label: @tr("Code") + ": " + CodeLists.code; mono: true; font-size: 12px; }
+                    VerticalLayout {
+                        alignment: center;
+                        CopyButton { value: CodeLists.code; what: @tr("the code"); copy(value) => { return CodeLists.copy(value); } }
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 9px;
+                for detail[d] in CodeLists.details : VerticalLayout {
+                    spacing: 1px;
+                    HorizontalLayout {
+                        Text { text: detail.label; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
+                        if detail.copy : CopyButton { value: detail.value; what: detail.label; copy(value) => { return CodeLists.copy(value); } }
+                    }
+                    if detail.links.length == 0 : Value { text: detail.value; label: detail.label + ": " + detail.value; mono: detail.mono; font-size: detail.mono ? 12px : 13px; ink: Theme.text-value; }
+                    for link[l] in detail.links : CodeLink { text: link; mono: detail.mono; tip: detail.tip; clicked => { CodeLists.follow(d, l); } }
+                }
+            }
+        }
+    }
+}
+
+export component CodeListsPage inherits Rectangle {
+    callback closed;
+    property <length> room: root.width - 32px;
+    property <bool> stacked: root.room < 1000px;
+    background: Theme.canvas;
+    accessible-role: groupbox;
+    accessible-label: @tr("Peppol code lists");
+    VerticalLayout {
+        padding: 16px;
+        padding-top: 6px;
+        padding-bottom: 14px;
+        spacing: 8px;
+        PageHeader {
+            title: @tr("Peppol code lists");
+            closed => { root.closed(); }
+            if root.width > 820px : Text { text: CodeLists.release; color: Theme.text-soft; vertical-alignment: center; }
+            VerticalLayout {
+                alignment: center;
+                Link { text: "docs.peppol.eu"; tip: CodeLists.source; clicked => { CodeLists.open-source(); } }
+            }
+        }
+        Rectangle {
+            height: 30px;
+            clip: true;
+            accessible-role: tab-list;
+            HorizontalLayout {
+                x: 0;
+                alignment: start;
+                spacing: 22px;
+                for title[i] in CodeLists.titles : PartTab { text: title; selected: CodeLists.list == i; chosen => { CodeLists.choose-list(i); } }
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                search := Field {
+                    width: root.stacked ? root.room : (root.room - 8px) * CodeLists.share;
+                    round: true;
+                    icon: Icons.search;
+                    ground: Theme.surface;
+                    edge: Theme.control-edge;
+                    placeholder: @tr("Search {}…", CodeLists.name-of-list);
+                    text <=> CodeLists.search;
+                    init => { self.take-focus(); }
+                    property <int> asked: Focus.page;
+                    changed asked => { self.take-focus(); }
+                    edited(text) => { CodeLists.searched(text); }
+                    key(event) => {
+                        if event.text == Key.Escape && self.text != "" {
+                            CodeLists.search = "";
+                            CodeLists.searched("");
+                            return accept;
+                        }
+                        if event.text == Key.DownArrow {
+                            table.take();
+                            return accept;
+                        }
+                        return reject;
+                    }
+                }
+                if !root.stacked : HorizontalLayout {
+                    spacing: 8px;
+                    for values[i] in CodeLists.filters : Choice { horizontal-stretch: 1; preferred-width: 40px; label: CodeLists.filter-names[i]; entries: values; chosen: CodeLists.chosen[i]; choose(v) => { CodeLists.choose-filter(i, v); } }
+                }
+            }
+            if root.stacked : HorizontalLayout {
+                spacing: 8px;
+                for values[i] in CodeLists.filters : Choice { horizontal-stretch: 1; preferred-width: 40px; label: CodeLists.filter-names[i]; entries: values; chosen: CodeLists.chosen[i]; choose(v) => { CodeLists.choose-filter(i, v); } }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: CodeLists.description; color: Theme.text-soft; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+            if CodeLists.is-filtered : VerticalLayout {
+                alignment: center;
+                FlatButton { height: 22px; icon: Icons.close; icon-size: 13px; text: @tr("Clear"); label: @tr("Clear the search and filters"); clicked => { CodeLists.clear(); } }
+            }
+            Text { text: CodeLists.count; color: Theme.text-soft; vertical-alignment: center; accessible-live-region: polite; }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            table := Table {
+                x: 0;
+                width: (parent.width - 8px) * CodeLists.share;
+                height: parent.height;
+            }
+            divider := TouchArea {
+                x: table.width;
+                width: 8px;
+                mouse-cursor: col-resize;
+                moved => { if self.pressed { CodeLists.share = max(0.2, min(0.8, (table.width + self.mouse-x - self.pressed-x) / (parent.width - 8px))); } }
+            }
+            Details {
+                x: table.width + 8px;
+                width: parent.width - self.x;
+                height: parent.height;
+            }
+        }
+    }
+}

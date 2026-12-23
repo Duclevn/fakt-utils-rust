@@ -1,10 +1,11 @@
 //! Puts the pages of a PDF on screen: asks for the parts in sight one after another, and shows for a part
 //! that is not drawn yet what there is of it from another size.
 
+use crate::rows::set;
 use crate::{AppWindow, Pages, Sheet, Tile, words};
 use fakt_app::{DocumentId, Showing};
 use fakt_pages::{BandId, Drawer, Event, PageSize, PdfId, Stack};
-use slint::{ComponentHandle, Image, Model, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel};
+use slint::{ComponentHandle, Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -229,18 +230,4 @@ fn fullest(bands: impl Iterator<Item = BandId>) -> Option<u32> {
         }
     }
     sizes.into_iter().max_by(|a, b| a.1.total_cmp(&b.1)).map(|s| s.0)
-}
-
-/// Sets only the rows that differ: Slint draws exactly those.
-fn set<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) {
-    while model.row_count() > rows.len() {
-        model.remove(model.row_count() - 1);
-    }
-    for (i, row) in rows.into_iter().enumerate() {
-        match model.row_data(i) {
-            Some(old) if old == row => {}
-            Some(_) => model.set_row_data(i, row),
-            None => model.push(row),
-        }
-    }
 }

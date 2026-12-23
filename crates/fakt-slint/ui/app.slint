@@ -1,26 +1,44 @@
 import "../fonts/CascadiaMono-Regular.ttf";
 import { Theme, Icons, Icon } from "theme.slint";
-import { Action, TopMenu, AmberButton } from "controls.slint";
+import { Action, MenuEntry, MenuTitle, MenuLayer, FlatButton, Field, Focus, Lists, Hint } from "controls.slint";
 import { XmlEditor, EditorRow, RowPart, RowFold, FindingView } from "editor.slint";
 import { FindingsDrawer, FindingRow, CheckState } from "findings.slint";
-import { Question, About, Answer, Waiting } from "dialogs.slint";
+import { Question, Answer, Waiting } from "dialogs.slint";
 import { Pages, PageView, Sheet, Tile } from "pages.slint";
-import { Showing, DocumentRow, CardHeader } from "document.slint";
+import { Showing, DocumentTab, DocumentRow, CardHeader } from "document.slint";
+import { Overview, OverviewRow, PartyCard, OverviewCard } from "overview.slint";
+import { Start, RecentFile, StartScreen } from "start.slint";
+import { Lookup, LookupLine, LineKind, LookupShown, NetworkTile, Tone, DirectoryRow, LookupPanel } from "lookup.slint";
+import { Palette, PaletteRow, CommandPalette } from "palette.slint";
+import { About, AboutFact, ReleaseView, LibraryRow, AboutPage } from "about.slint";
+import { CodeLists, CodeColumn, CodeRow, CodeDetail, CodeListsPage } from "codelists.slint";
+import { TestInvoice, FormField, LineRow, LineState, AdjustmentRow, AdjustmentState, TotalRow, TestInvoicePage } from "testinvoice.slint";
 
-export { Action, EditorRow, RowPart, RowFold, FindingView, FindingRow, CheckState, Answer, Theme, Pages, Sheet, Tile, Showing }
+export { Action, Theme, Focus, Lists, MenuEntry }
+export { EditorRow, RowPart, RowFold, FindingView, FindingRow, CheckState, Answer, Pages, Sheet, Tile, Showing, DocumentTab }
+export { Overview, OverviewRow, PartyCard, Start, RecentFile, Palette, PaletteRow }
+export { Lookup, LookupLine, LineKind, LookupShown, NetworkTile, Tone, DirectoryRow }
+export { About, AboutFact, ReleaseView, LibraryRow, CodeLists, CodeColumn, CodeRow, CodeDetail, TestInvoice, FormField, LineRow, LineState, AdjustmentRow, AdjustmentState, TotalRow }
 
-export enum Dialog { none, question, about }
+export enum Dialog { none, question }
+// Takes the place of all that is under the bar.
+export enum Page { none, test-invoice, code-lists, about }
+// The menu that is open.
+export enum Menu { none, file, edit, view, tools, about, convert, text }
 
 export component AppWindow inherits Window {
-    title: root.document == "" ? "Fakt-utils" : (root.changed-text ? "• " : "") + root.document + " – Fakt-utils";
-    min-width: 640px;
+    title: root.document == "" ? "Fakt-utils - " + @tr("Check, edit and convert e-invoices") : (root.changed-text ? "• " : "") + root.document + " – Fakt-utils";
+    icon: root.logo;
+    // With an invoice open there has to be room for the Overview and the Document.
+    min-width: root.document != "" && root.page == Page.none ? 712px : 640px;
     min-height: 420px;
-    preferred-width: 1280px;
-    preferred-height: 820px;
+    preferred-width: 1296px;
+    preferred-height: 828px;
     background: Theme.canvas;
     default-font-family: Theme.ui-font;
     default-font-size: 13px;
     forward-focus: keys;
+    in property <image> logo: @image-url("../../../packaging/assets/128x128.png");
 
     // The document. Its name is empty when none is open.
     in property <string> document;
@@ -30,6 +48,12 @@ export component AppWindow inherits Window {
     in property <bool> has-visual;
     // There are documents the app cannot draw.
     in property <bool> can-visualize: true;
+    in property <string> why-not-visualize;
+    in property <string> origin;
+    in property <string> origin-tip;
+    // All that is open, and which of it is shown.
+    in property <[DocumentTab]> tabs;
+    in property <int> tab;
     in property <bool> changed-text;
     in property <string> position;
     in property <string> encoding;
@@ -64,8 +88,23 @@ export component AppWindow inherits Window {
     in property <string> question-cancel;
     in property <bool> question-risky;
     in-out property <int> question-number;
-    in property <string> version;
-    in property <string> font-licence;
+    in property <string> question-details;
+
+    // What stands in place of the document, and beside it.
+    in-out property <Page> page;
+    in-out property <bool> lookup-open;
+    in property <bool> palette-open;
+    in-out property <Menu> menu;
+    in property <[MenuEntry]> convert-entries;
+    in property <[MenuEntry]> text-entries;
+    // Why there is no anonymized copy now, and no printing. Empty when there can be.
+    in property <string> why-not-anonymize;
+    in property <string> why-not-print;
+    property <Point> menu-at;
+    in-out property <length> lookup-width;
+    out property <bool> lookup-focused: panel.has-focus;
+    // The lookup is in the document's place, for want of room beside it.
+    out property <bool> lookup-covers: work.covers && work.has-invoice;
 
     // The editor, as the program fills it.
     in property <length> font-size <=> editor.font-size;
@@ -108,7 +147,13 @@ export component AppWindow inherits Window {
     callback shortcut(KeyEvent) -> EventResult;
     callback answer(Answer);
     callback stop;
-    callback about-closed;
+    callback copy(string) -> bool;
+    callback choose-tab(int);
+    callback close-tab(int);
+    // A menu was closed: the keyboard goes back to where the user works.
+    callback menu-closed;
+    // The convert menu, or the text's, is to be filled.
+    callback fill-menu(Menu);
     // Something came from another thread, and waits for the program.
     callback arrived;
     // The pages of a PDF were out of sight for a while.
@@ -120,6 +165,7 @@ export component AppWindow inherits Window {
     callback drag <=> editor.drag;
     callback release <=> editor.release;
     callback double-press <=> editor.double-press;
+    callback right-press <=> editor.right-press;
     callback gutter-press <=> editor.gutter-press;
     callback fold <=> editor.fold;
     callback wheel <=> editor.wheel;
@@ -134,6 +180,41 @@ export component AppWindow inherits Window {
     public function focus-text() { editor.focus-text(); }
     public function focus-pages() { page-view.take-focus(); }
     public function focus-start() { keys.focus(); }
+    public function focus-lookup() { panel.take-focus(); }
+    public function open-text-menu(x: length, y: length) {
+        root.menu-at = { x: x, y: y };
+        root.fill-menu(Menu.text);
+        root.menu = Menu.text;
+    }
+    // Beside the caret; in the text when the caret is out of sight.
+    public function open-caret-menu() {
+        root.open-text-menu(editor.caret-at().x, editor.caret-at().y);
+    }
+    function open-menu(menu: Menu) {
+        root.menu-at = { x: menu == Menu.file ? file-menu.absolute-position.x : menu == Menu.edit ? edit-menu.absolute-position.x : menu == Menu.view ? view-menu.absolute-position.x : menu == Menu.tools ? tools-menu.absolute-position.x : about-menu.absolute-position.x, y: 35px };
+        root.menu = menu;
+    }
+    // From one menu of the bar to the one beside it.
+    function turn-menu(by: int) {
+        if root.menu == Menu.file {
+            root.open-menu(by > 0 ? Menu.edit : Menu.about);
+        } else if root.menu == Menu.edit {
+            root.open-menu(by > 0 ? Menu.view : Menu.file);
+        } else if root.menu == Menu.view {
+            root.open-menu(by > 0 ? Menu.tools : Menu.edit);
+        } else if root.menu == Menu.tools {
+            root.open-menu(by > 0 ? Menu.about : Menu.view);
+        } else if root.menu == Menu.about {
+            root.open-menu(by > 0 ? Menu.file : Menu.tools);
+        }
+    }
+    function point-at-menu(x: length, y: length) {
+        if y < 36px && root.menu != Menu.convert && root.menu != Menu.text {
+            if x >= file-menu.absolute-position.x && x < about-menu.absolute-position.x + about-menu.width {
+                root.open-menu(x < edit-menu.absolute-position.x ? Menu.file : x < view-menu.absolute-position.x ? Menu.edit : x < tools-menu.absolute-position.x ? Menu.view : x < about-menu.absolute-position.x ? Menu.tools : Menu.about);
+            }
+        }
+    }
     public function focus-find() { editor.focus-find(); }
     public function select(anchor: int, caret: int) { editor.select(anchor, caret); }
     public function awake() { editor.awake(); }
@@ -142,202 +223,348 @@ export component AppWindow inherits Window {
     keys := FocusScope {
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
-            if root.waiting != "" {
-                if event.text == Key.Escape && root.can-stop {
-                    root.stop();
-                }
-                return accept;
-            }
             if root.dialog != Dialog.none {
                 return reject;
             }
-            if event.text == Key.F10 {
-                file-menu.open();
+            if root.waiting != "" {
+                if event.text == Key.Escape && root.can-stop {
+                    root.stop();
+                } else if event.modifiers.control && !event.modifiers.alt && (event.text == "q" || event.text == "Q") {
+                    root.run(Action.quit);
+                }
                 return accept;
+            }
+            if root.menu != Menu.none || root.palette-open {
+                return reject;
+            }
+            if event.text == Key.F10 && !event.modifiers.shift {
+                root.open-menu(Menu.file);
+                return accept;
+            }
+            if event.modifiers.alt && !event.modifiers.control && !event.modifiers.shift {
+                if event.text == "f" || event.text == "F" {
+                    root.open-menu(Menu.file);
+                    return accept;
+                }
+                if event.text == "e" || event.text == "E" {
+                    root.open-menu(Menu.edit);
+                    return accept;
+                }
+                if event.text == "v" || event.text == "V" {
+                    root.open-menu(Menu.view);
+                    return accept;
+                }
+                if event.text == "t" || event.text == "T" {
+                    root.open-menu(Menu.tools);
+                    return accept;
+                }
+                if event.text == "a" || event.text == "A" {
+                    root.open-menu(Menu.about);
+                    return accept;
+                }
             }
             return root.shortcut(event);
         }
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.page != Page.none {
+                root.run(Action.close-page);
+                return accept;
+            }
+            return reject;
+        }
         VerticalLayout {
             Rectangle {
-                height: 40px;
+                height: 36px;
                 background: Theme.bar;
                 HorizontalLayout {
-                    padding-left: 10px;
-                    padding-right: 14px;
-                    padding-top: 6px;
-                    padding-bottom: 6px;
+                    padding-left: 8px;
+                    padding-right: 10px;
                     spacing: 2px;
-                    file-menu := TopMenu {
-                        title: @tr("File");
-                        entries: [
-                            { text: @tr("Open…"), keys: "Ctrl+O", action: Action.open, enabled: true },
-                            { text: @tr("Save"), keys: "Ctrl+S", action: Action.save, enabled: root.document != "", apart: true },
-                            { text: @tr("Save as…"), keys: "Ctrl+Shift+S", action: Action.save-as, enabled: root.document != "" },
-                            { text: @tr("Repair PDF container…"), action: Action.repair, enabled: root.has-pdf && !root.changed-text },
-                            { text: @tr("Print from the PDF viewer"), keys: "Ctrl+P", action: Action.print, enabled: root.document != "" && root.showing != Showing.xml, apart: true },
-                            { text: @tr("Close"), keys: "Ctrl+W", action: Action.close, enabled: root.document != "", apart: true },
-                            { text: @tr("Exit"), action: Action.quit, enabled: true },
-                        ];
-                        run(action) => { root.run(action); }
+                    alignment: start;
+                    VerticalLayout { alignment: center; file-menu := MenuTitle { title: @tr("File"); is-open: root.menu == Menu.file; open => { root.open-menu(Menu.file); } } }
+                    VerticalLayout { alignment: center; edit-menu := MenuTitle { title: @tr("Edit"); is-open: root.menu == Menu.edit; open => { root.open-menu(Menu.edit); } } }
+                    VerticalLayout { alignment: center; view-menu := MenuTitle { title: @tr("View"); is-open: root.menu == Menu.view; open => { root.open-menu(Menu.view); } } }
+                    VerticalLayout { alignment: center; tools-menu := MenuTitle { title: @tr("Tools"); is-open: root.menu == Menu.tools; open => { root.open-menu(Menu.tools); } } }
+                    VerticalLayout { alignment: center; about-menu := MenuTitle { title: @tr("About"); is-open: root.menu == Menu.about; open => { root.open-menu(Menu.about); } } }
+                }
+                if root.width >= 760px : Field {
+                    x: max((parent.width - self.width) / 2, about-menu.absolute-position.x + about-menu.width + 20px);
+                    y: 5px;
+                    width: 300px;
+                    height: 26px;
+                    icon: Icons.search;
+                    placeholder: @tr("Search Peppol: name, VAT or participant ID…");
+                    ground: Theme.bar-field;
+                    ink: Theme.bar-field-text;
+                    ink-soft: Theme.bar-field-soft;
+                    edge: Theme.bar-field-edge;
+                    edge-focus: Theme.amber;
+                    text <=> Lookup.text;
+                    edited(text) => { Lookup.edited(text); }
+                    accepted => { Lookup.ask(); }
+                    key(event) => {
+                        if event.text == Key.Escape {
+                            root.menu-closed();
+                            return accept;
+                        }
+                        return reject;
                     }
-                    TopMenu {
-                        title: @tr("Edit");
-                        entries: [
-                            { text: @tr("Undo"), keys: "Ctrl+Z", action: Action.undo, enabled: root.can-undo },
-                            { text: @tr("Redo"), keys: "Ctrl+Y", action: Action.redo, enabled: root.can-redo },
-                            { text: @tr("Cut"), keys: "Ctrl+X", action: Action.cut, enabled: root.document != "", apart: true },
-                            { text: @tr("Copy"), keys: "Ctrl+C", action: Action.copy, enabled: root.document != "" },
-                            { text: @tr("Paste"), keys: "Ctrl+V", action: Action.paste, enabled: root.document != "" },
-                            { text: @tr("Select all"), keys: "Ctrl+A", action: Action.select-all, enabled: root.document != "" },
-                            { text: @tr("Find…"), keys: "Ctrl+F", action: Action.find, enabled: root.document != "", apart: true },
-                            { text: @tr("Replace…"), keys: "Ctrl+H", action: Action.replace, enabled: root.document != "" },
-                        ];
-                        run(action) => { root.run(action); }
-                    }
-                    TopMenu {
-                        title: @tr("View");
-                        entries: [
-                            { text: @tr("Original PDF"), action: Action.show-pdf, enabled: root.has-pdf },
-                            { text: "XML", action: Action.show-xml, enabled: root.document != "" },
-                            { text: @tr("Visualize from XML"), action: Action.show-visual, enabled: root.document != "" && root.can-visualize },
-                            { text: @tr("Next view"), keys: "Ctrl+Tab", action: Action.next-view, enabled: root.document != "" },
-                            { text: @tr("Next finding"), keys: "F8", action: Action.next-finding, enabled: root.findings.length > 0, apart: true },
-                            { text: @tr("Previous finding"), keys: "Shift+F8", action: Action.previous-finding, enabled: root.findings.length > 0 },
-                            { text: @tr("Collapse all elements"), action: Action.fold-all, enabled: root.document != "", apart: true },
-                            { text: @tr("Expand all elements"), action: Action.unfold-all, enabled: root.document != "" },
-                            { text: @tr("Larger"), keys: "Ctrl++", action: Action.zoom-in, enabled: true, apart: true },
-                            { text: @tr("Smaller"), keys: "Ctrl+-", action: Action.zoom-out, enabled: true },
-                            { text: @tr("Size 100%"), keys: "Ctrl+0", action: Action.zoom-reset, enabled: true },
-                        ];
-                        run(action) => { root.run(action); }
-                    }
-                    TopMenu {
-                        title: @tr("Help");
-                        entries: [{ text: @tr("About Fakt-utils"), action: Action.about, enabled: true }];
-                        run(action) => { root.run(action); }
-                    }
-                    Rectangle { horizontal-stretch: 1; }
+                }
+                if root.width < 760px : FlatButton {
+                    x: parent.width - self.width - 8px;
+                    y: 4px;
+                    icon: Icons.search;
+                    ink: Theme.bar-field-text;
+                    ground-hover: Theme.bar-hover;
+                    ring: Theme.amber;
+                    label: @tr("Search Peppol");
+                    tip: @tr("Search Peppol (Ctrl+L)");
+                    clicked => { root.run(Action.lookup); }
                 }
             }
 
             work := Rectangle {
                 vertical-stretch: 1;
-                if root.document == "" : VerticalLayout {
-                    alignment: center;
-                    spacing: 10px;
-                    Text { text: "Fakt-utils"; font-size: 28px; font-weight: 700; color: Theme.text; horizontal-alignment: center; }
-                    Text { text: @tr("Check and edit e-invoices on this computer."); color: Theme.text-soft; horizontal-alignment: center; }
-                    HorizontalLayout {
-                        alignment: center;
-                        padding-top: 8px;
-                        AmberButton { height: 34px; icon: Icons.invoice; text: @tr("Open invoice"); clicked => { root.run(Action.open); } }
-                    }
-                    Text { text: @tr("Ctrl+O, or drop a Factur-X PDF, UBL or CII file here"); font-size: 12px; color: Theme.text-soft; horizontal-alignment: center; }
-                    if root.notice != "" : Text { text: root.notice; color: Theme.error; horizontal-alignment: center; wrap: word-wrap; }
+                clip: true;
+                property <bool> has-invoice: root.document != "";
+                property <length> gap: 8px;
+                property <length> row-height: self.has-invoice ? 42px : 0px;
+                property <length> left-width: !self.has-invoice ? 0px : max(240px, self.width * (root.lookup-open ? 18.75% : 22%));
+                // Without room for three, the lookup takes the document's place.
+                property <bool> covers: root.lookup-open && self.width < (self.has-invoice ? 240px + 440px + 348px + 4 * self.gap : 380px + 348px + 3 * self.gap);
+                property <length> panel-most: self.covers ? self.width - self.left-width - (self.has-invoice ? 3 : 2) * self.gap : self.width - self.left-width - (self.has-invoice ? 440px + 4 * self.gap : 380px + 3 * self.gap);
+                property <length> panel-width: !root.lookup-open ? 0px : self.covers ? self.panel-most : max(348px, min(self.panel-most, root.lookup-width > 0px ? root.lookup-width : self.width * 31.25%));
+                property <length> card-x: self.has-invoice ? self.left-width + 2 * self.gap : self.gap;
+                property <length> card-width: self.width - self.card-x - self.gap - (root.lookup-open ? self.panel-width + self.gap : 0px);
+
+                if !work.has-invoice && !work.covers && root.page == Page.none : StartScreen {
+                    x: root.lookup-open ? work.gap : 0px;
+                    y: root.lookup-open ? work.gap : 0px;
+                    width: root.lookup-open ? work.card-width : work.width;
+                    height: work.height - 2 * self.y;
+                    border-radius: root.lookup-open ? 16px : 0px;
+                    notice: root.notice;
+                    run(action) => { root.run(action); }
                 }
 
-                VerticalLayout {
-                    // Its own place keeps its size out of the window's: the findings' height comes from there.
-                    y: 0;
-                    visible: root.document != "";
-                    padding: 10px;
-                    padding-bottom: 8px;
-                    spacing: 8px;
-                    DocumentRow {
-                        name: root.document;
-                        profile: root.profile;
-                        changed-text: root.changed-text;
-                        check: root.check;
-                        run(action) => { root.run(action); }
+                document-row := DocumentRow {
+                    visible: work.has-invoice && root.page == Page.none;
+                    x: 0;
+                    y: 5px;
+                    width: work.width;
+                    padding-left: 14px;
+                    padding-right: 12px;
+                    tabs: root.tabs;
+                    tab: root.tab;
+                    profile: root.profile;
+                    changed-text: root.changed-text;
+                    check: root.check;
+                    narrow: root.width < 900px;
+                    converting: root.menu == Menu.convert;
+                    run(action) => { root.run(action); }
+                    choose(i) => { root.choose-tab(i); }
+                    close(i) => { root.close-tab(i); }
+                    convert-menu => {
+                        root.menu-at = { x: self.convert-at.x - 400px, y: self.convert-at.y };
+                        root.fill-menu(Menu.convert);
+                        root.menu = Menu.convert;
                     }
-                    Rectangle {
-                        vertical-stretch: 1;
-                        background: Theme.card-head;
-                        border-radius: 14px;
-                        border-width: 1px;
-                        border-color: Theme.card-edge;
-                        clip: true;
-                        VerticalLayout {
-                            padding: 1px;
-                            CardHeader {
-                                showing: root.showing;
-                                has-pdf: root.has-pdf;
-                                has-visual: root.has-visual;
-                                can-visualize: root.can-visualize;
-                                text-zoom: root.zoom;
-                                narrow: root.width < 760px;
+                }
+                if work.has-invoice && root.page == Page.none : OverviewCard {
+                    x: work.gap;
+                    y: work.row-height;
+                    width: work.left-width;
+                    height: work.height - self.y - 4px;
+                }
+
+                Rectangle {
+                    visible: work.has-invoice && root.page == Page.none && !work.covers;
+                    x: work.card-x;
+                    y: work.row-height;
+                    width: max(100px, work.card-width);
+                    height: work.height - self.y - 8px;
+                    background: Theme.card-head;
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: Theme.card-edge;
+                    clip: true;
+                    VerticalLayout {
+                        padding: 1px;
+                        CardHeader {
+                            showing: root.showing;
+                            has-pdf: root.has-pdf;
+                            has-visual: root.has-visual;
+                            can-visualize: root.can-visualize;
+                            why-not-visualize: root.why-not-visualize;
+                            origin: root.origin;
+                            origin-tip: root.origin-tip;
+                            text-zoom: root.zoom;
+                            narrow: work.card-width < 620px;
+                            tight: work.card-width < 480px;
+                            changed-text: root.changed-text;
+                            run(action) => { root.run(action); }
+                        }
+                        // The views lie on each other: each keeps its place while another one is seen.
+                        Rectangle {
+                            vertical-stretch: 1;
+                            min-height: 60px;
+                            editor := XmlEditor {
+                                visible: root.showing == Showing.xml;
+                                out-of-date: root.check != CheckState.current;
                                 run(action) => { root.run(action); }
+                                menu(x, y) => { root.open-text-menu(x, y); }
                             }
-                            // The views lie on each other: each keeps its place while another one is seen.
-                            Rectangle {
-                                vertical-stretch: 1;
-                                min-height: 60px;
-                                editor := XmlEditor {
-                                    visible: root.showing == Showing.xml;
-                                    out-of-date: root.check != CheckState.current;
-                                    run(action) => { root.run(action); }
-                                }
-                                page-view := PageView {
-                                    visible: root.showing != Showing.xml;
-                                }
-                            }
-                            if root.notice != "" : Rectangle {
-                                background: Theme.error-band;
-                                HorizontalLayout {
-                                    padding: 8px;
-                                    padding-left: 14px;
-                                    spacing: 8px;
-                                    VerticalLayout {
-                                        alignment: center;
-                                        Icon { commands: Icons.warning; fill: Theme.slate-error; }
-                                    }
-                                    Text { text: root.notice; color: Theme.cream; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: assertive; }
-                                }
-                            }
-                            drawer := FindingsDrawer {
-                                most-height: max(80px, work.height - 280px);
-                                check: root.check;
-                                findings: root.findings;
-                                errors: root.errors;
-                                warnings: root.warnings;
-                                rules: root.rules;
-                                rules-not-run: root.rules-not-run;
-                                failure: root.failure;
-                                selected: root.selected-finding;
-                                can-repair: root.has-pdf && !root.changed-text && root.check == CheckState.current && root.errors > 0;
-                                choose(i) => { root.choose-finding(i); }
-                                run(action) => { root.run(action); }
-                                back-to-text => { root.focus-text(); }
+                            page-view := PageView {
+                                visible: root.showing != Showing.xml;
                             }
                         }
+                        if root.notice != "" : Rectangle {
+                            background: Theme.error-band;
+                            HorizontalLayout {
+                                padding: 8px;
+                                padding-left: 14px;
+                                spacing: 8px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Icon { commands: Icons.warning; fill: Theme.slate-error; }
+                                }
+                                Text { text: root.notice; color: Theme.cream; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: assertive; }
+                            }
+                        }
+                        drawer := FindingsDrawer {
+                            most-height: max(80px, work.height - 280px);
+                            check: root.check;
+                            findings: root.findings;
+                            errors: root.errors;
+                            warnings: root.warnings;
+                            rules: root.rules;
+                            rules-not-run: root.rules-not-run;
+                            failure: root.failure;
+                            selected: root.selected-finding;
+                            can-repair: root.has-pdf && !root.changed-text && root.check == CheckState.current && root.errors > 0;
+                            choose(i) => { root.choose-finding(i); }
+                            run(action) => { root.run(action); }
+                            back-to-text => { root.focus-text(); }
+                        }
                     }
-                    HorizontalLayout {
-                        spacing: 16px;
-                        Text { text: root.status; font-size: 12px; color: Theme.text-soft; overflow: elide; horizontal-stretch: 1; accessible-live-region: polite; }
-                        if root.showing == Showing.xml : Text { text: root.encoding; font-size: 12px; color: Theme.text-soft; }
-                        if root.showing == Showing.xml : Text { text: root.position; font-size: 12px; color: Theme.text-soft; }
-                    }
+                }
+
+                if root.lookup-open && !work.covers && root.page == Page.none : divider := TouchArea {
+                    x: work.width - work.gap - work.panel-width - work.gap;
+                    y: work.row-height;
+                    width: work.gap;
+                    height: work.height - self.y;
+                    mouse-cursor: col-resize;
+                    property <length> from;
+                    pointer-event(event) => { if event.kind == PointerEventKind.down { self.from = work.panel-width; } }
+                    moved => { if self.pressed { root.lookup-width = max(348px, min(work.panel-most, work.panel-width + self.pressed-x - self.mouse-x)); } }
+                    double-clicked => { root.lookup-width = 0px; }
+                    Rectangle { x: 3px; width: 2px; height: 40px; border-radius: 1px; background: divider.has-hover || divider.pressed ? Theme.control-edge : transparent; }
+                }
+                panel := LookupPanel {
+                    visible: root.lookup-open && root.page == Page.none;
+                    x: work.width - work.gap - self.width;
+                    y: work.has-invoice ? work.row-height : work.gap;
+                    width: max(100px, work.panel-width);
+                    height: work.height - self.y - 8px;
+                }
+
+                if root.page == Page.about : AboutPage { closed => { root.run(Action.close-page); } }
+                if root.page == Page.code-lists : CodeListsPage { closed => { root.run(Action.close-page); } }
+                if root.page == Page.test-invoice : TestInvoicePage { closed => { root.run(Action.close-page); } }
+            }
+
+            Rectangle {
+                height: 28px;
+                background: Theme.status-ground;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 18px;
+                    Text { text: root.status; color: Theme.text-value; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; accessible-live-region: polite; }
+                    if root.document != "" && root.showing == Showing.xml && root.page == Page.none : Text { text: root.encoding; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
+                    if root.document != "" && root.showing == Showing.xml && root.page == Page.none : Text { text: root.position; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
                 }
             }
         }
     }
 
+    property <[MenuEntry]> file-entries: [
+        { text: @tr("Open invoice"), keys: "Ctrl+O", action: Action.open, enabled: true },
+        { text: @tr("New test invoice (beta)"), keys: "Ctrl+N", action: Action.new-test-invoice, enabled: true },
+        { text: @tr("Save changes"), keys: "Ctrl+S", action: Action.save, enabled: root.changed-text, apart: true },
+        { text: @tr("Save as"), keys: "Ctrl+Shift+S", action: Action.save-as, enabled: root.document != "" },
+        { text: @tr("Repair PDF container"), action: Action.repair, enabled: root.has-pdf && !root.changed-text },
+        { text: @tr("Print from the PDF viewer"), keys: "Ctrl+P", action: Action.print, enabled: root.why-not-print == "", reason: root.why-not-print, apart: true },
+        { text: @tr("Close invoice"), keys: root.tab == 0 ? "Ctrl+W" : "", action: Action.close, enabled: root.document != "", apart: true },
+        { text: @tr("Exit"), keys: "Ctrl+Q", action: Action.quit, enabled: true, apart: true },
+    ];
+    property <[MenuEntry]> edit-entries: [
+        { text: @tr("Undo"), keys: "Ctrl+Z", action: Action.undo, enabled: root.can-undo },
+        { text: @tr("Redo"), keys: "Ctrl+Y", action: Action.redo, enabled: root.can-redo },
+        { text: @tr("Cut"), keys: "Ctrl+X", action: Action.cut, enabled: root.document != "", apart: true },
+        { text: @tr("Copy"), keys: "Ctrl+C", action: Action.copy, enabled: root.document != "" },
+        { text: @tr("Paste"), keys: "Ctrl+V", action: Action.paste, enabled: root.document != "" },
+        { text: @tr("Select all"), keys: "Ctrl+A", action: Action.select-all, enabled: root.document != "" },
+        { text: @tr("Find in XML"), keys: "Ctrl+F", action: Action.find, enabled: root.document != "", apart: true },
+        { text: @tr("Replace in XML"), keys: "Ctrl+H", action: Action.replace, enabled: root.document != "" },
+    ];
+    property <[MenuEntry]> view-entries: [
+        { text: @tr("Original PDF"), action: Action.show-pdf, enabled: root.has-pdf },
+        { text: "XML", action: Action.show-xml, enabled: root.document != "" },
+        { text: @tr("Visualize from XML"), action: Action.show-visual, enabled: root.document != "" && root.can-visualize, reason: root.document != "" && !root.can-visualize ? root.why-not-visualize : "" },
+        { text: @tr("Next tab"), keys: "Ctrl+Tab", action: Action.next-view, enabled: root.document != "" },
+        { text: @tr("Next finding"), keys: "F8", action: Action.next-finding, enabled: root.findings.length > 0, apart: true },
+        { text: @tr("Previous finding"), keys: "Shift+F8", action: Action.previous-finding, enabled: root.findings.length > 0 },
+        { text: @tr("Collapse all elements"), action: Action.fold-all, enabled: root.document != "", apart: true },
+        { text: @tr("Expand all elements"), action: Action.unfold-all, enabled: root.document != "" },
+        { text: @tr("Zoom in"), keys: "Ctrl++", action: Action.zoom-in, enabled: root.document != "", apart: true },
+        { text: @tr("Zoom out"), keys: "Ctrl+-", action: Action.zoom-out, enabled: root.document != "" },
+        { text: @tr("Reset zoom"), keys: "Ctrl+0", action: Action.zoom-reset, enabled: root.document != "" },
+    ];
+    property <[MenuEntry]> tools-entries: [
+        { text: @tr("Command palette"), keys: "Ctrl+Shift+P", action: Action.palette, enabled: true },
+        { text: @tr("Peppol lookup"), keys: "Ctrl+L", action: Action.lookup, enabled: true, apart: true },
+        { text: @tr("Peppol code lists"), action: Action.code-lists, enabled: true },
+        { text: @tr("Save anonymized copy"), action: Action.anonymize, enabled: root.why-not-anonymize == "", reason: root.why-not-anonymize, apart: true },
+    ];
+    property <[MenuEntry]> about-entries: [
+        { text: @tr("Check for updates"), action: Action.updates, enabled: true },
+        { text: @tr("About Fakt-utils"), action: Action.about, enabled: true },
+    ];
+    if root.menu != Menu.none : MenuLayer {
+        title: root.menu == Menu.file ? @tr("File") : root.menu == Menu.edit ? @tr("Edit") : root.menu == Menu.view ? @tr("View") : root.menu == Menu.tools ? @tr("Tools") : root.menu == Menu.about ? @tr("About") : root.menu == Menu.convert ? @tr("Convert") : @tr("XML text");
+        at: root.menu-at;
+        list-width: root.menu == Menu.convert ? 400px : root.menu == Menu.text ? 320px : 290px;
+        entries: root.menu == Menu.file ? root.file-entries : root.menu == Menu.edit ? root.edit-entries : root.menu == Menu.view ? root.view-entries : root.menu == Menu.tools ? root.tools-entries : root.menu == Menu.about ? root.about-entries : root.menu == Menu.convert ? root.convert-entries : root.text-entries;
+        run(action) => {
+            root.menu = Menu.none;
+            root.menu-closed();
+            root.run(action);
+        }
+        closed => {
+            root.menu = Menu.none;
+            root.menu-closed();
+        }
+        turn(by) => { root.turn-menu(by); }
+        over(x, y) => { root.point-at-menu(x, y); }
+    }
+    if root.palette-open : CommandPalette { }
+
     if root.dialog == Dialog.question : Question {
         title: root.question-title;
         message: root.question-message;
+        details: root.question-details;
         yes: root.question-yes;
         no: root.question-no;
         cancel: root.question-cancel;
         risky: root.question-risky;
         number: root.question-number;
+        copy(value) => { return root.copy(value); }
         answer(answer) => { root.answer(answer); }
     }
-    if root.dialog == Dialog.about : About {
-        version: root.version;
-        font-licence: root.font-licence;
-        closed => { root.about-closed(); }
-    }
-    if root.waiting != "" : Waiting {
+    // It makes room for the question whether to end the app all the same.
+    if root.waiting != "" && root.dialog == Dialog.none : Waiting {
         text: root.waiting;
         can-stop: root.can-stop;
         stop => { root.stop(); }

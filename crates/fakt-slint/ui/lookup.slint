@@ -1,0 +1,565 @@
+import { Theme, Icons, Icon } from "theme.slint";
+import { FlatButton, Link, Field, Choice, CopyButton, Value, Scroll, PartTab, Hint, OutlineButton, Focus } from "controls.slint";
+
+// How something stands: by a colour, and by words beside it.
+export enum Tone { none, good, warning, bad, info, busy }
+
+// Production, or Test.
+export struct NetworkTile {
+    name: string,
+    state: string,
+    tone: Tone,
+    label: string,
+}
+
+export enum LineKind { fact, title, divider, section, document }
+
+// One line of a lookup's result. What a kind does not use is empty.
+export struct LookupLine {
+    kind: LineKind,
+    label: string,
+    value: string,
+    // Under the value, in small.
+    more: string,
+    mono: bool,
+    strong: bool,
+    tone: Tone,
+    // Has a button that copies this.
+    copy: string,
+    // What that is.
+    what: string,
+    badge: string,
+    badge-tone: Tone,
+    // What a section or a document can be opened by; and whether it is.
+    key: string,
+    open: bool,
+    // The part of a document's name that gives way first.
+    remainder: string,
+    count: string,
+    tip: string,
+}
+
+export struct DirectoryRow {
+    country: string,
+    name: string,
+    has-name: bool,
+    id: string,
+    billing: string,
+    lists-billing: bool,
+    types: string,
+    can-open: bool,
+    tip: string,
+    label: string,
+}
+
+export enum LookupShown { nothing, participant, search }
+
+export global Lookup {
+    // What the bar's field and the panel's hold.
+    in-out property <string> text;
+    // The text is looked for in the Directory, and not a participant's ID.
+    in property <bool> is-search;
+    in property <bool> can-ask;
+    in property <[string]> countries;
+    in property <int> country;
+    in property <bool> billing;
+    in property <string> problem;
+
+    in property <LookupShown> shown;
+    in property <string> empty;
+    in property <string> back;
+    in property <string> heading;
+    in property <string> heading-more;
+    in property <[NetworkTile]> tiles;
+    in property <int> tile;
+    in property <[string]> counts;
+    in property <int> tab;
+    in property <[LookupLine]> lines;
+    in property <string> nowhere;
+    in property <string> nowhere-link;
+
+    in property <string> state;
+    in property <Tone> state-tone;
+    in property <string> state-hint;
+    in property <string> widen;
+    in property <[DirectoryRow]> matches;
+    in property <string> showing;
+    in property <string> more;
+    in property <bool> is-loading;
+    in property <string> more-problem;
+    in property <string> limit;
+    // "Copied ...", for a moment.
+    in-out property <string> copied;
+
+    callback edited(string);
+    callback ask;
+    callback choose-country(int);
+    callback toggle-billing;
+    callback choose-tile(int);
+    callback choose-tab(int);
+    callback toggle(string);
+    callback copy(string) -> bool;
+    callback open-match(int);
+    callback go-back;
+    callback search-nowhere;
+    callback load-more;
+    callback search-wider;
+    callback closed;
+
+    public pure function ink(tone: Tone) -> color {
+        return tone == Tone.good ? Theme.passed : tone == Tone.warning ? Theme.finding-warning : tone == Tone.bad ? Theme.error : Theme.text-soft;
+    }
+    public pure function icon(tone: Tone) -> string {
+        return tone == Tone.good ? Icons.check : tone == Tone.warning ? Icons.warning : tone == Tone.bad ? Icons.error : tone == Tone.busy ? Icons.pending : Icons.info;
+    }
+}
+
+component RoundButton inherits FlatButton {
+    height: 30px;
+    pad: 13px;
+    ink: Theme.surface;
+    ground: Theme.peppol;
+    ground-hover: Theme.peppol-hover;
+    ground-armed: Theme.peppol-hover;
+    border-radius: 15px;
+}
+
+component Tile inherits Rectangle {
+    in property <NetworkTile> tile;
+    in property <bool> selected;
+    // The state stands beside the name, not under it.
+    in property <bool> flat;
+    callback chosen;
+    horizontal-stretch: 1;
+    min-width: 60px;
+    height: root.flat ? 26px : 42px;
+    border-radius: 8px;
+    background: root.selected ? Theme.surface : touch.has-hover ? Theme.tonal-hover : transparent;
+    drop-shadow-blur: root.selected ? 3px : 0px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: root.selected ? #10182829 : transparent;
+    accessible-role: radio-button;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    accessible-label: root.tile.label;
+    accessible-action-default => { root.chosen(); }
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                root.chosen();
+                return accept;
+            }
+            return reject;
+        }
+        changed has-focus => { if self.has-focus { Focus.tell(root.absolute-position, root.height); } }
+    }
+    if root.flat : HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text { text: root.tile.name; font-weight: root.selected ? 600 : 400; color: root.selected ? Theme.peppol : Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
+        Text { text: root.tile.state; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
+    }
+    if !root.flat : VerticalLayout {
+        padding: 4px;
+        padding-left: 10px;
+        padding-right: 10px;
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.tile.name; font-weight: root.selected ? 600 : 400; color: root.selected ? Theme.peppol : Theme.text-soft; overflow: elide; accessible-role: none; }
+        HorizontalLayout {
+            spacing: 5px;
+            VerticalLayout {
+                alignment: center;
+                Icon { size: 13px; commands: Lookup.icon(root.tile.tone); fill: Lookup.ink(root.tile.tone); }
+            }
+            Text { text: root.tile.state; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+        }
+    }
+    if keys.has-focus : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.accent; }
+    touch := TouchArea { clicked => { root.chosen(); } }
+}
+
+component Badge inherits Rectangle {
+    in property <string> text;
+    in property <Tone> tone;
+    height: 19px;
+    border-radius: 9.5px;
+    border-width: 1px;
+    border-color: Lookup.ink(root.tone);
+    background: Theme.surface;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        Text { text: root.text; font-size: 11px; font-weight: 600; color: Lookup.ink(root.tone); vertical-alignment: center; }
+    }
+}
+
+component Line inherits VerticalLayout {
+    in property <LookupLine> line;
+    in property <length> label-width;
+    if root.line.kind == LineKind.fact : HorizontalLayout {
+        padding-top: 3px;
+        padding-bottom: 3px;
+        spacing: 8px;
+        Text { width: root.label-width; text: root.line.label; color: Theme.text-soft; wrap: word-wrap; accessible-role: none; }
+        if root.line.tone != Tone.none : VerticalLayout {
+            alignment: start;
+            padding-top: 1px;
+            Icon { size: 14px; commands: Lookup.icon(root.line.tone); fill: root.line.tone == Tone.warning ? Theme.warning-icon : Lookup.ink(root.line.tone); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            Value {
+                text: root.line.value;
+                label: root.line.label + ": " + root.line.value;
+                mono: root.line.mono;
+                font-size: root.line.mono ? 12px : 13px;
+                font-weight: root.line.strong ? 600 : 400;
+                ink: root.line.tone == Tone.none || root.line.tone == Tone.info ? Theme.text : Lookup.ink(root.line.tone);
+            }
+            if root.line.more != "" : Value { text: root.line.more; font-size: 12px; ink: Theme.text-soft; }
+        }
+        if root.line.badge != "" : VerticalLayout {
+            alignment: start;
+            Badge { text: root.line.badge; tone: root.line.badge-tone; }
+        }
+        if root.line.copy != "" : VerticalLayout {
+            alignment: start;
+            CopyButton { value: root.line.copy; what: root.line.what; copy(value) => { return Lookup.copy(value); } }
+        }
+    }
+    if root.line.kind == LineKind.title : Text { height: 24px; text: root.line.label; font-weight: 600; color: Theme.text; vertical-alignment: center; }
+    if root.line.kind == LineKind.divider : Rectangle {
+        height: 13px;
+        Rectangle { y: 6px; height: 1px; background: Theme.line; }
+    }
+    if root.line.kind == LineKind.section || root.line.kind == LineKind.document : row := Rectangle {
+        height: 32px;
+        border-radius: 7px;
+        background: touch.has-hover ? Theme.tonal : transparent;
+        accessible-role: button;
+        accessible-label: root.line.what;
+        accessible-expandable: true;
+        accessible-expanded: root.line.open;
+        accessible-action-default => { Lookup.toggle(root.line.key); }
+        accessible-action-expand => { Lookup.toggle(root.line.key); }
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if event.text == Key.Return || event.text == Key.Space || (event.text == Key.RightArrow && !root.line.open) || (event.text == Key.LeftArrow && root.line.open) {
+                    Lookup.toggle(root.line.key);
+                    return accept;
+                }
+                return reject;
+            }
+            changed has-focus => { if self.has-focus { Focus.tell(row.absolute-position, row.height); } }
+        }
+        HorizontalLayout {
+            padding-left: 4px;
+            padding-right: 8px;
+            spacing: 7px;
+            VerticalLayout {
+                alignment: center;
+                Icon { size: 14px; commands: root.line.open ? Icons.down : Icons.next; fill: Theme.text-soft; }
+            }
+            // The rest of the name gives way first, then the name.
+            Text { min-width: 40px; text: root.line.label; font-weight: 600; color: Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 0; accessible-role: none; }
+            if root.line.remainder != "" : Text { min-width: 0px; preferred-width: 10px; text: root.line.remainder; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+            if root.line.badge != "" : VerticalLayout {
+                alignment: center;
+                Badge { text: root.line.badge; tone: root.line.badge-tone; }
+            }
+            if root.line.remainder == "" : Rectangle { horizontal-stretch: 1; }
+            if root.line.count != "" : Text { text: root.line.count; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
+            if root.line.kind == LineKind.document : VerticalLayout {
+                alignment: center;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; background: root.line.tone == Tone.none ? transparent : root.line.tone == Tone.warning ? Theme.warning-icon : Lookup.ink(root.line.tone); }
+            }
+        }
+        if keys.has-focus : Rectangle { border-radius: 7px; border-width: 2px; border-color: Theme.accent; }
+        touch := TouchArea { clicked => { Lookup.toggle(root.line.key); } }
+        Hint { text: root.line.tip; }
+    }
+}
+
+component Match inherits HorizontalLayout {
+    in property <DirectoryRow> match;
+    callback open;
+    height: 46px;
+    spacing: 2px;
+    row := Rectangle {
+        horizontal-stretch: 1;
+        border-radius: 10px;
+        background: touch.has-hover && root.match.can-open ? Theme.tonal : transparent;
+        accessible-role: button;
+        accessible-label: root.match.label;
+        accessible-enabled: root.match.can-open;
+        accessible-action-default => { if root.match.can-open { root.open(); } }
+        keys := FocusScope {
+            focus-on-click: false;
+            enabled: root.match.can-open;
+            key-pressed(event) => {
+                if event.text == Key.Return || event.text == Key.Space {
+                    root.open();
+                    return accept;
+                }
+                return reject;
+            }
+            changed has-focus => { if self.has-focus { Focus.tell(row.absolute-position, row.height); } }
+        }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 6px;
+            spacing: 10px;
+            Text { width: 22px; text: root.match.country; font-size: 12px; font-weight: 700; color: Theme.text-soft; vertical-alignment: center; horizontal-alignment: center; accessible-role: none; }
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                horizontal-stretch: 1;
+                Text { text: root.match.name; font-weight: root.match.has-name ? 600 : 400; font-italic: !root.match.has-name; color: root.match.has-name ? Theme.text : Theme.text-soft; overflow: elide; accessible-role: none; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { min-width: 60px; text: root.match.id; font-family: Theme.mono-font; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 0; accessible-role: none; }
+                    Badge { text: root.match.billing; tone: root.match.lists-billing ? Tone.good : Tone.warning; }
+                    Text { min-width: 0px; preferred-width: 10px; text: root.match.types; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Icon { size: 14px; commands: Icons.next; fill: root.match.can-open ? Theme.text-soft : transparent; }
+            }
+        }
+        if keys.has-focus : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.accent; }
+        touch := TouchArea { enabled: root.match.can-open; clicked => { root.open(); } }
+        Hint { text: root.match.tip; }
+    }
+    VerticalLayout {
+        alignment: center;
+        CopyButton { value: root.match.id; what: @tr("the participant ID"); copy(value) => { return Lookup.copy(value); } }
+    }
+}
+
+component Heading inherits Text {
+    font-weight: 700;
+    color: Theme.text;
+    wrap: word-wrap;
+}
+
+export component LookupPanel inherits Rectangle {
+    in-out property <bool> has-focus: scope.has-focus || field.has-focus;
+    public function take-focus() { field.take-focus(); }
+    background: Theme.panel;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: Theme.sheet-edge;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: @tr("Peppol lookup");
+    scope := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                Lookup.closed();
+                return accept;
+            }
+            return reject;
+        }
+        VerticalLayout {
+            padding: 1px;
+            padding-top: 10px;
+            spacing: 8px;
+            HorizontalLayout {
+                height: 30px;
+                padding-left: 14px;
+                padding-right: 10px;
+                Text { text: @tr("Peppol lookup"); font-size: 16px; font-weight: 700; color: Theme.peppol; vertical-alignment: center; horizontal-stretch: 1; }
+                FlatButton { icon: Icons.close; label: @tr("Close Peppol lookup"); tip: @tr("Close Peppol lookup (Esc)"); clicked => { Lookup.closed(); } }
+            }
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 8px;
+                Rectangle {
+                    horizontal-stretch: 1;
+                    field := Field {
+                        width: 100%;
+                        height: 30px;
+                        round: true;
+                        placeholder: @tr("Name, VAT or participant ID");
+                        room-right: 34px;
+                        invalid: Lookup.problem != "";
+                        text <=> Lookup.text;
+                        edited(text) => { Lookup.edited(text); }
+                        accepted => { Lookup.ask(); }
+                    }
+                    privacy := FlatButton {
+                        x: parent.width - self.width - 5px;
+                        width: 28px;
+                        height: 24px;
+                        icon: Icons.shield;
+                        icon-size: 14px;
+                        ink: Theme.text-soft;
+                        label: @tr("Privacy: only what you type and the filters are sent");
+                        tip: @tr("A name, a VAT number or other text: that text, the country and the Billing invoice filter are sent to the Peppol Directory (directory.peppol.eu and test-directory.peppol.eu). A participant ID, or a result you open, is looked up live on the Production and Test networks instead: the SML is asked through DNS for a name made from a hash of the ID, the participant's SMP receives the ID, and checking the SMP certificates downloads revocation lists (CRLs) over plain HTTP. Nothing else from the open invoice leaves your computer.");
+                    }
+                }
+                RoundButton { icon: Icons.search; text: Lookup.is-search ? @tr("Search") : @tr("Look up"); enabled: Lookup.can-ask; tip: Lookup.is-search ? @tr("Search the Production and Test Peppol Directories. Directory data can lag behind the SMP.") : @tr("Query the Production and Test networks. Results are never cached; every Look up queries again."); clicked => { Lookup.ask(); } }
+            }
+            if Lookup.is-search : HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 8px;
+                alignment: start;
+                Choice { width: 150px; list-width: 260px; round: true; height: 26px; label: @tr("Only participants in this country"); entries: Lookup.countries; chosen: Lookup.country; choose(i) => { Lookup.choose-country(i); } }
+                billing := FlatButton {
+                    height: 26px;
+                    border-radius: 13px;
+                    text: @tr("Billing invoice");
+                    icon: Lookup.billing ? Icons.done : "";
+                    icon-size: 13px;
+                    pad: 12px;
+                    label: Lookup.billing ? @tr("Billing invoice, on") : @tr("Billing invoice, off");
+                    tip: @tr("Only participants that list the Peppol BIS Billing 3.0 UBL invoice in the Directory");
+                    ink: Lookup.billing ? Theme.surface : Theme.text;
+                    ground: Lookup.billing ? Theme.peppol : Theme.tonal;
+                    ground-hover: Lookup.billing ? Theme.peppol-hover : Theme.tonal-hover;
+                    clicked => { Lookup.toggle-billing(); }
+                }
+            }
+            results := Scroll {
+                vertical-stretch: 1;
+                pad: 0px;
+                pad-right: 0px;
+                VerticalLayout {
+                    padding-left: 14px;
+                    padding-right: 16px;
+                    padding-top: 4px;
+                    padding-bottom: 14px;
+                    spacing: 10px;
+                    if Lookup.problem != "" : Text { text: Lookup.problem; color: Theme.error; wrap: word-wrap; accessible-live-region: assertive; }
+                    if Lookup.shown == LookupShown.nothing : Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Theme.line;
+                        VerticalLayout {
+                            padding: 18px;
+                            Text { text: Lookup.empty; color: Theme.text-soft; wrap: word-wrap; }
+                        }
+                    }
+                    if Lookup.back != "" : HorizontalLayout {
+                        alignment: start;
+                        Link { icon: Icons.previous; icon-size: 14px; text: Lookup.back; clicked => { Lookup.go-back(); } }
+                    }
+                    if Lookup.shown != LookupShown.nothing : VerticalLayout {
+                        spacing: 2px;
+                        Heading { text: Lookup.heading; }
+                        Text { text: Lookup.heading-more; color: Theme.text-soft; wrap: word-wrap; accessible-live-region: polite; }
+                    }
+                    if Lookup.shown == LookupShown.search : HorizontalLayout {
+                        spacing: 6px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon { size: 14px; commands: Icons.info; fill: Theme.link; }
+                        }
+                        Text { text: @tr("From the Peppol Directory, which can lag behind the SMP. Open a result or search an exact participant ID for live data."); font-size: 12px; font-italic: true; color: Theme.text-soft; wrap: word-wrap; horizontal-stretch: 1; }
+                    }
+                    if Lookup.shown != LookupShown.nothing : Rectangle {
+                        background: Theme.tonal;
+                        border-radius: 10px;
+                        accessible-role: radio-group;
+                        accessible-label: @tr("Environment");
+                        HorizontalLayout {
+                            padding: 2px;
+                            spacing: 2px;
+                            for tile[i] in Lookup.tiles : Tile { tile: tile; flat: Lookup.shown == LookupShown.search; selected: Lookup.tile == i; chosen => { Lookup.choose-tile(i); } }
+                        }
+                    }
+                    if Lookup.shown == LookupShown.participant : Rectangle {
+                        height: 30px;
+                        clip: true;
+                        accessible-role: tab-list;
+                        accessible-label: @tr("Lookup result");
+                        HorizontalLayout {
+                            x: 0;
+                            spacing: 10px;
+                            for name[i] in [@tr("Overview"), @tr("SMP & AP"), @tr("Business Card"), @tr("Document types")] : PartTab {
+                                text: name;
+                                count: i < Lookup.counts.length && root.width > 380px ? Lookup.counts[i] : "";
+                                selected: Lookup.tab == i;
+                                chosen => { Lookup.choose-tab(i); }
+                            }
+                        }
+                    }
+                    if Lookup.shown == LookupShown.participant : Rectangle {
+                        background: Theme.surface;
+                        border-radius: 8px;
+                        VerticalLayout {
+                            padding: 10px;
+                            for line in Lookup.lines : Line { line: line; label-width: min(137px, root.width * 34%); }
+                        }
+                    }
+                    if Lookup.nowhere != "" : VerticalLayout {
+                        Text { text: Lookup.nowhere; color: Theme.text-soft; wrap: word-wrap; }
+                        HorizontalLayout {
+                            alignment: start;
+                            Link { text: Lookup.nowhere-link; pad: 0px; clicked => { Lookup.search-nowhere(); } }
+                        }
+                    }
+                    if Lookup.state != "" : Rectangle {
+                        background: Lookup.state-tone == Tone.bad ? Theme.error-ground : Lookup.state-tone == Tone.warning ? Theme.warning-ground : Theme.surface;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: Lookup.state-tone == Tone.bad ? Theme.error-edge : Lookup.state-tone == Tone.warning ? Theme.warning-edge : Theme.line;
+                        VerticalLayout {
+                            padding: 14px;
+                            spacing: 8px;
+                            Text { text: Lookup.state; font-weight: Lookup.state-hint != "" ? 600 : 400; color: Lookup.state-tone == Tone.bad ? Theme.error : Lookup.state-tone == Tone.none && Lookup.state-hint == "" ? Theme.text-soft : Theme.text; wrap: word-wrap; }
+                            if Lookup.state-hint != "" : Text { text: Lookup.state-hint; color: Theme.text-soft; wrap: word-wrap; }
+                            if Lookup.widen != "" : HorizontalLayout {
+                                alignment: start;
+                                OutlineButton { text: Lookup.widen; clicked => { Lookup.search-wider(); } }
+                            }
+                        }
+                    }
+                    if Lookup.shown == LookupShown.search : VerticalLayout {
+                        spacing: 2px;
+                        for match[i] in Lookup.matches : Match { match: match; open => { Lookup.open-match(i); } }
+                    }
+                    if Lookup.showing != "" : HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: Lookup.showing; color: Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; }
+                        if Lookup.more != "" : OutlineButton { text: Lookup.more; enabled: !Lookup.is-loading; clicked => { Lookup.load-more(); } }
+                    }
+                    if Lookup.more-problem != "" : Text { text: Lookup.more-problem; color: Theme.error; wrap: word-wrap; }
+                    if Lookup.limit != "" : Text { text: Lookup.limit; color: Theme.text-soft; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+    // Another answer starts at its top.
+    property <string> answer: Lookup.heading + Lookup.tab + Lookup.tile;
+    changed answer => { results.to(0px); }
+    if Lookup.copied != "" : Rectangle {
+        x: 14px;
+        y: parent.height - self.height - 14px;
+        width: min(parent.width - 28px, note.preferred-width);
+        height: note.preferred-height;
+        background: Theme.tip;
+        border-radius: 10px;
+        note := HorizontalLayout {
+            padding: 8px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 8px;
+            Icon { size: 14px; commands: Icons.done; fill: #86efac; }
+            Text { text: @tr("Copied"); color: Theme.tip-text; }
+            Text { text: Lookup.copied; font-family: Theme.mono-font; font-size: 12px; color: #cbd5e1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: polite; }
+        }
+        Timer { interval: 2500ms; running: true; triggered => { Lookup.copied = ""; } }
+    }
+}

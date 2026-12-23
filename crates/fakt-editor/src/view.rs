@@ -398,6 +398,11 @@ impl View {
         }
     }
 
+    /// Whether a point lies on selected text.
+    pub fn is_in_selection(&self, x: f32, y: f32, measure: &dyn Measure) -> bool {
+        self.buffer.selection().contains(&self.at_x(measure, self.row_at_y(y), x + self.left))
+    }
+
     /// The row of the text at `y`, for a click beside it.
     pub fn row_of_pointer(&self, y: f32) -> usize {
         self.row_at_y(y)

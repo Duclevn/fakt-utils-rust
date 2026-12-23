@@ -184,22 +184,31 @@ fn interesting(local: &str) -> bool {
     matches!(local, "DocumentType" | "DocumentFileName" | "Version" | "ConformanceLevel")
 }
 
-/// Every DocumentType, DocumentFileName, Version and ConformanceLevel of the namespace, as
-/// attributes or elements, in document order (a later one wins).
-fn collect_fields(n: roxmltree::Node<'_, '_>, ns: &str, out: &mut Vec<(String, String)>) {
-    if n.is_element() {
+/// The last DocumentType, DocumentFileName, Version and ConformanceLevel of the namespace, as
+/// attributes or elements, in document order.
+fn collect_fields(root: roxmltree::Node<'_, '_>, ns: &str, out: &mut Vec<(String, String)>) {
+    // Not by calling itself, and with the text of the last ones only: a hostile file can have them as deep in
+    // each other as it likes.
+    let mut last: std::collections::BTreeMap<&str, Result<&str, roxmltree::Node>> = Default::default();
+    for n in root.descendants().filter(|n| n.is_element()) {
         for a in n.attributes() {
             if a.namespace() == Some(ns) && interesting(a.name()) {
-                out.push((a.name().to_string(), a.value().to_string()));
+                last.insert(a.name(), Ok(a.value()));
             }
         }
         if n.tag_name().namespace() == Some(ns) && interesting(n.tag_name().name()) {
-            let text: String = n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect();
-            out.push((n.tag_name().name().to_string(), text.trim_matches(|c: char| c <= ' ').to_string()));
+            last.insert(n.tag_name().name(), Err(n));
         }
     }
-    for c in n.children() {
-        collect_fields(c, ns, out);
+    for (name, found) in last {
+        let value = found.map_or_else(
+            |n| {
+                let text: String = n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect();
+                text.trim_matches(|c: char| c <= ' ').to_string()
+            },
+            str::to_string,
+        );
+        out.push((name.to_string(), value));
     }
 }
 
@@ -236,4 +245,23 @@ pub fn declared_encoding_is_legal(text: &str) -> bool {
     let mut chars = name.chars();
     matches!(chars.next(), Some(c) if c.is_ascii_alphabetic())
         && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn metadata_can_be_as_deep_as_it_likes() {
+        let ns = "urn:x";
+        let xml = format!("<r xmlns:f='{ns}' f:Version='1'>{}<f:Version> 2 </f:Version>{}</r>", "<a>".repeat(300_000), "</a>".repeat(300_000));
+        let mut out = vec![];
+        collect_fields(roxmltree::Document::parse(&xml).unwrap().root_element(), ns, &mut out);
+        assert_eq!(out, [("Version".to_string(), "2".to_string())]);
+        // 20,000 times 1 MB of text would not fit.
+        let xml = format!("<r xmlns:f='{ns}'>{}{}{}</r>", "<f:Version>".repeat(20_000), "3".repeat(1 << 20), "</f:Version>".repeat(20_000));
+        out.clear();
+        collect_fields(roxmltree::Document::parse(&xml).unwrap().root_element(), ns, &mut out);
+        assert_eq!((out.len(), out[0].1.len()), (1, 1 << 20));
+    }
 }

@@ -1,0 +1,286 @@
+key	en	fr	de	es	nl
+a.cdar.message.has.only.france.ctc	A CDAR message has only France CTC rules	Seules les règles France CTC s’appliquent au CDAR	Für CDAR gelten nur France-CTC-Regeln	CDAR solo admite reglas France CTC	Voor CDAR gelden alleen France CTC-regels
+a.lookup.is.already.running	A lookup is already running.	Recherche déjà en cours.	Suche läuft bereits.	Ya hay una consulta en curso.	Er loopt al een zoekactie.
+a.peppol.directory.search.is.already.running	A Peppol Directory search is already running.	Recherche dans l’annuaire déjà en cours.	Verzeichnissuche läuft bereits.	Ya se está buscando en el directorio.	Zoekactie in de gids loopt al.
+about	About	À propos	Info	Acerca de	Over
+about.fakt.utils	About Fakt-utils	À propos de Fakt-utils	Über Fakt-utils	Acerca de Fakt-utils	Over Fakt-utils
+about.is.open.esc.closes.it	About is open. Esc closes it.	À propos ouvert. Échap pour fermer.	Info geöffnet. Esc zum Schließen.	Acerca de está abierto. Esc para cerrar.	Over geopend. Esc om te sluiten.
+access.point	Access Point	Point d’accès	Zugangspunkt	Punto de acceso	Toegangspunt
+access.point.prefix	Access Point {0}	Point d’accès {0}	Zugangspunkt {0}	Punto de acceso {0}	Toegangspunt {0}
+active.as4.v2.endpoint.metadata.available	Active AS4 v2 endpoint metadata available	Métadonnées AS4 v2 actives disponibles	Aktive AS4-v2-Endpunktdaten verfügbar	Metadatos AS4 v2 activos disponibles	Actieve AS4 v2-eindpuntgegevens beschikbaar
+active.as4.v2.endpoint.metadata.available.choose	Active AS4 v2 endpoint metadata available; choose a process	AS4 v2 actif, choisissez un processus	AS4 v2 aktiv, Prozess wählen	AS4 v2 activo, elija un proceso	AS4 v2 actief, kies een proces
+active.from.format	active from {0}	actif depuis {0}	aktiv ab {0}	activo desde {0}	actief vanaf {0}
+all.states	All states	Tous les états	Alle Status	Todos los estados	Alle statussen
+an.operation.is.still.in.progress	An operation is still in progress.	Une opération est en cours.	Ein Vorgang läuft noch.	Hay una operación en curso.	Er loopt nog een bewerking.
+and.receives.billing.invoices	\sand receives Billing invoices.	\set reçoit les factures Billing.	\sund empfängt Billing-Rechnungen.	\sque reciba facturas Billing.	\sdie Billing-facturen ontvangt.
+anonymize	Anonymize	Anonymiser	Anonymisieren	Anonimizar	Anonimiseren
+anonymizing.invoice	Anonymizing invoice...	Anonymisation…	Anonymisierung…	Anonimizando…	Anonimiseren…
+asked.to.wait	Asked to wait	Délai demandé	Bitte warten	Espere	Even wachten
+asked.to.wait.in	asked to wait in {0}	attente demandée en {0}	in {0} zum Warten aufgefordert	espera en {0}	wachttijd gevraagd in {0}
+billing.invoice	Billing invoice	Facture Billing	Billing-Rechnung	Factura Billing	Billing-factuur
+billing.missing	No Billing invoice listed	Aucune facture Billing publiée	Keine Billing-Rechnung aufgeführt	Sin factura Billing publicada	Geen Billing-factuur vermeld
+bundled.with.the.app.format	OpenPeppol eDEC Code Lists v{0} · released {1} · bundled with the app	Listes de codes OpenPeppol eDEC v{0} · publiées le {1} · incluses dans l’application	OpenPeppol eDEC Code Lists v{0} · veröffentlicht am {1} · mitgeliefert	Listas de códigos OpenPeppol eDEC v{0} · publicadas el {1} · incluidas en la aplicación	OpenPeppol eDEC Code Lists v{0} · gepubliceerd op {1} · meegeleverd
+business.card.heading	Business Card	Business Card	Business Card	Business Card	Business Card
+cancel	Cancel	Annuler	Abbrechen	Cancelar	Annuleren
+cannot.find.format	Cannot find {0}. Removed from recent files.	Fichier introuvable : {0}. Retiré des fichiers récents.	Nicht gefunden: {0}. Aus zuletzt geöffneten Dateien entfernt.	No se encuentra {0}. Eliminado de recientes.	Niet gevonden: {0}. Uit recente bestanden verwijderd.
+certificate	Certificate	Certificat	Zertifikat	Certificado	Certificaat
+certificate.details	Certificate details	Détails du certificat	Zertifikatsdetails	Detalles del certificado	Certificaatdetails
+certificate.prefix	Certificate {0}	Certificat {0}	Zertifikat {0}	Certificado {0}	Certificaat {0}
+charge.label	Freight charge	Frais de port	Frachtkosten	Portes	Vrachtkosten
+check.for.updates	Check for updates	Rechercher des mises à jour	Nach Updates suchen	Buscar actualizaciones	Controleren op updates
+check.for.updates.failed	Check for updates failed	Échec de la recherche de mises à jour	Updateprüfung fehlgeschlagen	Error al buscar actualizaciones	Updatecontrole mislukt
+check.that.the.file.is.a.readable	Check that the file is a readable Factur-X PDF or CII/UBL XML invoice, then open it again.	Vérifiez que la facture PDF Factur-X ou XML CII/UBL est lisible et rouvrez-la.	Lesbarkeit der Factur-X-PDF- oder CII/UBL-XML-Datei prüfen und erneut öffnen.	Compruebe que la factura PDF Factur-X o XML CII/UBL sea legible y vuelva a abrirla.	Controleer of de Factur-X-pdf of CII/UBL-XML leesbaar is en open deze opnieuw.
+check.that.the.target.folder.is.writable	Check that the target folder is writable and the file is not open in another program, then save again or choose another location.	Vérifiez que le dossier est accessible en écriture et que le fichier n’est pas ouvert dans un autre programme, puis réessayez ou choisissez un autre emplacement.	Schreibrechte prüfen und Datei in anderen Programmen schließen oder anderen Ordner wählen.	Compruebe los permisos y cierre el archivo en otros programas o elija otra carpeta.	Controleer de schrijfrechten en sluit het bestand in andere programma’s, of kies een andere map.
+checked	Checked	Vérifié	Geprüft	Comprobado	Gecontroleerd
+checking	Checking	Vérification	Prüfung läuft	Comprobando	Controleren
+checking.for.updates	Checking for updates...	Recherche de mises à jour…	Updates werden gesucht…	Buscando actualizaciones…	Controleren op updates…
+checking.process.and.endpoints	Checking process and endpoints	Vérification du processus et des points de terminaison	Prozess und Endpunkte werden geprüft	Comprobando proceso y puntos finales	Proces en eindpunten controleren
+checking.production.and.test	checking Production and Test…	vérification en production et en test…	Prüfung in Produktion und Test…	consultando producción y pruebas…	productie en test controleren…
+checking.smp.publication	Checking SMP publication	Vérification de la publication SMP	SMP-Veröffentlichung wird geprüft	Comprobando publicación SMP	SMP-publicatie controleren
+choose.save.to.select.an.output.file	Choose Save to select an output file, then close the tab after the save completes. Discarding cannot be undone.	Enregistrez dans un fichier, puis fermez l’onglet. L’abandon est définitif.	Datei speichern und danach Tab schließen. Verwerfen ist endgültig.	Guarde en un archivo y cierre la pestaña. Descartar es irreversible.	Sla op in een bestand en sluit het tabblad. Verwerpen is definitief.
+cii.to.ubl.failed	CII to UBL failed	Échec de conversion CII vers UBL	Konvertierung CII in UBL fehlgeschlagen	Error al convertir CII a UBL	Conversie CII naar UBL mislukt
+close	Close	Fermer	Schließen	Cerrar	Sluiten
+close.invoice	Close invoice	Fermer la facture	Rechnung schließen	Cerrar factura	Factuur sluiten
+close.result.tab	Close result tab	Fermer l’onglet de résultat	Ergebnistab schließen	Cerrar pestaña de resultado	Resultaattabblad sluiten
+close.this.generated.xml.without.saving	Close this generated XML without saving?	Fermer le XML généré sans enregistrer ?	Erzeugtes XML ohne Speichern schließen?	¿Cerrar el XML generado sin guardar?	Gegenereerde XML sluiten zonder opslaan?
+closing.format	Save changes before closing {0}?	Enregistrer les modifications avant de fermer {0} ?	Änderungen vor dem Schließen von {0} speichern?	¿Guardar los cambios antes de cerrar {0}?	Wijzigingen opslaan voordat u {0} sluit?
+closing.the.invoice	Save changes before closing the invoice?	Enregistrer les modifications avant de fermer la facture ?	Änderungen vor dem Schließen der Rechnung speichern?	¿Guardar los cambios antes de cerrar la factura?	Wijzigingen opslaan voordat u de factuur sluit?
+collapse.all.elements	Collapse all elements	Tout replier	Alle Elemente einklappen	Contraer todo	Alles invouwen
+convert.cii.to.ubl	Convert CII to UBL	Convertir CII vers UBL	CII in UBL konvertieren	Convertir CII a UBL	CII naar UBL converteren
+convert.ubl.to.cii	Convert UBL to CII	Convertir UBL vers CII	UBL in CII konvertieren	Convertir UBL a CII	UBL naar CII converteren
+converted.from.format	Converted from {0}	Conversion depuis {0}	Konvertiert aus {0}	Convertido desde {0}	Geconverteerd van {0}
+converted.from.the.current.format	Converted from the current {0} invoice. Output syntax: {1}. The first save asks for a file and later saves update it; the original invoice is not changed.	Résultat converti depuis la facture {0} actuelle. Syntaxe obtenue : {1}. Choisissez un fichier au premier enregistrement. Les suivants le mettent à jour sans modifier l’original.	Konvertiert aus der aktuellen {0}-Rechnung. Ausgabesyntax: {1}. Beim ersten Speichern Datei wählen, danach wird sie aktualisiert. Das Original bleibt unverändert.	Convertido desde la factura {0} actual. Sintaxis de salida: {1}. Elija un archivo al guardar por primera vez. Después se actualiza sin tocar el original.	Geconverteerd uit de huidige {0}-factuur. Uitvoersyntaxis: {1}. Kies bij de eerste opslag een bestand. Daarna wordt dit bijgewerkt. Het origineel blijft intact.
+converting.cii.to.ubl	Converting CII to UBL...	Conversion CII vers UBL…	Konvertierung von CII in UBL…	Convirtiendo CII a UBL…	CII naar UBL converteren…
+converting.to.a.factur.x.zugferd.pdf	Converting to a Factur-X / ZUGFeRD PDF...	Conversion en PDF Factur-X / ZUGFeRD…	Konvertierung in Factur-X-/ZUGFeRD-PDF…	Convirtiendo a PDF Factur-X / ZUGFeRD…	Converteren naar Factur-X / ZUGFeRD-pdf…
+converting.to.a.zugferd.xrechnung.pdf	Converting to a ZUGFeRD XRECHNUNG PDF...	Conversion en PDF ZUGFeRD XRECHNUNG…	Konvertierung in ZUGFeRD-XRECHNUNG-PDF…	Convirtiendo a PDF ZUGFeRD XRECHNUNG…	Converteren naar ZUGFeRD XRECHNUNG-pdf…
+converting.ubl.to.cii	Converting UBL to CII...	Conversion UBL vers CII…	Konvertierung von UBL in CII…	Convirtiendo UBL a CII…	UBL naar CII converteren…
+copied.value	Copied {0}	Copié : {0}	{0} kopiert	Copiado {0}	{0} gekopieerd
+copy.action	Copy	Copier	Kopieren	Copiar	Kopiëren
+count.hours.zero	in 0 hours	dans 0 heure	in 0 Stunden	en 0 horas	over 0 uur
+count.hours.one	in 1 hour	dans 1 heure	in 1 Stunde	en 1 hora	over 1 uur
+count.hours.many	in {0} hours	dans {0} heures	in {0} Stunden	en {0} horas	over {0} uur
+count.libraries.zero	0 libraries	0 bibliothèque	0 Bibliotheken	0 bibliotecas	0 bibliotheken
+count.libraries.one	1 library	1 bibliothèque	1 Bibliothek	1 biblioteca	1 bibliotheek
+count.libraries.many	{0} libraries	{0} bibliothèques	{0} Bibliotheken	{0} bibliotecas	{0} bibliotheken
+count.minutes.zero	in 0 minutes	dans 0 minute	in 0 Minuten	en 0 minutos	over 0 minuten
+count.minutes.one	in 1 minute	dans 1 minute	in 1 Minute	en 1 minuto	over 1 minuut
+count.minutes.many	in {0} minutes	dans {0} minutes	in {0} Minuten	en {0} minutos	over {0} minuten
+count.results.zero	0 results	0 résultat	0 Treffer	0 resultados	0 resultaten
+count.results.one	1 result	1 résultat	1 Treffer	1 resultado	1 resultaat
+count.results.many	{0} results	{0} résultats	{0} Treffer	{0} resultados	{0} resultaten
+count.seconds.zero	in 0 seconds	dans 0 seconde	in 0 Sekunden	en 0 segundos	over 0 seconden
+count.seconds.one	in 1 second	dans 1 seconde	in 1 Sekunde	en 1 segundo	over 1 seconde
+count.seconds.many	in {0} seconds	dans {0} secondes	in {0} Sekunden	en {0} segundos	over {0} seconden
+country.filter	\sin {0}	\sen {0}	\sin {0}	\sen {0}	\sin {0}
+creating.the.test.invoice	Creating the test invoice...	Création de la facture de test…	Testrechnung wird erstellt…	Creando factura de prueba…	Testfactuur maken…
+date.expires	expires {0}	expire le {0}	läuft ab am {0}	caduca el {0}	verloopt op {0}
+details	Details	Détails	Details	Detalles	Details
+directory.query	Search the Peppol Directory for {0}	Rechercher dans l’annuaire Peppol : {0}	Peppol-Verzeichnis durchsuchen nach {0}	Buscar en el directorio Peppol: {0}	Zoeken in de Peppol-gids naar {0}
+directory.results.for.format	Directory results for {0}	Résultats d’annuaire pour {0}	Verzeichnisergebnisse für {0}	Resultados del directorio para {0}	Gidsresultaten voor {0}
+discard	Discard	Ne pas enregistrer	Verwerfen	Descartar	Verwerpen
+discount.label	Discount	Remise	Rabatt	Descuento	Korting
+discovery	Discovery	Découverte	Ermittlung	Descubrimiento	Detectie
+document.identifier.copy	document identifier	identifiant du document	Dokumentkennung	identificador del documento	document-ID
+document.type.support	Document type support	Types pris en charge	Unterstützte Dokumenttypen	Tipos admitidos	Ondersteunde documenttypen
+endpoint	Endpoint	Adresse	Endpunkt	Punto final	Eindpunt
+endpoint.url	Endpoint URL	URL du point de terminaison	Endpunkt-URL	URL del punto final	Eindpunt-URL
+environment.failed	Could not search the {0} Peppol Directory. This says nothing about whether a participant is registered.	Recherche impossible dans l’annuaire Peppol {0}. L’inscription reste inconnue.	Suche im Peppol-Verzeichnis {0} fehlgeschlagen. Registrierung unbekannt.	No se pudo buscar en el directorio Peppol {0}. Esto no indica si el participante está registrado.	Zoeken in Peppol-gids {0} mislukt. Registratie onbekend.
+environment.none	No participant in the {0} Peppol Directory matches {1}{2}{3}	Aucun participant de l’annuaire Peppol {0} ne correspond à {1}{2}{3}	Kein Teilnehmer im Peppol-Verzeichnis {0} passt zu {1}{2}{3}	Ningún participante del directorio Peppol {0} coincide con {1}{2}{3}	Geen deelnemer in de Peppol-gids {0} komt overeen met {1}{2}{3}
+environment.results	{0} in {1}	{0} en {1}	{0} in {1}	{0} en {1}	{0} in {1}
+environment.retry	The {0} Peppol Directory asks to wait before searching again. Search again {1}.	L’annuaire Peppol {0} demande de patienter. Réessayez {1}.	Das Peppol-Verzeichnis {0} fordert eine Wartezeit. Erneut suchen {1}.	El directorio Peppol {0} pide esperar. Reintente {1}.	De Peppol-gids {0} vraagt te wachten. Probeer opnieuw {1}.
+environment.searching	Searching the {0} Peppol Directory…	Recherche dans l’annuaire Peppol {0}…	Suche im Peppol-Verzeichnis {0}…	Buscando en directorio Peppol {0}…	Zoeken in Peppol-gids {0}…
+environment.tile	{0} Directory, {1}	Annuaire {0}, {1}	Verzeichnis {0}, {1}	Directorio {0}, {1}	Gids {0}, {1}
+esc.or.format	Esc or {0} closes it.	Échap ou {0} pour fermer.	Esc oder {0} zum Schließen.	Esc o {0} para cerrar.	Esc of {0} om te sluiten.
+exit	Exit	Quitter	Beenden	Salir	Afsluiten
+exit.and.cancel	Exit and cancel	Quitter et annuler	Beenden und abbrechen	Salir y cancelar	Afsluiten en annuleren
+exiting.cancels.the.operation.any.unsaved.changes	Exiting cancels the operation. Any unsaved changes remain unsaved.	Quitter annule l’opération sans enregistrer les modifications.	Beenden bricht den Vorgang ab und speichert keine Änderungen.	Salir cancela la operación sin guardar cambios.	Afsluiten annuleert de bewerking zonder wijzigingen op te slaan.
+expand.all.elements	Expand all elements	Tout déplier	Alle Elemente ausklappen	Expandir todo	Alles uitvouwen
+factur.x.pdf.pages.drawn.from.the	Factur-X PDF, pages drawn from the anonymized XML (*.pdf)	PDF Factur-X issu du XML anonymisé (*.pdf)	Factur-X-PDF aus anonymisiertem XML (*.pdf)	PDF Factur-X desde XML anonimizado (*.pdf)	Factur-X-pdf uit geanonimiseerde XML (*.pdf)
+failed.in	failed in {0}	échec en {0}	Fehler in {0}	error en {0}	mislukt in {0}
+fakt.utils.ran.into.an.internal.error	Fakt-utils ran into an internal error and could not finish.	Une erreur interne a interrompu Fakt-utils.	Interner Fehler in Fakt-utils.	Error interno de Fakt-utils.	Interne fout in Fakt-utils.
+file	_File	_Fichier	_Datei	_Archivo	_Bestand
+find	Find	Rechercher	Suchen	Buscar	Zoeken
+find.in.xml	Find in XML	Rechercher dans le XML	In XML suchen	Buscar en XML	Zoeken in XML
+identifier	Identifier	Identifiant	Kennung	Identificador	Identificatie
+in.a.moment	in a moment	dans un instant	in Kürze	en breve	over een ogenblik
+invoice.closed	Invoice closed.	Facture fermée.	Rechnung geschlossen.	Factura cerrada.	Factuur gesloten.
+issuer	Issuer	Émetteur	Aussteller	Emisor	Verlener
+keep.working	Keep working	Continuer	Weiterarbeiten	Seguir trabajando	Verder werken
+language.bg	Bulgarian	bulgare	Bulgarisch	búlgaro	Bulgaars
+language.cs	Czech	tchèque	Tschechisch	checo	Tsjechisch
+language.da	Danish	danois	Dänisch	danés	Deens
+language.de	German	allemand	Deutsch	alemán	Duits
+language.el	Greek	grec	Griechisch	griego	Grieks
+language.en	English	anglais	Englisch	inglés	Engels
+language.es	Spanish	espagnol	Spanisch	español	Spaans
+language.et	Estonian	estonien	Estnisch	estonio	Estisch
+language.fi	Finnish	finnois	Finnisch	finés	Fins
+language.fr	French	français	Französisch	francés	Frans
+language.ga	Irish	irlandais	Irisch	irlandés	Iers
+language.hr	Croatian	croate	Kroatisch	croata	Kroatisch
+language.hu	Hungarian	hongrois	Ungarisch	húngaro	Hongaars
+language.is	Icelandic	islandais	Isländisch	islandés	IJslands
+language.it	Italian	italien	Italienisch	italiano	Italiaans
+language.ja	Japanese	japonais	Japanisch	japonés	Japans
+language.lt	Lithuanian	lituanien	Litauisch	lituano	Litouws
+language.lv	Latvian	letton	Lettisch	letón	Lets
+language.mt	Maltese	maltais	Maltesisch	maltés	Maltees
+language.nb	Norwegian Bokmål	norvégien bokmål	Norwegisch (Bokmål)	noruego bokmal	Noors - Bokmål
+language.nl	Dutch	néerlandais	Niederländisch	neerlandés	Nederlands
+language.nn	Norwegian Nynorsk	norvégien nynorsk	Norwegisch (Nynorsk)	noruego nynorsk	Noors - Nynorsk
+language.no	Norwegian	norvégien	Norwegisch	noruego	Noors
+language.pl	Polish	polonais	Polnisch	polaco	Pools
+language.pt	Portuguese	portugais	Portugiesisch	portugués	Portugees
+language.ro	Romanian	roumain	Rumänisch	rumano	Roemeens
+language.sk	Slovak	slovaque	Slowakisch	eslovaco	Slowaaks
+language.sl	Slovenian	slovène	Slowenisch	esloveno	Sloveens
+language.sv	Swedish	suédois	Schwedisch	sueco	Zweeds
+language.tr	Turkish	turc	Türkisch	turco	Turks
+language.uk	Ukrainian	ukrainien	Ukrainisch	ucraniano	Oekraïens
+language.zh	Chinese	chinois	Chinesisch	chino	Chinees
+libraries.filtered	{0} of {1}	{0} sur {1}	{0} von {1}	{0} de {1}	{0} van {1}
+lists.billing.invoice	lists Billing invoice	facture Billing publiée	Billing-Rechnung aufgeführt	factura Billing publicada	Billing-factuur vermeld
+loading.status	Loading…	Chargement…	Laden…	Cargando…	Laden…
+look.up.format	Look up {0} live on Production and Test	Vérifier {0} en direct en production et en test	Live-Suche nach {0} in Produktion und Test	Consultar {0} en producción y pruebas	{0} live opzoeken in productie en test
+looking.up.format	Looking up {0} live in Production and Test…	Recherche de {0} en production et en test…	Live-Suche nach {0} in Produktion und Test…	Consultando {0} en producción y pruebas…	Zoeken naar {0} in productie en test…
+lookup.failed	Lookup failed	Échec de la vérification	Abfrage fehlgeschlagen	Error de consulta	Opzoeken mislukt
+lookup.in.peppol	Look up {0} in Peppol	Vérifier {0} sur Peppol	Live-Suche nach {0} in Peppol	Consultar {0} en Peppol	{0} opzoeken in Peppol
+lookup.party.command	Peppol lookup: {0}	Recherche Peppol : {0}	Peppol-Suche: {0}	Búsqueda Peppol: {0}	Peppol opzoeken: {0}
+lookup.selection	Peppol lookup {0}	Recherche Peppol {0}	Peppol-Suche {0}	Búsqueda Peppol: {0}	{0} opzoeken in Peppol
+lookup.summary	{0} environment, {1}, Document type {2}, {3}	Environnement {0}, {1}, type de document {2}, {3}	Umgebung {0}, {1}, Dokumenttyp {2}, {3}	Entorno {0}, {1}, tipo de documento {2}, {3}	Omgeving {0}, {1}, documenttype {2}, {3}
+matched.registration	Matched registration	Inscription trouvée	Passende Registrierung	Registro coincidente	Gevonden registratie
+more.results.could.not.be.loaded.format	More results could not be loaded. {0}	Chargement impossible. {0}	Weitere Ergebnisse nicht geladen. {0}	Error al cargar más resultados. {0}	Meer resultaten laden mislukt. {0}
+name.language	Name ({0})	Nom ({0})	Name ({0})	Nombre ({0})	Naam ({0})
+new.test.invoice.beta	New test invoice (beta)	Nouvelle facture de test (bêta)	Neue Testrechnung (Beta)	Nueva factura de prueba (beta)	Nieuwe testfactuur (bèta)
+new.test.invoice.failed	New test invoice failed	Échec de la création de la facture de test	Testrechnung konnte nicht erstellt werden	Error al crear la factura de prueba	Testfactuur maken mislukt
+new.test.invoice.is.open.esc.closes	New test invoice is open. Esc closes it.	Formulaire ouvert. Échap pour fermer.	Neue Testrechnung geöffnet. Esc zum Schließen.	Nueva factura de prueba abierta. Esc para cerrar.	Nieuwe testfactuur geopend. Esc om te sluiten.
+next.tab	Next tab	Onglet suivant	Nächster Tab	Pestaña siguiente	Volgend tabblad
+no.billing.invoice.listed	no Billing invoice listed	aucune facture Billing publiée	keine Billing-Rechnung aufgeführt	sin factura Billing publicada	geen Billing-factuur vermeld
+no.business.card.information.was.returned	No Business Card information was returned.	Aucune donnée de la Business Card reçue.	Keine Daten zur Business Card erhalten.	No se recibieron datos de la Business Card.	Geen Business Card-gegevens ontvangen.
+no.code.matches.in.the.peppol.code	No code matches in the Peppol code lists.	Aucun code Peppol trouvé.	Kein Peppol-Code gefunden.	No se encontró ningún código Peppol.	Geen Peppol-code gevonden.
+no.command.matches.start.with.for.a	No command matches. Start with # for a Peppol code, or @ to search Peppol.	Aucune commande trouvée. # pour un code Peppol, @ pour rechercher sur Peppol.	Kein Befehl. # für Codes, @ für Peppol.	Sin comandos. # para códigos, @ para Peppol.	Geen overeenkomende opdracht. # voor codes, @ voor Peppol.
+no.document.type.details.returned	No document type details returned.	Aucun détail sur les types.	Keine Details zu Dokumenttypen.	Sin detalles de tipos.	Geen details over documenttypen.
+no.matching.active.endpoint	No matching active endpoint	Aucun point actif correspondant	Kein passender aktiver Endpunkt	Sin punto final activo coincidente	Geen passend actief eindpunt
+no.name.published	No name published	Aucun nom publié	Kein Name veröffentlicht	Sin nombre publicado	Geen naam gepubliceerd
+no.result.tab.is.selected	No result tab is selected	Aucun onglet de résultat sélectionné	Kein Ergebnistab ausgewählt	Ninguna pestaña de resultado seleccionada	Geen resultaattabblad geselecteerd
+no.sml.smp.metadata.was.returned	No SML/SMP metadata was returned.	Aucune métadonnée SML/SMP reçue.	Keine SML/SMP-Metadaten erhalten.	Sin metadatos SML/SMP.	Geen SML/SMP-metadata ontvangen.
+not.every.peppol.participant.publishes.its.details	Not every Peppol participant publishes its details to the Directory. If you know the participant ID, look it up directly.	Tous les participants ne figurent pas dans l’annuaire. Vérifiez directement l’identifiant si vous le connaissez.	Nicht alle Teilnehmer stehen im Verzeichnis. Bekannte ID direkt abfragen.	No todos los participantes figuran en el directorio. Consulte el ID directamente si lo conoce.	Niet alle deelnemers staan in de gids. Zoek direct op ID als u die kent.
+not.now	Not now	Pas maintenant	Jetzt nicht	Ahora no	Nu niet
+not.published.by.smp	Not published by SMP	Non publié par le SMP	Nicht vom SMP veröffentlicht	No publicado por el SMP	Niet gepubliceerd door SMP
+not.registered	Not registered	Non inscrit	Nicht registriert	No registrado	Niet geregistreerd
+nothing.was.looked.up.correct.the.text	Nothing was looked up. Correct the text and press Enter.	Aucune recherche. Corrigez le texte et appuyez sur Enter.	Keine Abfrage. Text korrigieren und Enter drücken.	Sin consulta. Corrija el texto y pulse Enter.	Niets opgezocht. Corrigeer de tekst en druk op Enter.
+on.line	on line {0}	sur la ligne {0}	für Position {0}	en línea {0}	op regel {0}
+on.the.whole.invoice	on the whole invoice	sur toute la facture	für gesamte Rechnung	en toda la factura	op hele factuur
+only.a.factur.x.file.has.one	Only a Factur-X file has one	Réservé aux fichiers Factur-X	Nur bei Factur-X-Dateien	Solo para archivos Factur-X	Alleen voor Factur-X-bestanden
+open	Open\s	Ouvrir\s	Öffnen\s	Abrir\s	Openen\s
+open.an.invoice.first	Open an invoice first	Ouvrez d’abord une facture	Zuerst eine Rechnung öffnen	Abra primero una factura	Open eerst een factuur
+open.failed	Open failed	Échec de l’ouverture	Öffnen fehlgeschlagen	Error al abrir	Openen mislukt
+open.invoice	Open invoice	Ouvrir une facture	Rechnung öffnen	Abrir factura	Factuur openen
+open.the.address.from.your.browser.instead	Open the address from your browser instead.	Ouvrez l’adresse dans le navigateur.	Adresse im Browser öffnen.	Abra la dirección en el navegador.	Open het adres in de browser.
+open.the.pdf	Open the PDF	Ouvrir le PDF	PDF öffnen	Abrir PDF	Pdf openen
+opening.another.invoice	Save changes before opening another invoice?	Enregistrer les modifications avant d’ouvrir une autre facture ?	Änderungen vor dem Öffnen einer anderen Rechnung speichern?	¿Guardar los cambios antes de abrir otra factura?	Wijzigingen opslaan voordat u een andere factuur opent?
+operation.failed	{0} failed	Échec de {0}	{0} fehlgeschlagen	Error de {0}	{0} mislukt
+operation.in.progress	Operation in progress	Opération en cours	Laufender Vorgang	Operación en curso	Bewerking bezig
+page	Page\s	Page\s	Seite\s	Página\s	Pagina\s
+paste	Paste	Coller	Einfügen	Pegar	Plakken
+peppol.code.lists	Peppol code lists	Listes de codes Peppol	Peppol-Codelisten	Listas de códigos Peppol	Peppol-codelijsten
+peppol.code.lists.are.open.esc.closes	Peppol code lists are open. Esc closes them.	Listes ouvertes. Échap pour fermer.	Codelisten geöffnet. Esc zum Schließen.	Listas de códigos Peppol abiertas. Esc para cerrar.	Codelijsten geopend. Esc om te sluiten.
+peppol.directory.search.for.format	Peppol Directory search for {0} finished: {1} (Directory data, not checked live).	Recherche dans l’annuaire Peppol terminée pour {0} : {1} (données de l’annuaire, non vérifiées en direct).	Peppol-Verzeichnissuche nach {0}: {1} (Verzeichnis, keine Live-Prüfung).	Directorio Peppol, {0}: {1} (sin consulta en directo).	Zoeken in de Peppol-gids naar {0}: {1} (gids, niet live gecontroleerd).
+peppol.lookup	Peppol lookup	Recherche Peppol	Peppol-Suche	Búsqueda Peppol	Peppol opzoeken
+peppol.lookup.is.open.beside.the.invoice.format	Peppol lookup is open beside the invoice. {0}	Recherche Peppol ouverte à côté de la facture. {0}	Peppol-Suche neben der Rechnung. {0}	Búsqueda Peppol abierta junto a la factura. {0}	Peppol-zoekvenster naast de factuur. {0}
+peppol.lookup.is.open.in.place.of.format	Peppol lookup is open in place of the Document card. {0}	La recherche Peppol remplace le document. {0}	Peppol-Suche ersetzt das Dokument. {0}	La búsqueda Peppol sustituye al documento. {0}	Peppol-zoekvenster vervangt het document. {0}
+peppol.lookup.select.one.line.up.to.format	Peppol lookup (select one line, up to {0} characters)	Recherche Peppol (une ligne, maximum {0} caractères)	Peppol-Suche (eine Zeile, maximal {0} Zeichen)	Búsqueda Peppol (una línea, máximo {0} caracteres)	Peppol-zoekactie (één regel, maximaal {0} tekens)
+peppol.lookup.selected.xml.text	Peppol lookup: selected XML text	Recherche Peppol : sélection XML	Peppol-Suche: XML-Auswahl	Búsqueda Peppol: selección XML	Peppol-zoekactie: XML-selectie
+press.enter.or.search.to.search.the	Press Enter or Search to search the Peppol Directory for this name. Nothing is sent before that.	Enter ou Rechercher lance la recherche dans l’annuaire. Rien n’est envoyé avant.	Mit der Taste Enter oder mit Suchen wird das Peppol-Verzeichnis nach diesem Namen durchsucht. Vorher wird nichts gesendet.	Enter o Buscar envía el nombre al directorio. Antes no se envía nada.	Pas met Enter of Zoeken wordt de naam naar de Peppol-gids gestuurd.
+print	Print	Imprimer	Drucken	Imprimir	Afdrukken
+process	Process	Processus	Prozess	Proceso	Proces
+process.and.endpoint.unresolved	Process and endpoint unresolved	Processus et point de terminaison non déterminés	Prozess und Endpunkt ungeklärt	Proceso y punto final sin determinar	Proces en eindpunt onbekend
+process.endpoint	Process / endpoint	Processus / point de terminaison	Prozess / Endpunkt	Proceso / punto final	Proces / eindpunt
+production	Production	Production	Produktion	Producción	Productie
+public.key	Public key	Clé publique	Öffentlicher Schlüssel	Clave pública	Openbare sleutel
+publication.unknown	Publication unknown	Publication inconnue	Veröffentlichung unbekannt	Publicación desconocida	Publicatie onbekend
+published.by.smp	Published by SMP	Publié par le SMP	Vom SMP veröffentlicht	Publicado por el SMP	Gepubliceerd door SMP
+receives.billing.invoices	receives Billing invoices	reçoit les factures Billing	empfängt Billing-Rechnungen	recibe facturas Billing	ontvangt Billing-facturen
+registered	Registered	Inscrit	Registriert	Registrado	Geregistreerd
+registered.in.neither.network.under.this.identifier	Registered in neither network under this identifier.	Cet identifiant n’est inscrit sur aucun des deux réseaux.	ID in keinem Netz registriert.	ID no registrado en ninguna red.	ID in geen van beide netwerken geregistreerd.
+registration	Registration	Inscription	Registrierung	Registro	Registratie
+registration.date	Registration date	Date d’inscription	Registrierungsdatum	Fecha de registro	Registratiedatum
+replace	Replace	Remplacer	Ersetzen	Reemplazar	Vervangen
+replace.in.xml	Replace in XML	Remplacer dans le XML	In XML ersetzen	Reemplazar en XML	Vervangen in XML
+requested.process	Requested process	Processus demandé	Angeforderter Prozess	Proceso solicitado	Aangevraagd proces
+reset.zoom	Reset zoom	Réinitialiser le zoom	Zoom zurücksetzen	Restablecer zoom	Zoom herstellen
+result	Result	Résultat	Ergebnis	Resultado	Resultaat
+review.the.technical.details.if.you.need	Review the technical details if you need them, then try again.	Consultez les détails techniques, puis réessayez.	Technische Details prüfen und erneut versuchen.	Revise los detalles técnicos y vuelva a intentarlo.	Bekijk de technische details en probeer opnieuw.
+rows	{0} rows	{0} lignes	{0} Zeilen	{0} filas	{0} rijen
+rows.filtered	{0} of {1} rows	{0} lignes sur {1}	{0} von {1} Zeilen	{0} de {1} filas	{0} van {1} rijen
+save	Save	Enregistrer	Speichern	Guardar	Opslaan
+save.anonymized.copy	Save anonymized copy	Enregistrer une copie anonymisée	Anonymisierte Kopie speichern	Guardar copia anonimizada	Geanonimiseerde kopie opslaan
+save.anonymized.copy.failed	Save anonymized copy failed	Échec de la copie anonymisée	Anonymisierte Kopie nicht gespeichert	Error de copia anonimizada	Geanonimiseerde kopie mislukt
+save.as	Save as	Enregistrer sous	Speichern unter	Guardar como	Opslaan als
+save.changes	Save changes	Enregistrer les modifications	Änderungen speichern	Guardar cambios	Wijzigingen opslaan
+save.converted.format	Save Converted {0} XML	Enregistrer le XML {0} converti	Konvertiertes {0}-XML speichern	Guardar XML {0} convertido	Geconverteerde {0}-XML opslaan
+save.failed	Save failed	Échec de l’enregistrement	Speichern fehlgeschlagen	Error al guardar	Opslaan mislukt
+save.test.invoice	Save test invoice	Enregistrer la facture de test	Testrechnung speichern	Guardar factura de prueba	Testfactuur opslaan
+saved.target	Saved {0}	Fichier enregistré : {0}	Gespeichert: {0}	Guardado: {0}	Opgeslagen: {0}
+search	Search\s	Rechercher\s	Suchen\s	Buscar\s	Zoeken\s
+search.all.countries	Search all countries	Tous les pays	Alle Länder durchsuchen	Buscar en todos los países	Alle landen doorzoeken
+search.directory	Search Directory	Rechercher dans l’annuaire	Verzeichnissuche	Buscar en directorio	Gids doorzoeken
+search.failed	Search failed	Échec de la recherche	Suche fehlgeschlagen	Error de búsqueda	Zoeken mislukt
+search.finished	Peppol lookup of {0} finished:	Recherche Peppol terminée pour {0} :	Peppol-Suche nach {0} abgeschlossen:	Consulta Peppol terminada para {0}:	Peppol-zoekactie voor {0} voltooid:
+search.peppol.directory.for.format	Search Peppol Directory for “{0}”	Rechercher « {0} » dans l’annuaire Peppol	Im Peppol-Verzeichnis suchen: „{0}“	Buscar «{0}» en el directorio Peppol	Zoeken in de Peppol-gids naar ‘{0}’
+search.showing	Showing {0} of {1} in the {2} Peppol Directory.	Affichage de {0} sur {1} dans l’annuaire Peppol {2}.	{0} von {1} im Peppol-Verzeichnis {2} angezeigt.	Mostrando {0} de {1} en el directorio Peppol {2}.	{0} van {1} in de Peppol-gids {2}.
+search.the.peppol.directory.for.format	Search the Peppol Directory for “{0}”	Rechercher « {0} » dans l’annuaire Peppol	Peppol-Verzeichnis nach „{0}“ durchsuchen	Buscar «{0}» en el directorio Peppol	Zoeken in de Peppol-gids naar ‘{0}’
+search.without.the.invoice.filter	Search without the invoice filter	Sans filtre de facture	Ohne Rechnungsfilter suchen	Buscar sin filtro de factura	Zonder factuurfilter zoeken
+searching	Searching	Recherche	Suche läuft	Buscando	Zoeken
+searching.the.peppol.directory.for.format	Searching the Peppol Directory for {0}…	Recherche dans l’annuaire Peppol : {0}…	Peppol-Verzeichnissuche nach {0}…	Buscando {0} en el directorio Peppol…	Zoeken in de Peppol-gids naar {0}…
+select.an.identifier.or.a.name.in	Select an identifier or a name in the XML first	Sélectionnez un identifiant ou un nom dans le XML	ID oder Namen im XML auswählen	Seleccione primero un ID o un nombre en el XML	Selecteer eerst een ID of naam in de XML
+select.original.pdf.or.visualize.from.xml	Select Original PDF or Visualize from XML	Sélectionnez PDF d’origine ou Visualiser depuis le XML	Original-PDF oder XML-Darstellung wählen	Elija el PDF original o la visualización XML	Kies Originele pdf of Visualiseren vanuit XML
+sent.to.your.browser.format	Sent to your browser: {0}	Envoyé au navigateur : {0}	An Browser gesendet: {0}	Enviado al navegador: {0}	Naar browser gestuurd: {0}
+sent.when.you.press.enter	Sent when you press Enter	Envoi avec Enter	Wird mit der Taste Enter gesendet	Envío al pulsar Enter	Verzenden met Enter
+serial.number	Serial number	Numéro de série	Seriennummer	Número de serie	Serienummer
+service.description	Service description	Description du service	Dienstbeschreibung	Descripción del servicio	Dienstbeschrijving
+service.period	Service period	Période du service	Dienstzeitraum	Periodo del servicio	Dienstperiode
+show.format	Show {0} more	Afficher {0} de plus	{0} weitere anzeigen	Mostrar {0} más	Nog {0} tonen
+show.list	Show in {0}	Afficher dans {0}	In {0} anzeigen	Mostrar en {0}	Tonen in {0}
+show.the.original.pdf	Show the original PDF	Afficher le PDF d’origine	Original-PDF anzeigen	Mostrar PDF original	Originele pdf tonen
+show.the.xml	Show the XML	Afficher le XML	XML anzeigen	Mostrar XML	XML tonen
+showing.format	Showing {0} of {1}	Affichage : {0} sur {1}	{0} / {1}	Mostrando {0} de {1}	Getoond: {0} van {1}
+signature.algorithm	Signature algorithm	Algorithme de signature	Signaturalgorithmus	Algoritmo de firma	Algoritme voor ondertekening
+signing.certificate.details.format	SMP {0}, signing certificate details	SMP {0}, détails du certificat de signature	SMP {0}, Details zum Signaturzertifikat	SMP {0}, detalles del certificado de firma	SMP {0}, details ondertekeningscertificaat
+sml.smp.metadata.returned	SML/SMP metadata returned.	Métadonnées SML/SMP reçues.	SML/SMP-Metadaten erhalten.	Metadatos SML/SMP recibidos.	SML/SMP-metadata ontvangen.
+smp.signing.certificate	SMP signing certificate	Certificat de signature SMP	SMP-Signaturzertifikat	Certificado de firma SMP	SMP-ondertekeningscertificaat
+smp.signing.certificate.details.unavailable	SMP signing certificate details unavailable.	Détails du certificat SMP indisponibles.	SMP-Zertifikatsdetails nicht verfügbar.	Detalles del certificado SMP no disponibles.	SMP-certificaatdetails niet beschikbaar.
+smp.url	SMP URL	URL du SMP	SMP-URL	URL del SMP	SMP-URL
+status	Status	État	Status	Estado	Status
+status.checked	checked {0} in Production and Test	vérifié à {0} en production et en test	um {0} in Produktion und Test geprüft	comprobado a las {0} en producción y pruebas	om {0} gecontroleerd in productie en test
+status.checking	searching…	recherche…	Suche läuft…	buscando…	zoeken…
+status.searched	searched {0}	recherche à {0}	gesucht um {0}	búsqueda a las {0}	gezocht om {0}
+subject	Subject	Objet	Inhaber	Titular	Onderwerp
+technical.contact	Technical contact	Contact technique	Technischer Kontakt	Contacto técnico	Technisch contact
+technical.information	Technical information	Informations techniques	Technische Informationen	Información técnica	Technische informatie
+test	Test	Test	Test	Pruebas	Test
+the.code.lists.could.not.be.read.format	The code lists could not be read: {0}	Lecture des listes impossible : {0}	Codelisten nicht lesbar: {0}	No se pudieron leer las listas: {0}	Codelijsten niet leesbaar: {0}
+the.libraries.bundled.in.format	The libraries bundled in {0} {1}, listed when this version was built.	Bibliothèques incluses dans {0} {1}, recensées à la compilation.	Bibliotheken in {0} {1}, beim Erstellen erfasst.	Bibliotecas incluidas en {0} {1}, registradas al compilar.	Bibliotheken in {0} {1}, vastgelegd bij het bouwen.
+the.lookup.supports.iso.6523.participant.identifiers	The lookup supports ISO 6523 participant identifiers only	Seuls les identifiants ISO 6523 sont acceptés	Nur Teilnehmer-IDs nach ISO 6523	Solo identificadores ISO 6523	Alleen deelnemers-ID’s volgens ISO 6523
+the.peppol.directory.asks.to.wait.before.format	The Peppol Directory asks to wait before it sends more results. Try again {0}.	L’annuaire demande de patienter. Réessayez {0}.	Das Verzeichnis fordert eine Pause. Erneuter Versuch {0}.	El directorio pide esperar. Reintente {0}.	De gids vraagt te wachten. Probeer opnieuw {0}.
+the.peppol.directory.serves.the.first.format	The Peppol Directory serves the first {0} results only. Add words or a country to narrow the search.	L’annuaire limite l’affichage aux {0} premiers résultats. Précisez le texte ou le pays.	Das Verzeichnis zeigt nur die ersten {0} Ergebnisse. Suche mit Begriffen oder Land eingrenzen.	El directorio solo ofrece los primeros {0} resultados. Añada palabras o un país.	De gids toont alleen de eerste {0} resultaten. Voeg woorden of een land toe om te verfijnen.
+there.are.no.unsaved.changes	There are no unsaved changes	Aucune modification à enregistrer	Keine ungespeicherten Änderungen	No hay cambios sin guardar	Geen niet-opgeslagen wijzigingen
+this.invoice	This invoice	Cette facture	Diese Rechnung	Esta factura	Deze factuur
+transport.profile	Transport profile	Profil de transport	Transportprofil	Perfil de transporte	Transportprofiel
+try.again.if.it.keeps.failing.keep	Try again. If it keeps failing, keep working in the XML tab or review the Validation results, and report the technical details.	Réessayez. En cas d’échec répété, continuez dans l’onglet XML ou consultez les résultats de validation, et signalez les détails techniques.	Erneut versuchen oder im XML-Tab weiterarbeiten. Technische Details melden.	Reinténtelo o continúe en XML. Comunique los detalles técnicos.	Probeer het opnieuw. Lukt het niet, werk dan verder in het tabblad XML of bekijk de validatieresultaten, en meld de technische details.
+type	Type	Type	Typ	Tipo	Type
+type.a.code.or.a.name.from	Type a code or a name from the Peppol code lists, such as #0225 or #siret.	Saisissez un code ou un nom, par exemple #0225 ou #siret.	Code oder Namen eingeben, etwa #0225 oder #siret.	Escriba un código o nombre, como #0225 o #siret.	Typ een code of naam uit de Peppol-codelijsten, zoals #0225 of #siret.
+type.a.company.name.a.vat.number	Type a company name, a VAT number or a participant ID, such as 0208:0105477107. A participant ID is looked up live on the Peppol networks; other text searches the Peppol Directory.	Saisissez un nom, un numéro de TVA ou un identifiant (0208:0105477107). Un identifiant est vérifié en direct, le reste dans l’annuaire.	Name, USt-IdNr. oder ID eingeben (0208:0105477107). IDs werden live geprüft, andere Eingaben im Verzeichnis gesucht.	Escriba nombre, NIF-IVA o ID (0208:0105477107). Los ID se consultan en directo y el resto en el directorio.	Typ een bedrijfsnaam, btw-id of deelnemers-ID (bijv. 0208:0105477107). ID’s worden live gecontroleerd, overige tekst in de gids.
+type.a.participant.id.a.company.name	Type a participant ID, a company name or a VAT number. Nothing is sent until you press Enter.	ID, nom ou TVA. Rien n’est envoyé avant Enter.	ID, Name oder USt-IdNr. eingeben. Gesendet wird erst mit der Taste Enter.	ID, nombre o NIF-IVA. Solo se envía al pulsar Enter.	Typ een deelnemers-ID, bedrijfsnaam of btw-id. Er wordt pas iets verstuurd als u op Enter drukt.
+ubl.to.cii.failed	UBL to CII failed	Échec de conversion UBL vers CII	Konvertierung UBL in CII fehlgeschlagen	Error al convertir UBL a CII	Conversie UBL naar CII mislukt
+unavailable.reason	unavailable: {0}	indisponible : {0}	nicht verfügbar: {0}	no disponible: {0}	niet beschikbaar: {0}
+unsaved.several	{0} have unsaved changes. Discarding them cannot be undone. Save saves one document, then asks about the rest.	{0} ont des modifications non enregistrées. Leur abandon est irréversible. Enregistrer enregistre un document, puis pose la question pour les autres.	{0} haben nicht gespeicherte Änderungen. Das Verwerfen kann nicht rückgängig gemacht werden. „Speichern“ speichert ein Dokument und fragt dann nach den übrigen.	{0} tienen cambios sin guardar. Descartarlos no se puede deshacer. Guardar guarda un documento y después pregunta por los demás.	{0} hebben niet-opgeslagen wijzigingen. Verwerpen kan niet ongedaan worden gemaakt. Opslaan slaat één document op en vraagt daarna naar de rest.
+unsaved.single	{0} has unsaved changes. Discarding them cannot be undone.	{0} contient des modifications non enregistrées. L’abandon est définitif.	{0} enthält ungespeicherte Änderungen. Verwerfen ist endgültig.	{0} tiene cambios sin guardar. Descartar es irreversible.	{0} bevat niet-opgeslagen wijzigingen. Verwerpen is definitief.
+valid	Valid	Valide	Gültig	Válido	Geldig
+validate	Validate ·\s	Valider ·\s	Validieren ·\s	Validar ·\s	Valideren ·\s
+validate.format	Validate · {0}	Valider · {0}	Validieren · {0}	Validar · {0}	Valideren · {0}
+visualize.from.xml	Visualize from XML	Visualiser depuis le XML	XML-Darstellung	Visualizar desde XML	Visualiseren vanuit XML
+xml.invoice.xml	XML invoice (*.xml)	Facture XML (*.xml)	XML-Rechnung (*.xml)	Factura XML (*.xml)	XML-factuur (*.xml)
+xml.is.not.currently.well.formed	XML is not currently well-formed.	XML mal formé.	XML nicht wohlgeformt.	XML mal formado.	XML niet correct opgebouwd.
+zoom.in	Zoom in	Zoom avant	Vergrößern	Acercar	Inzoomen
+zoom.out	Zoom out	Zoom arrière	Verkleinern	Alejar	Uitzoomen

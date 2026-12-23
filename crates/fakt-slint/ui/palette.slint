@@ -1,0 +1,121 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Field } from "controls.slint";
+
+export struct PaletteRow {
+    title: string,
+    detail: string,
+    keys: string,
+    // Why it cannot run now.
+    reason: string,
+    label: string,
+}
+
+export global Palette {
+    in-out property <string> text;
+    in property <[PaletteRow]> rows;
+    in-out property <int> at;
+    in property <string> message;
+    callback edited;
+    callback run(int);
+    callback closed;
+}
+
+// Finds and runs commands by their names.
+export component CommandPalette inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { clicked => { Palette.closed(); } scroll-event(event) => { return accept; } }
+    function go(to: int) {
+        if Palette.rows.length > 0 {
+            Palette.at = Math.mod(to + Palette.rows.length, Palette.rows.length);
+            root.reveal();
+        }
+    }
+    function reveal() {
+        if list.content-y + Palette.at * 28px < 0px {
+            list.content-y = -Palette.at * 28px;
+        } else if list.content-y + (Palette.at + 1) * 28px > list.visible-height {
+            list.content-y = list.visible-height - (Palette.at + 1) * 28px;
+        }
+    }
+    Rectangle {
+        y: 40px;
+        width: min(600px, parent.width - 24px);
+        height: rows.preferred-height;
+        background: Theme.surface;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Theme.sheet-edge;
+        drop-shadow-blur: 24px;
+        drop-shadow-offset-y: 8px;
+        drop-shadow-color: #10182852;
+        accessible-role: groupbox;
+        accessible-label: @tr("Command palette");
+        TouchArea { }
+        rows := VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+            field := Field {
+                height: 32px;
+                placeholder: @tr("Type a command, # for a Peppol code, @ to search Peppol");
+                text <=> Palette.text;
+                init => { self.to-end(); }
+                edited => {
+                    Palette.edited();
+                    list.content-y = 0px;
+                }
+                accepted => { if Palette.rows.length > 0 { Palette.run(Palette.at); } }
+                key(event) => {
+                    if event.text == Key.DownArrow {
+                        root.go(Palette.at + 1);
+                    } else if event.text == Key.UpArrow {
+                        root.go(Palette.at - 1);
+                    } else if event.text == Key.PageDown {
+                        root.go(min(Palette.rows.length - 1, Palette.at + 10));
+                    } else if event.text == Key.PageUp {
+                        root.go(max(0, Palette.at - 10));
+                    } else if event.text == Key.Escape {
+                        Palette.closed();
+                    } else if event.text != Key.Tab && event.text != Key.Backtab {
+                        return reject;
+                    }
+                    return accept;
+                }
+            }
+            if Palette.rows.length == 0 : HorizontalLayout {
+                padding: 6px;
+                Text { text: Palette.message; color: Theme.text-soft; wrap: word-wrap; }
+            }
+            list := ListView {
+                height: min(Palette.rows.length, 10) * 28px;
+                accessible-role: AccessibleRole.list;
+                accessible-label: @tr("Commands");
+                for row[i] in Palette.rows : Rectangle {
+                    property <bool> chosen: Palette.at == i;
+                    property <color> soft: self.chosen && row.reason == "" ? Theme.surface : self.chosen || row.reason == "" ? Theme.text-soft : Theme.disabled;
+                    height: 28px;
+                    border-radius: 6px;
+                    background: self.chosen ? (row.reason == "" ? Theme.accent : Theme.hover) : touch.has-hover ? Theme.hover : transparent;
+                    accessible-role: list-item;
+                    accessible-label: row.label;
+                    accessible-item-selected: self.chosen;
+                    accessible-enabled: row.reason == "";
+                    accessible-action-default => { Palette.run(i); }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 12px;
+                        Text { text: row.title; color: chosen && row.reason == "" ? Theme.surface : row.reason == "" ? Theme.text : soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 0; accessible-role: none; }
+                        Text { min-width: 0px; preferred-width: 10px; text: row.reason == "" ? row.detail : row.reason; font-size: 12px; color: soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                        Text { text: row.keys; font-size: 12px; color: soft; vertical-alignment: center; accessible-role: none; }
+                    }
+                    touch := TouchArea { clicked => { Palette.run(i); } }
+                }
+            }
+            HorizontalLayout {
+                padding-left: 10px;
+                Text { text: @tr("↑ ↓ to choose · Enter to run · Esc to close"); font-size: 12px; color: Theme.text-soft; }
+            }
+        }
+    }
+}

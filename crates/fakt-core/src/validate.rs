@@ -7,7 +7,7 @@ use roxmltree::Document;
 use crate::identity::{self, HybridIdentity};
 use crate::registry::{self, RuleSetVersions, FRANCE_CTC_GROUP, UNAVAILABLE_CODE};
 use crate::report::{IssueDetails, ValidationLayer, ValidationReport, RULES_NOT_RUN_CODE, XSD_CODE};
-use crate::xml::{XmlDocument, MAX_XML_BYTES};
+use crate::xml::{XmlDocument, MAX_XML_BYTES, MAX_XML_DEPTH, is_deeper_than};
 use crate::Severity;
 
 /// Which rules a validation runs.
@@ -84,7 +84,7 @@ pub(crate) fn validate_checked(
         report.add(Severity::Fatal, ValidationLayer::Xml, "XML-LIMIT", &m, system_id);
         return Ok(report);
     }
-    let parsed = match XmlDocument::parse(xml_bytes) {
+    let parsed = match XmlDocument::parse_any_depth(xml_bytes) {
         Ok(p) => p,
         Err(e) => {
             report.add(Severity::Fatal, ValidationLayer::Xml, "XML-MALFORMED", &e.to_string(), system_id);
@@ -136,28 +136,6 @@ pub(crate) fn validate_checked(
     add_phive_validation(&mut report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)?;
     report.add_ok_if_empty();
     Ok(report)
-}
-
-/// The most levels of elements a validated document can have.
-const MAX_XML_DEPTH: usize = 1000;
-
-fn is_deeper_than(doc: &roxmltree::Document<'_>, most: usize) -> bool {
-    let (mut node, mut depth) = (doc.root(), 0);
-    loop {
-        if let Some(child) = node.first_child() {
-            (node, depth) = (child, depth + 1);
-            if depth > most {
-                return true;
-            }
-            continue;
-        }
-        while node.next_sibling().is_none() {
-            let Some(parent) = node.parent() else { return false };
-            (node, depth) = (parent, depth - 1);
-        }
-        let Some(next) = node.next_sibling() else { return false };
-        node = next;
-    }
 }
 
 fn not_registered(report: &mut ValidationReport, ves_id: &str, system_id: &str) {

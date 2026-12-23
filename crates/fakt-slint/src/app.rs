@@ -7,14 +7,25 @@ use crate::findings::Validating;
 use crate::pages::{Drawn, PageArea};
 use crate::paint::Painter;
 use crate::viewer::Viewer;
-use crate::{Action, AppWindow, CheckState, Dialog, FindingView, Pages, Showing as Shown, Theme, clipboard, keyboard, words};
-use fakt_app::{Arrived, Check, Document, DocumentId, Session, Showing, Ticket};
+use crate::rows::fill;
+use crate::{
+    About, Action, AppWindow, CheckState, CodeLists, Dialog, DocumentTab, FindingView, Focus, Lists, Lookup as LookupPanel, Menu, Overview, Page, Pages, Palette, Showing as Shown, Start, TestInvoice, Theme, clipboard,
+    keyboard, words,
+};
+use crate::{codelists, lookup, overview, palette, testinvoice};
+use fakt_app::peppol::{Answer, Live};
+use fakt_app::{Arrived, Check, Document, DocumentId, Lookups, Session, Settings, Showing, Ticket, settings};
+use fakt_core::peppol::Party;
+use fakt_core::validate::ValidationProfile;
 use fakt_editor::search::Finder;
 use fakt_editor::view::Applied;
 use fakt_editor::{Command, Mods, keys};
+use fakt_views::Language;
+use fakt_views::actions::Syntax;
 use slint::winit_030::{EventResult as Hook, WinitWindowAccessor, winit};
 use slint::{CloseRequestResponse, ComponentHandle, ModelRc, SharedString};
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -27,9 +38,12 @@ type KeyEvent = slint::private_unstable_api::re_exports::KeyEvent;
 const KEEP_PAGES: Duration = Duration::from_millis(1500);
 
 /// What comes from other threads.
+// Few exist at a time, and each is moved a few times only.
+#[allow(clippy::large_enum_variant)]
 enum Message {
     Session(Arrived),
     Pages(Drawn),
+    Peppol(Answer),
 }
 
 pub struct State {
@@ -52,10 +66,20 @@ pub struct State {
     pub choosing: bool,
     pub viewer: Option<Viewer>,
     release: slint::Timer,
+    pub settings: Settings,
+    pub overview: overview::Shown,
+    pub lookups: Lookups,
+    pub panel: lookup::State,
+    pub palette: palette::State,
+    pub lists: codelists::Lists,
+    pub typed: testinvoice::Typed,
+    /// The test invoice the app just wrote, and the rules made for it: it is validated once it is open.
+    pub created: Option<(PathBuf, ValidationProfile)>,
 }
 
 pub struct App {
     pub ui: AppWindow,
+    pub language: Language,
     pub state: RefCell<State>,
 }
 
@@ -75,8 +99,6 @@ impl App {
         if cfg!(windows) {
             ui.global::<Theme>().set_ui_font("Segoe UI".into());
         }
-        ui.set_version(fakt_core_version().into());
-        ui.set_font_licence(include_str!("../fonts/CascadiaMono-LICENSE.txt").into());
 
         // What comes from other threads waits here for the window's own.
         let inbox: Arc<Mutex<Vec<Message>>> = Arc::default();
@@ -86,7 +108,7 @@ impl App {
             // Fails only when the app is ending.
             let _ = window.upgrade_in_event_loop(|ui| ui.invoke_arrived());
         });
-        let send_pages = send.clone();
+        let (send_pages, send_answer) = (send.clone(), send.clone());
         let state = State {
             session: Session::new(move |arrived| send(Message::Session(arrived))),
             painter: Painter::new(&ui),
@@ -101,9 +123,18 @@ impl App {
             choosing: false,
             viewer: None,
             release: slint::Timer::default(),
+            settings: Settings::load(settings_folder().as_deref()),
+            overview: overview::Shown::default(),
+            lookups: Lookups::new(Live, move |answer| send_answer(Message::Peppol(answer))),
+            panel: lookup::State::default(),
+            palette: palette::State::default(),
+            lists: codelists::Lists::default(),
+            typed: testinvoice::Typed::default(),
+            created: None,
         };
-        let app = Rc::new(App { ui, state: RefCell::new(state) });
+        let app = Rc::new(App { ui, language: Language::default(), state: RefCell::new(state) });
         app.connect(inbox);
+        app.show_recent();
         app.refresh();
         Ok(app)
     }
@@ -120,14 +151,15 @@ impl App {
                 let weak = Rc::downgrade(self);
                 #[allow(unused_must_use)]
                 ui.$set(move |$($arg),*| {
-                    if let Some($app) = weak.upgrade() { $body; }
+                    if let Some($app) = weak.upgrade() { $app.guarded(|| { $body; }) }
                 });
             }};
         }
         on!(on_run, |app, action| app.do_action(action));
         on!(on_arrived, |app| {
             let arrived = std::mem::take(&mut *inbox.lock().unwrap_or_else(|e| e.into_inner()));
-            arrived.into_iter().for_each(|message| app.arrived(message))
+            // A fault with one must not take the others along: the session waits for them.
+            arrived.into_iter().for_each(|message| app.guarded(|| app.arrived(message)))
         });
         on!(on_release_pages, |app| {
             let state = &mut *app.state.borrow_mut();
@@ -137,7 +169,17 @@ impl App {
         });
         on!(on_stop, |app| app.stop_task());
         on!(on_answer, |app, answer| app.answered(answer));
-        on!(on_about_closed, |app| app.end_dialog());
+        on!(on_choose_tab, |app, i| app.choose_tab(i as usize));
+        on!(on_close_tab, |app, i| {
+            app.choose_tab(i as usize);
+            app.do_action(Action::CloseTab)
+        });
+        on!(on_menu_closed, |app| app.focus());
+        on!(on_fill_menu, |app, menu| app.fill_menu(menu));
+        on!(on_right_press, |app, x, y| {
+            // On selected text it is about that; else about the place.
+            app.act(|d, font| if !d.view.is_in_selection(x, y, font) { d.view.press(x, y, false, font); d.view.release(); })
+        });
         on!(on_choose_finding, |app, i| app.show_finding(Some(i as usize)));
         on!(on_input_edited, |app, text| app.edit(|d, font| d.view.set_input_line(&text, font)));
         on!(on_press, |app, x, y, select| app.act(|d, font| d.view.press(x, y, select, font)));
@@ -158,14 +200,17 @@ impl App {
         on!(on_find_replace, |app, all| app.replace(all));
         on!(on_find_left, |app| app.leave_find());
 
-        /// The same for the pages of a PDF.
-        macro_rules! on_pages {
-            ($set:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {{
+        /// The same for a part of the window.
+        macro_rules! on_part {
+            ($part:ident, $set:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {{
                 let weak = Rc::downgrade(self);
-                ui.global::<Pages>().$set(move |$($arg),*| {
-                    if let Some($app) = weak.upgrade() { $body; }
+                ui.global::<$part>().$set(move |$($arg),*| {
+                    if let Some($app) = weak.upgrade() { $app.guarded(|| { $body; }) }
                 });
             }};
+        }
+        macro_rules! on_pages {
+            ($set:ident, |$app:ident $(, $arg:ident)*| $body:expr) => { on_part!(Pages, $set, |$app $(, $arg)*| $body) };
         }
         on_pages!(on_resized, |app| app.refresh());
         on_pages!(on_wheel, |app, x, y, zoom| match (zoom, y) {
@@ -179,12 +224,79 @@ impl App {
         on_pages!(on_turn, |app, by| app.turn_pages(|s, _| s.go_to(s.current().saturating_add_signed(by as isize))));
         on_pages!(on_to_end, |app, last| app.turn_pages(|s, _| s.scroll_to(if last { 1. } else { 0. })));
 
+        on_part!(Start, on_open, |app, i| app.if_free(|app| app.open_recent(i)));
+        on_part!(Start, on_forget, |app, i| app.forget_recent(Some(i)));
+        on_part!(Start, on_forget_all, |app| app.forget_recent(None));
+        on_part!(Overview, on_look_up, |app, seller| app.look_up_party(if seller { Party::Seller } else { Party::Buyer }));
+        on_part!(LookupPanel, on_edited, |app, _text| app.lookup_edited());
+        on_part!(LookupPanel, on_ask, |app| app.if_free(App::ask_peppol));
+        on_part!(LookupPanel, on_choose_country, |app, i| app.choose_filters(i, app.ui.global::<LookupPanel>().get_billing()));
+        on_part!(LookupPanel, on_toggle_billing, |app| {
+            let panel = app.ui.global::<LookupPanel>();
+            app.choose_filters(panel.get_country(), !panel.get_billing())
+        });
+        on_part!(LookupPanel, on_choose_tile, |app, i| app.choose_environment(i));
+        on_part!(LookupPanel, on_choose_tab, |app, i| app.choose_lookup_tab(i));
+        on_part!(LookupPanel, on_toggle, |app, key| app.turn_section(&key));
+        on_part!(LookupPanel, on_open_match, |app, i| app.open_match(i));
+        on_part!(LookupPanel, on_go_back, |app| app.back_to_search());
+        on_part!(LookupPanel, on_search_nowhere, |app| app.search_nowhere());
+        on_part!(LookupPanel, on_load_more, |app| app.more_matches());
+        on_part!(LookupPanel, on_search_wider, |app| app.search_wider());
+        on_part!(LookupPanel, on_closed, |app| app.close_lookup());
+        on_part!(Palette, on_edited, |app| app.search_palette());
+        on_part!(Palette, on_run, |app, i| app.run_from_palette(i));
+        on_part!(Palette, on_closed, |app| {
+            app.close_palette();
+            app.focus()
+        });
+        ui.global::<Lists>().on_starting(|entries, typed, now| {
+            let now = usize::try_from(now).unwrap_or(0);
+            crate::rows::starting(&entries, &typed, now).map_or(-1, |i| i as i32)
+        });
+        on_part!(CodeLists, on_choose_list, |app, i| app.choose_code_list(i));
+        on_part!(CodeLists, on_searched, |app, text| app.search_codes(&text));
+        on_part!(CodeLists, on_choose_filter, |app, filter, value| app.filter_codes(filter, value));
+        on_part!(CodeLists, on_clear, |app| app.clear_code_filters());
+        on_part!(CodeLists, on_sort, |app, column| app.sort_codes(column));
+        on_part!(CodeLists, on_select, |app, row| app.select_code(row));
+        on_part!(CodeLists, on_follow, |app, detail, link| app.follow_code(detail, link));
+        on_part!(CodeLists, on_open_source, |app| app.browse(fakt_views::code_lists::SOURCE_URL));
+        on_part!(About, on_filter, |app, text| app.filter_libraries(&text));
+        on_part!(About, on_open, |app, page| app.browse(&page));
+        on_part!(TestInvoice, on_choose_country, |app, i| app.choose_country(i));
+        on_part!(TestInvoice, on_choose_format, |app, i| app.choose_format(i));
+        on_part!(TestInvoice, on_choose_process, |app, i| app.choose_process(i));
+        on_part!(TestInvoice, on_choose_type, |app, credit_note| app.choose_credit_note(credit_note));
+        on_part!(TestInvoice, on_edited, |app, field, text| app.form_edited(field, &text));
+        on_part!(TestInvoice, on_line_edited, |app, line, field, text| app.line_edited(line, field, &text));
+        on_part!(TestInvoice, on_line_rate, |app, line, rate| app.line_rate(line, rate));
+        on_part!(TestInvoice, on_add_line, |app| app.add_line());
+        on_part!(TestInvoice, on_remove_line, |app, line| app.remove_line(line));
+        on_part!(TestInvoice, on_add_adjustment, |app, charge| app.add_adjustment(charge));
+        on_part!(TestInvoice, on_adjustment_edited, |app, i, text| app.adjustment_edited(i, &text));
+        on_part!(TestInvoice, on_adjustment_target, |app, i, target| app.adjustment_target(i, target));
+        on_part!(TestInvoice, on_adjustment_rate, |app, i, rate| app.adjustment_rate(i, rate));
+        on_part!(TestInvoice, on_remove_adjustment, |app, i| app.remove_adjustment(i));
+        on_part!(TestInvoice, on_go_to_field, |app| app.go_to_wrong_field());
+        on_part!(TestInvoice, on_create, |app| app.if_free(App::create_test_invoice));
+
+        // Those that say whether the text is on the clipboard now.
         let weak = Rc::downgrade(self);
-        ui.on_key(move |event| weak.upgrade().map_or(EventResult::Reject, |app| app.key(&event)));
+        ui.on_copy(move |text| weak.upgrade().is_some_and(|app| app.guarded(|| app.copy_code(&text))));
+        let weak = Rc::downgrade(self);
+        ui.global::<LookupPanel>().on_copy(move |text| weak.upgrade().is_some_and(|app| app.guarded(|| app.copy_from_lookup(&text))));
+        let weak = Rc::downgrade(self);
+        ui.global::<CodeLists>().on_copy(move |text| weak.upgrade().is_some_and(|app| app.guarded(|| app.copy_code(&text))));
+        let weak = Rc::downgrade(self);
+        ui.global::<About>().on_copy_list(move || weak.upgrade().is_some_and(|app| app.guarded(|| app.copy_libraries())));
+
+        let weak = Rc::downgrade(self);
+        ui.on_key(move |event| weak.upgrade().map_or(EventResult::Reject, |app| app.guarded(|| app.key(&event))));
         let weak = Rc::downgrade(self);
         ui.on_shortcut(move |event| match (weak.upgrade(), keyboard::shortcut(&event.text, mods(&event))) {
             (Some(app), Some(action)) => {
-                app.do_action(action);
+                app.guarded(|| app.do_action(action));
                 EventResult::Accept
             }
             _ => EventResult::Reject,
@@ -192,7 +304,10 @@ impl App {
         let weak = Rc::downgrade(self);
         ui.window().on_close_requested(move || {
             if let Some(app) = weak.upgrade() {
-                app.leave(After::Quit);
+                app.guarded(|| {
+                    app.close_overlays();
+                    app.leave(After::Quit)
+                });
             }
             // Quitting ends the app, not its window.
             CloseRequestResponse::KeepWindowShown
@@ -256,9 +371,21 @@ impl App {
         self.refresh();
     }
 
-    /// Whether nothing may change the text now: the user waits for a file, or is asked something.
+    /// Whether nothing may change the text now: the user waits for something, is asked something, or looks at
+    /// a page in the text's place.
     pub fn is_text_held(&self, state: &State) -> bool {
-        state.session.task().is_some() || self.ui.get_dialog() != Dialog::None
+        self.is_held(state) || self.ui.get_page() != Page::None || self.ui.get_palette_open()
+    }
+    /// Whether the user has to wait or to answer first.
+    fn is_held(&self, state: &State) -> bool {
+        state.choosing || state.session.task().is_some() || self.ui.get_dialog() != Dialog::None
+    }
+    /// Does something unless the user has to wait or to answer first.
+    fn if_free(self: &Rc<Self>, f: impl FnOnce(&Rc<Self>)) {
+        let is_held = self.is_held(&self.state.borrow());
+        if !is_held {
+            f(self);
+        }
     }
 
     /// Something that may change the text.
@@ -310,6 +437,7 @@ impl App {
                 }
                 self.refresh();
             }
+            Message::Peppol(answer) => self.peppol_answered(answer),
         }
     }
 
@@ -317,13 +445,17 @@ impl App {
     /// in one out of sight.
     pub fn refresh(&self) {
         let (before, was_in_view) = (self.ui.get_showing(), self.ui.get_text_focused() || self.ui.get_pages_focused());
-        self.show_state();
+        if self.show_state() {
+            // What the lookup says about the invoice's own document type and process.
+            self.show_lookup();
+        }
         if was_in_view && self.ui.get_showing() != before {
             self.focus();
         }
     }
 
-    fn show_state(&self) {
+    /// True when the invoice says something else about itself than it did.
+    fn show_state(&self) -> bool {
         let ui = &self.ui;
         let is_new = {
             let state = &mut *self.state.borrow_mut();
@@ -332,6 +464,7 @@ impl App {
             if is_new {
                 state.shown = id;
                 state.card = false;
+                state.panel.active = None;
                 state.finder = Finder::default();
                 state.painter.forget();
                 let session = &state.session;
@@ -344,13 +477,12 @@ impl App {
             ui.set_finding(FindingView::default());
             ui.set_find_status(SharedString::default());
             ui.set_notice(SharedString::default());
-            ui.set_drawer_open(false);
             ui.set_find_shown(false);
             self.show_findings();
         }
         let state = &mut *self.state.borrow_mut();
         state.painter.check_scale(ui);
-        ui.set_waiting(Self::waiting_for(&state.session));
+        ui.set_waiting(self.waiting_for(&state.session));
         ui.set_can_stop(state.session.task().is_some_and(|t| t.can_stop()));
         let validating = state.session.is_validating();
         if state.session.document().is_some_and(|d| d.showing == Showing::Visual) {
@@ -358,13 +490,27 @@ impl App {
         }
         let Some(d) = state.session.document_mut() else {
             ui.set_document(SharedString::default());
-            ui.set_status(SharedString::default());
             ui.set_input_text(SharedString::default());
             ui.set_rows(ModelRc::default());
             state.painter.detach();
             state.pages.release();
-            return;
+            state.overview.forget();
+            ui.set_has_pdf(false);
+            ui.set_has_visual(false);
+            ui.set_can_visualize(false);
+            ui.set_changed_text(false);
+            self.show_tabs(state);
+            return is_new;
         };
+        let mut is_other = state.overview.show(ui, self.language, d, state.panel.active);
+        if is_other && state.panel.active.is_some_and(|p| !state.overview.is_id_of(p, state.lookups.lookup().map(|l| &l.participant))) {
+            // The party has another ID now than the one on screen.
+            state.panel.active = None;
+            is_other = state.overview.show(ui, self.language, d, None);
+        }
+        // The menus go by what the overview found.
+        self.show_tabs(state);
+        let Some(d) = state.session.document_mut() else { return is_new };
         ui.set_document(d.name().into());
         ui.set_profile(d.profile().into());
         ui.set_has_pdf(d.pdf().is_some());
@@ -415,6 +561,40 @@ impl App {
             Some(Err("")) => state.pages.say(ui, words::DRAWING.into()),
             Some(Err(why)) => state.pages.say(ui, words::not_drawn(why)),
         }
+        is_other || is_new
+    }
+
+    /// The tabs, and what of the menus depends on the document.
+    fn show_tabs(&self, state: &State) {
+        let (ui, session) = (&self.ui, &state.session);
+        let tabs = session.documents().iter().map(|d| DocumentTab {
+            title: d.title().into(),
+            changed_text: d.is_changed(),
+            made: d.made().is_some(),
+            tip: d.path().map(|p| p.display().to_string()).unwrap_or_default().into(),
+        });
+        fill(ui.get_tabs(), tabs.collect(), |m| ui.set_tabs(m));
+        let now = session.document().map(Document::id);
+        ui.set_tab(session.documents().iter().position(|d| Some(d.id()) == now).map_or(-1, |i| i as i32));
+        let (origin, tip) = session.document().map(|d| self.origin(d)).unwrap_or_default();
+        ui.set_origin(origin);
+        ui.set_origin_tip(tip);
+        ui.set_why_not_visualize(self.why_not_in(state, |r| &r.visualize).into());
+        ui.set_why_not_anonymize(self.why_not_in(state, |r| &r.anonymize).into());
+        ui.set_why_not_print(self.why_not_print_in(state).into());
+    }
+
+    /// Why the PDF viewer cannot be asked to print now; empty when it can.
+    pub fn why_not_print(&self) -> String {
+        self.why_not_print_in(&self.state.borrow())
+    }
+    fn why_not_print_in(&self, state: &State) -> String {
+        let key = match state.session.document() {
+            None => "open.an.invoice.first",
+            Some(d) if d.showing == Showing::Pdf || d.showing == Showing::Visual && matches!(d.visual(), Some(Ok(_))) => return String::new(),
+            Some(_) => "select.original.pdf.or.visualize.from.xml",
+        };
+        self.language.text(key).into()
     }
 
     /// The pages of a PDF take memory, and nobody sees them now.
@@ -469,15 +649,65 @@ impl App {
         }
     }
 
-    fn next_view(&self, forward: bool) {
-        let next = self.with_document(|d| {
-            let views = views(d);
-            let i = views.iter().position(|v| *v == d.showing).unwrap_or(0);
-            views[(i + if forward { 1 } else { views.len() - 1 }) % views.len()]
-        });
-        if let Some(next) = next {
-            self.show(next);
+    /// The next one of all the views of all that is open.
+    fn next_view(self: &Rc<Self>, forward: bool) {
+        let next = {
+            let session = &self.state.borrow().session;
+            let all: Vec<(DocumentId, Showing)> = session.documents().iter().flat_map(|d| views(d).into_iter().map(|v| (d.id(), v))).collect();
+            let now = session.document().map(|d| (d.id(), d.showing));
+            now.and_then(|now| all.iter().position(|v| *v == now)).map(|i| all[(i + if forward { 1 } else { all.len() - 1 }) % all.len()])
+        };
+        if let Some((id, view)) = next {
+            self.switch(id);
+            self.show(view);
             self.focus();
+        }
+    }
+
+    /// Shows another one of what is open.
+    pub fn switch(self: &Rc<Self>, id: DocumentId) {
+        if self.state.borrow_mut().session.switch(id) {
+            self.refresh();
+            self.validate_soon();
+            self.analyze_soon();
+        }
+    }
+    fn choose_tab(self: &Rc<Self>, i: usize) {
+        self.if_free(|app| {
+            let id = app.state.borrow().session.documents().get(i).map(Document::id);
+            if let Some(id) = id {
+                app.uncover();
+                app.switch(id);
+                app.focus();
+            }
+        });
+    }
+
+    // Pages in the document's place.
+
+    pub fn open_page(&self, page: Page) {
+        if page != Page::CodeLists {
+            self.leave_code_lists();
+        }
+        self.ui.set_page(page);
+        self.refresh();
+        self.focus();
+    }
+    pub fn close_page(&self) {
+        if self.ui.get_page() == Page::None {
+            return;
+        }
+        self.ui.set_page(Page::None);
+        self.ui.set_status(SharedString::default());
+        self.leave_code_lists();
+        self.refresh();
+        self.focus();
+    }
+    /// What lies over the window goes before a question comes.
+    pub fn close_overlays(&self) {
+        self.ui.set_menu(Menu::None);
+        if self.ui.get_palette_open() {
+            self.close_palette();
         }
     }
 
@@ -495,6 +725,11 @@ impl App {
 
     /// Puts the keyboard where the user works now.
     pub fn focus(&self) {
+        if self.ui.get_page() != Page::None {
+            // It takes the keyboard when this changes.
+            let focus = self.ui.global::<Focus>();
+            return focus.set_page(focus.get_page() + 1);
+        }
         match self.with_document(|d| d.showing) {
             None => self.ui.invoke_focus_start(),
             Some(Showing::Xml) => self.ui.invoke_focus_text(),
@@ -519,6 +754,12 @@ impl App {
             } else {
                 return EventResult::Reject;
             }
+            return EventResult::Accept;
+        }
+        // The key beside the right Ctrl, and its older way: the menu of the right button, at the caret.
+        let is = |key: slint::platform::Key| event.text == SharedString::from(key);
+        if is(slint::platform::Key::Menu) || event.modifiers.shift && is(slint::platform::Key::F10) {
+            self.ui.invoke_open_caret_menu();
             return EventResult::Accept;
         }
         match keys::command(keyboard::editor_key(&event.text), mods(event)) {
@@ -578,38 +819,67 @@ impl App {
 
     fn do_open(self: &Rc<Self>, path: &std::path::Path) {
         if self.ui.get_dialog() == Dialog::None {
+            self.close_overlays();
             self.open(path.to_path_buf());
         }
     }
 
     pub fn do_action(self: &Rc<Self>, action: Action) {
-        {
-            let state = &*self.state.borrow();
-            if state.choosing || state.session.task().is_some() || self.ui.get_dialog() != Dialog::None {
-                return;
-            }
+        // The user can always ask to leave.
+        if action == Action::Quit {
+            return self.leave(After::Quit);
         }
-        let Some(showing) = self.with_document(|d| d.showing) else {
-            return match action {
-                Action::Open => self.leave(After::Open(None)),
-                Action::Quit => self.leave(After::Quit),
-                Action::About => self.ui.set_dialog(Dialog::About),
-                _ => {}
-            };
-        };
+        if self.is_held(&self.state.borrow()) {
+            return;
+        }
+        // What can be done without an invoice.
+        match action {
+            Action::NewTestInvoice => return self.open_test_invoice(),
+            Action::CodeLists => return self.open_code_lists(None),
+            Action::About => return self.open_about(),
+            Action::Palette => return self.open_palette(),
+            Action::ClosePage => return self.close_page(),
+            Action::Lookup => return self.turn_lookup(),
+            Action::Updates => return self.check_for_updates(),
+            Action::NextView | Action::PreviousView if self.ui.get_page() == Page::CodeLists => return self.next_code_list(action == Action::NextView),
+            // A page has no size of its own.
+            Action::ZoomIn | Action::ZoomOut | Action::ZoomReset if self.ui.get_page() != Page::None => return,
+            _ => {}
+        }
+        // All else is about the invoice, and shows it.
+        self.close_page();
+        if action == Action::Open {
+            return self.leave(After::Open(None));
+        }
+        let Some(showing) = self.with_document(|d| d.showing) else { return };
+        if is_seen_in_document(action) {
+            self.uncover();
+        }
         let in_text = |command: Command| {
             self.show_xml();
             self.command(&command);
             self.ui.invoke_focus_text();
         };
         match action {
-            Action::Open => self.leave(After::Open(None)),
             Action::Close => self.leave(After::Close),
-            Action::Quit => self.leave(After::Quit),
-            Action::About => self.ui.set_dialog(Dialog::About),
+            Action::CloseTab => self.close_tab(),
+            Action::ConvertToCii => self.convert(Syntax::Cii),
+            Action::ConvertToUbl => self.convert(Syntax::Ubl),
+            Action::ConvertToFacturx => self.convert_to_pdf(false),
+            Action::ConvertToXrechnung => self.convert_to_pdf(true),
+            Action::Anonymize => self.anonymize(),
+            Action::LookUpSeller => self.look_up_party(Party::Seller),
+            Action::LookUpBuyer => self.look_up_party(Party::Buyer),
+            Action::LookUpSelection => {
+                if let Some(text) = self.selection_to_look_up() {
+                    self.ask_peppol_for(&text);
+                }
+            }
             Action::Save => {
-                if let Some(id) = self.with_document(|d| d.id()) {
-                    self.save(id);
+                match self.with_document(|d| (d.id(), d.is_changed())) {
+                    Some((id, true)) => self.save(id),
+                    Some(_) => self.ui.set_status(self.language.text("there.are.no.unsaved.changes").into()),
+                    None => {}
                 }
             }
             Action::SaveAs => self.save_as(),
@@ -671,6 +941,8 @@ impl App {
                 self.refresh();
             }
             Action::CopyFinding => self.copy_finding(),
+            // Done above.
+            Action::Open | Action::NewTestInvoice | Action::CodeLists | Action::About | Action::Palette | Action::ClosePage | Action::Lookup | Action::Updates | Action::Quit => {}
         }
     }
 
@@ -693,6 +965,17 @@ impl App {
     }
 }
 
-fn fakt_core_version() -> &'static str {
-    concat!("R", env!("CARGO_PKG_VERSION"))
+/// What the user could not see the effect of behind the lookup panel, which takes the invoice's place in a
+/// narrow window.
+fn is_seen_in_document(action: Action) -> bool {
+    use Action::*;
+    matches!(
+        action,
+        ShowPdf | ShowXml | ShowVisual | NextView | PreviousView | NextPage | PreviousPage | ZoomIn | ZoomOut | ZoomReset | Undo | Redo | Cut | Copy | Paste | SelectAll | FoldAll | UnfoldAll | Find | Replace | FindNext | FindPrevious | NextFinding | PreviousFinding
+    )
+}
+
+/// A test program must not touch what the user's own app keeps.
+fn settings_folder() -> Option<PathBuf> {
+    if cfg!(feature = "drive") { std::env::var_os("FAKT_UTILS_SETTINGS").map(PathBuf::from) } else { settings::folder() }
 }

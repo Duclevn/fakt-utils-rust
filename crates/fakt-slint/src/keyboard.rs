@@ -59,8 +59,11 @@ pub fn shortcut(text: &str, mods: Mods) -> Option<Action> {
         "o" => Action::Open,
         "s" if shift => Action::SaveAs,
         "s" => Action::Save,
-        "p" if !shift => Action::Print,
-        "w" => Action::Close,
+        "p" if shift => Action::Palette,
+        "p" => Action::Print,
+        "n" => Action::NewTestInvoice,
+        "l" => Action::Lookup,
+        "w" => Action::CloseTab,
         "q" => Action::Quit,
         "f" => Action::Find,
         "h" => Action::Replace,
@@ -126,6 +129,8 @@ mod tests {
         }
         assert_eq!(shortcut("S", Mods { shift: true, ..CTRL }), Some(Action::SaveAs));
         assert_eq!(shortcut("o", CTRL), Some(Action::Open));
+        assert_eq!(shortcut("P", Mods { shift: true, ..CTRL }), Some(Action::Palette));
+        assert_eq!(["p", "n", "l", "w"].map(|c| shortcut(c, CTRL)), [Action::Print, Action::NewTestInvoice, Action::Lookup, Action::CloseTab].map(Some));
         let f8: String = char::from(SlintKey::F8).into();
         assert_eq!(shortcut(&f8, NONE), Some(Action::NextFinding));
         assert_eq!(shortcut(&f8, Mods { shift: true, ..NONE }), Some(Action::PreviousFinding));

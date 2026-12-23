@@ -1,0 +1,188 @@
+import { Theme, Icons, Icon, Logo } from "theme.slint";
+import { Action, FlatButton, AmberButton, Link, Scroll, Hint, Focus } from "controls.slint";
+
+export struct RecentFile {
+    name: string,
+    folder: string,
+    path: string,
+}
+
+export global Start {
+    in property <[RecentFile]> recent;
+    callback open(int);
+    callback forget(int);
+    callback forget-all;
+}
+
+component Row inherits FlatButton {
+    in property <string> name;
+    in property <string> description;
+    in property <string> keys;
+    in property <string> mark;
+    label: root.name;
+    tip: root.description;
+    height: 34px;
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Icon { commands: root.mark; fill: Theme.accent; }
+        }
+        Text { text: root.name; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
+        Text { text: root.keys; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
+    }
+}
+
+component Head inherits Text {
+    height: 26px;
+    color: Theme.text-soft;
+    vertical-alignment: center;
+}
+
+component FileRow inherits Rectangle {
+    in property <RecentFile> file;
+    callback open;
+    callback forget;
+    height: 34px;
+    property <bool> near: open-button.has-focus || remove.has-focus || hover.has-hover;
+    hover := TouchArea {
+        HorizontalLayout {
+            open-button := FlatButton {
+                height: 34px;
+                horizontal-stretch: 1;
+                label: @tr("Open {}", root.file.name);
+                tip: root.file.path;
+                clicked => { root.open(); }
+                HorizontalLayout {
+                    padding-left: 9px;
+                    padding-right: 9px;
+                    spacing: 10px;
+                    Text { text: root.file.name; color: Theme.text; vertical-alignment: center; overflow: elide; accessible-role: none; }
+                    Text { min-width: 0px; text: root.file.folder; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                remove := FlatButton {
+                    icon: Icons.close;
+                    icon-size: 14px;
+                    ink: root.near ? Theme.text-soft : transparent;
+                    label: @tr("Remove {}", root.file.name);
+                    clicked => { root.forget(); }
+                }
+            }
+        }
+    }
+}
+
+component Feature inherits Rectangle {
+    in property <string> name;
+    in property <string> description;
+    width: words.preferred-width;
+    height: 20px;
+    words := Text { text: root.name; color: Theme.text-soft; vertical-alignment: center; }
+    Hint { text: root.description; }
+}
+
+component Dot inherits Text {
+    text: "·";
+    height: 20px;
+    color: Theme.text-soft;
+    vertical-alignment: center;
+    accessible-role: none;
+}
+
+// What there is to do while no invoice is open.
+export component StartScreen inherits Rectangle {
+    in property <string> notice;
+    callback run(Action);
+    property <bool> wide: root.width >= 820px;
+    background: Theme.surface;
+    border-radius: 16px;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: @tr("Start screen");
+    Scroll {
+        pad: 26px;
+        Rectangle { height: max(0px, (root.height - content.preferred-height) / 2 - 30px); }
+        HorizontalLayout {
+            alignment: center;
+            content := VerticalLayout {
+                width: min(root.width - 56px, 832px);
+                spacing: 30px;
+                HorizontalLayout {
+                    spacing: 14px;
+                    Logo { }
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: "Fakt-utils"; font-size: 28px; color: Theme.text; }
+                        Text { text: @tr("Check, edit and convert e-invoices on this computer."); color: Theme.text-soft; wrap: word-wrap; }
+                    }
+                }
+                if root.notice != "" : Text { text: root.notice; color: Theme.error; wrap: word-wrap; accessible-live-region: assertive; }
+                Rectangle {
+                    height: root.wide ? max(actions.preferred-height, history.preferred-height) : actions.preferred-height + 24px + history.preferred-height;
+                    property <length> column: root.wide ? (self.width - 48px) / 2 : self.width;
+                    actions := VerticalLayout {
+                        x: 0;
+                        y: 0;
+                        width: parent.column;
+                        spacing: 2px;
+                        Head { text: @tr("Start"); }
+                        HorizontalLayout {
+                            alignment: start;
+                            padding-bottom: 4px;
+                            AmberButton { height: 34px; icon: Icons.invoice; text: @tr("Open invoice") + "    Ctrl+O"; label: @tr("Open invoice"); tip: @tr("Open a Factur-X PDF or a CII or UBL XML file."); clicked => { root.run(Action.open); } }
+                        }
+                        Row { mark: Icons.plus; name: @tr("New test invoice (beta)"); description: @tr("Make a basic sample for one of eight countries."); keys: "Ctrl+N"; clicked => { root.run(Action.new-test-invoice); } }
+                        Row { mark: Icons.search; name: @tr("Peppol lookup"); description: @tr("Find a participant by ID or company name."); keys: "Ctrl+L"; clicked => { root.run(Action.lookup); } }
+                        Row { mark: Icons.format; name: @tr("Peppol code lists"); description: @tr("Browse document types, processes and schemes."); clicked => { root.run(Action.code-lists); } }
+                        Row { mark: Icons.more; name: @tr("All commands"); description: @tr("Find and run any command by its name."); keys: "Ctrl+Shift+P"; clicked => { root.run(Action.palette); } }
+                    }
+                    history := VerticalLayout {
+                        x: root.wide ? parent.column + 48px : -9px;
+                        y: root.wide ? 0px : actions.preferred-height + 24px;
+                        width: parent.column + (root.wide ? 0px : 9px);
+                        spacing: 2px;
+                        HorizontalLayout {
+                            padding-left: 9px;
+                            Head { text: @tr("Recent files"); horizontal-stretch: 1; }
+                            if Start.recent.length > 0 : Link { text: @tr("Clear"); label: @tr("Clear recent files"); clicked => { Start.forget-all(); } }
+                        }
+                        if Start.recent.length == 0 : HorizontalLayout {
+                            padding-left: 9px;
+                            Text { text: @tr("Invoices you open or save appear here."); color: Theme.text-soft; wrap: word-wrap; }
+                        }
+                        for file[i] in Start.recent : FileRow { file: file; open => { Start.open(i); } forget => { Start.forget(i); } }
+                    }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Head { text: @tr("With an invoice open"); }
+                    Rectangle {
+                        height: 20px;
+                        clip: true;
+                        HorizontalLayout {
+                            x: 0;
+                            alignment: start;
+                            spacing: 7px;
+                            Feature { name: @tr("Validate"); description: @tr("Peppol BIS, XRechnung, Factur-X and France CTC rules. Each finding points to its line."); }
+                            Dot { }
+                            Feature { name: @tr("Edit"); description: @tr("Find, replace, collapse and edit the XML, then save it in the XML or PDF file."); }
+                            Dot { }
+                            Feature { name: @tr("Convert"); description: @tr("UBL to CII, CII to UBL, or either to a Factur-X PDF."); }
+                            Dot { }
+                            Feature { name: @tr("Visualize"); description: @tr("Read any CII or UBL invoice as drawn pages."); }
+                            Dot { }
+                            Feature { name: @tr("Check parties"); description: @tr("See if the seller and the buyer are registered on Peppol."); }
+                            Dot { }
+                            Feature { name: @tr("Anonymize"); description: @tr("Replace names, addresses and numbers before you share a file."); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -132,7 +132,7 @@ fn form_encode(s: &str) -> String {
 pub fn looks_like_participant_id(input: &str) -> bool {
     let mut s = input.trim();
     let prefix = "iso6523-actorid-upis::";
-    if s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix) {
+    if s.get(..prefix.len()).is_some_and(|p| p.eq_ignore_ascii_case(prefix)) {
         s = s[prefix.len()..].trim_start();
     }
     let digits: usize = s.chars().take_while(char::is_ascii_digit).count();

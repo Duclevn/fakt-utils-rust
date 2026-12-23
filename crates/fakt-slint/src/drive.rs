@@ -3,8 +3,9 @@
 
 use crate::app::App;
 use crate::files::Question;
-use crate::{Action, AppWindow, Dialog, Pages};
+use crate::{Action, AppWindow, Pages};
 use fakt_app::{Kind, Showing};
+use i_slint_backend_testing::{ElementHandle, ElementQuery};
 use slint::platform::{Key, WindowEvent};
 use slint::winit_030::winit::event::{ElementState, Ime, WindowEvent as WinitEvent};
 use slint::{ComponentHandle, Model, SharedString};
@@ -33,7 +34,7 @@ pub fn start(app: &Rc<App>) {
         for line in std::io::stdin().lock().lines().map_while(Result::ok) {
             let _ = ui.upgrade_in_event_loop(move |_| {
                 if let Some(app) = APP.with_borrow(Weak::upgrade) {
-                    run(&app, line.trim_end());
+                    run(&app, line.trim_end_matches('\r'));
                 }
             });
         }
@@ -128,11 +129,19 @@ fn state(app: &App) -> String {
             Some(Question::Invalid(_)) => "invalid",
             Some(Question::Signed(_)) => "signed",
             Some(Question::Repair(_)) => "repair",
+            Some(Question::Busy) => "busy",
+            Some(Question::Made(_)) => "made",
+            Some(Question::Page(_)) => "page",
         };
         (ui.global::<Pages>().get_tiles().row_count(), state.pages.pixels(), state.pages.is_done(), question)
     };
     let pages = ui.global::<Pages>();
-    let text = format!(
+    let more = {
+        let state = app.state.borrow();
+        let tabs: Vec<String> = ui.get_tabs().iter().map(|t| format!("{}{}", t.title, if t.changed_text { "*" } else { "" })).collect();
+        format!("page-open={:?} lookup={} palette={} menu={:?} tabs={tabs:?} tab={} drawer={} task={} looking={} searching={} details={:?}", ui.get_page(), ui.get_lookup_open(), ui.get_palette_open(), ui.get_menu(), ui.get_tab(), ui.get_drawer_open(), state.session.task().is_some(), state.lookups.is_looking_up(), state.lookups.is_searching(), ui.get_question_details())
+    };
+    let text = more + " " + &format!(
         "showing={:?} profile={:?} waiting={:?} status={:?} page={} count={} page-zoom={:?} message={:?} tiles={tiles} pixels={pixels} done={done} question={question} title={:?} says={:?} {}",
         ui.get_showing(),
         ui.get_profile(),
@@ -163,6 +172,34 @@ fn state(app: &App) -> String {
         ui.get_dialog(),
         text
     )
+}
+
+/// What is in the window and has a role; not what is hidden or out of the window.
+fn on_screen(ui: &AppWindow) -> Vec<ElementHandle> {
+    let window = ui.window().size().to_logical(ui.window().scale_factor());
+    let is_seen = move |e: &ElementHandle| {
+        let (at, size) = (e.absolute_position(), e.size());
+        size.width > 0. && size.height > 0. && at.x + size.width > 0. && at.y + size.height > 0. && at.x < window.width && at.y < window.height
+    };
+    let all = ElementQuery::from_root(ui).match_descendants().match_predicate(|e| e.accessible_role().is_some_and(|r| r != i_slint_backend_testing::AccessibleRole::None)).find_all();
+    // The query gives what is inside repeated parts more than once.
+    let mut told_of = std::collections::HashSet::new();
+    all.into_iter().filter(is_seen).filter(|e| told_of.insert(told(e))).collect()
+}
+
+/// "Button 'Save' off at 10,20 30x40"
+fn told(e: &ElementHandle) -> String {
+    let mut line = format!("{:?} {:?}", e.accessible_role().expect("it was asked for"), e.accessible_label().unwrap_or_default().as_str());
+    if let Some(value) = e.accessible_value().filter(|v| !v.is_empty()) {
+        line += &format!(" = {:?}", value.as_str());
+    }
+    for (is_so, word) in [(e.accessible_enabled() == Some(false), "off"), (e.accessible_checked() == Some(true), "checked"), (e.accessible_item_selected() == Some(true), "selected"), (e.accessible_expanded() == Some(true), "open")] {
+        if is_so {
+            line += &format!(" {word}");
+        }
+    }
+    let (at, size) = (e.absolute_position(), e.size());
+    line + &format!(" at {:.0},{:.0} {:.0}x{:.0}", at.x, at.y, size.width, size.height)
 }
 
 fn run(app: &Rc<App>, line: &str) {
@@ -234,6 +271,21 @@ fn run(app: &Rc<App>, line: &str) {
             "previous-view" => Action::PreviousView,
             "next-page" => Action::NextPage,
             "previous-page" => Action::PreviousPage,
+            "close-tab" => Action::CloseTab,
+            "new-test-invoice" => Action::NewTestInvoice,
+            "to-cii" => Action::ConvertToCii,
+            "to-ubl" => Action::ConvertToUbl,
+            "to-facturx" => Action::ConvertToFacturx,
+            "to-xrechnung" => Action::ConvertToXrechnung,
+            "anonymize" => Action::Anonymize,
+            "lookup" => Action::Lookup,
+            "look-up-selection" => Action::LookUpSelection,
+            "look-up-seller" => Action::LookUpSeller,
+            "look-up-buyer" => Action::LookUpBuyer,
+            "code-lists" => Action::CodeLists,
+            "palette" => Action::Palette,
+            "updates" => Action::Updates,
+            "close-page" => Action::ClosePage,
             _ => return say("?"),
         }),
         "answer" => ui.invoke_answer(match rest {
@@ -241,7 +293,42 @@ fn run(app: &Rc<App>, line: &str) {
             "no" => crate::Answer::No,
             _ => crate::Answer::Cancel,
         }),
-        "about-closed" => ui.set_dialog(Dialog::None),
+        // What the user would choose in the system's dialog.
+        "facturx-to" | "xrechnung-to" => {
+            if let Some(id) = app.with_document(|d| d.id()) {
+                app.convert_to_pdf_as(id, command == "xrechnung-to", rest.as_ref());
+            }
+        }
+        "anonymize-to" => {
+            if let Some(id) = app.with_document(|d| d.id()) {
+                app.anonymize_as(id, rest.ends_with(".pdf"), rest.as_ref());
+            }
+        }
+        "create-to" => app.create_test_invoice_as(rest.as_ref()),
+        // Clicks what a screen reader calls so; "2 Name" is the second one of them.
+        "tap" | "right-tap" => {
+            let (n, label) = match rest.split_once(' ') {
+                Some((n, label)) if n.parse::<usize>().is_ok() => (n.parse().unwrap_or(1), label),
+                _ => (1, rest),
+            };
+            let label = label.to_string();
+            let found: Vec<_> = on_screen(&ui).into_iter().filter(|e| e.accessible_label().is_some_and(|l| l == label.as_str())).collect();
+            let Some(e) = found.get(n - 1) else { return say(&format!("no {rest:?}")) };
+            let button = if command == "tap" { slint::platform::PointerEventButton::Left } else { slint::platform::PointerEventButton::Right };
+            let (at, size) = (e.absolute_position(), e.size());
+            let position = slint::LogicalPosition::new(at.x + size.width / 2., at.y + size.height / 2.);
+            ui.window().dispatch_event(WindowEvent::PointerMoved { position });
+            ui.window().dispatch_event(WindowEvent::PointerPressed { position, button });
+            ui.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+        }
+        // All a screen reader would find, a line for each, in one line of output.
+        "read" => {
+            let filter = rest.to_lowercase();
+            let lines: Vec<String> = on_screen(&ui).iter().map(told).filter(|l| l.to_lowercase().contains(&filter)).collect();
+            return say(&format!("read {lines:?}"));
+        }
+        "fault" => app.guarded(|| panic!("a fault for a test")),
+        "alt-f4" => ui.window().dispatch_event(WindowEvent::CloseRequested),
         // Letters, one every 50 ms.
         "type" => {
             let mut letters: Vec<char> = rest.chars().rev().collect();

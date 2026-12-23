@@ -1,0 +1,345 @@
+import { Theme, Icons, Icon } from "theme.slint";
+import { PageHeader, Field, Choice, Radio, Scroll, Value, Link, FlatButton, AmberButton, Focus } from "controls.slint";
+import { AboutFact } from "about.slint";
+
+// What the user typed in a line, and what is wrong in it.
+export struct LineRow {
+    description: string,
+    quantity: string,
+    price: string,
+    rate: int,
+}
+export struct LineState { amount: string, description: bool, quantity: bool, price: bool }
+export struct AdjustmentRow {
+    // "Discount", or "Charge".
+    kind: string,
+    target: int,
+    amount: string,
+    rate: int,
+}
+export struct AdjustmentState { amount: string, invalid: bool, has-rate: bool }
+export struct TotalRow { name: string, value: string, sum: bool }
+
+// The texts of the form that are not in a line.
+export enum FormField { number, issue-date, preceding-number, preceding-date }
+
+export global TestInvoice {
+    in property <[string]> countries;
+    in property <int> country;
+    in property <[string]> formats;
+    in property <int> format;
+    // Which format of the country the app cannot make.
+    in property <string> note;
+    in property <[string]> processes;
+    in property <int> process;
+    in property <bool> credit-note;
+    in property <string> number;
+    in property <string> number-hint;
+    in property <bool> number-wrong;
+    in property <string> issue-date;
+    in property <string> date-hint;
+    in property <bool> date-wrong;
+    in property <string> preceding-number;
+    in property <bool> preceding-number-wrong;
+    in property <string> preceding-date;
+    in property <bool> preceding-date-wrong;
+    in property <string> currency;
+    in property <[string]> rates;
+    in property <[LineRow]> lines;
+    in property <[LineState]> line-states;
+    // "The whole invoice", "Line 1" and so on.
+    in property <[string]> targets;
+    in property <[AdjustmentRow]> adjustments;
+    in property <[AdjustmentState]> adjustment-states;
+    in property <bool> can-add-line;
+    in property <bool> can-add-adjustment;
+    in property <[AboutFact]> seller;
+    in property <[AboutFact]> buyer;
+    in property <[TotalRow]> totals;
+    in property <string> message;
+    in property <bool> can-go;
+    in property <bool> can-create;
+    // The field that is to take the keyboard; it sets this back to 0. 1 to 4 as in FormField,
+    // 100 + 10 × line + 0 to 2, and 500 + adjustment.
+    in-out property <int> go;
+
+    callback choose-country(int);
+    callback choose-format(int);
+    callback choose-process(int);
+    callback choose-type(bool);
+    callback edited(FormField, string);
+    // The line, the place of the field in it, and its text.
+    callback line-edited(int, int, string);
+    callback line-rate(int, int);
+    callback add-line;
+    callback remove-line(int);
+    callback add-adjustment(bool);
+    callback adjustment-edited(int, string);
+    callback adjustment-target(int, int);
+    callback adjustment-rate(int, int);
+    callback remove-adjustment(int);
+    callback go-to-field;
+    callback create;
+}
+
+component Name inherits Text {
+    color: Theme.text-soft;
+    vertical-alignment: center;
+    height: 28px;
+    overflow: elide;
+    accessible-role: none;
+}
+component Small inherits Text {
+    font-size: 12px;
+    color: Theme.text-soft;
+    overflow: elide;
+}
+// A field that takes the keyboard when the form sends it there.
+component Entry inherits Field {
+    in property <int> number;
+    // What the program holds. Typing cuts a plain binding of the text; this one follows the program after
+    // that too, when a line goes away and the next one takes its place.
+    in property <string> value;
+    property <int> go: TestInvoice.go;
+    function follow() { if self.text != self.value { self.text = self.value; } }
+    function come() {
+        if self.go == self.number && self.number > 0 {
+            // All of the new text is to be selected.
+            self.follow();
+            TestInvoice.go = 0;
+            self.take-focus();
+        }
+    }
+    changed value => { self.follow(); }
+    changed go => { self.come(); }
+    init => {
+        self.follow();
+        self.come();
+    }
+}
+component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+component PartyFacts inherits VerticalLayout {
+    in property <string> title;
+    in property <[AboutFact]> facts;
+    spacing: 4px;
+    Text { text: root.title; font-weight: 600; color: Theme.text; }
+    for fact in root.facts : HorizontalLayout {
+        spacing: 8px;
+        Text { width: 60px; text: fact.name; color: Theme.text-soft; accessible-role: none; }
+        Value { text: fact.text; label: fact.name + ": " + fact.text; }
+    }
+}
+
+// The invoice a credit note is about.
+component Preceding inherits HorizontalLayout {
+    in property <length> names;
+    spacing: 12px;
+    Name { width: root.names; text: @tr("Preceding invoice"); }
+    Entry { number: 3; horizontal-stretch: 1; preferred-width: 40px; enabled: TestInvoice.credit-note; label: @tr("Preceding invoice"); value: TestInvoice.preceding-number; invalid: TestInvoice.preceding-number-wrong; edited(text) => { TestInvoice.edited(FormField.preceding-number, text); } }
+    Name { text: @tr("Its date"); }
+    Entry { number: 4; width: 96px; enabled: TestInvoice.credit-note; label: @tr("Date of the preceding invoice"); placeholder: @tr("YYYY-MM-DD"); value: TestInvoice.preceding-date; invalid: TestInvoice.preceding-date-wrong; edited(text) => { TestInvoice.edited(FormField.preceding-date, text); } }
+}
+
+component Form inherits Card {
+    property <bool> wide: self.width >= 620px;
+    property <length> names: 106px;
+    property <length> half: self.wide ? (self.width - 36px - 2 * root.names - 36px) / 2 : self.width - 36px - root.names - 12px;
+    height: sheet.preferred-height;
+    sheet := VerticalLayout {
+        padding: 18px;
+        spacing: 9px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 12px;
+            Name { width: root.names; text: @tr("Country"); }
+            first := Choice { width: root.half; label: @tr("Country"); entries: TestInvoice.countries; chosen: TestInvoice.country; choose(i) => { TestInvoice.choose-country(i); } }
+            if root.wide : Name { width: root.names; text: @tr("Format"); }
+            if root.wide : Choice { width: root.half; label: @tr("Format"); entries: TestInvoice.formats; chosen: TestInvoice.format; choose(i) => { TestInvoice.choose-format(i); } }
+        }
+        if !root.wide : HorizontalLayout {
+            spacing: 12px;
+            Name { width: root.names; text: @tr("Format"); }
+            Choice { width: root.half; label: @tr("Format"); entries: TestInvoice.formats; chosen: TestInvoice.format; choose(i) => { TestInvoice.choose-format(i); } }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Name { width: root.names; text: @tr("Process (BT-23)"); }
+            Choice { horizontal-stretch: 1; label: @tr("Process (BT-23)"); entries: TestInvoice.processes; chosen: TestInvoice.process; enabled: TestInvoice.processes.length > 1; choose(i) => { TestInvoice.choose-process(i); } }
+        }
+        if TestInvoice.note != "" : HorizontalLayout {
+            spacing: 12px;
+            Rectangle { width: root.names; }
+            Small { text: TestInvoice.note; wrap: word-wrap; horizontal-stretch: 1; }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Name { width: root.names; text: @tr("Type"); }
+            HorizontalLayout {
+                width: root.half;
+                spacing: 20px;
+                alignment: start;
+                accessible-role: radio-group;
+                accessible-label: @tr("Type");
+                Radio { text: @tr("Invoice"); checked: !TestInvoice.credit-note; clicked => { TestInvoice.choose-type(false); } }
+                Radio { text: @tr("Credit note"); checked: TestInvoice.credit-note; clicked => { TestInvoice.choose-type(true); } }
+            }
+            if root.wide : Preceding { visible: TestInvoice.credit-note; names: root.names; width: root.names + 12px + root.half; }
+        }
+        if !root.wide && TestInvoice.credit-note : Preceding { names: root.names; }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout { alignment: start; Name { width: root.names; text: @tr("Invoice number"); } }
+            VerticalLayout {
+                width: root.half;
+                spacing: 3px;
+                Entry { number: 1; label: @tr("Invoice number"); value: TestInvoice.number; invalid: TestInvoice.number-wrong; edited(text) => { TestInvoice.edited(FormField.number, text); } }
+                Small { text: TestInvoice.number-hint; color: Theme.error; }
+            }
+            if root.wide : VerticalLayout { alignment: start; Name { width: root.names; text: @tr("Issue date"); } }
+            if root.wide : VerticalLayout {
+                width: root.half;
+                spacing: 3px;
+                Entry { number: 2; label: @tr("Issue date"); placeholder: @tr("YYYY-MM-DD"); value: TestInvoice.issue-date; invalid: TestInvoice.date-wrong; edited(text) => { TestInvoice.edited(FormField.issue-date, text); } }
+                Small { text: TestInvoice.date-hint; color: TestInvoice.date-wrong ? Theme.error : Theme.text-soft; }
+            }
+        }
+        if !root.wide : HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout { alignment: start; Name { width: root.names; text: @tr("Issue date"); } }
+            VerticalLayout {
+                spacing: 3px;
+                Entry { number: 2; label: @tr("Issue date"); placeholder: @tr("YYYY-MM-DD"); value: TestInvoice.issue-date; invalid: TestInvoice.date-wrong; edited(text) => { TestInvoice.edited(FormField.issue-date, text); } }
+                Small { text: TestInvoice.date-hint; color: TestInvoice.date-wrong ? Theme.error : Theme.text-soft; }
+            }
+        }
+        Text { text: @tr("Lines"); font-weight: 700; color: Theme.text; }
+        HorizontalLayout {
+            spacing: 7px;
+            Small { horizontal-stretch: 1; text: @tr("Description"); }
+            Small { width: 72px; text: @tr("Quantity"); horizontal-alignment: right; }
+            Small { width: 104px; text: @tr("Net price ({})", TestInvoice.currency); horizontal-alignment: right; }
+            Small { width: 80px; text: @tr("VAT"); }
+            Small { width: 76px; text: @tr("Amount"); horizontal-alignment: right; }
+            Rectangle { width: 26px; }
+        }
+        for line[i] in TestInvoice.lines : HorizontalLayout {
+            property <string> name: @tr("Line {}", i + 1);
+            property <LineState> state: TestInvoice.line-states[i];
+            spacing: 7px;
+            Entry { number: 100 + i * 10; horizontal-stretch: 1; label: name + ", " + @tr("Description"); value: line.description; invalid: state.description; edited(text) => { TestInvoice.line-edited(i, 0, text); } }
+            Entry { number: 101 + i * 10; width: 72px; align: right; label: name + ", " + @tr("Quantity"); value: line.quantity; invalid: state.quantity; edited(text) => { TestInvoice.line-edited(i, 1, text); } }
+            Entry { number: 102 + i * 10; width: 104px; align: right; label: name + ", " + @tr("Net price"); value: line.price; invalid: state.price; edited(text) => { TestInvoice.line-edited(i, 2, text); } }
+            Choice { width: 80px; label: name + ", " + @tr("VAT rate"); entries: TestInvoice.rates; chosen: line.rate; choose(rate) => { TestInvoice.line-rate(i, rate); } }
+            Text { width: 76px; text: state.amount; color: Theme.text; horizontal-alignment: right; vertical-alignment: center; accessible-label: name + ", " + @tr("Amount") + " " + state.amount; }
+            Rectangle {
+                width: 26px;
+                if TestInvoice.lines.length > 1 : FlatButton { icon: Icons.close; icon-size: 14px; ink: Theme.text-soft; label: @tr("Remove {}", name); clicked => { TestInvoice.remove-line(i); } }
+            }
+        }
+        for adjustment[i] in TestInvoice.adjustments : HorizontalLayout {
+            property <string> name: adjustment.kind + " " + (i + 1);
+            property <AdjustmentState> state: TestInvoice.adjustment-states[i];
+            spacing: 7px;
+            Name { width: 88px; text: adjustment.kind; }
+            Choice { horizontal-stretch: 1; label: name + ", " + @tr("applies to"); entries: TestInvoice.targets; chosen: adjustment.target; choose(target) => { TestInvoice.adjustment-target(i, target); } }
+            Entry { number: 500 + i; width: 104px; align: right; label: name + ", " + @tr("Amount"); value: adjustment.amount; invalid: state.invalid; edited(text) => { TestInvoice.adjustment-edited(i, text); } }
+            Choice { width: 80px; label: name + ", " + @tr("VAT rate"); entries: TestInvoice.rates; chosen: adjustment.rate; enabled: state.has-rate; choose(rate) => { TestInvoice.adjustment-rate(i, rate); } }
+            Text { width: 76px; text: state.amount; color: Theme.text; horizontal-alignment: right; vertical-alignment: center; }
+            FlatButton { width: 26px; icon: Icons.close; icon-size: 14px; ink: Theme.text-soft; label: @tr("Remove {}", name); clicked => { TestInvoice.remove-adjustment(i); } }
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            FlatButton { icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add line"); enabled: TestInvoice.can-add-line; clicked => { TestInvoice.add-line(); } }
+            FlatButton { icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add discount"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(false); } }
+            FlatButton { icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add charge"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(true); } }
+        }
+    }
+    public function take-focus() { first.take(); }
+}
+
+component Side inherits Card {
+    height: sheet.preferred-height;
+    sheet := VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+        PartyFacts { title: @tr("Seller"); facts: TestInvoice.seller; }
+        PartyFacts { title: @tr("Buyer"); facts: TestInvoice.buyer; }
+        VerticalLayout {
+            spacing: 5px;
+            Text { text: @tr("Totals"); font-weight: 600; color: Theme.text; }
+            for total in TestInvoice.totals : HorizontalLayout {
+                spacing: 8px;
+                Text { text: total.name; color: Theme.text-soft; horizontal-stretch: 1; wrap: word-wrap; accessible-role: none; }
+                Text { text: total.value; color: Theme.text; font-weight: total.sum ? 700 : 400; accessible-label: total.name + " " + total.value; }
+            }
+        }
+        if TestInvoice.message != "" : Text { text: TestInvoice.message; color: Theme.error; wrap: word-wrap; accessible-live-region: polite; }
+        if TestInvoice.can-go : HorizontalLayout {
+            alignment: start;
+            Link { text: @tr("Go to field"); pad: 0px; clicked => { TestInvoice.go-to-field(); } }
+        }
+        FlatButton {
+            height: 30px;
+            text: @tr("Create and open");
+            tip: @tr("Choose where to save the test invoice, then open it");
+            ink: Theme.surface;
+            ground: Theme.accent;
+            ground-hover: #24476b;
+            ground-armed: #1d3a57;
+            ring: Theme.amber;
+            enabled: TestInvoice.can-create;
+            clicked => { TestInvoice.create(); }
+        }
+    }
+}
+
+export component TestInvoicePage inherits Rectangle {
+    callback closed;
+    property <bool> wide: root.width >= 900px;
+    background: Theme.canvas;
+    accessible-role: groupbox;
+    accessible-label: @tr("New test invoice (beta)");
+    init => { form.take-focus(); }
+    property <int> asked: Focus.page;
+    changed asked => { form.take-focus(); }
+    VerticalLayout {
+        padding: 16px;
+        padding-top: 6px;
+        padding-right: 0px;
+        padding-bottom: 0px;
+        spacing: 8px;
+        HorizontalLayout {
+            padding-right: 16px;
+            PageHeader { title: @tr("New test invoice (beta)"); closed => { root.closed(); } }
+        }
+        Scroll {
+            vertical-stretch: 1;
+            pad: 0px;
+            pad-right: 16px;
+            pad-bottom: 16px;
+            Text { text: @tr("This form makes basic invoices only and is still being developed. To add more information, edit the XML by hand once the invoice is open. The companies are fictional."); color: Theme.text-soft; wrap: word-wrap; }
+            Rectangle { height: 10px; }
+            Rectangle {
+                height: root.wide ? max(form.preferred-height, side.preferred-height) : form.preferred-height + 10px + side.preferred-height;
+                form := Form {
+                    x: 0;
+                    y: 0;
+                    width: root.wide ? parent.width * 0.7 : parent.width;
+                    preferred-height: self.height;
+                }
+                side := Side {
+                    x: root.wide ? form.width + 10px : 0px;
+                    y: root.wide ? 0px : form.height + 10px;
+                    width: parent.width - self.x;
+                    preferred-height: self.height;
+                }
+            }
+        }
+    }
+}

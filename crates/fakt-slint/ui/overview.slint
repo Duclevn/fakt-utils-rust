@@ -1,0 +1,133 @@
+import { Theme, Icons, Icon } from "theme.slint";
+import { Link, Value, Scroll, Hint } from "controls.slint";
+
+export struct OverviewRow {
+    label: string,
+    value: string,
+    strong: bool,
+    // Explains the value.
+    hint: string,
+}
+
+export struct PartyCard {
+    rows: [OverviewRow],
+    // The button beside its name, and what it says when the pointer rests on it.
+    button: string,
+    tip: string,
+    enabled: bool,
+    // Why it cannot be looked up; it may be worth a warning.
+    reason: string,
+    warning: bool,
+    // The lookup panel shows it.
+    active: bool,
+}
+
+// What the invoice says about itself.
+export global Overview {
+    in property <[OverviewRow]> invoice;
+    in property <[OverviewRow]> amounts;
+    in property <PartyCard> seller;
+    in property <PartyCard> buyer;
+    in property <[OverviewRow]> format;
+    // The text cannot be read now; the rest is as it last was.
+    in property <bool> outdated;
+    // Looks up the seller, or the buyer.
+    callback look-up(bool);
+}
+
+component Title inherits HorizontalLayout {
+    in property <string> icon;
+    in property <string> text;
+    height: 24px;
+    spacing: 8px;
+    VerticalLayout {
+        alignment: center;
+        Icon { commands: root.icon; fill: Theme.text-soft; }
+    }
+    Text { text: root.text; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+    @children
+}
+
+component Rows inherits VerticalLayout {
+    in property <[OverviewRow]> rows;
+    in property <length> label-width;
+    spacing: 5px;
+    for row in root.rows : HorizontalLayout {
+        spacing: 8px;
+        Text { width: root.label-width; text: row.label; color: Theme.text-soft; wrap: word-wrap; accessible-role: none; }
+        Rectangle {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                Value { text: row.value; label: row.label + ": " + row.value; font-weight: row.strong ? 700 : 400; }
+            }
+            Hint { text: row.hint; }
+        }
+    }
+}
+
+component Section inherits Rectangle {
+    background: transparent;
+    border-radius: 12px;
+    VerticalLayout {
+        padding: 6px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing: 5px;
+        @children
+    }
+}
+
+component Party inherits Section {
+    in property <string> icon;
+    in property <string> title;
+    in property <PartyCard> card;
+    in property <length> label-width;
+    callback look-up;
+    background: root.card.active ? Theme.active : transparent;
+    Title {
+        icon: root.icon;
+        text: root.title;
+        if root.card.button != "" : Rectangle {
+            horizontal-stretch: 0;
+            Link { icon: Icons.search; text: root.card.button; label: root.title + ": " + root.card.button; tip: root.card.tip; enabled: root.card.enabled; ink: self.enabled ? Theme.link : Theme.disabled; ground: root.card.active ? Theme.active-link : transparent; pad: 6px; clicked => { root.look-up(); } }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    Rows { rows: root.card.rows; label-width: root.label-width; }
+    if root.card.reason != "" : HorizontalLayout {
+        spacing: 6px;
+        VerticalLayout {
+            alignment: center;
+            Icon { size: 14px; commands: root.card.warning ? Icons.warning : Icons.info; fill: root.card.warning ? Theme.warning-icon : Theme.text-soft; }
+        }
+        Text { text: root.card.reason; font-size: 12px; color: root.card.warning ? Theme.finding-warning : Theme.text-soft; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+    }
+}
+
+export component OverviewCard inherits Rectangle {
+    property <length> label-width: max(97px, min(110px, (root.width - 40px) * 43%));
+    accessible-role: groupbox;
+    accessible-label: @tr("Overview");
+    Scroll {
+        pad: 6px;
+        Rectangle {
+            height: 32px;
+            Text { x: 7px; text: @tr("Overview"); font-size: 16px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+        }
+        if Overview.outdated : Text { text: @tr("The XML cannot be read now. This is what it said last."); font-size: 12px; color: Theme.warning; wrap: word-wrap; }
+        Section {
+            Title { icon: Icons.invoice; text: @tr("Invoice"); }
+            Rows { rows: Overview.invoice; label-width: root.label-width; }
+        }
+        Section {
+            Title { icon: Icons.amount; text: @tr("Amounts"); }
+            Rows { rows: Overview.amounts; label-width: root.label-width; }
+        }
+        Party { icon: Icons.seller; title: @tr("Seller"); card: Overview.seller; label-width: root.label-width; look-up => { Overview.look-up(true); } }
+        Party { icon: Icons.buyer; title: @tr("Buyer"); card: Overview.buyer; label-width: root.label-width; look-up => { Overview.look-up(false); } }
+        Section {
+            Title { icon: Icons.format; text: @tr("Format and profile"); }
+            Rows { rows: Overview.format; label-width: root.label-width; }
+        }
+    }
+}

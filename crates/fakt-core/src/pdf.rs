@@ -286,7 +286,8 @@ fn require_attachments_within_limits(doc: &Document) -> Result<()> {
 }
 
 fn parses(xml: &[u8]) -> bool {
-    XmlDocument::parse(xml).is_ok()
+    // One that is too deep is the invoice all the same, and not another one of the PDF.
+    XmlDocument::parse_any_depth(xml).is_ok()
 }
 
 /// `XmlSupport.decodePrefix(bytes, 512)` in lower case: the start of the XML as the JDK serializer

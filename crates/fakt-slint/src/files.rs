@@ -4,6 +4,7 @@
 use crate::app::App;
 use crate::{Answer, Dialog, words};
 use fakt_app::{Check, Document, DocumentId, Kind, News, NotSaved, Rules, Save, Session, Showing, Task, Ticket};
+use fakt_views::actions::Syntax;
 use slint::{ComponentHandle, SharedString};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -14,7 +15,10 @@ pub enum After {
     Open(Option<PathBuf>),
     /// A file that was read already.
     Show(Box<Document>),
+    /// All that is open.
     Close,
+    /// One converted invoice.
+    CloseOne(DocumentId),
     Quit,
 }
 
@@ -22,8 +26,14 @@ pub enum After {
 pub enum Question {
     /// A message; there is nothing to answer.
     Told,
-    /// Whether the changes of this text can be lost.
-    Leave(After, Ticket),
+    /// Whether the changes of these texts can be lost.
+    Leave(After, Vec<Ticket>),
+    /// Whether to end the app although the user waits for something.
+    Busy,
+    /// A new PDF; whether to open it.
+    Made(PathBuf),
+    /// Whether to open this page of the web.
+    Page(&'static str),
     /// Whether to write over the file that was opened.
     Replace(Save),
     Invalid(Save),
@@ -34,33 +44,58 @@ pub enum Question {
 impl App {
     /// Something the user wants, which closes what is open.
     pub fn leave(self: &Rc<Self>, after: After) {
-        {
+        let is_busy = {
             let state = &mut *self.state.borrow_mut();
-            if state.choosing || self.ui.get_dialog() == Dialog::Question || state.session.task().is_some_and(|t| !t.can_stop()) {
+            if state.choosing || self.ui.get_dialog() == Dialog::Question {
                 return;
             }
-            // A file that is still opening gives way, and so does a save that wrote nothing yet.
-            state.session.stop_task();
-            state.after = None;
             state.may_go.clear();
-        }
-        self.pass(after);
+            let is_busy = match (state.session.task(), &after) {
+                (None, _) => false,
+                // It takes a moment, and is not to be cut short.
+                (Some(task), After::Quit) if !task.can_stop() => {
+                    state.after = Some(after);
+                    return;
+                }
+                (Some(_), After::Quit) => true,
+                // A file that is still opening gives way, and so does a save that wrote nothing yet.
+                (Some(Task::Opening(_) | Task::CheckingSave), _) => {
+                    state.session.stop_task();
+                    false
+                }
+                _ => return,
+            };
+            if !is_busy {
+                state.after = None;
+                // Only for the opening that follows the making.
+                if !matches!((&after, &state.created), (After::Open(Some(path)), Some((created, _))) if path == created) {
+                    state.created = None;
+                }
+            }
+            is_busy
+        };
+        if is_busy { self.ask(Question::Busy, words::busy(self.language)) } else { self.pass(after) }
     }
 
     /// Goes on with `after` once no text can be lost by it that the user did not give up. Whatever took time
     /// comes back here: only the very texts the user was asked about are given up.
     fn pass(self: &Rc<Self>, after: After) {
-        let asked = {
+        let asked: Vec<(Ticket, String)> = {
             let state = &*self.state.borrow();
-            state.session.documents().iter().find(|d| d.is_changed() && !state.may_go.contains(&d.ticket())).map(|d| (d.ticket(), d.name()))
+            let is_closed = |d: &&Document| if let After::CloseOne(id) = after { d.id() == id } else { true };
+            let is_asked = |d: &&Document| d.is_changed() && !state.may_go.contains(&d.ticket());
+            state.session.documents().iter().filter(is_closed).filter(is_asked).map(|d| (d.ticket(), d.name())).collect()
         };
-        match asked {
-            None => self.go_on(after),
-            Some((ticket, name)) => {
-                self.state.borrow_mut().session.switch(ticket.document());
-                self.ask(Question::Leave(after, ticket), words::save_first(&name));
-            }
+        let Some((first, _)) = asked.first() else { return self.go_on(after) };
+        // The user sees what the question is about.
+        self.close_page();
+        let is_shown = self.with_document(|d| asked.iter().any(|(t, _)| t.document() == d.id())) == Some(true);
+        if !is_shown {
+            self.switch(first.document());
         }
+        let (tickets, names): (Vec<_>, Vec<_>) = asked.into_iter().unzip();
+        let words = words::save_first(self.language, &after, &names);
+        self.ask(Question::Leave(after, tickets), words);
     }
 
     fn go_on(self: &Rc<Self>, after: After) {
@@ -70,9 +105,18 @@ impl App {
             After::Show(document) => self.show_document(*document),
             After::Close => {
                 self.state.borrow_mut().session.close();
+                self.ui.set_status(self.language.text("invoice.closed").into());
                 self.refresh();
                 fakt_app::memory::give_back();
                 self.focus();
+            }
+            After::CloseOne(id) => {
+                self.state.borrow_mut().session.close_one(id);
+                self.refresh();
+                fakt_app::memory::give_back();
+                self.focus();
+                self.validate_soon();
+                self.analyze_soon();
             }
             After::Quit => {
                 let _ = slint::quit_event_loop();
@@ -80,12 +124,20 @@ impl App {
         }
     }
 
+    /// Ctrl+W: a converted invoice alone, or all that is open.
+    pub fn close_tab(self: &Rc<Self>) {
+        let made = self.with_document(|d| d.made().is_some().then(|| d.id())).flatten();
+        self.leave(made.map_or(After::Close, After::CloseOne));
+    }
+
     // Questions.
 
     pub fn ask(&self, question: Question, words: words::Ask) {
+        self.close_overlays();
         self.state.borrow_mut().question = Some(question);
         self.ui.set_question_title(words.title.into());
         self.ui.set_question_message(words.message.into());
+        self.ui.set_question_details(words.details.into());
         self.ui.set_question_yes(words.yes.into());
         self.ui.set_question_no(words.no.into());
         self.ui.set_question_cancel(words.cancel.into());
@@ -95,7 +147,7 @@ impl App {
         self.refresh();
     }
 
-    fn tell(&self, words: words::Ask) {
+    pub fn tell(&self, words: words::Ask) {
         self.ask(Question::Told, words);
     }
 
@@ -108,14 +160,34 @@ impl App {
         self.end_dialog();
         let Some(question) = self.state.borrow_mut().question.take() else { return };
         match (question, answer) {
-            (Question::Leave(after, ticket), Answer::Yes) => {
+            // The one on screen first; the next question is about the rest.
+            (Question::Leave(after, tickets), Answer::Yes) => {
+                let shown = self.with_document(|d| d.id());
+                let id = tickets.iter().map(Ticket::document).find(|id| Some(*id) == shown).unwrap_or(tickets[0].document());
                 self.state.borrow_mut().after = Some(after);
-                self.save(ticket.document());
+                self.switch(id);
+                self.save(id);
             }
-            (Question::Leave(after, ticket), Answer::No) => {
-                self.state.borrow_mut().may_go.push(ticket);
+            (Question::Leave(after, tickets), Answer::No) => {
+                self.state.borrow_mut().may_go.extend(tickets);
                 self.pass(after);
             }
+            (Question::Busy, Answer::No) => {
+                {
+                    let state = &mut *self.state.borrow_mut();
+                    state.after = None;
+                    state.created = None;
+                    if !state.session.stop_task() && state.session.task().is_some() {
+                        // It writes its file by now, which takes a moment and is not to be cut short.
+                        state.after = Some(After::Quit);
+                        return;
+                    }
+                }
+                self.pass(After::Quit);
+            }
+            (Question::Busy, _) => self.refresh(),
+            (Question::Made(path), Answer::Yes) => self.open(path),
+            (Question::Page(page), Answer::Yes) => self.browse(page),
             (Question::Replace(save), Answer::Yes) => self.news(save.over_original()),
             (Question::Replace(save), Answer::No) => self.choose_target(save.document(), Kind::Invoice),
             (Question::Invalid(_), Answer::Yes) => {
@@ -136,7 +208,9 @@ impl App {
 
     /// The save did not come to its end, so what was to follow it does not.
     fn give_up_after(&self) {
-        self.state.borrow_mut().after = None;
+        let state = &mut *self.state.borrow_mut();
+        state.after = None;
+        state.created = None;
     }
 
     // Opening.
@@ -152,28 +226,45 @@ impl App {
     }
 
     fn show_document(self: &Rc<Self>, document: Document) {
-        self.ui.set_status(document.path().map(words::opened).unwrap_or_default());
-        self.state.borrow_mut().session.show(document);
+        let path = document.path().map(Path::to_path_buf);
+        self.close_page();
+        // The panel is about the invoice that goes away.
+        self.shut_lookup();
+        self.ui.set_drawer_open(false);
+        let profile = {
+            let state = &mut *self.state.borrow_mut();
+            state.panel.active = None;
+            state.session.show(document);
+            state.created.take().filter(|(created, _)| Some(created) == path.as_ref()).map(|(_, profile)| profile)
+        };
+        if let Some(path) = &path {
+            self.remember(path);
+            self.ui.set_status(words::opened(path));
+        }
         self.refresh();
         self.focus();
+        if let Some(profile) = profile {
+            self.state.borrow_mut().session.set_rules(Rules { profile, ..Rules::default() });
+            self.validate(true);
+        }
     }
 
-    fn file_dialog(&self) -> rfd::AsyncFileDialog {
+    pub fn file_dialog(&self) -> rfd::AsyncFileDialog {
         let dialog = rfd::AsyncFileDialog::new().set_parent(&self.ui.window().window_handle());
-        match self.state.borrow().session.document().and_then(|d| d.path()?.parent()) {
+        match self.state.borrow().settings.folder() {
             Some(folder) => dialog.set_directory(folder),
             None => dialog,
         }
     }
 
     /// Runs a file dialog. What the user chose goes to `then`.
-    fn choose(self: &Rc<Self>, dialog: impl Future<Output = Option<rfd::FileHandle>> + 'static, then: impl FnOnce(&Rc<App>, Option<PathBuf>) + 'static) {
+    pub fn choose(self: &Rc<Self>, dialog: impl Future<Output = Option<rfd::FileHandle>> + 'static, then: impl FnOnce(&Rc<App>, Option<PathBuf>) + 'static) {
         self.state.borrow_mut().choosing = true;
         let app = self.clone();
         let running = slint::spawn_local(async move {
             let chosen = dialog.await.map(|f| f.path().to_path_buf());
             app.state.borrow_mut().choosing = false;
-            then(&app, chosen);
+            app.guarded(|| then(&app, chosen));
         });
         if running.is_err() {
             self.state.borrow_mut().choosing = false;
@@ -227,10 +318,14 @@ impl App {
         }) else {
             return;
         };
-        let title = match kind {
-            Kind::Invoice => "Save invoice copy",
-            Kind::Repaired => "Save repaired Factur-X PDF",
-            Kind::Unsigned => "Save unsigned Factur-X test copy",
+        // An invoice the app made has no file yet: its name comes from the one it was made from.
+        let made = self.with_document(|d| d.made().filter(|_| d.path().is_none()).map(|m| (m.syntax, m.suggested.file_name().map(|n| n.to_string_lossy().into_owned())))).flatten();
+        let name = made.as_ref().and_then(|m| m.1.clone()).unwrap_or(name);
+        let title = match (kind, made) {
+            (Kind::Invoice, Some((syntax, _))) => self.language.format("save.converted.format", &[if syntax == Syntax::Cii { "CII" } else { "UBL" }]),
+            (Kind::Invoice, None) => "Save invoice copy".into(),
+            (Kind::Repaired, _) => "Save repaired Factur-X PDF".into(),
+            (Kind::Unsigned, _) => "Save unsigned Factur-X test copy".into(),
         };
         let filter = if extension == "pdf" { ("PDF invoice", ["pdf", "PDF"]) } else { ("XML invoice", ["xml", "XML"]) };
         let dialog = self.file_dialog().set_title(title).add_filter(filter.0, &filter.1).set_file_name(name);
@@ -304,21 +399,47 @@ impl App {
     }
 
     /// What the user waits for, in words; empty when that is nothing.
-    pub fn waiting_for(session: &Session) -> SharedString {
+    pub fn waiting_for(&self, session: &Session) -> SharedString {
+        let text = |key: &str| self.language.text(key).trim_end_matches('.').trim_end_matches('…').to_string() + "…";
         match session.task() {
             None => SharedString::default(),
             Some(Task::Opening(path)) => words::opening(path),
             Some(Task::CheckingSave) => words::CHECKING_SAVE.into(),
             Some(Task::Saving(path)) => words::saving(path),
+            Some(Task::Converting(Syntax::Cii)) => text("converting.ubl.to.cii").into(),
+            Some(Task::Converting(Syntax::Ubl)) => text("converting.cii.to.ubl").into(),
+            Some(Task::ConvertingToPdf(true)) => text("converting.to.a.zugferd.xrechnung.pdf").into(),
+            Some(Task::ConvertingToPdf(false)) => text("converting.to.a.factur.x.zugferd.pdf").into(),
+            Some(Task::Anonymizing) => text("anonymizing.invoice").into(),
+            Some(Task::CreatingTestInvoice) => text("creating.the.test.invoice").into(),
+            Some(Task::CheckingForUpdates) => text("checking.for.updates").into(),
         }
     }
 
     pub fn news(self: &Rc<Self>, news: News) {
+        let lang = self.language;
+        // What the user would have waited for came: there is nothing left to ask about it, and the app can end.
+        let is_over = {
+            let state = &mut *self.state.borrow_mut();
+            let is_over = state.session.task().is_none() && state.question.take_if(|q| matches!(q, Question::Busy)).is_some();
+            if is_over {
+                state.after = Some(After::Quit);
+            }
+            is_over
+        };
+        if is_over {
+            self.end_dialog();
+        }
+        // A file that was made is there; one that was opened, or an update, is of no use any more.
+        let is_leaving = matches!(self.state.borrow().after, Some(After::Quit));
+        if is_leaving && matches!(news, News::PdfMade(_) | News::Anonymized(_) | News::Created(_) | News::Opened(_) | News::Updates(_)) {
+            return self.then();
+        }
         match news {
             News::Nothing => self.refresh(),
             News::Failed(why) => {
                 self.give_up_after();
-                self.tell(words::failed(why));
+                self.tell(words::failed(lang, why));
             }
             News::Validated => self.validated(),
             News::Visualized => self.refresh(),
@@ -328,7 +449,16 @@ impl App {
                 self.validate_soon();
             }
             News::Opened(document) => self.pass(After::Show(document)),
-            News::NotOpened(path, why) => self.tell(words::not_opened(&path, why)),
+            News::NotOpened { path, is_gone: true, .. } if self.state.borrow().settings.recent().contains(&path) => {
+                self.give_up_after();
+                self.forget_gone(&path);
+                self.refresh();
+                self.focus();
+            }
+            News::NotOpened { path, why, .. } => {
+                self.give_up_after();
+                self.tell(words::not_opened(lang, &path, why));
+            }
             News::NothingToSave => {
                 self.ui.set_status(words::NOTHING_TO_SAVE.into());
                 self.refresh();
@@ -353,6 +483,7 @@ impl App {
             News::Saved(save) => {
                 let counts = self.with_document(|d| d.findings().filter(|_| d.check() == Check::Current).map(|f| words::counts(f.errors, f.warnings))).flatten();
                 self.ui.set_status(words::saved(save.path(), counts));
+                self.remember(save.path());
                 self.ui.set_notice(SharedString::default());
                 self.show_findings();
                 self.refresh();
@@ -367,14 +498,69 @@ impl App {
             News::NotSaved(_, why) => {
                 self.give_up_after();
                 self.show_findings();
-                self.tell(words::not_saved(words::why_not_saved(why)));
+                self.tell(words::not_saved(lang, words::why_not_saved(why)));
             }
             News::FileSaved(path) => {
                 self.ui.set_status(words::saved(&path, None));
                 self.refresh();
                 self.focus();
+                self.then();
             }
-            News::FileNotSaved(path, why) => self.tell(words::file_not_saved(&path, words::why_not_saved(why))),
+            News::FileNotSaved(path, why) => {
+                self.give_up_after();
+                self.tell(words::file_not_saved(lang, &path, words::why_not_saved(why)));
+            }
+            News::Converted { announce, lost } => {
+                self.ui.set_status(announce.into());
+                self.ui.set_notice(SharedString::default());
+                self.refresh();
+                self.focus();
+                if is_leaving {
+                    // It asks what is to become of the result.
+                    self.then();
+                } else if let Some(lost) = lost {
+                    self.tell(words::Ask { details: words::all(&lost.values), ..words::told(lost.title, lost.text) });
+                }
+            }
+            News::NotConverted(task, why) => {
+                self.give_up_after();
+                self.tell(words::not_made(lang, &task, why));
+            }
+            News::PdfMade(copy) => {
+                self.remember(&copy.path);
+                self.ui.set_status(copy.announce.into());
+                let words = words::Ask {
+                    title: copy.title.into(),
+                    message: format!("{}\n\n{}", lang.format("saved.target", &[&words::name_of(&copy.path)]), copy.text),
+                    yes: lang.text("open.the.pdf").into(),
+                    cancel: lang.text("close").into(),
+                    details: words::all(&copy.lost),
+                    ..words::Ask::default()
+                };
+                self.ask(Question::Made(copy.path), words);
+            }
+            News::Anonymized(copy) => {
+                self.remember(&copy.path);
+                self.ui.set_status(copy.announce.into());
+                self.refresh();
+                self.focus();
+            }
+            News::Created(created) => {
+                self.remember(&created.path);
+                self.number_test_invoice();
+                self.close_page();
+                self.ui.set_status(created.announce.into());
+                self.state.borrow_mut().created = Some((created.path.clone(), created.profile));
+                self.leave(After::Open(Some(created.path)));
+            }
+            News::Updates(notice) => {
+                self.ui.set_status(slint::format!("{}.", notice.header));
+                let words = words::Ask { title: notice.header, message: notice.text, cancel: lang.text(if notice.page.is_some() { "not.now" } else { "close" }).into(), ..words::Ask::default() };
+                match notice.page {
+                    Some(page) => self.ask(Question::Page(page), words::Ask { yes: notice.button, ..words }),
+                    None => self.tell(words),
+                }
+            }
         }
     }
 

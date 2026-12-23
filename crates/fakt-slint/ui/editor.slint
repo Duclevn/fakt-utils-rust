@@ -252,8 +252,12 @@ export component XmlEditor inherits Rectangle {
     callback drag(length, length);
     callback release;
     callback double-press(length, length);
+    // Puts the caret there, unless that is in the selected text.
+    callback right-press(length, length);
     callback gutter-press(length, bool);
     callback fold(int);
+    // The right button, in the window's own coordinates.
+    callback menu(length, length);
     callback wheel(length, length);
     callback scroll-to(float);
     callback scroll-across(float);
@@ -265,6 +269,13 @@ export component XmlEditor inherits Rectangle {
     callback find-left;
 
     public function focus-text() { input.focus(); }
+    // Under the caret, in the window's coordinates; in the pane when the caret is not.
+    public pure function caret-at() -> Point {
+        return {
+            x: text-area.absolute-position.x + max(0px, min(text-area.width, root.caret-x - root.left)),
+            y: pane.absolute-position.y + max(0px, min(pane.height, pane.y-of(root.caret-view + 1))),
+        };
+    }
     public function focus-find() { find-bar.take-focus(); }
     public function select(anchor: int, caret: int) { input.set-selection-offsets(anchor, caret); }
     // The caret shows at once and blinks from here on.
@@ -421,6 +432,11 @@ export component XmlEditor inherits Rectangle {
                     } else {
                         root.gutter-press(self.mouse-y, self.mouse-x > root.gutter - 20px);
                     }
+                }
+                if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
+                    input.focus();
+                    root.right-press(self.mouse-x - root.gutter, self.mouse-y);
+                    root.menu(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
                 }
                 if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
                     root.release();

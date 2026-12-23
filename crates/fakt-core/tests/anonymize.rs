@@ -78,6 +78,26 @@ fn refuses_a_copy_without_disclosing_a_party_name_that_survives_as_an_item_name(
 }
 
 #[test]
+fn refuses_a_copy_with_a_party_name_that_a_comment_kept_apart_from_the_text_beside_it() {
+    for invoice in [cii(), ubl()] {
+        for text in ["Ateliers Dupont SARL<!--split--> consulting", "Consulting for <?split?>Ateliers Dupont SARL", "Ateliers <!--split-->Dupont SARL"] {
+            let error = anonymize_xml(invoice.replace("Consulting service", text).as_bytes()).unwrap_err().to_string();
+            assert!(error.contains("no copy was made"), "{error}");
+        }
+    }
+}
+
+#[test]
+fn refuses_a_copy_that_its_line_breaks_would_make_enormous() {
+    let attributes: String = (0..10_000).map(|i| format!(" a{i}='1'")).collect();
+    let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2'><{name}{attributes}/></ext:UBLExtensions>", name = "n".repeat(2 << 20));
+    let original = ubl();
+    let at = original.find("<cbc:").unwrap();
+    let error = anonymize_xml(format!("{}{extension}{}", &original[..at], &original[at..]).as_bytes()).unwrap_err().to_string();
+    assert!(error.contains("10 MiB"), "{error}");
+}
+
+#[test]
 fn anonymizes_an_anonymized_invoice_again_and_allows_an_invoice_number_reused_as_a_line_id() {
     let once = anonymize_xml(ubl().as_bytes()).unwrap();
     let twice = anonymize_xml(&once).unwrap();

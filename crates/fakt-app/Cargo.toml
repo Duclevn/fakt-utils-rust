@@ -9,7 +9,9 @@ rust-version = "1.88"
 [dependencies]
 fakt-core.workspace = true
 fakt-editor.workspace = true
+fakt-views.workspace = true
 roxmltree.workspace = true
+tempfile = "3"
 
 [dev-dependencies]
 lopdf.workspace = true

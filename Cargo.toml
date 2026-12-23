@@ -60,6 +60,7 @@ fakt-xsd = { path = "crates/fakt-xsd" }
 fakt-editor = { path = "crates/fakt-editor" }
 fakt-app = { path = "crates/fakt-app" }
 fakt-pages = { path = "crates/fakt-pages" }
+fakt-views = { path = "crates/fakt-views" }
 helger-ddd = { path = "port-java-to-rust/helger-ddd" }
 helger-phive = { path = "port-java-to-rust/helger-phive" }
 helger-phive-rules = { path = "port-java-to-rust/helger-phive-rules" }

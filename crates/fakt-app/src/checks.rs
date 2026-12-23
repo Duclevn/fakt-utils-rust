@@ -1,15 +1,16 @@
-//! What is worked out about a text in the background: its findings, and its picture as a PDF.
+//! What is worked out about a text in the background: what it says, its findings, and its picture as a PDF.
 
 use crate::background::guarded;
 use crate::files;
 use crate::findings::Findings;
 use crate::session::Ticket;
-use fakt_core::analyze::is_cdar_syntax;
-use fakt_core::document::{InvoiceSummary, summarize};
+use fakt_core::analyze::{XmlInvoiceAnalysis, analyze_xml};
+use fakt_core::document::{FacturxDocument, InvoiceSourceType, summarize};
 use fakt_core::identity::HybridIdentity;
 use fakt_core::pdf::LoadedPdf;
 use fakt_core::validate::{ValidationProfile, validate_xml_of_until};
 use fakt_core::xml::ByteOrderMark;
+use fakt_views::actions::Syntax;
 use std::sync::Arc;
 
 /// Which rules an invoice is checked with.
@@ -27,18 +28,64 @@ impl Default for Rules {
 }
 
 /// What the invoice says about itself.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Facts {
-    /// Nothing when the XML is not well-formed.
-    pub summary: Option<InvoiceSummary>,
-    /// A life-cycle message. It has rules only in the France CTC set, and no picture.
-    pub is_cdar: bool,
+    /// Nothing when the XML was never well-formed.
+    pub analysis: Option<XmlInvoiceAnalysis>,
+    /// The XML is not well-formed now; the rest is about the text as it last was.
+    pub is_broken: bool,
+    /// What the file is, such as "Factur-X / ZUGFeRD hybrid PDF", as the overview takes it.
+    pub format: &'static str,
+    /// The Peppol identifiers it goes under. Empty when it has none.
+    pub document_type: String,
+    pub process: String,
 }
 
 impl Facts {
-    pub fn of(xml: &[u8], pdf: Option<&LoadedPdf>) -> Facts {
-        let hybrid = pdf.map(|p| p.inspection.hybrid.clone()).unwrap_or_default();
-        Facts { summary: summarize(xml, &hybrid).ok(), is_cdar: is_cdar_syntax(xml) }
+    /// `made` is what the app converted it to, for an invoice that was not opened.
+    pub fn of(xml: &[u8], pdf: Option<&LoadedPdf>, made: Option<Syntax>) -> Facts {
+        let Ok(mut analysis) = analyze_xml(xml) else { return Facts { is_broken: true, ..Facts::default() } };
+        let source = pdf.map(|pdf| {
+            if let Ok(summary) = summarize(xml, &pdf.inspection.hybrid) {
+                analysis.summary = summary;
+            }
+            FacturxDocument {
+                source_path: pdf.path.clone(),
+                source_type: InvoiceSourceType::Pdf,
+                pdf_page_count: pdf.inspection.page_count,
+                original_xml: xml.to_vec(),
+                xml_text: String::new(),
+                summary: analysis.summary.clone(),
+                validation_report: Default::default(),
+            }
+        });
+        let format = match (&source, made) {
+            (Some(pdf), _) => pdf.format_name(),
+            (None, Some(Syntax::Cii)) => "CII XML",
+            (None, Some(Syntax::Ubl)) => "UBL XML",
+            (None, None) => "Standalone XML",
+        };
+        // The language is only for a name that is not kept.
+        let route = fakt_views::peppol_view::invoice(Default::default(), &analysis, source.as_ref());
+        let (document_type, process) = route.map(|r| (r.document_type, r.process)).unwrap_or_default();
+        Facts { analysis: Some(analysis), is_broken: false, format, document_type, process }
+    }
+
+    /// A life-cycle message. It has rules only in the France CTC set, and no picture.
+    pub fn is_cdar(&self) -> bool {
+        self.analysis.as_ref().is_some_and(|a| a.cdar)
+    }
+
+    /// Those it is checked by when the user chose none.
+    pub fn rules(&self) -> Rules {
+        let profile = if self.is_cdar() { ValidationProfile::FranceCtc } else { ValidationProfile::Default };
+        Rules { profile, ..Rules::default() }
+    }
+
+    /// Nothing unless the text is a readable invoice now.
+    pub fn syntax(&self) -> Option<Syntax> {
+        let a = self.analysis.as_ref().filter(|a| !self.is_broken && !a.cdar)?;
+        if a.cii { Some(Syntax::Cii) } else { a.ubl.then_some(Syntax::Ubl) }
     }
 }
 
@@ -51,6 +98,8 @@ pub struct Snapshot {
     pub name: String,
     /// The PDF the text came from.
     pub pdf: Option<Arc<LoadedPdf>>,
+    /// What the app converted it to; nothing for the opened invoice.
+    pub made: Option<Syntax>,
     /// The text is not what the file has.
     pub changed: bool,
 }
@@ -97,7 +146,8 @@ impl Snapshot {
     }
 
     pub fn facts(&self) -> Facts {
-        guarded(|| self.bytes().map(|xml| Facts::of(&xml, self.pdf.as_deref()))).flatten().unwrap_or_default()
+        let facts = guarded(|| self.bytes().map(|xml| Facts::of(&xml, self.pdf.as_deref(), self.made))).and_then(|facts| facts);
+        facts.unwrap_or_else(|_| Facts { is_broken: true, ..Facts::default() })
     }
 
     /// Draws the invoice as a PDF.

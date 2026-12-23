@@ -6,9 +6,9 @@ use crate::files::{self, Loaded, OnDisk};
 use crate::findings::Findings;
 use crate::session::Ticket;
 use fakt_core::pdf::LoadedPdf;
-use fakt_core::validate::ValidationProfile;
 use fakt_core::xml::ByteOrderMark;
 use fakt_editor::{LineEnd, Revision, View};
+use fakt_views::actions::Syntax;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -51,6 +51,16 @@ struct About<T> {
     what: T,
 }
 
+/// An invoice the app converted from another.
+#[derive(Clone, Debug)]
+pub struct Made {
+    /// What its tab is called.
+    pub title: String,
+    pub syntax: Syntax,
+    /// Where to save it, for the user to change.
+    pub suggested: PathBuf,
+}
+
 pub struct Document {
     id: DocumentId,
     pub view: View,
@@ -60,8 +70,8 @@ pub struct Document {
     are_rules_chosen: bool,
     /// The file whose invoice this is: read last, or written last.
     file: Option<OnDisk>,
-    /// The name to show while there is no file.
-    title: String,
+    /// Nothing for the opened invoice.
+    made: Option<Made>,
     /// The user let this app write the file, so that Save need not ask again.
     ours: bool,
     mark: ByteOrderMark,
@@ -69,7 +79,9 @@ pub struct Document {
     /// Counts the PDFs this was saved into: the findings about one are not about the next.
     container: u32,
     /// Of the text as it was a moment ago.
-    facts: Facts,
+    facts: Arc<Facts>,
+    /// The text they were made from.
+    facts_of: Revision,
     saved: Revision,
     /// The user asked for a validation, so later texts are checked too.
     pub(crate) follow: bool,
@@ -92,12 +104,12 @@ impl Document {
                 return Err(files::STOPPED.into());
             }
             let bytes = files::to_bytes(&text, mark)?;
-            let mut document = Document::new(text, mark, String::new());
-            document.set_facts(Facts::of(&bytes, pdf.as_deref()));
+            let mut document = Document::new(text, mark, None);
+            document.set_facts(Facts::of(&bytes, pdf.as_deref(), None));
             document.showing = match &pdf {
                 Some(_) => Showing::Pdf,
                 // There is a picture only of a CII or UBL invoice.
-                None if document.can_visualize() && document.facts.summary.as_ref().is_some_and(|s| !s.syntax_id.is_empty()) => Showing::Visual,
+                None if document.can_visualize() && document.facts.analysis.as_ref().is_some_and(|a| !a.summary.syntax_id.is_empty()) => Showing::Visual,
                 None => Showing::Xml,
             };
             document.pdf = pdf;
@@ -107,28 +119,30 @@ impl Document {
     }
 
     /// An invoice the app made, which has no file yet.
-    pub fn generated(title: String, text: String) -> Document {
-        let mut document = Document::new(text, ByteOrderMark::None, title);
-        document.set_facts(Facts::of(document.view.buffer.text().as_bytes(), None));
+    pub fn generated(made: Made, text: String) -> Document {
+        let syntax = made.syntax;
+        let mut document = Document::new(text, ByteOrderMark::None, Some(made));
+        document.set_facts(Facts::of(document.view.buffer.text().as_bytes(), None, Some(syntax)));
         document
     }
 
-    fn new(text: String, mark: ByteOrderMark, title: String) -> Document {
+    fn new(text: String, mark: ByteOrderMark, made: Option<Made>) -> Document {
         let view = View::new(text, files::text_limit(mark));
         Document {
             id: DocumentId::next(),
             saved: view.buffer.revision(),
-            view,
             showing: Showing::Xml,
             rules: Rules::default(),
             are_rules_chosen: false,
             file: None,
-            title,
+            made,
             ours: false,
             mark,
             pdf: None,
             container: 0,
-            facts: Facts::default(),
+            facts: Arc::default(),
+            facts_of: view.buffer.revision(),
+            view,
             follow: false,
             checked: None,
             failure: None,
@@ -146,34 +160,53 @@ impl Document {
         self.file.as_ref().map(|f| f.path.as_path())
     }
     pub fn name(&self) -> String {
-        self.path().map_or_else(|| self.title.clone(), |p| p.file_name().unwrap_or_default().to_string_lossy().into_owned())
+        self.path().map_or_else(|| self.title(), |p| p.file_name().unwrap_or_default().to_string_lossy().into_owned())
+    }
+    /// What its tab is called.
+    pub fn title(&self) -> String {
+        self.made.as_ref().map_or_else(|| self.name(), |m| m.title.clone())
+    }
+    /// Nothing for the opened invoice.
+    pub fn made(&self) -> Option<&Made> {
+        self.made.as_ref()
     }
     pub fn pdf(&self) -> Option<&Arc<LoadedPdf>> {
         self.pdf.as_ref()
     }
     /// Such as "EN 16931 (Comfort)"; empty when the XML says nothing known.
     pub fn profile(&self) -> &str {
-        self.facts.summary.as_ref().map_or("", |s| &s.profile_name)
+        self.facts.analysis.as_ref().map_or("", |a| &a.summary.profile_name)
+    }
+    /// What the invoice says about itself. It is another one whenever that may have changed.
+    pub fn facts(&self) -> &Arc<Facts> {
+        &self.facts
+    }
+    pub(crate) fn are_facts_current(&self) -> bool {
+        self.facts_of == self.view.buffer.revision()
     }
     /// Whether the app can draw such a document.
     pub fn can_visualize(&self) -> bool {
-        !self.facts.is_cdar
+        !self.facts.is_cdar()
     }
     pub fn rules(&self) -> &Rules {
         &self.rules
     }
-    /// Checks it by these from now on, whatever kind of document it becomes.
+    /// Checks it by these from now on, whatever kind of document it becomes. The standard ones leave the
+    /// choice to the app again.
     pub(crate) fn choose_rules(&mut self, rules: Rules) {
-        self.rules = rules;
-        self.are_rules_chosen = true;
+        self.are_rules_chosen = rules != Rules::default();
+        self.rules = if self.are_rules_chosen { rules } else { self.facts.rules() };
         self.text_changed();
     }
+    /// Those of the text as it is now.
     pub(crate) fn set_facts(&mut self, facts: Facts) {
+        self.facts_of = self.view.buffer.revision();
+        // Half a tag typed says nothing about the invoice: what was known of it stays.
+        let facts = if facts.is_broken { Facts { is_broken: true, ..Facts::clone(&self.facts) } } else { facts };
         if !self.are_rules_chosen {
-            let profile = if facts.is_cdar { ValidationProfile::FranceCtc } else { ValidationProfile::Default };
-            self.rules = Rules { profile, ..Rules::default() };
+            self.rules = facts.rules();
         }
-        self.facts = facts;
+        self.facts = Arc::new(facts);
         if self.showing == Showing::Visual && !self.can_visualize() {
             self.showing = Showing::Xml;
         }
@@ -209,6 +242,7 @@ impl Document {
             mark: self.mark,
             name: if self.pdf.is_some() && self.is_edited() { "edited.xml".into() } else { self.name() },
             pdf: self.pdf.clone(),
+            made: self.made.as_ref().map(|m| m.syntax),
             changed: self.is_edited(),
         }
     }

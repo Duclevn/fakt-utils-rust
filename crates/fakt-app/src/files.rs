@@ -68,6 +68,8 @@ pub struct Target {
     path: PathBuf,
     /// Where the bytes go: a link stays, and what it leads to is written.
     file: PathBuf,
+    /// The folder it is in, whatever links lead there; nothing where the system cannot tell.
+    folder: Option<PathBuf>,
     found: Option<OnDisk>,
 }
 
@@ -75,10 +77,21 @@ impl Target {
     pub fn look(path: &Path) -> std::io::Result<Target> {
         let is_link = std::fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink());
         let file = if is_link { path.canonicalize()? } else { path.to_path_buf() };
-        Ok(Target { path: path.to_path_buf(), file, found: OnDisk::look(path)? })
+        let folder = file.parent().and_then(|f| f.canonicalize().ok());
+        Ok(Target { path: path.to_path_buf(), file, folder, found: OnDisk::look(path)? })
     }
     pub fn path(&self) -> &Path {
         &self.path
+    }
+    pub fn is_new(&self) -> bool {
+        self.found.is_none()
+    }
+    /// Whether it was `other` that the path stood for when it was looked at.
+    pub fn leads_to(&self, other: &Path) -> bool {
+        match (&self.folder, self.file.file_name()) {
+            (Some(folder), Some(name)) => same_file(&folder.join(name), other),
+            _ => false,
+        }
     }
     /// Whether it holds what the app read or wrote last.
     pub fn is_still(&self, file: &OnDisk) -> bool {
@@ -88,6 +101,7 @@ impl Target {
     fn is_same(&self) -> std::io::Result<bool> {
         let now = Target::look(&self.path)?;
         Ok(now.file == self.file
+            && now.folder == self.folder
             && match (&self.found, &now.found) {
                 (None, None) => true,
                 (Some(then), Some(now)) => then.is_same(now),
@@ -174,12 +188,14 @@ pub fn target_of(chosen: &Path, extension: &str) -> Result<PathBuf, String> {
         None => {
             let target = chosen.with_extension(extension);
             if target.exists() {
-                let name = target.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                return Err(format!("{name} exists already. Choose that name to replace it."));
+                return Err(taken(&target));
             }
             Ok(target)
         }
     }
+}
+pub fn taken(target: &Path) -> String {
+    format!("{} exists already. Choose that name to replace it.", target.file_name().unwrap_or_default().to_string_lossy())
 }
 
 /// Whether two paths name one file, however they are written.

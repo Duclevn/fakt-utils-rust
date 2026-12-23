@@ -5,9 +5,10 @@
 mod common;
 
 use common::*;
-use fakt_app::{Arrived, Check, Document, Kind, News, NotSaved, Original, Rules, Session, Showing};
+use fakt_app::{Arrived, Check, Document, Kind, Made, News, NotSaved, Original, Rules, Session, Showing, Task};
 use fakt_core::validate::ValidationProfile;
 use fakt_editor::{Command, Measure};
+use fakt_views::actions::Syntax;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
@@ -74,7 +75,7 @@ impl App {
                 self.s.show(*d);
                 Ok(())
             }
-            News::NotOpened(_, why) => Err(why),
+            News::NotOpened { why, .. } => Err(why),
             _ => panic!("something else arrived"),
         }
     }
@@ -387,6 +388,188 @@ fn a_result_for_other_rules_does_not_count() {
     assert_eq!(app.d().check(), Check::Current, "these findings were made by these rules");
 }
 
+fn made(title: &str) -> Made {
+    Made { title: title.into(), syntax: Syntax::Ubl, suggested: title.into() }
+}
+
+#[test]
+fn converting_adds_a_document_made_from_the_text_on_screen() {
+    let folder = Folder::new("convert");
+    let source = folder.file("in.xml", convertible_invoice_xml("FIRST"));
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    let invoice = app.d().id();
+    assert_eq!(app.d().facts().syntax(), Some(Syntax::Cii));
+    assert!(!app.s.convert(Syntax::Cii), "it is CII already");
+    app.change("FIRST", "SECOND");
+    assert!(app.s.convert(Syntax::Ubl));
+    assert_eq!(app.s.task(), Some(&Task::Converting(Syntax::Ubl)));
+    let News::Converted { announce, .. } = app.next() else { panic!("it can be converted") };
+    assert!(announce.contains("Converted UBL"));
+    let output = app.d().id();
+    assert_ne!(output, invoice);
+    assert!(app.d().view.buffer.text().contains("SECOND"), "with the edits nobody saved");
+    assert_eq!((app.d().title().as_str(), app.d().is_changed(), app.d().facts().format), ("Converted UBL", true, "UBL XML"));
+    assert_eq!(app.d().made().unwrap().suggested, folder.0.join("in.ubl.xml"));
+
+    // Half a tag: what the invoice was stays on view, and there is nothing to convert.
+    app.write("<");
+    app.s.analyze();
+    assert!(matches!(app.next(), News::Analyzed));
+    assert!(app.d().facts().is_broken && app.d().facts().analysis.is_some());
+    assert!(!app.s.convert(Syntax::Cii));
+    app.command(Command::Undo);
+    app.s.analyze();
+    app.next();
+    // Saved, it is saved again to the same file without a question, and never over the opened one.
+    assert!(app.refusal(Kind::Invoice, &source).contains("is open in Fakt-utils"));
+    let target = folder.0.join("in.ubl.xml");
+    app.save(Kind::Invoice, Some(&target)).unwrap();
+    app.change("SECOND", "THIRD");
+    app.save(Kind::Invoice, None).unwrap();
+    assert!(std::fs::read_to_string(&target).unwrap().contains("THIRD"));
+    assert!(std::fs::read_to_string(&source).unwrap().contains("FIRST"));
+
+    // A round trip from the output, given up: nothing comes of it.
+    assert!(app.s.convert(Syntax::Cii) && app.s.stop_task());
+    assert!(matches!(app.next(), News::Nothing));
+    assert_eq!(app.s.documents().len(), 2);
+}
+
+#[test]
+fn what_is_known_of_a_text_is_brought_up_to_date_after_a_switch() {
+    let folder = Folder::new("due");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", convertible_invoice_xml("FIRST"))).unwrap();
+    let invoice = app.d().id();
+    app.s.add(Document::generated(made("Copy"), "<a/>".into()));
+    let copy = app.d().id();
+    assert!(!app.s.is_analysis_due());
+    app.s.switch(invoice);
+    app.change("FIRST", "SECOND");
+    assert!(app.s.is_analysis_due());
+    app.s.switch(copy);
+    assert!(!app.s.is_analysis_due());
+    app.s.switch(invoice);
+    assert!(app.s.is_analysis_due(), "it was not done meanwhile");
+    app.s.analyze();
+    assert!(matches!(app.next(), News::Analyzed));
+    assert!(!app.s.is_analysis_due());
+    app.command(Command::Undo);
+    assert!(app.s.is_analysis_due());
+}
+
+/// Whatever works on a document calls itself for each level of it. A thread that runs out of stack ends the app.
+#[test]
+fn a_very_deep_invoice_is_refused_everywhere() {
+    let folder = Folder::new("deep");
+    let shallow = convertible_invoice_xml("DEEP");
+    let at = shallow.rfind("</").unwrap();
+    for (levels, is_fine) in [(900, true), (300_000, false)] {
+        let xml = format!("{}{}{}{}", &shallow[..at], "<x>".repeat(levels), "</x>".repeat(levels), &shallow[at..]);
+        let mut app = App::new();
+        app.open(&folder.file("deep.xml", xml)).unwrap();
+        assert_eq!(app.d().facts().syntax().is_some(), is_fine);
+        app.s.visualize();
+        assert!(matches!(app.next(), News::Visualized));
+        app.validate();
+        let target = folder.0.join(format!("{levels}.xml"));
+        for number in 0..3 {
+            let began = match number {
+                0 => app.s.convert(Syntax::Ubl),
+                1 => app.s.convert_to_pdf(false, &target.with_extension("pdf")),
+                _ => app.s.anonymize(false, &target),
+            };
+            assert_eq!(began, is_fine);
+            if began {
+                app.next();
+                let id = app.s.source().unwrap().id();
+                app.s.switch(id);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_result_is_not_saved_over_the_invoice_through_a_link() {
+    let folder = Folder::new("result-link");
+    let source = folder.file("in.xml", convertible_invoice_xml("SOURCE"));
+    let elsewhere = folder.file("out.xml", "<a/>");
+    let link = folder.0.join("link.xml");
+    #[cfg(unix)]
+    let set = |to: &Path| std::os::unix::fs::symlink(to, &link);
+    #[cfg(windows)]
+    let set = |to: &Path| std::os::windows::fs::symlink_file(to, &link);
+    if set(&elsewhere).is_err() {
+        return; // Windows lets only some users make links.
+    }
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    app.s.add(Document::generated(made("Copy"), "<a>1</a>".into()));
+    app.save(Kind::Invoice, Some(&link)).unwrap();
+    assert_eq!(std::fs::read_to_string(&elsewhere).unwrap(), "<a>1</a>");
+    std::fs::remove_file(&link).unwrap();
+    set(&source).unwrap();
+    app.write("x");
+    let id = app.d().id();
+    assert!(app.s.prepare_save(id, Kind::Invoice, None));
+    let News::NotSaved(_, NotSaved::Other(why)) = app.next() else { panic!("the link leads to the open invoice now") };
+    assert!(why.contains("is open in Fakt-utils"), "{why}");
+}
+
+#[test]
+fn copies_are_files_of_their_own() {
+    let folder = Folder::new("copies");
+    let source = folder.file("in.xml", convertible_invoice_xml("COPIED"));
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    assert!(app.s.convert_to_pdf(false, &folder.0.join("in-facturx.pdf")));
+    let News::PdfMade(copy) = app.next() else { panic!("it can be a PDF") };
+    assert!(embedded(&copy.path).contains("COPIED"));
+    assert!(app.s.anonymize(false, &folder.0.join("in-anonymized")));
+    let News::Anonymized(copy) = app.next() else { panic!("it can be anonymized") };
+    assert!(!std::fs::read_to_string(&copy.path).unwrap().contains("COPIED"));
+    // What stands beside the invoice in the file names people too.
+    let secret = "Secret Name Ltd";
+    let xml = convertible_invoice_xml("COPIED");
+    let at = xml.rfind("</").unwrap();
+    let remarks = format!("<!--{secret}-->{}<!--{secret}--><?made by {secret}?>{}<?made by {secret}?>", &xml[..at], &xml[at..]);
+    app.open(&folder.file("remarks.xml", remarks.replacen(&format!("<!--{secret}--><?xml"), "<?xml", 1))).unwrap();
+    assert!(app.s.anonymize(false, &folder.0.join("remarks-anonymized")));
+    let News::Anonymized(copy) = app.next() else { panic!("it can be anonymized") };
+    assert!(!std::fs::read_to_string(&copy.path).unwrap().contains(secret));
+    app.open(&source).unwrap();
+    // Not over a file that is open, and not over one the file dialog did not ask about.
+    for (to, why) in [("in.xml", "is open"), ("in-facturx", "exists already")] {
+        let to = folder.0.join(to);
+        if to.extension().is_some() { app.s.anonymize(false, &to) } else { app.s.anonymize(true, &to) };
+        let News::NotConverted(Task::Anonymizing, told) = app.next() else { panic!("{} is taken", to.display()) };
+        assert!(told.contains(why), "{told}");
+    }
+    // Given up, it leaves nothing behind.
+    let names = folder.names();
+    assert!(app.s.convert_to_pdf(false, &folder.0.join("never.pdf")) && app.s.stop_task());
+    assert!(matches!(app.next(), News::Nothing));
+    assert_eq!(folder.names(), names);
+    assert_eq!(app.s.documents().len(), 1);
+}
+
+#[test]
+fn a_test_invoice_is_written_beside_what_is_open() {
+    let folder = Folder::new("test-invoice");
+    let mut app = App::new();
+    assert!(app.s.create_test_invoice(Default::default(), &folder.0.join("test")));
+    let News::Created(created) = app.next() else { panic!("the form is complete as it is") };
+    assert!(app.s.documents().is_empty());
+    // Given up, it writes nothing; or it was too late for that, and then it is told.
+    let names = folder.names();
+    assert!(app.s.create_test_invoice(Default::default(), &folder.0.join("never.pdf")) && app.s.stop_task());
+    assert!(matches!(app.next(), News::Nothing));
+    assert_eq!(folder.names(), names);
+    app.open(&created.path).unwrap();
+    assert!(app.d().pdf().is_some(), "France's first format is Factur-X");
+}
+
 #[test]
 fn each_open_document_keeps_its_own_results_and_file() {
     let folder = Folder::new("tabs");
@@ -394,7 +577,7 @@ fn each_open_document_keeps_its_own_results_and_file() {
     let mut app = App::new();
     app.open(&source).unwrap();
     let invoice = app.d().id();
-    app.s.add(Document::generated("in-ubl.xml".into(), "<broken>".into()));
+    app.s.add(Document::generated(made("in-ubl.xml"), "<broken>".into()));
     let output = app.d().id();
     assert!(app.d().is_changed(), "it is nowhere yet");
     // A validation that ends after another tab came to the front belongs to the tab it was started in.
@@ -409,8 +592,8 @@ fn each_open_document_keeps_its_own_results_and_file() {
     assert!(!app.s.prepare_save(output, Kind::Invoice, None), "it has no file");
     assert!(app.refusal(Kind::Invoice, &source).contains("is open in Fakt-utils"));
     let target = folder.0.join("in-ubl.xml");
-    let News::Invalid(save, ..) = app.prepare(Kind::Invoice, Some(&target)) else { panic!("it is broken") };
-    let News::MaySave(save) = save.despite_findings() else { panic!("all was asked") };
+    // It is saved as it is, broken or not.
+    let News::MaySave(save) = app.prepare(Kind::Invoice, Some(&target)) else { panic!("there is nothing to ask") };
     app.s.save(save);
     app.s.switch(invoice);
     assert!(matches!(app.next(), News::Saved(_)));
@@ -420,7 +603,7 @@ fn each_open_document_keeps_its_own_results_and_file() {
     assert_eq!((d.path(), d.is_changed()), (Some(target.as_path()), false));
     app.s.close_one(output);
     assert_eq!(app.d().id(), invoice);
-    app.s.add(Document::generated("x.xml".into(), "<a/>".into()));
+    app.s.add(Document::generated(made("x.xml"), "<a/>".into()));
     app.s.close_one(invoice);
     assert!(app.s.documents().is_empty());
 }
@@ -661,9 +844,16 @@ fn a_life_cycle_message_has_its_own_rules_and_no_picture() {
     app.s.analyze();
     assert!(matches!(app.next(), News::Analyzed));
     assert_eq!((app.d().showing, app.d().rules().profile, app.d().profile()), (Showing::Xml, ValidationProfile::FranceCtc, "France CTC CDAR"));
-    // What the user chose stays, whatever comes to light about the text.
+    // "Auto" is no choice that would stay when the invoice becomes such a message.
     app.s.set_rules(Rules::default());
+    assert_eq!(app.d().rules().profile, ValidationProfile::FranceCtc);
     app.s.analyze();
     assert!(matches!(app.next(), News::Analyzed));
-    assert_eq!(app.d().rules(), &Rules::default());
+    assert_eq!(app.d().rules().profile, ValidationProfile::FranceCtc);
+    // What the user chose stays, whatever comes to light about the text.
+    app.open(&folder.file("3.xml", convertible_invoice_xml("CHOSEN"))).unwrap();
+    app.s.set_rules(Rules { profile: ValidationProfile::FranceCtc, ..Rules::default() });
+    app.s.analyze();
+    assert!(matches!(app.next(), News::Analyzed));
+    assert_eq!(app.d().rules().profile, ValidationProfile::FranceCtc);
 }

@@ -223,7 +223,13 @@ fn prefix_of(node: roxmltree::Node, ns: &str) -> Option<String> {
 /// Serializes `doc` as Saxon does with the output properties of the Java `XmlSupport`
 /// (`encoding=UTF-8`, XML declaration, and `indent=yes` when `indent`).
 pub fn serialize(doc: &Document, indent: bool) -> String {
-    let mut w = Writer { out: String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), indent, st: IndentState::new(), open_start_tag: false };
+    serialize_within(doc, indent, usize::MAX).expect("there is no limit")
+}
+
+/// [`serialize`], unless that takes more than `limit` bytes: a long name before many attributes makes the
+/// indented text many times as large as the document.
+pub fn serialize_within(doc: &Document, indent: bool, limit: usize) -> Option<String> {
+    let mut w = Writer { out: String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), indent, limit, st: IndentState::new(), open_start_tag: false };
     let empty = BTreeMap::new();
     for n in &doc.children {
         w.node(n, &empty);
@@ -231,7 +237,7 @@ pub fn serialize(doc: &Document, indent: bool) -> String {
     if indent && w.st.after_end_tag {
         w.out.push('\n');
     }
-    w.out
+    (w.out.len() <= limit).then_some(w.out)
 }
 
 struct IndentState {
@@ -253,6 +259,8 @@ impl IndentState {
 struct Writer {
     out: String,
     indent: bool,
+    /// Once there is more than this, nothing further is written.
+    limit: usize,
     st: IndentState,
     open_start_tag: bool,
 }
@@ -262,7 +270,14 @@ fn is_all_white(s: &str) -> bool {
 }
 
 impl Writer {
+    fn is_full(&self) -> bool {
+        self.out.len() > self.limit
+    }
+
     fn node(&mut self, node: &Node, parent_scope: &BTreeMap<String, String>) {
+        if self.is_full() {
+            return;
+        }
         match node {
             Node::Element(e) => self.element(e, parent_scope),
             Node::Text(t) => self.characters(t),
@@ -430,6 +445,9 @@ impl Writer {
             *first = false;
         };
         for (p, u) in &decls {
+            if self.is_full() {
+                return;
+            }
             sep(&mut self.out, &mut first);
             if p.is_empty() {
                 self.out.push_str("xmlns=\"");
@@ -442,6 +460,9 @@ impl Writer {
             self.out.push('"');
         }
         for a in &attrs {
+            if self.is_full() {
+                return;
+            }
             sep(&mut self.out, &mut first);
             self.out.push_str(&a.qname());
             self.out.push_str("=\"");

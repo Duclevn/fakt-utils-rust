@@ -16,7 +16,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::dom::{Document, Element, Node};
-use crate::xml::XmlDocument;
+use crate::xml::{MAX_XML_BYTES, XmlDocument};
 use crate::{FaktError, Result};
 
 /// The prefix the replacement values are built from (`ANONYMIZED-DOC-ID`, `Anonymized Party`).
@@ -521,10 +521,27 @@ fn identity_values(doc: &roxmltree::Document, syntax: Syntax) -> Vec<(String, bo
     values
 }
 
+/// The identity values that are a text of their own in `nodes`. Written out, texts between which a comment
+/// was are one, and a name at the end of the first would no longer be found.
+fn kept_texts(nodes: &[Node], identity: &[(String, bool)], kept: &mut HashSet<String>) {
+    for n in nodes {
+        match n {
+            Node::Text(text) => {
+                let text = strip(text);
+                if identity.iter().any(|(value, is_identifier)| !is_identifier && value == text) {
+                    kept.insert(text.to_string());
+                }
+            }
+            Node::Element(e) => kept_texts(&e.children, identity, kept),
+            _ => {}
+        }
+    }
+}
+
 /// The identity values still in the result.
-fn kept_values(result: &roxmltree::Document, syntax: Syntax, identity: &[(String, bool)]) -> usize {
+fn kept_values(result: &roxmltree::Document, syntax: Syntax, identity: &[(String, bool)]) -> HashSet<String> {
     if identity.is_empty() {
-        return 0;
+        return HashSet::new();
     }
     let anywhere: HashSet<&str> = identity.iter().filter(|(_, id)| !id).map(|(v, _)| v.as_str()).collect();
     let identifiers: HashSet<&str> = identity.iter().filter(|(_, id)| *id).map(|(v, _)| v.as_str()).collect();
@@ -558,7 +575,7 @@ fn kept_values(result: &roxmltree::Document, syntax: Syntax, identity: &[(String
             kept.insert(v.to_string());
         }
     }
-    kept.len()
+    kept
 }
 
 fn describe_root(root: roxmltree::Node) -> String {
@@ -584,13 +601,21 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
         ));
     };
     let identity = identity_values(doc, syntax);
-    let tree = Document::from_roxmltree(doc);
-    let anonymized = crate::dom::serialize(&anonymized_document(syntax, &tree), true).into_bytes();
+    let mut tree = Document::from_roxmltree(doc);
+    drop_remarks(&mut tree.children);
+    let copy = anonymized_document(syntax, &tree);
+    // It is written with line breaks and can be larger. A file the app cannot open is of no use.
+    let Some(anonymized) = crate::dom::serialize_within(&copy, true, MAX_XML_BYTES) else {
+        return err(format!("The anonymized copy would exceed the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)));
+    };
+    let anonymized = anonymized.into_bytes();
     let result = XmlDocument::parse(&anonymized)?;
     if syntax_of(result.doc().root_element()) != Some(syntax) {
         return err(format!("Could not anonymize the invoice: the result is not a {} invoice.", syntax.name()));
     }
-    let kept = kept_values(result.doc(), syntax, &identity);
+    let mut kept = kept_values(result.doc(), syntax, &identity);
+    kept_texts(&copy.children, &identity, &mut kept);
+    let kept = kept.len();
     if kept > 0 {
         // Never name the values: the message can end up in a bug report.
         return err(format!(
@@ -599,6 +624,17 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
         ));
     }
     Ok(anonymized)
+}
+
+/// Comments and processing instructions are not part of the invoice, and nobody knows whom they name. The Java
+/// app leaves them in.
+fn drop_remarks(nodes: &mut Vec<Node>) {
+    nodes.retain(|n| matches!(n, Node::Element(_) | Node::Text(_)));
+    for n in nodes {
+        if let Node::Element(e) = n {
+            drop_remarks(&mut e.children);
+        }
+    }
 }
 
 /// `FacturxService.anonymizeXml`.

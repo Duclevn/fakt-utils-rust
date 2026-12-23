@@ -1,0 +1,549 @@
+key	en	fr	de	es	nl
+1.35.letters.digits.or	1–35 letters, digits or - + _ /	1 à 35 lettres, chiffres ou - + _ /	1–35 Buchstaben, Ziffern oder - + _ /	1–35 letras, cifras o - + _ /	1–35 letters, cijfers of - + _ /
+a.factur.x.pdf.carries.cii.xml	A Factur-X PDF carries CII XML; save the anonymized copy of a UBL invoice as .xml.	Un PDF Factur-X contient du CII. Enregistrez la copie UBL anonymisée en .xml.	Factur-X-PDF enthält CII. Anonymisierte UBL-Kopie als .xml speichern.	Un PDF Factur-X contiene CII. Guarde la copia UBL anonimizada como .xml.	Een Factur-X-pdf bevat CII. Sla de geanonimiseerde UBL-kopie op als .xml.
+active	Active	Actif	Aktiv	Activo	Actief
+address	Address	Adresse	Adresse	Dirección	Adres
+all.countries	All countries	Tous les pays	Alle Länder	Todos los países	Alle landen
+amount.due	Amount due	Montant à payer	Fälliger Betrag	Importe a pagar	Te betalen
+and.more	and {0} more	et {0} autres	und {0} weitere	y {0} más	en nog {0}
+available.for.a.cii.or.ubl.invoice	Available for a CII or UBL invoice	Pour les factures CII ou UBL	Für CII- oder UBL-Rechnungen	Para facturas CII o UBL	Voor CII- of UBL-facturen
+available.when.the.xml.is.cii	available when the XML is CII	disponible pour CII	für CII verfügbar	disponible para CII	beschikbaar voor CII
+available.when.the.xml.is.cii.or	available when the XML is CII or UBL	disponible pour CII ou UBL	für CII oder UBL verfügbar	disponible para CII o UBL	beschikbaar voor CII of UBL
+available.when.the.xml.is.ubl	available when the XML is UBL	disponible pour UBL	für UBL verfügbar	disponible para UBL	beschikbaar voor UBL
+buyer	Buyer	Acheteur	Käufer	Comprador	Koper
+buyer.country.code.bt.55	Buyer country code (BT-55)	Code pays de l’acheteur (BT-55)	Ländercode des Käufers (BT-55)	Código de país del comprador (BT-55)	Landcode koper (BT-55)
+buyer.electronic.address.bt.49	Buyer electronic address (BT-49)	Adresse électronique de l’acheteur (BT-49)	Elektronische Adresse des Käufers (BT-49)	Dirección electrónica del comprador (BT-49)	Elektronisch adres koper (BT-49)
+buyer.tax.registration.identifier	Buyer tax registration identifier	N° fiscal de l’acheteur	Steuernummer des Käufers	NIF del comprador	Fiscaal nummer koper
+buyer.vat.identifier.bt.48	Buyer VAT identifier (BT-48)	N° TVA de l’acheteur (BT-48)	USt-IdNr. des Käufers (BT-48)	NIF-IVA del comprador (BT-48)	Btw-id koper (BT-48)
+catalog.abstract	Abstract	Abstrait	Abstrakt	Abstracto	Abstract
+catalog.active	Active	Actif	Aktiv	Activo	Actief
+catalog.bis.version	BIS version	Version BIS	BIS-Version	Versión BIS	BIS-versie
+catalog.category	Category	Catégorie	Kategorie	Categoría	Categorie
+catalog.comment	Comment	Commentaire	Kommentar	Comentario	Opmerking
+catalog.community	Community	Communauté	Gemeinschaft	Comunidad	Gemeenschap
+catalog.country	Country	Pays	Land	País	Land
+catalog.deprecated	Deprecated	Obsolète	Veraltet	Obsoleto	Uitgefaseerd
+catalog.deprecated.in.release	Deprecated in release	Obsolète depuis	Veraltet seit	Obsoleto desde	Uitgefaseerd sinds
+catalog.display	Display	Affichage	Anzeige	Presentación	Weergave
+catalog.do.not.use.for.new	Do not use for new documents; it is still accepted until it is removed.	À éviter pour les nouveaux documents. Accepté jusqu’au retrait.	Für neue Dokumente nicht verwenden. Bis zur Entfernung noch gültig.	No usar en documentos nuevos. Se acepta hasta su retirada.	Niet voor nieuwe documenten gebruiken. Blijft geldig tot verwijdering.
+catalog.document.types	Document types	Types de documents	Dokumenttypen	Tipos de documento	Documenttypen
+catalog.examples	Examples	Exemples	Beispiele	Ejemplos	Voorbeelden
+catalog.full.identifier	Full identifier	Identifiant complet	Vollständige Kennung	Identificador completo	Volledige identificatie
+catalog.identifier	Identifier	Identifiant	Kennung	Identificador	Identificatie
+catalog.issued.by.openpeppol	Issued by OpenPeppol	Émis par OpenPeppol	Von OpenPeppol ausgestellt	Emitido por OpenPeppol	Uitgegeven door OpenPeppol
+catalog.issuing.agency	Issuing agency	Organisme émetteur	Vergabestelle	Organismo emisor	Uitgevende instantie
+catalog.load	Could not read the code list {0}.	Lecture de la liste {0} impossible.	Codeliste {0} konnte nicht gelesen werden.	No se pudo leer la lista {0}.	Codelijst {0} niet leesbaar.
+catalog.may.be.used	May be used.	Utilisation autorisée.	Verwendbar.	Uso permitido.	Mag worden gebruikt.
+catalog.name	Name	Nom	Name	Nombre	Naam
+catalog.no	No	Non	Nein	No	Nee
+catalog.no.longer.accepted.in.the	No longer accepted in the Peppol network.	N’est plus accepté sur le réseau Peppol.	Im Peppol-Netz nicht mehr zulässig.	Ya no se acepta en Peppol.	Niet meer toegestaan op Peppol.
+catalog.none	None	Aucun	Keine	Ninguno	Geen
+catalog.participant.identifier	Participant identifier	Identifiant du participant	Teilnehmerkennung	ID del participante	Deelnemers-ID
+catalog.participant.identifier.schemes	Participant identifier schemes	Schémas d’identifiants des participants	Teilnehmerkennungsschemata	Esquemas de ID de participante	Schema’s voor deelnemers-ID’s
+catalog.processes	Processes	Processus	Prozesse	Procesos	Processen
+catalog.profile.id	Profile ID	ID du profil	Profil-ID	ID de perfil	Profiel-ID
+catalog.profile.version	Profile version	Version du profil	Profilversion	Versión de perfil	Profielversie
+catalog.protocol	Protocol	Protocole	Protokoll	Protocolo	Protocol
+catalog.registrable.in.smp	Registrable in SMP	Inscription au SMP possible	Im SMP registrierbar	Registrable en SMP	Registreerbaar in SMP
+catalog.removal.date	Removal date	Date de retrait	Entfernt am	Fecha de retirada	Verwijderdatum
+catalog.removed	Removed	Retiré	Entfernt	Retirado	Verwijderd
+catalog.scheme	Scheme	Schéma	Schema	Esquema	Schema
+catalog.scheme.id	Scheme ID	ID du schéma	Schema-ID	ID de esquema	Schema-ID
+catalog.since	Since	Depuis	Seit	Desde	Sinds
+catalog.since.release	Since release	Depuis la version	Seit Version	Desde la versión	Vanaf versie
+catalog.spis.use.cases	SPIS use cases	Cas d’usage SPIS	SPIS-Anwendungsfälle	Casos de uso SPIS	SPIS-toepassingen
+catalog.state	State	État	Status	Estado	Status
+catalog.structure	Structure	Structure	Struktur	Estructura	Structuur
+catalog.the.document.type.identifiers.a	The document type identifiers a Peppol message may carry, with the processes each belongs to.	Identifiants des types de documents Peppol et processus associés.	Kennungen der Peppol-Dokumenttypen und zugehörige Prozesse.	Identificadores de tipos de documento Peppol y procesos asociados.	Peppol-documenttype-ID’s met bijbehorende processen.
+catalog.the.iso.6523.schemes.icd	The ISO 6523 schemes (ICD) a Peppol participant identifier may use, such as 0009 (SIRET) or 0208 (Belgian KBO).	Schémas ISO 6523 (ICD) admis pour les identifiants Peppol, dont 0009 (SIRET) et 0208 (BCE belge).	ISO-6523-Schemata (ICD) für Peppol-Teilnehmer, etwa 0009 (SIRET) oder 0208 (belgische KBO).	Esquemas ISO 6523 (ICD) para participantes Peppol, como 0009 (SIRET) o 0208 (KBO belga).	ISO 6523-schema’s (ICD) voor Peppol-deelnemers, zoals 0009 (SIRET) en 0208 (Belgische KBO).
+catalog.the.process.identifiers.a.document	The process identifiers a document type is exchanged in, such as the Peppol BIS Billing 3.0 process.	Identifiants des processus d’échange, dont Peppol BIS Billing 3.0.	Prozesskennungen für den Dokumentenaustausch, etwa Peppol BIS Billing 3.0.	Identificadores de procesos de intercambio como Peppol BIS Billing 3.0.	Proces-ID’s voor documentuitwisseling, zoals Peppol BIS Billing 3.0.
+catalog.the.transport.protocols.an.access	The transport protocols an access point may publish in an SMP endpoint.	Protocoles de transport publiables dans un SMP par un point d’accès.	Transportprotokolle, die ein Zugangspunkt im SMP veröffentlichen kann.	Protocolos de transporte que un punto de acceso puede publicar en el SMP.	Transportprotocollen die een toegangspunt in de SMP kan publiceren.
+catalog.the.use.case.identifiers.of	The use case identifiers of the Service Provider Identification Scheme (SPIS).	Identifiants des cas d’usage du Service Provider Identification Scheme (SPIS).	Kennungen der Anwendungsfälle des Service Provider Identification Scheme (SPIS).	Identificadores de casos de uso del Service Provider Identification Scheme (SPIS).	Toepassings-ID’s van het Service Provider Identification Scheme (SPIS).
+catalog.transport.profiles	Transport profiles	Profils de transport	Transportprofile	Perfiles de transporte	Transportprofielen
+catalog.usage	Usage	Utilisation	Verwendung	Uso	Gebruik
+catalog.use.case.id	Use case ID	ID du cas d’usage	Anwendungsfall-ID	ID del caso de uso	Toepassings-ID
+catalog.used.by	Used by {0}	Utilisé par {0}	Verwendet von {0}	Usado por {0}	Gebruikt door {0}
+catalog.validation.rules	Validation rules	Règles de validation	Validierungsregeln	Reglas de validación	Validatieregels
+catalog.version	Version	Version	Version	Versión	Versie
+catalog.versionMismatch	The code list {0} is not version {1}.	La liste {0} n’est pas en version {1}.	Codeliste {0} hat nicht die Version {1}.	La lista {0} no corresponde a la versión {1}.	Codelijst {0} heeft niet versie {1}.
+catalog.yes	Yes	Oui	Ja	Sí	Ja
+category.all	All categories	Toutes les catégories	Alle Kategorien	Todas las categorías	Alle categorieën
+choose.another.file.name.format	Choose another file name: {0} exists already.	Choisissez un autre nom : {0} existe déjà.	Anderen Dateinamen wählen: {0} existiert bereits.	Elija otro nombre: {0} ya existe.	Kies een andere naam: {0} bestaat al.
+choose.another.file.name.that.file.is	Choose another file name: that file is open in Fakt-utils, and a copy is never saved over it.	Choisissez un autre nom. Une copie ne peut pas remplacer un fichier ouvert dans Fakt-utils.	Anderen Namen wählen. Eine Kopie darf keine in Fakt-utils geöffnete Datei ersetzen.	Elija otro nombre. Una copia no puede reemplazar un archivo abierto en Fakt-utils.	Kies een andere naam. Een kopie mag een geopend bestand in Fakt-utils niet vervangen.
+claim.notification	Claim notification	Déclaration de sinistre	Schadensmeldung	Aviso de siniestro	Schademelding
+commercial.invoice	Commercial invoice	Facture commerciale	Handelsrechnung	Factura comercial	Handelsfactuur
+commercial.invoice.which.includes.a.packing.list	Commercial invoice which includes a packing list	Facture commerciale avec liste de colisage	Handelsrechnung mit Packliste	Factura comercial con lista de bultos	Handelsfactuur met paklijst
+commission.note	Commission note	Note de commission	Provisionsabrechnung	Nota de comisión	Commissienota
+community.all	All communities	Toutes les communautés	Alle Gemeinschaften	Todas las comunidades	Alle gemeenschappen
+company.name	Company name	Raison sociale	Firmenname	Razón social	Bedrijfsnaam
+consignment.invoice	Consignment invoice	Facture de consignation	Konsignationsrechnung	Factura de consignación	Consignatiefactuur
+consular.invoice	Consular invoice	Facture consulaire	Konsularrechnung	Factura consular	Consulaire factuur
+convert.cdar	not available for a CDAR message	Indisponible pour un message CDAR	Für CDAR nicht verfügbar	No disponible para CDAR	Niet beschikbaar voor CDAR
+convert.to.factur.x.zugferd.pdf	Convert to Factur-X / ZUGFeRD PDF	Convertir Vers PDF Factur-X / ZUGFeRD	In Factur-X-/ZUGFeRD-PDF konvertieren	Convertir a PDF Factur-X / ZUGFeRD	Converteren naar Factur-X / ZUGFeRD-pdf
+convert.to.zugferd.xrechnung.pdf	Convert to ZUGFeRD XRECHNUNG PDF	Convertir Vers PDF ZUGFeRD XRECHNUNG	In ZUGFeRD-XRECHNUNG-PDF konvertieren	Convertir a PDF ZUGFeRD XRECHNUNG	Converteren naar ZUGFeRD XRECHNUNG-pdf
+converted.cii	Converted CII	CII converti	Konvertiertes CII	CII convertido	Geconverteerde CII
+converted.cii.to.ubl.review.or.save	Converted CII to UBL. Review or save the result from the Converted UBL tab.	CII converti en UBL. Vérifiez ou enregistrez le résultat dans son onglet.	CII in UBL konvertiert. Ergebnis im eigenen Tab prüfen oder speichern.	CII convertido a UBL. Revise o guarde el resultado en su pestaña.	CII naar UBL geconverteerd. Controleer het resultaat in het tabblad Geconverteerde UBL of sla het op.
+converted.ubl	Converted UBL	UBL converti	Konvertiertes UBL	UBL convertido	Geconverteerde UBL
+converted.ubl.to.cii.review.or.save	Converted UBL to CII. Review or save the result from the Converted CII tab.	UBL converti en CII. Vérifiez ou enregistrez le résultat dans son onglet.	UBL in CII konvertiert. Ergebnis im eigenen Tab prüfen oder speichern.	UBL convertido a CII. Revise o guarde el resultado en su pestaña.	UBL naar CII geconverteerd. Controleer het resultaat in het tabblad Geconverteerde CII of sla het op.
+core.TEST_LINES	Check the lines, amounts, VAT rates and discounts.	Vérifiez les lignes, montants, taux de TVA et remises.	Positionen, Beträge, USt-Sätze und Rabatte prüfen.	Revise líneas, importes, tipos de IVA y descuentos.	Controleer regels, bedragen, btw-tarieven en kortingen.
+corrected.invoice	Corrected invoice	Facture rectificative	Korrekturrechnung	Factura rectificativa	Correctiefactuur
+country	Country	Pays	Land	País	Land
+credit.note	Credit note	Avoir	Gutschrift	Abono	Creditnota
+credit.note.related.to.financial.adjustments	Credit note related to financial adjustments	Avoir pour ajustement financier	Gutschrift für Finanzkorrekturen	Abono por ajustes financieros	Creditnota voor financiële correcties
+credit.note.related.to.goods.or.services	Credit note related to goods or services	Avoir pour biens ou services	Gutschrift für Waren oder Leistungen	Abono por bienes o servicios	Creditnota voor goederen of diensten
+currency	Currency	Devise	Währung	Moneda	Valuta
+date.format	YYYY-MM-DD	AAAA-MM-JJ	JJJJ-MM-TT	AAAA-MM-DD	JJJJ-MM-DD
+date.from	from {0}	depuis le {0}	ab {0}	desde {0}	vanaf {0}
+date.hint	Use YYYY-MM-DD (2000–2099)	AAAA-MM-JJ (2000–2099)	JJJJ-MM-TT (2000–2099)	AAAA-MM-DD (2000–2099)	JJJJ-MM-DD (2000–2099)
+date.until	until {0}	jusqu’au {0}	bis {0}	hasta {0}	tot {0}
+debit.note	Debit note	Note de débit	Belastungsanzeige	Nota de débito	Debetnota
+debit.note.related.to.financial.adjustments	Debit note related to financial adjustments	Note de débit pour ajustement financier	Belastungsanzeige für Finanzkorrekturen	Nota de débito por ajustes financieros	Debetnota voor financiële correcties
+debit.note.related.to.goods.or.services	Debit note related to goods or services	Note de débit pour biens ou services	Belastungsanzeige für Waren oder Leistungen	Nota de débito por bienes o servicios	Debetnota voor goederen of diensten
+default	 (default)	 (par défaut)	 (Standard)	 (predeterminada)	 (standaard)
+description	Description	Description	Beschreibung	Descripción	Omschrijving
+document.cii.invoice	CII Invoice	Facture CII	CII-Rechnung	Factura CII	CII-factuur
+document.cross.domain.ack	Cross-domain acknowledgement	Accusé de réception interdomaines	Domänenübergreifende Empfangsbestätigung	Acuse de recibo entre dominios	Domeinoverschrijdende ontvangstbevestiging
+document.other	Other document	Autre document	Sonstiges Dokument	Otro documento	Ander document
+document.type	 document type	 type de document	 Dokumenttyp	 tipo de documento	 documenttype
+document.ubl.credit.note	UBL Credit Note	Avoir UBL	UBL-Gutschrift	Abono UBL	UBL-creditnota
+document.ubl.invoice	UBL Invoice	Facture UBL	UBL-Rechnung	Factura UBL	UBL-factuur
+domestic	A Peppol invoice. {0} is not available here.	Facture Peppol. Format national {0} indisponible.	Peppol-Rechnung. Inlandsformat {0} nicht verfügbar.	Factura Peppol. Formato nacional {0} no disponible.	Peppol-factuur. Binnenlands formaat {0} niet beschikbaar.
+e.values.of.the.ubl.are.not.format	\n\nThese values of the UBL are not in the PDF:\n\n{0}	\n\nValeurs UBL absentes du PDF :\n\n{0}	\n\nIm PDF fehlende UBL-Werte:\n\n{0}	\n\nValores UBL ausentes del PDF:\n\n{0}	\n\nOntbrekende UBL-waarden in de pdf:\n\n{0}
+element.context	Element / context	Élément / contexte	Element / Kontext	Elemento / contexto	Element / context
+endpoint.EMAIL	Endpoint ID is an email address, not a Peppol participant ID.	Une adresse e-mail ne constitue pas un identifiant Peppol.	Eine E-Mail-Adresse ist keine Peppol-Teilnehmer-ID.	Un correo electrónico no es un ID de Peppol.	Een e-mailadres is geen Peppol-deelnemers-ID.
+endpoint.INVALID_SCHEME	Endpoint ID uses scheme {0}, which Peppol does not list, so it cannot be looked up.	Le schéma {0} de l’adresse électronique ne figure pas dans la liste Peppol. La recherche est donc impossible.	Peppol führt das Schema {0} der Endpunkt-ID nicht auf. Eine Suche ist daher nicht möglich.	El esquema {0} del ID del punto final no figura en la lista de Peppol, por lo que no se puede consultar el ID.	Het schema {0} van de eindpunt-ID staat niet op de Peppol-lijst. Daardoor kan de ID niet worden opgezocht.
+endpoint.INVALID_VALUE	Endpoint ID does not match the Peppol participant identifier format.	Format d’identifiant Peppol invalide.	Ungültiges Format der Peppol-Teilnehmer-ID.	Formato de ID de Peppol no válido.	Ongeldige Peppol-deelnemers-ID.
+endpoint.MISSING	No Endpoint ID (electronic address) is declared in the invoice.	Aucune adresse électronique dans la facture.	Keine elektronische Adresse in der Rechnung.	Factura sin dirección electrónica.	Geen elektronisch adres in de factuur.
+endpoint.MISSING_SCHEME	Endpoint ID has no schemeID, so its type cannot be determined.	Sans schemeID, le type de l’adresse électronique ne peut pas être déterminé.	Ohne schemeID lässt sich der Typ der Endpunkt-ID nicht bestimmen.	Falta schemeID y no se puede determinar el tipo de dirección electrónica.	Zonder schemeID kan het type elektronisch adres niet worden bepaald.
+endpoint.NON_REGISTRABLE	This electronic-address scheme cannot be registered in Peppol SML/SMP.	Schéma non accepté pour l’inscription Peppol SML/SMP.	Adressschema für Peppol SML/SMP nicht zugelassen.	Esquema no admitido en Peppol SML/SMP.	Schema niet toegelaten in Peppol SML/SMP.
+endpoint.empty	The Endpoint ID (electronic address) in the invoice is empty.	L’adresse électronique de la facture est vide.	Die elektronische Adresse in der Rechnung ist leer.	La dirección electrónica de la factura está vacía.	Het elektronische adres in de factuur is leeg.
+endpoint.id	Endpoint ID	ID d’adresse électronique	Endpunkt-ID	ID de punto final	Eindpunt-ID
+endpoint.metadata.lookup.failed.for.this.document	Endpoint metadata lookup failed for this document type.	Échec de lecture des métadonnées pour ce type.	Endpunktabfrage für diesen Typ fehlgeschlagen.	Error al consultar metadatos de este tipo.	Eindpuntgegevens voor dit type ophalen mislukt.
+endpoint.metadata.status.is.unknown.for.this	Endpoint metadata status is unknown for this document type.	État des métadonnées inconnu pour ce type.	Endpunktstatus für diesen Typ unbekannt.	Estado de metadatos desconocido para este tipo.	Status eindpuntgegevens onbekend voor dit type.
+endpoint.metadata.was.not.fetched.because.the	Endpoint metadata was not fetched because the published document-type list exceeded the safety limit.	Métadonnées non demandées car la liste des types dépasse la limite de sécurité.	Keine Endpunktabfrage, da die Typenliste das Sicherheitslimit überschreitet.	No se consultaron metadatos porque la lista de tipos superó el límite de seguridad.	Geen eindpuntgegevens opgehaald omdat de typenlijst de veiligheidslimiet overschrijdt.
+error	Error	Erreur	Fehler	Error	Fout
+expected.allowed.values	Expected / allowed values	Valeurs attendues / admises	Erwartete / zulässige Werte	Valores esperados / permitidos	Verwachte / toegestane waarden
+expired	Expired	Expiré	Abgelaufen	Caducado	Verlopen
+factored.credit.note	Factored credit note	Avoir affacturé	Factoringgutschrift	Abono cedido a factoring	Factoringcreditnota
+factored.invoice	Factored invoice	Facture affacturée	Factoringrechnung	Factura cedida a factoring	Factoringfactuur
+factur.x.pdf.container	Factur-X PDF container	Conteneur PDF Factur-X	Factur-X-PDF-Container	Contenedor PDF Factur-X	Factur-X-pdf-container
+factur.x.pdf.drawn.from.the.anonymized	 (Factur-X PDF drawn from the anonymized XML).	 (PDF Factur-X créé depuis le XML anonymisé).	 (Factur-X-PDF aus anonymisiertem XML).	 (PDF Factur-X generado desde XML anonimizado).	 (Factur-X-pdf uit geanonimiseerde XML).
+fakt.utils.is.up.to.date	Fakt-utils is up to date	Fakt-utils est à jour	Fakt-utils ist aktuell	Fakt-utils está actualizado	Fakt-utils is up-to-date
+final.construction.invoice	Final construction invoice	Décompte final de travaux	Bauschlussrechnung	Factura final de obra	Eindfactuur bouw
+final.payment.request.based.on.completion.of	Final payment request based on completion of work	Demande de solde après travaux	Schlusszahlungsanforderung nach Fertigstellung	Solicitud de pago final por obra terminada	Eindbetaling na voltooiing
+format	Format	Format	Format	Formato	Formaat
+format.hybrid.pdf	{0} hybrid PDF	PDF hybride {0}	{0}, hybrides PDF	PDF híbrido {0}	Hybride pdf {0}
+format.hybrid.pdf.invoice	Hybrid PDF invoice	Facture PDF hybride	Hybride PDF-Rechnung	Factura en PDF híbrido	Hybride pdf-factuur
+format.standalone.xml	Standalone XML	XML autonome	Eigenständiges XML	XML independiente	Losse XML
+forwarder.s.credit.note	Forwarder's credit note	Avoir du transitaire	Speditionsgutschrift	Abono del transitario	Creditnota expediteur
+forwarder.s.invoice	Forwarder's invoice	Facture du transitaire	Speditionsrechnung	Factura del transitario	Expediteursfactuur
+forwarder.s.invoice.discrepancy.report	Forwarder's invoice discrepancy report	Rapport d’écart sur facture du transitaire	Abweichungsbericht zur Speditionsrechnung	Discrepancia de factura del transitario	Afwijking expediteursfactuur
+freight.invoice	Freight invoice	Facture de fret	Frachtrechnung	Factura de flete	Vrachtfactuur
+grand.total	Grand total	Total TTC	Gesamtbetrag brutto	Total con IVA	Totaal incl. btw
+guideline	Guideline	Spécification	Richtlinie	Especificación	Richtlijn
+has.the.zugferd.profile.xrechnung.for.germany	\n\nIt has the ZUGFeRD profile XRECHNUNG, for Germany; France does not take that profile.	\n\nLe profil allemand ZUGFeRD XRECHNUNG n’est pas accepté en France.	\n\nDas deutsche ZUGFeRD-Profil XRECHNUNG wird in Frankreich nicht akzeptiert.	\n\nFrancia no acepta el perfil alemán ZUGFeRD XRECHNUNG.	\n\nFrankrijk accepteert het Duitse ZUGFeRD-profiel XRECHNUNG niet.
+inactive	Inactive	Inactif	Inaktiv	Inactivo	Inactief
+info	Info	Info	Info	Información	Info
+input.xml.structure	Input & XML structure	Entrée et structure XML	Eingabe und XML-Struktur	Entrada y estructura XML	Invoer en XML-structuur
+insurer.s.invoice	Insurer's invoice	Facture d’assureur	Versicherungsrechnung	Factura de aseguradora	Verzekeraarsfactuur
+invalid.version	The version number is invalid.	Le numéro de version est invalide.	Die Versionsnummer ist ungültig.	El número de versión no es válido.	Het versienummer is ongeldig.
+invoice.information.for.accounting.purposes	Invoice information for accounting purposes	Données de facturation comptables	Rechnungsdaten für die Buchhaltung	Datos de factura para contabilidad	Factuurgegevens voor boekhouding
+invoice.number	Invoice number	Numéro de facture	Rechnungsnummer	Número de factura	Factuurnummer
+invoice.number.1.to.35.letters.digits	Invoice number: 1 to 35 letters, digits or - + _ /	Numéro de facture : 1 à 35 lettres, chiffres ou - + _ /	Rechnungsnummer: 1–35 Buchstaben, Ziffern oder - + _ /	Número de factura: 1–35 letras, cifras o - + _ /	Factuurnummer: 1–35 letters, cijfers of - + _ /
+invoice.profile.detection	Invoice profile detection	Détection du profil	Profilerkennung	Detección de perfil	Profieldetectie
+invoice.profile.rules	Invoice profile rules	Règles du profil	Profilregeln	Reglas del perfil	Profielregels
+is.available.format	Fakt-utils {0} is available	Fakt-utils {0} est disponible	Fakt-utils {0} ist verfügbar	Fakt-utils {0} está disponible	Fakt-utils {0} is beschikbaar
+is.cii.available.when.it.is.ubl.format	{0} is CII; available when it is UBL	{0} est en CII, nécessite UBL	{0} ist CII, UBL erforderlich	{0} es CII, requiere UBL	{0} is CII, UBL vereist
+is.ubl.available.when.it.is.cii.format	{0} is UBL; available when it is CII	{0} est en UBL, nécessite CII	{0} ist UBL, CII erforderlich	{0} es UBL, requiere CII	{0} is UBL, CII vereist
+issue.date	Issue date	Date d’émission	Rechnungsdatum	Fecha de emisión	Factuurdatum
+issue.date.use.yyyy.mm.dd.from	Issue date: use YYYY-MM-DD, from 2000 to 2099	Date d’émission : AAAA-MM-JJ (2000–2099)	Rechnungsdatum: JJJJ-MM-TT (2000–2099)	Fecha de emisión: AAAA-MM-DD (2000–2099)	Factuurdatum: JJJJ-MM-DD (2000–2099)
+it.has.not.been.validated.yet	It has not been validated yet.	Validation en attente.	Noch nicht validiert.	Pendiente de validación.	Nog niet gevalideerd.
+item	Item {0}	Article {0}	Artikel {0}	Artículo {0}	Artikel {0}
+its.pages.are.drawn.from.the.cii	Its pages are drawn from the CII XML it carries.\s	Pages générées depuis le CII intégré.\s	Seiten aus eingebettetem CII erstellt.\s	Páginas generadas desde el CII integrado.\s	Pagina’s gegenereerd uit ingesloten CII.\s
+key.bits	{0} ({1} bits)	{0} ({1} bits)	{0} ({1} Bit)	{0} ({1} bits)	{0} ({1} bits)
+label.value	{0}: {1}	{0} : {1}	{0}: {1}	{0}: {1}	{0}: {1}
+latest	 (latest)	 (dernier)	 (neueste)	 (última)	 (nieuwste)
+line.items	Line items	Lignes	Positionen	Líneas	Regels
+metered.services.invoice	Metered services invoice	Facture de services au compteur	Verbrauchsabrechnung	Factura por consumo medido	Verbruiksfactuur
+name	Name	Nom	Name	Nombre	Naam
+net	Net	Net	Netto	Neto	Netto
+no.endpoint.id.electronic.address.is.declared	No Endpoint ID (electronic address) is declared in the invoice.	Aucune adresse électronique dans la facture.	Keine elektronische Adresse in der Rechnung.	Factura sin dirección electrónica.	Geen elektronisch adres in de factuur.
+no.endpoint.metadata.was.returned.for.this	No endpoint metadata was returned for this document type.	Aucune métadonnée pour ce type.	Keine Endpunktdaten für diesen Typ.	Sin metadatos para este tipo.	Geen eindpuntgegevens voor dit type.
+not.available	Not available	Indisponible	Nicht verfügbar	No disponible	Niet beschikbaar
+not.available.for.a.cdar.message	Not available for a CDAR message	Indisponible pour un message CDAR	Für CDAR nicht verfügbar	No disponible para CDAR	Niet beschikbaar voor CDAR
+not.yet.active	Not yet active	Pas encore actif	Noch nicht aktiv	Aún no activo	Nog niet actief
+nothing.is.downloaded.until.you.choose.a.format	{0} Nothing is downloaded until you choose a file on the download page.	{0} Le téléchargement commence uniquement lorsque vous choisissez un fichier sur la page de téléchargement.	{0} Der Download beginnt erst, wenn Sie auf der Downloadseite eine Datei auswählen.	{0} La descarga solo comienza cuando elige un archivo en la página de descargas.	{0} De download begint pas als u op de downloadpagina een bestand kiest.
+open.the.download.page	Open the download page	Ouvrir la page de téléchargement	Downloadseite öffnen	Abrir página de descarga	Downloadpagina openen
+open.the.store.page	Open the Store page	Ouvrir la page du Microsoft Store	Store öffnen	Abrir la tienda	Store openen
+paid	Paid	Payé	Bezahlt	Pagado	Betaald
+partial.construction.invoice	Partial construction invoice	Facture de travaux partielle	Abschlagsrechnung für Bauleistungen	Factura parcial de obra	Deelfactuur bouw
+partial.final.construction.invoice	Partial final construction invoice	Décompte final partiel de travaux	Teilschlussrechnung für Bauleistungen	Factura final parcial de obra	Gedeeltelijke eindfactuur bouw
+partial.invoice	Partial invoice	Facture partielle	Teilrechnung	Factura parcial	Deelfactuur
+participant.id	Participant ID	ID participant	Teilnehmer-ID	ID de participante	Deelnemers-ID
+payment.request.for.completed.units	Payment request for completed units	Demande de paiement par unité achevée	Zahlungsanforderung für fertige Einheiten	Solicitud de pago por unidades terminadas	Betalingsverzoek voor voltooide eenheden
+pdf.names.format	{0}\n\nThe PDF names {1} as its specification (BT-24). The invoice names {2}.	{0}\n\nLe PDF indique {1} comme spécification (BT-24). La facture indique {2}.	{0}\n\nDas PDF nennt {1} als Spezifikation (BT-24). Die Rechnung nennt {2}.	{0}\n\nEl PDF indica {1} como especificación (BT-24). La factura indica {2}.	{0}\n\nDe pdf vermeldt {1} als specificatie (BT-24). De factuur vermeldt {2}.
+peppol.id	Peppol ID	ID Peppol	Peppol-ID	ID Peppol	Peppol-ID
+preceding.invoice.1.to.35.letters.digits	Preceding invoice: 1 to 35 letters, digits or - + _ /	Facture antérieure : 1 à 35 lettres, chiffres ou - + _ /	Vorausgegangene Rechnung: 1–35 Buchstaben, Ziffern oder - + _ /	Factura anterior: 1–35 letras, cifras o - + _ /	Vorige factuur: 1–35 letters, cijfers of - + _ /
+preceding.invoice.date.use.yyyy.mm.dd	Preceding invoice date: use YYYY-MM-DD, from 2000 to 2099	Date de la facture antérieure : AAAA-MM-JJ (2000–2099)	Datum der vorausgegangenen Rechnung: JJJJ-MM-TT (2000–2099)	Fecha de la factura anterior: AAAA-MM-DD (2000–2099)	Datum vorige factuur: JJJJ-MM-DD (2000–2099)
+prepayment.invoice	Prepayment invoice	Facture d’acompte	Anzahlungsrechnung	Factura de anticipo	Voorschotfactuur
+process.B1	Goods	Biens	Waren	Bienes	Goederen
+process.B2	Goods, already paid	Biens déjà payés	Waren, bereits bezahlt	Bienes ya pagados	Goederen, al betaald
+process.BILLING	Billing	Facturation	Abrechnung	Facturación	Facturatie
+process.BILLING_WITH_RESPONSE	Billing with response	Facturation avec réponse	Abrechnung mit Antwort	Facturación con respuesta	Facturatie met antwoord
+process.FRANCE_NON_REGULATED	France, non-regulated	France, non réglementé	Frankreich, nicht reguliert	Francia, no regulado	Frankrijk, niet gereguleerd
+process.FRANCE_REGULATED	France, regulated	France, réglementé	Frankreich, reguliert	Francia, regulado	Frankrijk, gereguleerd
+process.M1	Goods and services	Biens et services	Waren und Dienstleistungen	Bienes y servicios	Goederen en diensten
+process.M2	Goods and services, already paid	Biens et services déjà payés	Waren und Dienstleistungen, bereits bezahlt	Bienes y servicios ya pagados	Goederen en diensten, al betaald
+process.S1	Services	Services	Dienstleistungen	Servicios	Diensten
+process.S2	Services, already paid	Services déjà payés	Dienstleistungen, bereits bezahlt	Servicios ya pagados	Diensten, al betaald
+process.SELF_BILLING	Self-billing	Autofacturation	Selbstabrechnung	Autofacturación	Self-billing
+profile	Profile	Profil	Profil	Perfil	Profiel
+raw.location	Raw location	Emplacement brut	Originalposition	Ubicación sin procesar	Onbewerkte locatie
+report.trimmed	Report too large. Findings shown: {0} of {1}. Omitted counts by category — fatal: {2}, errors: {3}, warnings: {4}, other: {5}.	Rapport trop volumineux. Anomalies affichées : {0} sur {1}. Anomalies masquées par catégorie : erreurs fatales : {2}, erreurs : {3}, avertissements : {4}, autres : {5}.	Bericht zu groß. Angezeigte Meldungen: {0} von {1}. Ausgelassen: schwerwiegende Fehler: {2}, Fehler: {3}, Warnungen: {4}, sonstige: {5}.	Informe demasiado extenso. Incidencias mostradas: {0} de {1}. Omitidas por categoría: errores graves: {2}, errores: {3}, advertencias: {4}, otras: {5}.	Het rapport is te groot. Getoonde meldingen: {0} van {1}. Weggelaten per categorie: fatale fouten: {2}, fouten: {3}, waarschuwingen: {4}, overige: {5}.
+report.trimmed.help	Fix the findings shown and validate again to see the rest.	Corrigez les anomalies affichées et relancez la validation pour voir les autres.	Beheben Sie die angezeigten Probleme und validieren Sie erneut, um die übrigen Meldungen zu sehen.	Corrija las incidencias mostradas y vuelva a validar para ver las demás.	Los de getoonde problemen op en valideer opnieuw om de overige meldingen te zien.
+request.for.payment	Request for payment	Demande de paiement	Zahlungsaufforderung	Solicitud de pago	Betalingsverzoek
+rule.artefact	Rule artefact	Artefact de règle	Regelartefakt	Artefacto de regla	Regelartefact
+save.operation	Save operation	Enregistrement	Speichervorgang	Guardado	Opslaan
+saved.an.anonymized.copy.as.format	Saved an anonymized copy as {0}	Copie anonymisée enregistrée sous {0}	Anonymisierte Kopie gespeichert als {0}	Copia anonimizada guardada como {0}	Geanonimiseerde kopie opgeslagen als {0}
+saved.the.pdf.as.format	Saved the PDF as {0}.	PDF enregistré sous {0}.	PDF gespeichert als {0}.	PDF guardado como {0}.	Pdf opgeslagen als {0}.
+saved.the.test.invoice.as.format	Saved the test invoice as {0}.	Facture de test enregistrée sous {0}.	Testrechnung gespeichert als {0}.	Factura de prueba guardada como {0}.	Testfactuur opgeslagen als {0}.
+scheme.all	All schemes	Tous les schémas	Alle Schemata	Todos los esquemas	Alle schema’s
+self.billed.credit.note	Self billed credit note	Avoir autofacturé	Gutschrift (Selbstabrechnung)	Abono autofacturado	Self-billingcreditnota
+self.billed.debit.note	Self billed debit note	Note de débit autofacturée	Belastungsanzeige (Selbstabrechnung)	Nota de débito autofacturada	Self-billingdebetnota
+self.billed.invoice	Self-billed invoice	Autofacture	Rechnung (Selbstabrechnung)	Autofactura	Self-billingfactuur
+seller	Seller	Vendeur	Verkäufer	Vendedor	Verkoper
+seller.country.code.bt.40	Seller country code (BT-40)	Code pays du vendeur (BT-40)	Ländercode des Verkäufers (BT-40)	Código de país del vendedor (BT-40)	Landcode verkoper (BT-40)
+seller.electronic.address.bt.34	Seller electronic address (BT-34)	Adresse électronique du vendeur (BT-34)	Elektronische Adresse des Verkäufers (BT-34)	Dirección electrónica del vendedor (BT-34)	Elektronisch adres verkoper (BT-34)
+seller.tax.registration.identifier.bt.32	Seller tax registration identifier (BT-32)	N° fiscal du vendeur (BT-32)	Steuernummer des Verkäufers (BT-32)	NIF del vendedor (BT-32)	Fiscaal nummer verkoper (BT-32)
+seller.vat.identifier.bt.31	Seller VAT identifier (BT-31)	N° TVA du vendeur (BT-31)	USt-IdNr. des Verkäufers (BT-31)	NIF-IVA del vendedor (BT-31)	Btw-id verkoper (BT-31)
+source.document	Source document	Document source	Quelldokument	Documento de origen	Brondocument
+state	State	État	Status	Estado	Status
+summary	Summary:\s	Résumé :\s	Zusammenfassung:\s	Resumen:\s	Samenvatting:\s
+tax.invoice	Tax invoice	Facture fiscale	Steuerrechnung	Factura fiscal	Belastingfactuur
+tax.notification	Tax notification	Avis d’imposition	Steuerbescheid	Notificación tributaria	Belastingaanslag
+tax.number	Tax number	N° fiscal	Steuernummer	NIF	Fiscaal nummer
+tax.total	Tax total	Total TVA	Steuerbetrag	Total de IVA	Totaal btw
+test.invoice.adjustment.range	Discount or charge: above 0, up to 99,999.99, at most 2 decimals	Remise ou frais : supérieur à 0, jusqu’à 99999.99, 2 décimales au plus (avec un point)	Rabatt oder Zuschlag: über 0, bis 99999.99, höchstens 2 Nachkommastellen (mit Punkt)	Descuento o cargo: mayor que 0 y hasta 99999.99, con un máximo de 2 decimales (use el punto decimal)	Korting of toeslag: hoger dan 0 en maximaal 99999.99, met maximaal 2 decimalen (gebruik een decimale punt)
+test.invoice.description.range	Description: 1 to 100 characters	Description : 1 à 100 caractères	Beschreibung: 1 bis 100 Zeichen	Descripción: de 1 a 100 caracteres	Omschrijving: 1 tot 100 tekens
+test.invoice.discount.line	A discount is larger than its line	Une remise dépasse le montant de sa ligne	Ein Rabatt ist höher als seine Position	Un descuento supera el importe de su línea	Een korting is hoger dan het bedrag van de bijbehorende factuurregel
+test.invoice.discount.rate	The discount is larger than the lines at {0} % VAT	La remise dépasse le montant des lignes à {0} % de TVA	Der Rabatt ist höher als die Positionen mit {0} % USt	El descuento supera el importe de las líneas al {0} % de IVA	De korting is hoger dan het totaalbedrag van de factuurregels met {0}% btw
+test.invoice.price.range	Net price: above 0, up to 99,999.99, at most 4 decimals	Prix net : supérieur à 0, jusqu’à 99999.99, 4 décimales au plus (avec un point)	Nettopreis: über 0, bis 99999.99, höchstens 4 Nachkommastellen (mit Punkt)	Precio neto: mayor que 0 y hasta 99999.99, con un máximo de 4 decimales (use el punto decimal)	Nettoprijs: hoger dan 0 en maximaal 99999.99, met maximaal 4 decimalen (gebruik een decimale punt)
+test.invoice.quantity.range	Quantity: above 0, up to 9,999, at most 3 decimals	Quantité : supérieure à 0, jusqu’à 9999, 3 décimales au plus (avec un point)	Menge: über 0, bis 9999, höchstens 3 Nachkommastellen (mit Punkt)	Cantidad: mayor que 0 y hasta 9999, con un máximo de 3 decimales (use el punto decimal)	Aantal: groter dan 0 en maximaal 9999, met maximaal 3 decimalen (gebruik een decimale punt)
+that.xml.meets.the.xrechnung.rules.the	That XML meets the XRechnung rules; the PDF has not been validated yet.	Le XML satisfait aux règles XRechnung. Le PDF reste à valider.	XML erfüllt XRechnung-Regeln. PDF noch nicht validiert.	El XML cumple XRechnung. Falta validar el PDF.	XML voldoet aan XRechnung. Pdf nog niet gevalideerd.
+the.format	The {0} leaves out part of the invoice	Le fichier {0} omet une partie de la facture	{0} enthält nicht alle Rechnungsdaten	El archivo {0} omite parte de la factura	{0} mist een deel van de factuur
+the.open.xml	the open XML	le XML ouvert	das geöffnete XML	el XML abierto	de geopende XML
+these.values.of.the.format	These values of the {0} are not in the converted {1}:\n\n{2}\n\nCheck them before you use the {3}. Your invoice is not changed.	Ces valeurs du fichier {0} sont absentes du fichier {1} :\n\n{2}\n\nVérifiez-les avant d’utiliser le fichier {3}. La facture d’origine reste inchangée.	Diese Werte aus {0} fehlen in der {1}-Datei:\n\n{2}\n\nPrüfen Sie die Werte, bevor Sie die {3}-Datei verwenden. Die ursprüngliche Rechnung bleibt unverändert.	Estos valores de {0} faltan en el resultado {1}:\n\n{2}\n\nRevíselos antes de usar el {3}. Su factura no cambia.	Deze waarden uit {0} ontbreken in het {1}-bestand:\n\n{2}\n\nControleer ze voordat u het {3}-bestand gebruikt. De oorspronkelijke factuur blijft ongewijzigd.
+this.invoice.is.a.hybrid.pdf.already	this invoice is a hybrid PDF already	déjà au format PDF hybride	bereits ein Hybrid-PDF	ya es un PDF híbrido	al een hybride pdf
+this.invoice.suffix	, this invoice	, cette facture	, diese Rechnung	, esta factura	, deze factuur
+this.is.a.development.build	This is a development build.	Version de développement.	Entwicklungsversion.	Versión de desarrollo.	Ontwikkelversie.
+this.output	this output	ce résultat	dieses Ergebnis	este resultado	dit resultaat
+total	Total	Total	Gesamt	Total	Totaal
+type.code	Type code	Code de type	Typcode	Código de tipo	Typecode
+updates.installed	You have {0}.	Version installée : {0}.	Installiert: {0}.	Versión instalada: {0}.	Geïnstalleerd: {0}.
+valid.until.format	valid until {0}	valide jusqu’au {0}	gültig bis {0}	válido hasta {0}	geldig tot {0}
+validation.set	Validation set	Domaine de validation	Prüfbereich	Conjunto de validación	Validatieset
+validator.flag.role	Validator flag / role	Indicateur / rôle du validateur	Validator-Kennzeichen / Rolle	Indicador / función del validador	Validatormarkering / rol
+validator.test	Validator test	Test du validateur	Validatortest	Prueba del validador	Validatortest
+vat.id	VAT ID	N° TVA	USt-IdNr.	NIF-IVA	Btw-id
+vat.total	VAT {0} % on {1}	TVA {0} % sur {1}	USt {0} % auf {1}	IVA {0} % sobre {1}	Btw {0} % over {1}
+version	Version	Version	Version	Versión	Versie
+warning	Warning	Avertissement	Warnung	Advertencia	Waarschuwing
+xml.syntax	XML syntax	Syntaxe XML	XML-Syntax	Sintaxis XML	XML-syntaxis
+you.have.format	You have {0}. The newest release is {1}.	Version installée : {0}. Dernière version : {1}.	Installiert: {0}. Neueste Version: {1}.	Versión instalada: {0}. Última versión: {1}.	Geïnstalleerd: {0}. Nieuwste versie: {1}.
+your.copy.comes.from.the.microsoft.store.format	{0} Your copy comes from the Microsoft Store, which can offer a new version some days later.	{0} Votre copie provient du Microsoft Store, qui peut proposer la nouvelle version quelques jours plus tard.	{0} Im Microsoft Store kann die neue Version einige Tage später erscheinen.	{0} Microsoft Store puede tardar unos días en ofrecer la nueva versión.	{0} De Microsoft Store biedt de nieuwe versie mogelijk enkele dagen later aan.
+compatibility.lookup.in.progress	Participant lookup in progress.	Recherche du participant en cours.	Teilnehmerabfrage läuft.	Consulta del participante en curso.	De deelnemer wordt opgezocht.
+compatibility.unavailable	Invoice document type or SMP lookup result is unavailable.	Type de document de la facture ou résultat SMP indisponible.	Dokumenttyp der Rechnung oder SMP-Abfrageergebnis nicht verfügbar.	El tipo de documento de la factura o el resultado SMP no están disponibles.	Het documenttype van de factuur of het resultaat van de SMP-zoekopdracht ontbreekt.
+compatibility.not.published	The SMP does not publish the invoice document type.	Le SMP ne publie pas le type de document de la facture.	Der SMP veröffentlicht den Dokumenttyp der Rechnung nicht.	El SMP no publica el tipo de documento de la factura.	De SMP publiceert het documenttype van de factuur niet.
+compatibility.inconclusive	The SMP document-type result is inconclusive because one or more lookups failed.	Le résultat SMP sur le type de document n’est pas concluant, car une ou plusieurs recherches ont échoué.	Das SMP-Ergebnis zum Dokumenttyp ist nicht eindeutig, weil mindestens eine Abfrage fehlgeschlagen ist.	El resultado SMP sobre el tipo de documento no es concluyente porque han fallado una o más consultas.	Het SMP-resultaat voor het documenttype is niet eenduidig, omdat een of meer zoekopdrachten zijn mislukt.
+compatibility.business.process	The invoice's business process (BT-23) {0} is not a Peppol transport process.	Le processus métier (BT-23) {0} de la facture n’est pas un processus de transport Peppol.	Der Geschäftsprozess (BT-23) {0} der Rechnung ist kein Peppol-Transportprozess.	El proceso de negocio (BT-23) {0} de la factura no es un proceso de transporte Peppol.	Het bedrijfsproces (BT-23) {0} van de factuur is geen Peppol-transportproces.
+compatibility.no.definition	The matched document type has no bundled eDEC definition; allowed processes cannot be inferred.	Aucune définition eDEC n’est incluse pour le type de document trouvé ; les processus autorisés ne peuvent pas être déduits.	Zum gefundenen Dokumenttyp ist keine eDEC-Definition enthalten; zulässige Prozesse lassen sich nicht ableiten.	No se incluye ninguna definición eDEC del tipo de documento encontrado; no se pueden deducir los procesos permitidos.	Van het gevonden documenttype is geen eDEC-definitie meegeleverd; toegestane processen zijn niet af te leiden.
+compatibility.deprecated	The matched document type is deprecated but remains usable for existing documents.	Le type de document trouvé est obsolète, mais reste utilisable pour les documents existants.	Der gefundene Dokumenttyp ist veraltet, bleibt aber für bestehende Dokumente nutzbar.	El tipo de documento encontrado está obsoleto, pero sigue siendo válido para los documentos existentes.	Het gevonden documenttype is verouderd, maar blijft bruikbaar voor bestaande documenten.
+compatibility.wildcard	The SMP registration is a Peppol Wildcard Scheme entry.	L’inscription SMP est une entrée du schéma Wildcard de Peppol.	Die SMP-Registrierung ist ein Eintrag nach dem Peppol Wildcard Scheme.	El registro SMP es una entrada del esquema Wildcard de Peppol.	De SMP-registratie is een vermelding volgens het Peppol Wildcard Scheme.
+compatibility.removed	The matched Peppol document type is removed from the current eDEC code list; it cannot establish current compatibility.	Le type de document Peppol trouvé a été retiré de la liste de codes eDEC actuelle ; il n’établit pas la compatibilité actuelle.	Der gefundene Peppol-Dokumenttyp wurde aus der aktuellen eDEC-Codeliste entfernt; er belegt keine aktuelle Kompatibilität.	El tipo de documento Peppol encontrado se ha retirado de la lista de códigos eDEC actual; no acredita compatibilidad actual.	Het gevonden Peppol-documenttype is uit de huidige eDEC-codelijst verwijderd; het toont geen actuele compatibiliteit aan.
+compatibility.abstract	The matched Peppol document type is abstract and cannot be used as a concrete invoice type.	Le type de document Peppol trouvé est abstrait et ne peut pas servir de type de facture concret.	Der gefundene Peppol-Dokumenttyp ist abstrakt und kann nicht als konkreter Rechnungstyp verwendet werden.	El tipo de documento Peppol encontrado es abstracto y no puede usarse como tipo de factura concreto.	Het gevonden Peppol-documenttype is abstract en kan niet als concreet factuurtype worden gebruikt.
+compatibility.registration.removed	The matched SMP document-type registration is removed from the current eDEC code list; it cannot establish current compatibility.	L’inscription SMP du type de document trouvé a été retirée de la liste de codes eDEC actuelle ; elle n’établit pas la compatibilité actuelle.	Die gefundene SMP-Registrierung des Dokumenttyps wurde aus der aktuellen eDEC-Codeliste entfernt; sie belegt keine aktuelle Kompatibilität.	El registro SMP del tipo de documento encontrado se ha retirado de la lista de códigos eDEC actual; no acredita compatibilidad actual.	De gevonden SMP-registratie van het documenttype is uit de huidige eDEC-codelijst verwijderd; ze toont geen actuele compatibiliteit aan.
+compatibility.cannot.verify	The concrete document type definition is unavailable, so the supplied process cannot be verified.	La définition concrète du type de document est indisponible : le processus indiqué ne peut pas être vérifié.	Die konkrete Definition des Dokumenttyps fehlt, daher kann der angegebene Prozess nicht geprüft werden.	Falta la definición concreta del tipo de documento, por lo que no se puede comprobar el proceso indicado.	De concrete definitie van het documenttype ontbreekt, dus het opgegeven proces kan niet worden gecontroleerd.
+compatibility.not.allowed	The supplied process is not an allowed process for the matched document type; choose one of the allowed processes. Active allowed AS4 v2 processes: {0}.	Le processus indiqué n’est pas autorisé pour le type de document trouvé ; choisissez un processus autorisé. Processus AS4 v2 autorisés actifs : {0}.	Der angegebene Prozess ist für den gefundenen Dokumenttyp nicht zulässig; wählen Sie einen zulässigen Prozess. Aktive zulässige AS4-v2-Prozesse: {0}.	El proceso indicado no está permitido para este tipo de documento. Elija un proceso permitido. Procesos permitidos con un punto final AS4 v2 activo: {0}.	Het opgegeven proces is niet toegestaan voor het gevonden documenttype; kies een toegestaan proces. Actieve toegestane AS4 v2-processen: {0}.
+compatibility.metadata.unavailable	The document type is published, but SMP process/endpoint metadata is unavailable.	Le type de document est publié, mais les métadonnées SMP de processus et de point de terminaison sont indisponibles.	Der Dokumenttyp ist veröffentlicht, die Prozess- und Endpunktdaten des SMP sind aber nicht verfügbar.	El tipo de documento está publicado, pero no están disponibles los metadatos del SMP sobre procesos y puntos finales.	Het documenttype is gepubliceerd, maar de SMP-gegevens over proces en eindpunt zijn niet beschikbaar.
+compatibility.unresolved	The transport process is unresolved; select an allowed process.	Le processus de transport n’est pas déterminé ; choisissez un processus autorisé.	Der Transportprozess ist ungeklärt; wählen Sie einen zulässigen Prozess.	El proceso de transporte no está determinado; elija un proceso permitido.	Het transportproces is niet bepaald; kies een toegestaan proces.
+compatibility.no.allowed.set	No authoritative allowed process set is available from the bundled eDEC definition.	La définition eDEC incluse ne donne aucune liste faisant foi des processus autorisés.	Die enthaltene eDEC-Definition nennt keine verbindliche Menge zulässiger Prozesse.	La definición eDEC incluida no ofrece una lista oficial de procesos permitidos.	De meegeleverde eDEC-definitie bevat geen officiële lijst met toegestane processen.
+compatibility.active.processes	Active allowed AS4 v2 processes: {0}.	Processus AS4 v2 autorisés actifs : {0}.	Aktive zulässige AS4-v2-Prozesse: {0}.	Procesos permitidos con un punto final AS4 v2 activo: {0}.	Actieve toegestane AS4 v2-processen: {0}.
+compatibility.no.endpoint.for.process	The document type is published, but no endpoint advertises the requested allowed process.	Le type de document est publié, mais aucun point de terminaison n’annonce le processus autorisé demandé.	Der Dokumenttyp ist veröffentlicht, aber kein Endpunkt nennt den angefragten zulässigen Prozess.	El tipo de documento está publicado, pero ningún punto final anuncia el proceso solicitado.	Het documenttype is gepubliceerd, maar geen eindpunt biedt het gevraagde toegestane proces aan.
+compatibility.no.active.endpoint	The document type and process are published, but no active advertised Peppol AS4 v2 endpoint metadata is available.	Le type de document et le processus sont publiés, mais aucun point de terminaison Peppol AS4 v2 actif n’est annoncé.	Dokumenttyp und Prozess sind veröffentlicht, es gibt aber keine Daten zu einem aktiven Peppol-AS4-v2-Endpunkt.	El tipo de documento y el proceso están publicados, pero no se anuncia ningún punto final Peppol AS4 v2 activo.	Documenttype en proces zijn gepubliceerd, maar er is geen actief Peppol AS4 v2-eindpunt vermeld.
+compatibility.supported	The document type and requested process have active advertised Peppol AS4 v2 endpoint metadata.	Le type de document et le processus demandé disposent d’un point de terminaison Peppol AS4 v2 actif.	Für Dokumenttyp und angefragten Prozess ist ein aktiver Peppol-AS4-v2-Endpunkt veröffentlicht.	Se anuncia un punto final Peppol AS4 v2 activo para el tipo de documento y el proceso solicitado.	Voor het documenttype en het gevraagde proces is een actief Peppol AS4 v2-eindpunt vermeld.
+count.process.zero	0 processes	0 processus	0 Prozesse	0 procesos	0 processen
+count.process.one	1 process	1 processus	1 Prozess	1 proceso	1 proces
+count.process.many	{0} processes	{0} processus	{0} Prozesse	{0} procesos	{0} processen
+count.types.zero	0 document types	0 type de document	0 Dokumenttypen	0 tipos de documento	0 documenttypen
+count.types.one	1 document type	1 type de document	1 Dokumenttyp	1 tipo de documento	1 documenttype
+count.types.many	{0} document types	{0} types de documents	{0} Dokumenttypen	{0} tipos de documento	{0} documenttypen
+count.errors.zero	0 errors	0 erreur	0 Fehler	0 errores	0 fouten
+count.errors.one	1 error	1 erreur	1 Fehler	1 error	1 fout
+count.errors.many	{0} errors	{0} erreurs	{0} Fehler	{0} errores	{0} fouten
+count.warnings.zero	0 warnings	0 avertissement	0 Warnungen	0 advertencias	0 waarschuwingen
+count.warnings.one	1 warning	1 avertissement	1 Warnung	1 advertencia	1 waarschuwing
+count.warnings.many	{0} warnings	{0} avertissements	{0} Warnungen	{0} advertencias	{0} waarschuwingen
+month.1	Jan	janv.	Jan.	ene	jan
+month.2	Feb	févr.	Feb.	feb	feb
+month.3	Mar	mars	März	mar	mrt
+month.4	Apr	avr.	Apr.	abr	apr
+month.5	May	mai	Mai	may	mei
+month.6	Jun	juin	Juni	jun	jun
+month.7	Jul	juil.	Juli	jul	jul
+month.8	Aug	août	Aug.	ago	aug
+month.9	Sep	sept.	Sept.	sept	sep
+month.10	Oct	oct.	Okt.	oct	okt
+month.11	Nov	nov.	Nov.	nov	nov
+month.12	Dec	déc.	Dez.	dic	dec
+region.AD	Andorra	Andorre	Andorra	Andorra	Andorra
+region.AE	United Arab Emirates	Émirats arabes unis	Vereinigte Arabische Emirate	Emiratos Árabes Unidos	Verenigde Arabische Emiraten
+region.AF	Afghanistan	Afghanistan	Afghanistan	Afganistán	Afghanistan
+region.AG	Antigua and Barbuda	Antigua-et-Barbuda	Antigua und Barbuda	Antigua y Barbuda	Antigua en Barbuda
+region.AI	Anguilla	Anguilla	Anguilla	Anguila	Anguilla
+region.AL	Albania	Albanie	Albanien	Albania	Albanië
+region.AM	Armenia	Arménie	Armenien	Armenia	Armenië
+region.AO	Angola	Angola	Angola	Angola	Angola
+region.AQ	Antarctica	Antarctique	Antarktis	Antártida	Antarctica
+region.AR	Argentina	Argentine	Argentinien	Argentina	Argentinië
+region.AS	American Samoa	Samoa américaines	Amerikanisch-Samoa	Samoa Americana	Amerikaans-Samoa
+region.AT	Austria	Autriche	Österreich	Austria	Oostenrijk
+region.AU	Australia	Australie	Australien	Australia	Australië
+region.AW	Aruba	Aruba	Aruba	Aruba	Aruba
+region.AX	Åland Islands	Îles Åland	Ålandinseln	Islas Aland	Åland
+region.AZ	Azerbaijan	Azerbaïdjan	Aserbaidschan	Azerbaiyán	Azerbeidzjan
+region.BA	Bosnia and Herzegovina	Bosnie-Herzégovine	Bosnien und Herzegowina	Bosnia y Herzegovina	Bosnië en Herzegovina
+region.BB	Barbados	Barbade	Barbados	Barbados	Barbados
+region.BD	Bangladesh	Bangladesh	Bangladesch	Bangladés	Bangladesh
+region.BE	Belgium	Belgique	Belgien	Bélgica	België
+region.BF	Burkina Faso	Burkina Faso	Burkina Faso	Burkina Faso	Burkina Faso
+region.BG	Bulgaria	Bulgarie	Bulgarien	Bulgaria	Bulgarije
+region.BH	Bahrain	Bahreïn	Bahrain	Baréin	Bahrein
+region.BI	Burundi	Burundi	Burundi	Burundi	Burundi
+region.BJ	Benin	Bénin	Benin	Benín	Benin
+region.BL	Saint Barthélemy	Saint-Barthélemy	St. Barthélemy	San Bartolomé	Saint-Barthélemy
+region.BM	Bermuda	Bermudes	Bermuda	Bermudas	Bermuda
+region.BN	Brunei Darussalam	Brunei	Brunei Darussalam	Brunéi	Brunei
+region.BO	Bolivia	Bolivie	Bolivien	Bolivia	Bolivia
+region.BQ	Bonaire, Sint Eustatius and Saba	Pays-Bas caribéens	Karibische Niederlande	Caribe neerlandés	Caribisch Nederland
+region.BR	Brazil	Brésil	Brasilien	Brasil	Brazilië
+region.BS	Bahamas	Bahamas	Bahamas	Bahamas	Bahama’s
+region.BT	Bhutan	Bhoutan	Bhutan	Bután	Bhutan
+region.BV	Bouvet Island	Île Bouvet	Bouvetinsel	Isla Bouvet	Bouveteiland
+region.BW	Botswana	Botswana	Botsuana	Botsuana	Botswana
+region.BY	Belarus	Biélorussie	Belarus	Bielorrusia	Belarus
+region.BZ	Belize	Belize	Belize	Belice	Belize
+region.CA	Canada	Canada	Kanada	Canadá	Canada
+region.CC	Cocos (Keeling) Islands	Îles Cocos	Kokosinseln	Islas Cocos	Cocoseilanden
+region.CD	Congo (Democratic Republic of the)	Congo-Kinshasa	Kongo-Kinshasa	República Democrática del Congo	Congo-Kinshasa
+region.CF	Central African Republic	République centrafricaine	Zentralafrikanische Republik	República Centroafricana	Centraal-Afrikaanse Republiek
+region.CG	Congo	Congo-Brazzaville	Kongo-Brazzaville	Congo	Congo-Brazzaville
+region.CH	Switzerland	Suisse	Schweiz	Suiza	Zwitserland
+region.CI	Côte d'Ivoire	Côte d’Ivoire	Côte d’Ivoire	Côte d’Ivoire	Ivoorkust
+region.CK	Cook Islands	Îles Cook	Cookinseln	Islas Cook	Cookeilanden
+region.CL	Chile	Chili	Chile	Chile	Chili
+region.CM	Cameroon	Cameroun	Kamerun	Camerún	Kameroen
+region.CN	China	Chine	China	China	China
+region.CO	Colombia	Colombie	Kolumbien	Colombia	Colombia
+region.CR	Costa Rica	Costa Rica	Costa Rica	Costa Rica	Costa Rica
+region.CU	Cuba	Cuba	Kuba	Cuba	Cuba
+region.CV	Cabo Verde	Cap-Vert	Cabo Verde	Cabo Verde	Kaapverdië
+region.CW	Curaçao	Curaçao	Curaçao	Curazao	Curaçao
+region.CX	Christmas Island	Île Christmas	Weihnachtsinsel	Isla de Navidad	Christmaseiland
+region.CY	Cyprus	Chypre	Zypern	Chipre	Cyprus
+region.CZ	Czechia	Tchéquie	Tschechien	Chequia	Tsjechië
+region.DE	Germany	Allemagne	Deutschland	Alemania	Duitsland
+region.DJ	Djibouti	Djibouti	Dschibuti	Yibuti	Djibouti
+region.DK	Denmark	Danemark	Dänemark	Dinamarca	Denemarken
+region.DM	Dominica	Dominique	Dominica	Dominica	Dominica
+region.DO	Dominican Republic	République dominicaine	Dominikanische Republik	República Dominicana	Dominicaanse Republiek
+region.DZ	Algeria	Algérie	Algerien	Argelia	Algerije
+region.EC	Ecuador	Équateur	Ecuador	Ecuador	Ecuador
+region.EE	Estonia	Estonie	Estland	Estonia	Estland
+region.EG	Egypt	Égypte	Ägypten	Egipto	Egypte
+region.EH	Western Sahara	Sahara occidental	Westsahara	Sáhara Occidental	Westelijke Sahara
+region.ER	Eritrea	Érythrée	Eritrea	Eritrea	Eritrea
+region.ES	Spain	Espagne	Spanien	España	Spanje
+region.ET	Ethiopia	Éthiopie	Äthiopien	Etiopía	Ethiopië
+region.FI	Finland	Finlande	Finnland	Finlandia	Finland
+region.FJ	Fiji	Fidji	Fidschi	Fiyi	Fiji
+region.FK	Falkland Islands	Îles Malouines (Îles Falkland)	Falklandinseln (Malwinen)	Islas Malvinas (Islas Falkland)	Falklandeilanden (Islas Malvinas)
+region.FM	Micronesia	Micronésie	Mikronesien	Micronesia	Micronesia
+region.FO	Faroe Islands	Îles Féroé	Färöer	Islas Feroe	Faeröer
+region.FR	France	France	Frankreich	Francia	Frankrijk
+region.GA	Gabon	Gabon	Gabun	Gabón	Gabon
+region.GB	United Kingdom	Royaume-Uni	Vereinigtes Königreich	Reino Unido	Verenigd Koninkrijk
+region.GD	Grenada	Grenade	Grenada	Granada	Grenada
+region.GE	Georgia	Géorgie	Georgien	Georgia	Georgië
+region.GF	French Guiana	Guyane française	Französisch-Guayana	Guayana Francesa	Frans-Guyana
+region.GG	Guernsey	Guernesey	Guernsey	Guernesey	Guernsey
+region.GH	Ghana	Ghana	Ghana	Ghana	Ghana
+region.GI	Gibraltar	Gibraltar	Gibraltar	Gibraltar	Gibraltar
+region.GL	Greenland	Groenland	Grönland	Groenlandia	Groenland
+region.GM	Gambia	Gambie	Gambia	Gambia	Gambia
+region.GN	Guinea	Guinée	Guinea	Guinea	Guinee
+region.GP	Guadeloupe	Guadeloupe	Guadeloupe	Guadalupe	Guadeloupe
+region.GQ	Equatorial Guinea	Guinée équatoriale	Äquatorialguinea	Guinea Ecuatorial	Equatoriaal-Guinea
+region.GR	Greece	Grèce	Griechenland	Grecia	Griekenland
+region.GS	South Georgia and South Sandwich Islands	Géorgie du Sud-et-les Îles Sandwich du Sud	Südgeorgien und die Südlichen Sandwichinseln	Islas Georgia del Sur y Sandwich del Sur	Zuid-Georgia en Zuidelijke Sandwicheilanden
+region.GT	Guatemala	Guatemala	Guatemala	Guatemala	Guatemala
+region.GU	Guam	Guam	Guam	Guam	Guam
+region.GW	Guinea-Bissau	Guinée-Bissau	Guinea-Bissau	Guinea-Bisáu	Guinee-Bissau
+region.GY	Guyana	Guyana	Guyana	Guyana	Guyana
+region.HK	Hong Kong	Hong Kong	Hongkong	Hong Kong	Hongkong
+region.HM	Heard and McDonald Islands	Îles Heard-et-MacDonald	Heard und McDonaldinseln	Islas Heard y McDonald	Heard en McDonaldeilanden
+region.HN	Honduras	Honduras	Honduras	Honduras	Honduras
+region.HR	Croatia	Croatie	Kroatien	Croacia	Kroatië
+region.HT	Haiti	Haïti	Haiti	Haití	Haïti
+region.HU	Hungary	Hongrie	Ungarn	Hungría	Hongarije
+region.ID	Indonesia	Indonésie	Indonesien	Indonesia	Indonesië
+region.IE	Ireland	Irlande	Irland	Irlanda	Ierland
+region.IL	Israel	Israël	Israel	Israel	Israël
+region.IM	Isle of Man	Île de Man	Isle of Man	Isla de Man	Isle of Man
+region.IN	India	Inde	Indien	India	India
+region.IO	British Indian Ocean Territory	Territoire britannique de l’océan Indien	Britisches Territorium im Indischen Ozean	Territorio Británico del Océano Índico	Brits Indische Oceaanterritorium
+region.IQ	Iraq	Irak	Irak	Irak	Irak
+region.IR	Iran	Iran	Iran	Irán	Iran
+region.IS	Iceland	Islande	Island	Islandia	IJsland
+region.IT	Italy	Italie	Italien	Italia	Italië
+region.JE	Jersey	Jersey	Jersey	Jersey	Jersey
+region.JM	Jamaica	Jamaïque	Jamaika	Jamaica	Jamaica
+region.JO	Jordan	Jordanie	Jordanien	Jordania	Jordanië
+region.JP	Japan	Japon	Japan	Japón	Japan
+region.KE	Kenya	Kenya	Kenia	Kenia	Kenia
+region.KG	Kyrgyzstan	Kirghizstan	Kirgisistan	Kirguistán	Kirgizië
+region.KH	Cambodia	Cambodge	Kambodscha	Camboya	Cambodja
+region.KI	Kiribati	Kiribati	Kiribati	Kiribati	Kiribati
+region.KM	Comoros	Comores	Komoren	Comoras	Comoren
+region.KN	Saint Kitts and Nevis	Saint-Christophe-et-Niévès	St. Kitts und Nevis	San Cristóbal y Nieves	Saint Kitts en Nevis
+region.KP	Korea (Democratic People's Republic of)	Corée du Nord	Nordkorea	Corea del Norte	Noord-Korea
+region.KR	Korea (Republic of)	Corée du Sud	Südkorea	Corea del Sur	Zuid-Korea
+region.KW	Kuwait	Koweït	Kuwait	Kuwait	Koeweit
+region.KY	Cayman Islands	Îles Caïmans	Kaimaninseln	Islas Caimán	Kaaimaneilanden
+region.KZ	Kazakhstan	Kazakhstan	Kasachstan	Kazajistán	Kazachstan
+region.LA	Lao People's Democratic Republic	Laos	Laos	Laos	Laos
+region.LB	Lebanon	Liban	Libanon	Líbano	Libanon
+region.LC	Saint Lucia	Sainte-Lucie	St. Lucia	Santa Lucía	Saint Lucia
+region.LI	Liechtenstein	Liechtenstein	Liechtenstein	Liechtenstein	Liechtenstein
+region.LK	Sri Lanka	Sri Lanka	Sri Lanka	Sri Lanka	Sri Lanka
+region.LR	Liberia	Liberia	Liberia	Liberia	Liberia
+region.LS	Lesotho	Lesotho	Lesotho	Lesoto	Lesotho
+region.LT	Lithuania	Lituanie	Litauen	Lituania	Litouwen
+region.LU	Luxembourg	Luxembourg	Luxemburg	Luxemburgo	Luxemburg
+region.LV	Latvia	Lettonie	Lettland	Letonia	Letland
+region.LY	Libya	Libye	Libyen	Libia	Libië
+region.MA	Morocco	Maroc	Marokko	Marruecos	Marokko
+region.MC	Monaco	Monaco	Monaco	Mónaco	Monaco
+region.MD	Moldova	Moldavie	Republik Moldau	Moldavia	Moldavië
+region.ME	Montenegro	Monténégro	Montenegro	Montenegro	Montenegro
+region.MF	Saint Martin (French part)	Saint-Martin	St. Martin	San Martín	Saint-Martin
+region.MG	Madagascar	Madagascar	Madagaskar	Madagascar	Madagaskar
+region.MH	Marshall Islands	Îles Marshall	Marshallinseln	Islas Marshall	Marshalleilanden
+region.MK	North Macedonia	Macédoine du Nord	Nordmazedonien	Macedonia del Norte	Noord-Macedonië
+region.ML	Mali	Mali	Mali	Mali	Mali
+region.MM	Myanmar	Myanmar (Birmanie)	Myanmar	Myanmar (Birmania)	Myanmar (Birma)
+region.MN	Mongolia	Mongolie	Mongolei	Mongolia	Mongolië
+region.MO	Macao	Macao	Macau	Macao	Macau
+region.MP	Northern Mariana Islands	Îles Mariannes du Nord	Nördliche Marianen	Islas Marianas del Norte	Noordelijke Marianen
+region.MQ	Martinique	Martinique	Martinique	Martinica	Martinique
+region.MR	Mauritania	Mauritanie	Mauretanien	Mauritania	Mauritanië
+region.MS	Montserrat	Montserrat	Montserrat	Montserrat	Montserrat
+region.MT	Malta	Malte	Malta	Malta	Malta
+region.MU	Mauritius	Maurice	Mauritius	Mauricio	Mauritius
+region.MV	Maldives	Maldives	Malediven	Maldivas	Maldiven
+region.MW	Malawi	Malawi	Malawi	Malaui	Malawi
+region.MX	Mexico	Mexique	Mexiko	México	Mexico
+region.MY	Malaysia	Malaisie	Malaysia	Malasia	Maleisië
+region.MZ	Mozambique	Mozambique	Mosambik	Mozambique	Mozambique
+region.NA	Namibia	Namibie	Namibia	Namibia	Namibië
+region.NC	New Caledonia	Nouvelle-Calédonie	Neukaledonien	Nueva Caledonia	Nieuw-Caledonië
+region.NE	Niger	Niger	Niger	Níger	Niger
+region.NF	Norfolk Island	Île Norfolk	Norfolkinsel	Isla Norfolk	Norfolk
+region.NG	Nigeria	Nigeria	Nigeria	Nigeria	Nigeria
+region.NI	Nicaragua	Nicaragua	Nicaragua	Nicaragua	Nicaragua
+region.NL	Netherlands	Pays-Bas	Niederlande	Países Bajos	Nederland
+region.NO	Norway	Norvège	Norwegen	Noruega	Noorwegen
+region.NP	Nepal	Népal	Nepal	Nepal	Nepal
+region.NR	Nauru	Nauru	Nauru	Nauru	Nauru
+region.NU	Niue	Niue	Niue	Niue	Niue
+region.NZ	New Zealand	Nouvelle-Zélande	Neuseeland	Nueva Zelanda	Nieuw-Zeeland
+region.OM	Oman	Oman	Oman	Omán	Oman
+region.PA	Panama	Panama	Panama	Panamá	Panama
+region.PE	Peru	Pérou	Peru	Perú	Peru
+region.PF	French Polynesia	Polynésie française	Französisch-Polynesien	Polinesia Francesa	Frans-Polynesië
+region.PG	Papua New Guinea	Papouasie-Nouvelle-Guinée	Papua-Neuguinea	Papúa Nueva Guinea	Papoea-Nieuw-Guinea
+region.PH	Philippines	Philippines	Philippinen	Filipinas	Filipijnen
+region.PK	Pakistan	Pakistan	Pakistan	Pakistán	Pakistan
+region.PL	Poland	Pologne	Polen	Polonia	Polen
+region.PM	Saint Pierre and Miquelon	Saint-Pierre-et-Miquelon	St. Pierre und Miquelon	San Pedro y Miquelón	Saint-Pierre en Miquelon
+region.PN	Pitcairn Islands	Îles Pitcairn	Pitcairninseln	Islas Pitcairn	Pitcairneilanden
+region.PR	Puerto Rico	Porto Rico	Puerto Rico	Puerto Rico	Puerto Rico
+region.PS	Palestine, State of	Palestine	Palästina	Palestina	Palestina
+region.PT	Portugal	Portugal	Portugal	Portugal	Portugal
+region.PW	Palau	Palaos	Palau	Palaos	Palau
+region.PY	Paraguay	Paraguay	Paraguay	Paraguay	Paraguay
+region.QA	Qatar	Qatar	Katar	Catar	Qatar
+region.RE	Réunion	La Réunion	Réunion	Reunión	Réunion
+region.RO	Romania	Roumanie	Rumänien	Rumanía	Roemenië
+region.RS	Serbia	Serbie	Serbien	Serbia	Servië
+region.RU	Russian Federation	Russie	Russland	Rusia	Rusland
+region.RW	Rwanda	Rwanda	Ruanda	Ruanda	Rwanda
+region.SA	Saudi Arabia	Arabie saoudite	Saudi-Arabien	Arabia Saudí	Saoedi-Arabië
+region.SB	Solomon Islands	Îles Salomon	Salomonen	Islas Salomón	Salomonseilanden
+region.SC	Seychelles	Seychelles	Seychellen	Seychelles	Seychellen
+region.SD	Sudan	Soudan	Sudan	Sudán	Soedan
+region.SE	Sweden	Suède	Schweden	Suecia	Zweden
+region.SG	Singapore	Singapour	Singapur	Singapur	Singapore
+region.SH	Saint Helena	Sainte-Hélène	St. Helena	Santa Elena	Sint-Helena
+region.SI	Slovenia	Slovénie	Slowenien	Eslovenia	Slovenië
+region.SJ	Svalbard and Jan Mayen	Svalbard et Jan Mayen	Spitzbergen und Jan Mayen	Svalbard y Jan Mayen	Spitsbergen en Jan Mayen
+region.SK	Slovakia	Slovaquie	Slowakei	Eslovaquia	Slowakije
+region.SL	Sierra Leone	Sierra Leone	Sierra Leone	Sierra Leona	Sierra Leone
+region.SM	San Marino	Saint-Marin	San Marino	San Marino	San Marino
+region.SN	Senegal	Sénégal	Senegal	Senegal	Senegal
+region.SO	Somalia	Somalie	Somalia	Somalia	Somalië
+region.SR	Suriname	Suriname	Suriname	Surinam	Suriname
+region.SS	South Sudan	Soudan du Sud	Südsudan	Sudán del Sur	Zuid-Soedan
+region.ST	São Tomé and Príncipe	Sao Tomé-et-Principe	São Tomé und Príncipe	Santo Tomé y Príncipe	Sao Tomé en Principe
+region.SV	El Salvador	Salvador	El Salvador	El Salvador	El Salvador
+region.SX	Sint Maarten (Dutch part)	Saint-Martin (partie néerlandaise)	Sint Maarten	Sint Maarten	Sint-Maarten
+region.SY	Syrian Arab Republic	Syrie	Syrien	Siria	Syrië
+region.SZ	Eswatini	Eswatini	Eswatini	Esuatini	Eswatini
+region.TC	Turks and Caicos Islands	Îles Turques-et-Caïques	Turks- und Caicosinseln	Islas Turcas y Caicos	Turks- en Caicoseilanden
+region.TD	Chad	Tchad	Tschad	Chad	Tsjaad
+region.TF	French Southern Territories	Terres australes françaises	Französische Süd- und Antarktisgebiete	Territorios Australes Franceses	Franse Gebieden in de zuidelijke Indische Oceaan
+region.TG	Togo	Togo	Togo	Togo	Togo
+region.TH	Thailand	Thaïlande	Thailand	Tailandia	Thailand
+region.TJ	Tajikistan	Tadjikistan	Tadschikistan	Tayikistán	Tadzjikistan
+region.TK	Tokelau	Tokelau	Tokelau	Tokelau	Tokelau
+region.TL	Timor-Leste	Timor oriental	Timor-Leste	Timor-Leste	Oost-Timor
+region.TM	Turkmenistan	Turkménistan	Turkmenistan	Turkmenistán	Turkmenistan
+region.TN	Tunisia	Tunisie	Tunesien	Túnez	Tunesië
+region.TO	Tonga	Tonga	Tonga	Tonga	Tonga
+region.TR	Türkiye	Turquie	Türkei	Turquía	Turkije
+region.TT	Trinidad and Tobago	Trinité-et-Tobago	Trinidad und Tobago	Trinidad y Tobago	Trinidad en Tobago
+region.TV	Tuvalu	Tuvalu	Tuvalu	Tuvalu	Tuvalu
+region.TW	Taiwan	Taïwan	Taiwan	Taiwán	Taiwan
+region.TZ	Tanzania	Tanzanie	Tansania	Tanzania	Tanzania
+region.UA	Ukraine	Ukraine	Ukraine	Ucrania	Oekraïne
+region.UG	Uganda	Ouganda	Uganda	Uganda	Oeganda
+region.UM	United States Minor Outlying Islands	Îles mineures éloignées des États-Unis	Amerikanische Überseeinseln	Islas menores alejadas de EE. UU.	Kleine afgelegen eilanden van de Verenigde Staten
+region.US	United States	États-Unis	Vereinigte Staaten	Estados Unidos	Verenigde Staten
+region.UY	Uruguay	Uruguay	Uruguay	Uruguay	Uruguay
+region.UZ	Uzbekistan	Ouzbékistan	Usbekistan	Uzbekistán	Oezbekistan
+region.VA	Holy See (Vatican City State)	État de la Cité du Vatican	Vatikanstadt	Ciudad del Vaticano	Vaticaanstad
+region.VC	Saint Vincent and Grenadines	Saint-Vincent-et-les Grenadines	St. Vincent und die Grenadinen	San Vicente y las Granadinas	Saint Vincent en de Grenadines
+region.VE	Venezuela	Venezuela	Venezuela	Venezuela	Venezuela
+region.VG	British Virgin Islands	Îles Vierges britanniques	Britische Jungferninseln	Islas Vírgenes Británicas	Britse Maagdeneilanden
+region.VI	U.S. Virgin Islands	Îles Vierges des États-Unis	Amerikanische Jungferninseln	Islas Vírgenes de EE. UU.	Amerikaanse Maagdeneilanden
+region.VN	Viet Nam	Viêt Nam	Vietnam	Vietnam	Vietnam
+region.VU	Vanuatu	Vanuatu	Vanuatu	Vanuatu	Vanuatu
+region.WF	Wallis and Futuna	Wallis-et-Futuna	Wallis und Futuna	Wallis y Futuna	Wallis en Futuna
+region.WS	Samoa	Samoa	Samoa	Samoa	Samoa
+region.XK	Kosovo	Kosovo	Kosovo	Kosovo	Kosovo
+region.YE	Yemen	Yémen	Jemen	Yemen	Jemen
+region.YT	Mayotte	Mayotte	Mayotte	Mayotte	Mayotte
+region.ZA	South Africa	Afrique du Sud	Südafrika	Sudáfrica	Zuid-Afrika
+region.ZM	Zambia	Zambie	Sambia	Zambia	Zambia
+region.ZW	Zimbabwe	Zimbabwe	Simbabwe	Zimbabue	Zimbabwe
+lookup.networks	Look up {0} on the Peppol networks	Vérifier {0} sur les réseaux Peppol	Live-Suche nach {0} in Peppol-Netzen	Consultar {0} en redes Peppol	{0} opzoeken op de Peppol-netwerken
+put.this.name.in.the.peppol.search	Put this name in the Peppol search. Nothing is sent until you press Search.	Place ce nom dans la recherche Peppol. Rien n’est envoyé avant Rechercher.	Füllt die Suche aus. Versand erst mit Suchen.	Pasar el nombre a la búsqueda Peppol. Solo se envía al pulsar Buscar.	Zet deze naam in het Peppol-zoekveld. Pas bij Zoeken wordt die verstuurd.

@@ -1,0 +1,43 @@
+# Packaging Fakt-utils
+
+Use Node.js 20+ with Cargo and rustc on PATH. No npm dependencies. Run from the repository root on the target OS. Both builders consume an existing native release build, take the product version from `fakt-core`, and write under `packaging/out/`. Build the app with its default features, without `drive`.
+
+```sh
+cargo build --release --locked -p fakt-slint --bin fakt-utils-editor
+```
+
+## Windows x64
+
+```powershell
+node packaging/build-windows.mjs
+```
+
+This invokes `%LOCALAPPDATA%\tauri\NSIS\makensis.exe` (override with `MAKENSIS`) and produces `Fakt-utils-<version>-windows-x64-setup.exe`. It never launches setup. To check a build from another worktree, pass its root, e.g. `node packaging/build-windows.mjs C:\AI\fakt-utils-rust`. The script reads both the payload and Cargo metadata there. A console executable, including a `drive` build, produces a non-installable `CHECK-ONLY.exe` which aborts at startup.
+
+- The installer uses the current user's `%LOCALAPPDATA%\Fakt-utils`, HKCU and Start menu. The desktop shortcut starts unchecked and follows the existing shortcut on upgrade. Close the app first. Reinstalling replaces the files in place, with no version comparison.
+- The default Tauri NSIS installation shares this folder and HKCU uninstall entry. Setup verifies the publisher, executable, uninstall command and stored location, replaces the uninstaller and shortcuts, and removes the old `fakt-utils-desktop.exe` and Tauri installation values. It leaves user settings and WebView2 alone. A custom Tauri location, an unrecognized existing folder or conflicting user shortcut stops setup. Remove a custom Tauri installation separately before switching.
+- Java v2.4.9 uses Inno Setup, a separate app ID, Program Files and all-users shortcuts. It stays installed. Identically named per-user shortcuts may take precedence in Windows. Setup ignores `/D=`, checks for Java files and never runs another uninstaller. Neither package registers file associations.
+- Edit `files` in `build-windows.mjs` to add a sidecar such as a PDF DLL. This list generates both install and removal commands. Keep obsolete filenames in `retired` and include any additional third-party terms. Uninstall removes matching shortcuts and known files, then removes the folder only if empty.
+
+## Linux
+
+```sh
+node packaging/build-linux.mjs
+```
+
+Use a GNU/Linux amd64 or arm64 build with `dpkg-deb` and GNU tar. The optional argument is the source worktree root. The script packages the same tree twice, with a desktop entry and hicolor icons. The Debian package installs into `/usr` and sorts prereleases such as `2.4.9~RC1` before stable versions. For the tarball, unpack and run `bin/fakt-utils-editor` inside the extracted folder. For desktop integration, put the extracted `bin` and `share` under a prefix on the desktop's search paths.
+
+Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar -tzf` on the respective files. Verify the declared runtime libraries on the oldest supported distribution. The dependency list is maintained by hand.
+
+## Notices and assets
+
+Both builders generate `THIRD-PARTY-NOTICES.txt`. To run just that step for the host or a specific target, use
+
+```sh
+node packaging/notices.mjs
+node packaging/notices.mjs x86_64-unknown-linux-gnu
+```
+
+Cargo's cache must already cover the locked workspace for the selected target. The script combines offline Cargo metadata with the normal dependency tree of `fakt-slint` to avoid workspace feature unification and exclude build tools, procedural macros and tests. It includes licence texts from cached packages, the Slint royalty-free terms, Cascadia Mono, Source Sans Pro and the upstream port inventory. Keep the Slint attribution in Help > About. Review new dependencies and embedded assets before release.
+
+The icon, Apache licence and attribution are from the Java v2.4.9 release. The PNGs come from the matching Rust desktop icon set. Taffy's published crate omits [its MIT licence](https://github.com/DioxusLabs/taffy/blob/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE), so a versioned copy is included here.

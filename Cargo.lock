@@ -1816,6 +1816,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "fakt-views"
+version = "0.1.0"
+dependencies = [
+ "fakt-core",
+ "java-compat",
+ "regex",
+ "roxmltree",
+ "same-file",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "fakt-xpath"
 version = "0.1.0"
 dependencies = [

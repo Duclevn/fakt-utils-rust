@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fakt-utils
+Comment=Open, check and edit electronic invoices
+Exec=fakt-utils-editor %f
+Icon=fakt-utils-editor
+Terminal=false
+Categories=Office;Finance;

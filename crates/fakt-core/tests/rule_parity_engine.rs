@@ -11,7 +11,8 @@ fn every_registered_program_loads() {
         if !seen.insert(p) {
             continue;
         }
-        let result = match e {
+        let result = match e.inner() {
+            Executor::Partial { .. } => panic!("nested partial execution: {p}"),
             Executor::Xsd { .. } => {
                 let sources = e
                     .schema_sources()

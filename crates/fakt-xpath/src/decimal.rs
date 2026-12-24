@@ -1,0 +1,185 @@
+//! XPath decimals are finite base-ten numbers. Keep all digits until an
+//! operation explicitly rounds, including when evaluating numeric literals.
+use num_bigint::BigInt;
+use num_traits::{Signed, Zero};
+use std::cmp::Ordering;
+
+#[derive(Clone, Debug)]
+pub struct Decimal {
+    coefficient: BigInt,
+    scale: u32,
+}
+
+fn power(n: u32) -> BigInt {
+    BigInt::from(10).pow(n)
+}
+
+impl From<BigInt> for Decimal {
+    fn from(coefficient: BigInt) -> Self {
+        Self {
+            coefficient,
+            scale: 0,
+        }
+    }
+}
+
+impl std::ops::Neg for Decimal {
+    type Output = Self;
+    fn neg(self) -> Self {
+        Self {
+            coefficient: -self.coefficient,
+            ..self
+        }
+    }
+}
+
+impl PartialEq for Decimal {
+    fn eq(&self, other: &Self) -> bool {
+        self.compare(other) == Ordering::Equal
+    }
+}
+
+impl Decimal {
+    pub fn parse(text: &str) -> Option<Self> {
+        let text = text.trim_matches([' ', '\t', '\r', '\n']);
+        let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+        let (whole, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+        let digits = [whole, fraction].concat();
+        if !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let mut coefficient = BigInt::parse_bytes(digits.as_bytes(), 10)?;
+        if text.starts_with('-') {
+            coefficient = -coefficient;
+        }
+        Some(Self {
+            coefficient,
+            scale: fraction.len().try_into().ok()?,
+        })
+    }
+
+    pub fn plain(&self) -> String {
+        let mut digits = self.coefficient.to_string();
+        if self.scale == 0 || self.is_zero() {
+            return digits;
+        }
+        let sign = usize::from(self.coefficient.is_negative());
+        let scale = self.scale as usize;
+        digits.insert_str(
+            sign,
+            &"0".repeat((scale + 1 + sign).saturating_sub(digits.len())),
+        );
+        digits.insert(digits.len() - scale, '.');
+        digits
+            .trim_end_matches('0')
+            .trim_end_matches('.')
+            .to_owned()
+    }
+
+    pub fn is_zero(&self) -> bool {
+        self.coefficient.is_zero()
+    }
+
+    pub fn abs(mut self) -> Self {
+        self.coefficient = self.coefficient.abs();
+        self
+    }
+
+    fn scaled(&self, scale: u32) -> BigInt {
+        if self.scale == scale {
+            self.coefficient.clone()
+        } else {
+            &self.coefficient * power(scale - self.scale)
+        }
+    }
+
+    pub fn compare(&self, other: &Self) -> Ordering {
+        let scale = self.scale.max(other.scale);
+        self.scaled(scale).cmp(&other.scaled(scale))
+    }
+
+    pub fn integer(&self) -> BigInt {
+        &self.coefficient / power(self.scale)
+    }
+
+    pub fn round(self, places: i64, mode: Round) -> Self {
+        let drop = i64::from(self.scale).saturating_sub(places);
+        if drop <= 0 {
+            return self;
+        }
+        if drop as u64 > self.coefficient.bits() + 1 && matches!(mode, Round::Even | Round::Nearest)
+        {
+            return BigInt::zero().into();
+        }
+        let factor = power(drop as u32);
+        let mut q = &self.coefficient / &factor;
+        let remainder = &self.coefficient % &factor;
+        let up = match mode {
+            Round::Floor => remainder.is_negative(),
+            Round::Ceiling => remainder.is_positive(),
+            Round::Even | Round::Nearest => match (remainder.abs() * 2u8).cmp(&factor) {
+                Ordering::Less => false,
+                Ordering::Greater => true,
+                Ordering::Equal => match mode {
+                    Round::Even => q.bit(0),
+                    _ => remainder.is_positive(),
+                },
+            },
+        };
+        if up {
+            q += remainder.signum();
+        }
+        if places < 0 {
+            q *= power(places.unsigned_abs() as u32);
+        }
+        Self {
+            coefficient: q,
+            scale: places.max(0) as u32,
+        }
+    }
+
+    pub fn arithmetic(
+        self,
+        op: crate::ast::ArithOp,
+        other: Self,
+    ) -> Result<crate::Atomic, crate::XPathError> {
+        use crate::ast::ArithOp::*;
+        use crate::{Atomic, XPathError};
+        if matches!(op, Div | IDiv | Mod) && other.is_zero() {
+            return Err(XPathError::Arithmetic("division by zero".into()));
+        }
+        let mut scale = self.scale.max(other.scale);
+        let coefficient = match op {
+            Add => self.scaled(scale) + other.scaled(scale),
+            Sub => self.scaled(scale) - other.scaled(scale),
+            Mod => self.scaled(scale) % other.scaled(scale),
+            IDiv => return Ok(Atomic::Int(self.scaled(scale) / other.scaled(scale))),
+            Mul => {
+                scale = self
+                    .scale
+                    .checked_add(other.scale)
+                    .ok_or_else(|| XPathError::Arithmetic("decimal scale overflow".into()))?;
+                self.coefficient * other.coefficient
+            }
+            Div => {
+                // Saxon 13 Calculator.internalDecimalDivide uses HALF_DOWN.
+                scale = 18 + self.scale.saturating_sub(other.scale);
+                let x = self.scaled(other.scale + scale);
+                let y = other.coefficient;
+                let mut q = &x / &y;
+                if (&x % &y).abs() * 2u8 > y.abs() {
+                    q += x.signum() * y.signum();
+                }
+                q
+            }
+        };
+        Ok(Atomic::Dec(Self { coefficient, scale }))
+    }
+}
+
+pub enum Round {
+    Nearest,
+    Even,
+    Floor,
+    Ceiling,
+}

@@ -31,6 +31,8 @@ pub struct Prerequisite {
 
 #[derive(Debug)]
 pub enum Executor {
+    /// Validate exactly one element selected from the envelope.
+    Partial { selector: Prerequisite, inner: &'static Executor },
     /// An XML Schema; `files` are the schema documents it needs (indices into the file table).
     Xsd { resource: &'static str, files: &'static [u16] },
     /// A Schematron compiled to XSLT, with the error levels phive overrides by assertion id.
@@ -38,9 +40,17 @@ pub enum Executor {
 }
 
 impl Executor {
+    pub fn inner(&self) -> &Executor {
+        match self {
+            Executor::Partial { inner, .. } => inner,
+            _ => self,
+        }
+    }
+
     /// The resource path as phive names it (some have a leading `/`).
     pub fn resource(&self) -> &'static str {
         match self {
+            Executor::Partial { inner, .. } => inner.resource(),
             Executor::Xsd { resource, .. } | Executor::Schematron { resource, .. } => resource,
         }
     }
@@ -48,6 +58,7 @@ impl Executor {
     /// The schema documents of an XSD executor, as (path, text).
     pub fn schema_sources(&self) -> Vec<(String, Arc<str>)> {
         match self {
+            Executor::Partial { inner, .. } => inner.schema_sources(),
             Executor::Xsd { files, .. } => files
                 .iter()
                 .map(|&i| {
@@ -62,6 +73,7 @@ impl Executor {
     /// The custom error level phive gives a finding with this id, if any.
     pub fn custom_level(&self, id: &str) -> Option<Level> {
         match self {
+            Executor::Partial { inner, .. } => inner.custom_level(id),
             Executor::Schematron { levels, .. } => levels.binary_search_by(|(k, _)| (*k).cmp(id)).ok().map(|i| levels[i].1),
             Executor::Xsd { .. } => None,
         }

@@ -38,6 +38,18 @@ public class DumpRegistry {
         sb.append("{\"type\":").append(q(art.getValidationType().getID()))
           .append(",\"resource\":").append(q(art.getRuleResourcePath()))
           .append(",\"stopOnError\":").append(e.isStopValidationOnError());
+        if (e instanceof com.helger.phive.xml.partial.ValidationExecutorPartial p) {
+          var ctx = p.getPartialContext();
+          if (p.getPrerequisite() != null || ctx.getMinNodeCount() != 1 || ctx.getMaxNodeCount() != 1)
+            throw new IllegalArgumentException("Unsupported partial context " + ctx);
+          sb.append(",\"partial\":").append(q(ctx.getXPath())).append(",\"bindings\":{");
+          var bindings = new java.util.StringJoiner(",");
+          ctx.getNamespaceContext().getPrefixToNamespaceURIMap().forEach((prefix, uri) -> {
+            if (ctx.getXPath().contains("/" + prefix + ":")) bindings.add(q(prefix)+":"+q(uri));
+          });
+          sb.append(bindings).append("}");
+          e = p.getWrappedExecutor();
+        }
         if (e instanceof ValidationExecutorSchematron s) {
           sb.append(",\"prerequisite\":").append(s.getPrerequisite() == null ? "null" : q(s.getPrerequisite().toString()))
             .append(",\"customErrors\":").append(q(s.getAllCustomErrorDetails()))

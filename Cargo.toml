@@ -72,7 +72,8 @@ helger-pdflayout = { path = "port-java-to-rust/helger-pdflayout" }
 java-compat = { path = "port-java-to-rust/java-compat" }
 thiserror = "2"
 roxmltree = "0.21"
-rust_decimal = { version = "1", default-features = false, features = ["std"] }
+num-bigint = "0.4"
+num-traits = "0.2"
 pulldown-cmark = { version = "0.13", default-features = false }
 regex = { version = "1", default-features = false, features = ["std", "unicode", "perf"] }
 ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }

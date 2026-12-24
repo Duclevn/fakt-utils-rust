@@ -56,6 +56,37 @@ fn numbers_and_decimals() {
 }
 
 #[test]
+fn exact_numbers_across_casts_and_operations() {
+    let huge = "9".repeat(85);
+    let tiny = "0.000000000000000000000000000000000001";
+    assert_eq!(eval_str(&format!("xs:integer('{huge}') + 1")), format!("1{}", "0".repeat(85)));
+    assert_eq!(eval_str(&format!("xs:decimal({huge}) + {tiny} - {huge}")), tiny);
+    assert_eq!(eval_str(&format!("xs:integer({huge}.1 * 10)")), format!("{huge}1"));
+    assert_eq!(eval_str(&format!("({huge}.01 * 3) div 3")), format!("{huge}.01"));
+    assert_eq!(eval_str(&format!("-{huge}.1 mod 1")), "-0.1");
+    assert_eq!(eval_str(&format!("-{huge}.1 idiv 1")), format!("-{huge}"));
+    assert_eq!(eval_str("1.0 div 2000000000000000000.0"), "0");
+    assert_eq!(eval_str("round-half-to-even(-125.0, -1)"), "-120");
+    assert_eq!(eval_str("floor(-1.0000000000000000000000000000000001)"), "-2");
+    assert_eq!(eval_str("//cbc:ID[1.0000000000000000000000000000000001]"), "");
+}
+
+#[test]
+fn xml_whitespace_in_regex_tokenization_and_casts() {
+    assert_eq!(eval_str("matches('a #b', '^a [ ] # b$', 'x')"), "true");
+    assert_eq!(eval_str("xs:token(' a \t b\u{a0} ')"), "a b\u{a0}");
+    assert_eq!(eval_str("xs:normalizedString(' a\tb ')"), " a b ");
+    for c in ['\u{a0}', '\u{2003}', '\u{202f}'] {
+        assert_eq!(eval_str(&format!(r"matches('{c}', '[\s]')")), "false");
+        assert_eq!(eval_str(&format!(r"matches('{c}', '\S')")), "true");
+        assert_eq!(eval_str(&format!("count(tokenize('a{c}b c'))")), "2");
+        for (value, ty) in [("1", "boolean"), ("2", "integer"), ("3", "decimal"), ("4", "double"), ("2026-12-24", "date")] {
+            assert_eq!(eval_str(&format!("'{value}{c}' castable as xs:{ty}")), "false");
+        }
+    }
+}
+
+#[test]
 fn comparisons_with_untyped() {
     assert_eq!(eval_str("//cbc:LineExtensionAmount > 15"), "true");
     assert_eq!(eval_str("//cbc:ID = 'INV-1'"), "true");

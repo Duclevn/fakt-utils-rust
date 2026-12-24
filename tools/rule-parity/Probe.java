@@ -51,7 +51,13 @@ public class Probe {
                 var meta = new TreeSet<String>();
                 var inner = e;
                 if (e instanceof com.helger.phive.xml.partial.ValidationExecutorPartial p) {
-                    meta.add("partial="+p.getPartialContext().getXPath());
+                    var context = p.getPartialContext();
+                    if (context.getMinNodeCount()!=1 || context.getMaxNodeCount()!=1 || p.getPrerequisite()!=null)
+                        throw new Error("unsupported partial context "+context);
+                    meta.add("partial="+context.getXPath());
+                    context.getNamespaceContext().getPrefixToNamespaceURIMap().forEach((k,u)->{
+                        if (context.getXPath().contains("/"+k+":")) meta.add("partial-ns:"+k+"="+u);
+                    });
                     inner = p.getWrappedExecutor();
                 }
                 if (inner instanceof ValidationExecutorXSD x) {
@@ -86,7 +92,10 @@ public class Probe {
             var report = service.validateXml(bytes,"test.xml",ValidationProfile.valueOf(f[2]),f[3]);
             var codes = new TreeSet<String>();
             var routes = new TreeSet<String>();
-            RuleSetVersions.of(report).ifPresent(v -> routes.add("used="+v.usedVesId()));
+            RuleSetVersions.of(report).ifPresent(v -> {
+                routes.add("used="+v.usedVesId());
+                if (!v.defaultVersion().equals(v.usedVersion())) routes.add("default="+v.defaultVersion());
+            });
             for (var i : report.issues()) {
                 if (i.code().endsWith("VESID")) routes.add(i.code()+"="+i.message());
                 if (i.blocking() || i.warning() || i.code().equals("RULES-NOT-RUN"))
@@ -99,11 +108,32 @@ public class Probe {
         }
     }
 
+    static void envelopes(Path dir) throws Exception {
+        var registry = VesRegistries.create();
+        var parser = javax.xml.parsers.DocumentBuilderFactory.newDefaultNSInstance().newDocumentBuilder();
+        for (String row : Files.readAllLines(dir.resolve("envelopes.tsv"))) {
+            var f = row.split("\t");
+            var ves = registry.getAll().stream().filter(v -> v.getID().getAsSingleID().equals(f[1])).findFirst().orElseThrow();
+            var xml = Files.readAllBytes(dir.resolve(f[0]+".xml"));
+            var doc = parser.parse(new java.io.ByteArrayInputStream(xml));
+            var source = com.helger.phive.xml.source.ValidationSourceXML.create("test.xml", doc);
+            var steps = new StringJoiner("\t");
+            for (var r : com.helger.phive.api.execute.ValidationExecutionManager.executeValidation(ves, source)) {
+                var ids = new TreeSet<String>();
+                for (var error : r.getErrorList())
+                    ids.add(error.getErrorLevel().getID()+":"+Objects.toString(error.getErrorID(), "-"));
+                steps.add(r.getValidity().name()+"["+String.join(",",ids)+"]");
+            }
+            System.out.println(row+"\t"+sha(xml)+"\t"+steps);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         if (args[0].equals("scan")) {
             scan(Path.of(args[1]),Path.of(args[3]));
             scan(Path.of(args[2]),null);
             registry();
-        } else validate(Path.of(args[0]));
+        } else if (args[0].equals("envelopes")) envelopes(Path.of(args[1]));
+        else validate(Path.of(args[0]));
     }
 }

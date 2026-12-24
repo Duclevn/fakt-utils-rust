@@ -164,7 +164,8 @@ impl Builtin {
     pub fn lexical_ok(self, v: &str) -> bool {
         use Builtin::*;
         match self {
-            AnySimpleType | String | NormalizedString | Token | AnyUri => true,
+            AnySimpleType | String | NormalizedString | Token => true,
+            AnyUri => v.match_indices('%').all(|(i, _)| v.as_bytes().get(i+1..i+3).is_some_and(|s| s.iter().all(u8::is_ascii_hexdigit))),
             Language => {
                 let mut parts = v.split('-');
                 let first = parts.next().unwrap_or("");
@@ -291,8 +292,7 @@ fn split_tz(v: &str) -> (&str, &str) {
     }
     if v.len() > 6 {
         let i = v.len() - 6;
-        let t = &v[i..];
-        if (t.starts_with('+') || t.starts_with('-')) && t.as_bytes()[3] == b':' {
+        if let Some(t) = v.get(i..) && (t.starts_with('+') || t.starts_with('-')) && t.as_bytes()[3] == b':' {
             return (&v[..i], t);
         }
     }
@@ -316,7 +316,8 @@ fn date_part_ok(d: &str) -> bool {
     if year.len() < 4 || mon.len() != 2 || day.len() != 2 {
         return false;
     }
-    if year.len() > 4 && year.starts_with('0') {
+    if (year.len() > 4 && year.starts_with('0')) || year == "0000" ||
+        !mon.bytes().chain(day.bytes()).all(|c| c.is_ascii_digit()) {
         return false;
     }
     let (Ok(y), Ok(m), Ok(dd)) = (year.parse::<i64>(), mon.parse::<u8>(), day.parse::<u8>()) else { return false };
@@ -435,7 +436,7 @@ pub struct Facets {
 
 impl Facets {
     pub fn add(&mut self, facet: &str, v: &str) -> Result<(), String> {
-        let num = |v: &str| v.trim().parse::<usize>().map_err(|_| format!("bad {facet} value '{v}'"));
+        let num = |v: &str| v.trim_ascii().parse::<usize>().map_err(|_| format!("bad {facet} value '{v}'"));
         match facet {
             "enumeration" => self.enumeration.get_or_insert_with(Vec::new).push(v.to_string()),
             "pattern" => {
@@ -459,7 +460,8 @@ impl Facets {
                 self.white_space = Some(match v {
                     "preserve" => WhiteSpace::Preserve,
                     "replace" => WhiteSpace::Replace,
-                    _ => WhiteSpace::Collapse,
+                    "collapse" => WhiteSpace::Collapse,
+                    _ => return Err(format!("bad whiteSpace value '{v}'")),
                 })
             }
             "simpleType" | "annotation" => {}
@@ -476,6 +478,8 @@ fn translate_xsd_regex(p: &str) -> String {
     while let Some(c) = chars.next() {
         match c {
             '\\' => match chars.next() {
+                Some('s') => out.push_str(r"[\x20\t\r\n]"),
+                Some('S') => out.push_str(r"[^\x20\t\r\n]"),
                 Some('i') => out.push_str(r"[\p{L}_:]"),
                 Some('I') => out.push_str(r"[^\p{L}_:]"),
                 Some('c') => out.push_str(r"[\p{L}\p{N}._:\-\u{B7}]"),
@@ -505,7 +509,21 @@ pub fn normalize(v: &str, ws: WhiteSpace) -> String {
 }
 
 pub fn compare_numbers(a: &str, b: &str) -> Option<std::cmp::Ordering> {
-    a.trim().parse::<f64>().ok()?.partial_cmp(&b.trim().parse::<f64>().ok()?)
+    // Only floating-point types can have exponents or special values.
+    let (a, b) = (a.trim_ascii(), b.trim_ascii());
+    if !decimal_ok(a) || !decimal_ok(b) {
+        return a.parse::<f64>().ok()?.partial_cmp(&b.parse::<f64>().ok()?);
+    }
+    fn parts(v: &str) -> (bool, &str, &str) {
+        let unsigned = v.trim_start_matches(['+', '-']);
+        let (i, f) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+        let (i, f) = (i.trim_start_matches('0'), f.trim_end_matches('0'));
+        (v.starts_with('-') && !(i.is_empty() && f.is_empty()), i, f)
+    }
+    let (neg, i, f) = parts(a);
+    let (other_neg, j, g) = parts(b);
+    let magnitude = (i.len(), i, f).cmp(&(j.len(), j, g));
+    Some(other_neg.cmp(&neg).then(if neg { magnitude.reverse() } else { magnitude }))
 }
 
 pub fn digits(v: &str) -> (usize, usize) {

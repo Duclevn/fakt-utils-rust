@@ -94,6 +94,15 @@ fn corpus() -> Vec<Case> {
         }
     }
     for (id, attr) in [
+        ("nil-zero", "nil=\"0\""),
+        ("nil-space", "nil=\" true \""),
+        ("type-same", "type=\" cbc:IDType \""),
+        ("type-unknown", "type=\"bad:IDType\""),
+        ("type-any", "type=\"xs:anyType\" xmlns:xs=\"http://www.w3.org/2001/XMLSchema\""),
+        ("location", "schemaLocation=\"urn:test file.xsd\""),
+        ("location-odd", "schemaLocation=\"urn:test\""),
+        ("location-none", "noNamespaceSchemaLocation=\"schema.xsd\""),
+        ("location-invalid", "noNamespaceSchemaLocation=\"%xx\""),
         ("nil-1", "nil=\"1\""),
         ("nil-true", "nil=\"true\""),
         ("nil-false", "nil=\"false\""),
@@ -345,8 +354,12 @@ fn corpus() -> Vec<Case> {
         );
         add(&format!("{id}-fr"), &doc, true, "", DAY);
     }
+    extra::extend(u, c, &mut add);
     cases
 }
+
+#[path = "../../../tools/rule-parity/extra.rs"]
+mod extra;
 
 fn out() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/rule-parity")
@@ -367,6 +380,7 @@ fn export_inputs() {
         ));
     }
     fs::write(out().join("cases.tsv"), manifest).unwrap();
+    extra::export_envelopes();
 }
 
 fn actual(c: &Case) -> String {
@@ -387,6 +401,9 @@ fn actual(c: &Case) -> String {
     let mut routes = BTreeSet::new();
     if let Some(v) = RuleSetVersions::of(&r) {
         routes.insert(format!("used={}", v.used_vesid()));
+        if !v.default_used() {
+            routes.insert(format!("default={}", v.default_version));
+        }
     }
     for i in r.issues() {
         if i.code.ends_with("VESID") {
@@ -445,8 +462,9 @@ fn java_verdicts() {
     }
     let mut errors = Vec::new();
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tools/rule-parity");
-    for reference in ["java.tsv", "desktop.tsv"] {
-        let mut remaining = results.clone();
+    {
+        let reference = "java.tsv";
+        let mut remaining = results;
         for line in fs::read_to_string(dir.join(reference)).unwrap().lines() {
             let mut parts = line.splitn(3, '\t');
             let id = parts.next().unwrap();

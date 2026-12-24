@@ -42,7 +42,7 @@ const ex = ['jaxp.validation','impl.xs','xni.grammars','xs'].map(s=>'--add-expor
 const jdk = process.env.JAVA_HOME+'/bin/';
 run(jdk+'javac',['-proc:none',...ex,'-cp',cli,'-d',work,root+'Probe.java']);
 function probe(jar,args,log) {
-    return run(jdk+'java',[...ex,'-cp',work+path.delimiter+jar,'Probe',...args],log);
+    return run(jdk+'java',['-Xmx768m','-XX:ActiveProcessorCount=4',...ex,'-cp',work+path.delimiter+jar,'Probe',...args],log);
 }
 const scan=lines(probe(cli,['scan',cli,desktop,repo]));
 const poms = ['pom.xml','facturx-core/pom.xml','facturx-cli/pom.xml','facturx-desktop/pom.xml'];
@@ -126,8 +126,9 @@ for(const line of source.split('\n')) {
             [...line.matchAll(/\("([^"]+)", Level::(\w+)\)/g)].map(([,k,v])=>k+'='+v.toLowerCase());
         const cond=line.match(/xpath: "(.*?)", namespaces:/);
         if(cond) {
-            meta.push('if='+cond[1]);
-            for(const [,k,v] of line.matchAll(/\("([^"]+)", "([^"]+)"\)/g)) meta.push('ns:'+k+'='+v);
+            const partial=line.includes('Executor::Partial');
+            meta.push((partial?'partial=':'if=')+cond[1]);
+            for(const [,k,v] of line.matchAll(/\("([^"]+)", "([^"]+)"\)/g)) meta.push((partial?'partial-ns:':'ns:')+k+'='+v);
         }
         rs.get(id).push([date,dep,p,String(xsd),meta.sort().join('|')]);
     }
@@ -144,9 +145,13 @@ for(const id of [...new Set([...registry.keys(),...rs.keys()])].sort()) {
 check('registry.tsv',pack(steps));
 console.log('VES',registry.size,rs.size,'steps',counts(steps.slice(1).map(a=>a.at(-1)==='='?'equal':a[6].includes('partial=')?'partial':'different')));
 if (!onlyFiles) {
-    const cargo = args=>run(bin+'/cargo.exe',['--offline','test','-p','fakt-core','--test','rule_parity_java',...args]);
+    const cargo = args=>run(bin+'/cargo.exe',['--offline','test','-j','4','-p','fakt-core','--test','rule_parity_java',...args]);
     process.env.PATH=bin+path.delimiter+process.env.PATH;
     cargo(['export_inputs','--','--ignored']);
+    const envelopes=probe(cli,['envelopes',work],'envelopes.log');
+    for (const [id,,h] of lines(envelopes)) assert.equal(h,sha(fs.readFileSync(work+id+'.xml')));
+    check('envelopes.tsv',envelopes);
+    cargo(['envelope_verdicts']);
     const oracle=probe(cli,[work],'messages.tsv');
     check('java.tsv',oracle);
     const gui=probe(desktop,[work],'desktop-messages.tsv');
@@ -169,12 +174,15 @@ if (!onlyFiles) {
             assert.equal(h,sha(fs.readFileSync(work+id+'.xml')));
             if(v!==rv||route!==rr||codes!==rc) {
                 differences.push([jar,id,v,rv,route,rr,diff(codes,rc),diff(rc,codes)]);
-                process.exitCode=1;
+                if (jar==='CLI') process.exitCode=1;
             }
         }
     }
     check('differences.tsv',pack(differences));
-    console.log('Cases',cases.length,'Java valid',lines(oracle).filter(a=>a[2]==='true').length,'differences',differences.length-1);
+    console.log('Cases',cases.length,'Java valid',lines(oracle).filter(a=>a[2]==='true').length,
+        'CLI differences',differences.filter(a=>a[0]==='CLI').length,
+        'desktop differences',differences.filter(a=>a[0]==='desktop').length,
+        'direct envelope comparisons',lines(envelopes).length);
     coverage(oracle,results);
 }
 

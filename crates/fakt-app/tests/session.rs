@@ -25,7 +25,7 @@ impl Measure for Plain {
 struct Folder(PathBuf);
 impl Folder {
     fn new(name: &str) -> Folder {
-        let path = std::env::temp_dir().join(format!("fakt-app-{}-{name}", std::process::id()));
+        let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-{name}", env!("CARGO_CRATE_NAME")));
         std::fs::create_dir_all(&path).unwrap();
         Folder(path)
     }

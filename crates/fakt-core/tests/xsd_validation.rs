@@ -30,7 +30,7 @@ fn cii(country: Country, format: Format) -> String {
 }
 
 fn facturx(name: &str) -> String {
-    let dir = std::env::temp_dir().join(format!("fakt-test-{}-xsd-{name}", std::process::id()));
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-xsd-{name}", env!("CARGO_CRATE_NAME")));
     std::fs::create_dir_all(&dir).unwrap();
     let pdf = dir.join("test.pdf");
     std::fs::write(&pdf, fakt_core::facturx_pdf::convert_to_facturx(ubl(Country::France, Format::FacturxEn16931).as_bytes()).unwrap()).unwrap();
@@ -147,7 +147,7 @@ fn a_valid_invoice_has_no_note_about_rules_that_did_not_run() {
 #[test]
 fn a_schema_error_blocks_the_save() {
     let xml = ubl(Country::Belgium, Format::PeppolBis);
-    let dir = std::env::temp_dir().join(format!("fakt-test-{}-xsd-save", std::process::id()));
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-xsd-save", env!("CARGO_CRATE_NAME")));
     std::fs::create_dir_all(&dir).unwrap();
     let target = dir.join("invoice.xml");
     std::fs::write(&target, &xml).unwrap();

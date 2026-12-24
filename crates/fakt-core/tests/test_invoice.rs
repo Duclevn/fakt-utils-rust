@@ -246,7 +246,7 @@ fn check(invoice: &TestInvoice, name: &str, dir: &std::path::Path, problems_out:
 
 #[test]
 fn every_offered_document_is_valid() {
-    let dir = std::env::temp_dir().join(format!("fakt-test-{}-every-offered", std::process::id()));
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-every-offered", env!("CARGO_CRATE_NAME")));
     std::fs::create_dir_all(&dir).unwrap();
     let mut found: Vec<String> = Vec::new();
     for day in ["2027-01-03", "2027-01-04"] {
@@ -281,7 +281,7 @@ fn text_survives_into_xml_and_page() {
     let description = "A & B <C> \"ł\" ß";
     let invoice = TestInvoice::new(Country::Germany, Format::ZugferdEn16931, Process::Billing, false, "T-1", day(), "", None,
         vec![line(description, "1.125", "12.3456", "19").unwrap()], vec![]).unwrap();
-    let dir = std::env::temp_dir().join(format!("fakt-test-{}-text-survives", std::process::id()));
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-text-survives", env!("CARGO_CRATE_NAME")));
     std::fs::create_dir_all(&dir).unwrap();
     let pdf = dir.join("text.pdf");
     std::fs::write(&pdf, fakt_core::facturx_pdf::convert_to_facturx(&invoice.to_ubl()).unwrap()).unwrap();

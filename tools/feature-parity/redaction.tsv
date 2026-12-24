@@ -4,8 +4,8 @@ cii-attribute.xml	changed	true
 cii-bank.xml	same	false
 cii-baseline.xml	same	false
 cii-contact.xml	changed	true
-cii-custom.xml	refused	true
-cii-embedded.xml	refused	true
+cii-custom.xml	same, told	true
+cii-embedded.xml	same, told	true
 cii-filename.xml	same	false
 cii-person.xml	same	false
 cii-remarks.xml	same values	true
@@ -55,8 +55,8 @@ ubl-attribute.xml	changed	true
 ubl-bank.xml	same	false
 ubl-baseline.xml	same	false
 ubl-contact.xml	changed	true
-ubl-custom.xml	refused	true
-ubl-embedded.xml	refused	true
+ubl-custom.xml	same, told	true
+ubl-embedded.xml	same, told	true
 ubl-filename.xml	changed	true
 ubl-person.xml	same	false
 ubl-remarks.xml	same values	true

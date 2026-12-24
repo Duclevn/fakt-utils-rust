@@ -315,7 +315,7 @@ mod tests {
         let source = dir.join("source.pdf");
         std::fs::write(
             &source,
-            fakt_core::facturx_pdf::anonymize_to_facturx(xml).unwrap(),
+            fakt_core::facturx_pdf::anonymize_to_facturx(xml).unwrap().bytes,
         )
         .unwrap();
         let before = std::fs::read(&source).unwrap();

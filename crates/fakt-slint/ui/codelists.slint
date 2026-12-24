@@ -1,6 +1,5 @@
-import { ListView } from "std-widgets.slint";
 import { Theme, Icons, Icon } from "theme.slint";
-import { LightScrollBar, PageHeader, PartTab, Field, Choice, Scroll, Value, Link, CopyButton, FlatButton, Focus } from "controls.slint";
+import { ListView, LightScrollBar, PageHeader, PartTab, Field, Choice, Scroll, Value, PageLink, CopyButton, FlatButton, Focus } from "controls.slint";
 
 export struct CodeColumn { header: string, width: float, mono: bool }
 export struct CodeRow { cells: [string], code: string, state: string, state-tone: int, label: string }
@@ -95,6 +94,10 @@ component Table inherits Card {
     changed shown => { root.show(); }
     init => { root.show(); }
     keys := FocusScope {
+        accessible-role: AccessibleRole.list;
+        accessible-label: CodeLists.name-of-list;
+        accessible-delegate-focus: CodeLists.selected;
+        accessible-item-count: CodeLists.rows.length;
         key-pressed(event) => {
             if event.modifiers.control {
                 if event.text == "c" || event.text == "C" {
@@ -151,16 +154,14 @@ component Table inherits Card {
             Rectangle {
                 vertical-stretch: 1;
                 list := ListView {
-                    vertical-scrollbar-policy: always-off;
-                    horizontal-scrollbar-policy: always-off;
-                    accessible-role: AccessibleRole.list;
-                    accessible-label: CodeLists.name-of-list;
                     for row[i] in CodeLists.rows : Rectangle {
                         width: list.width - 16px;
                         height: 30px;
                         background: CodeLists.selected == i || touch.has-hover ? Theme.row-hover : transparent;
                         accessible-role: list-item;
                         accessible-label: row.label;
+                        accessible-item-index: i;
+                        accessible-item-selectable: true;
                         accessible-item-selected: CodeLists.selected == i;
                         accessible-action-default => { CodeLists.select(i); }
                         if CodeLists.selected == i : Rectangle { x: 0; width: 3px; height: 29px; y: 0; background: keys.has-focus ? Theme.focus : Theme.row-edge; }
@@ -320,13 +321,14 @@ export component CodeListsPage inherits Rectangle {
             Text { text: CodeLists.release; color: Theme.text-soft; vertical-alignment: center; overflow: elide; min-width: 0px; }
             VerticalLayout {
                 alignment: center;
-                Link { text: "docs.peppol.eu"; tip: CodeLists.source; clicked => { CodeLists.open-source(); } }
+                PageLink { text: "docs.peppol.eu"; tip: CodeLists.source; clicked => { CodeLists.open-source(); } }
             }
         }
         Rectangle {
             height: 27px;
             clip: true;
             accessible-role: tab-list;
+            accessible-label: @tr("Peppol code lists");
             HorizontalLayout {
                 x: 0;
                 alignment: start;

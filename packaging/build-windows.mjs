@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, join, resolve } from 'node:path';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, delimiter, join, resolve } from 'node:path';
 import { here, notices, out, root } from './notices.mjs';
 
 const workspace = resolve(process.argv[2] ?? root);
@@ -11,6 +11,9 @@ const exe = readFileSync(join(release, app));
 const pe = exe.readUInt32LE(0x3c);
 if (exe.readUInt16LE(0) !== 0x5a4d || exe.readUInt32LE(pe) !== 0x4550 ||
     exe.readUInt16LE(pe + 4) !== 0x8664) throw Error('Expected an x64 Windows executable');
+
+// A clean Windows does not have it, and setup does not bring it: .cargo/config.toml links it in.
+if (/vcruntime\d+\.dll/i.test(exe.toString('latin1'))) throw Error('The executable needs the Visual C++ runtime: build it from the repository root');
 
 // The drive feature gives this otherwise GUI-only binary a console subsystem.
 const checkOnly = exe.readUInt16LE(pe + 24 + 68) !== 2;
@@ -43,7 +46,14 @@ for (const name of retired) include.push('  Delete "$INSTDIR\\' + name + '"');
 include.push('!macroend');
 writeFileSync(join(out, 'payload.nsh'), '\uFEFF' + include.join('\n') + '\n');
 
-const compiler = process.env.MAKENSIS ?? join(process.env.LOCALAPPDATA, 'tauri/NSIS/makensis.exe');
+const places = [
+    ...(process.env.PATH ?? '').split(delimiter),
+    join(process.env['ProgramFiles(x86)'] ?? '', 'NSIS'),
+    join(process.env.LOCALAPPDATA ?? '', 'tauri/NSIS'),
+];
+const compiler = process.env.MAKENSIS ??
+    places.filter(Boolean).map(dir => join(dir, 'makensis.exe')).find(file => existsSync(file));
+if (!compiler) throw Error('NSIS is missing: install it, or name makensis.exe in MAKENSIS');
 execFileSync(compiler, ['/V3', '/WX', ...(checkOnly ? ['/DCHECK_ONLY'] : []), '/DVERSION=' + version,
     '/DVERSIONINFO=' + version.split(/[-+]/)[0] + '.0', 'installer.nsi'],
     { cwd: here, stdio: 'inherit' });

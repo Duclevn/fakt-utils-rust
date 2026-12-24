@@ -30,7 +30,7 @@ pub enum Question {
     Leave(After, Vec<Ticket>),
     /// Whether to end the app although the user waits for something.
     Busy,
-    /// A new PDF; whether to open it.
+    /// A new file; whether to open it.
     Made(PathBuf),
     /// Whether to open this page of the web.
     Page(&'static str),
@@ -232,7 +232,6 @@ impl App {
         self.close_page();
         // The panel is about the invoice that goes away.
         self.shut_lookup();
-        self.ui.set_drawer_open(false);
         let profile = {
             let state = &mut *self.state.borrow_mut();
             state.panel.active = None;
@@ -438,7 +437,9 @@ impl App {
         }
         // A file that was made is there; one that was opened, or an update, is of no use any more.
         let is_leaving = matches!(self.state.borrow().after, Some(After::Quit));
-        if is_leaving && matches!(news, News::PdfMade(_) | News::Anonymized(_) | News::Created(..) | News::Opened(_) | News::Updates(_)) {
+        // Not without a word about what a copy may still tell.
+        let is_silent = matches!(&news, News::Anonymized(copy) if copy.check.is_none());
+        if is_leaving && (is_silent || matches!(news, News::PdfMade(_) | News::Created(..) | News::Opened(_) | News::Updates(_))) {
             return self.then();
         }
         match news {
@@ -568,8 +569,20 @@ impl App {
             News::Anonymized(copy) => {
                 self.remember(&copy.path);
                 self.ui.set_status(copy.announce.into());
-                self.refresh();
-                self.focus();
+                let Some(check) = copy.check else {
+                    self.refresh();
+                    return self.focus();
+                };
+                let words = words::Ask {
+                    title: check.title.into(),
+                    message: check.text,
+                    yes: lang.text("open.the.copy").into(),
+                    cancel: lang.text("close").into(),
+                    details: check.places,
+                    weight: Weight::Warning,
+                    ..words::Ask::default()
+                };
+                self.ask(Question::Made(copy.path), words);
             }
             News::Created(created, file) => {
                 self.remember(&created.path);

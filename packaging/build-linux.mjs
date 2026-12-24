@@ -36,6 +36,10 @@ for (const size of ['128x128', '256x256']) {
     files.push([join(assets, size + '.png'), 'share/icons/hicolor/' + size + '/apps/' + app + '.png']);
 }
 
+// The binary runs with the glibc it was linked to, or a newer one.
+const glibc = [...elf.toString('latin1').matchAll(/GLIBC_2\.(\d+)/g)].reduce((most, [, minor]) => Math.max(most, minor), 0);
+if (!glibc) throw Error('Cannot tell which glibc the executable needs');
+
 const control = [
     'Package: ' + app,
     'Version: ' + debVersion,
@@ -43,7 +47,7 @@ const control = [
     'Section: office',
     'Priority: optional',
     'Maintainer: Fakt-utils',
-    'Depends: libc6, libgcc-s1, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libxcb1, libxkbcommon-x11-0, libxcursor1, libxi6, libxrandr2',
+    'Depends: libc6 (>= 2.' + glibc + '), libgcc-s1, libdbus-1-3, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxkbcommon-x11-0, libxcursor1, libxi6',
     'Recommends: xdg-desktop-portal | zenity',
     'Description: Fakt-utils electronic invoice editor',
     ' Open, check and edit electronic invoices locally.',

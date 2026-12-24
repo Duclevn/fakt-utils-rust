@@ -62,7 +62,7 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
             .map_err(|e| e.to_string()),
         "vissub" => fakt_core::visualize::substituted_for_oracle(&read()?).map_err(|e| e.to_string()),
         "visast" => fakt_core::visualize::ast_for_oracle(&read()?).map_err(|e| e.to_string()),
-        "anon" => fakt_core::anonymize::anonymize_xml(&read()?).map(|x| String::from_utf8_lossy(&x).to_string()).map_err(|e| e.to_string()),
+        "anon" => fakt_core::anonymize::anonymize_xml(&read()?).map(|x| String::from_utf8_lossy(&x.bytes).to_string()).map_err(|e| e.to_string()),
         "pep" => {
             let xml = read()?;
             let mut out = String::new();
@@ -131,7 +131,7 @@ fn main() {
             let f: fn(&[u8]) -> fakt_core::Result<Vec<u8>> = match p[0] {
                 "tofx" => fakt_core::facturx_pdf::convert_to_facturx,
                 "toxr" => fakt_core::facturx_pdf::convert_to_zugferd_xrechnung,
-                "anonfx" => fakt_core::facturx_pdf::anonymize_to_facturx,
+                "anonfx" => |xml| Ok(fakt_core::facturx_pdf::anonymize_to_facturx(xml)?.bytes),
                 _ => fakt_core::visualize::visualize_xml_into_pdf,
             };
             match std::fs::read(p[1]).map_err(|e| e.to_string()).and_then(|x| f(&x).map_err(|e| e.to_string())) {

@@ -19,6 +19,33 @@ fn main() {
     let told = Command::new(std::env::var_os("RUSTC").expect("Cargo names it")).arg("--version").output().expect("the compiler did not run");
     let version = String::from_utf8_lossy(&told.stdout).split(' ').nth(1).unwrap_or_default().to_string();
     println!("cargo::rustc-env=FAKT_RUST={version}");
+
+    #[cfg(windows)]
+    describe_the_file();
+}
+
+/// What Windows shows of the file itself: its icon in Explorer, its name in the Task Manager, its version.
+#[cfg(windows)]
+fn describe_the_file() {
+    const ICON: &str = "../../packaging/assets/Fakt-utils.ico";
+    const PRODUCT: &str = "../fakt-core/Cargo.toml";
+    println!("cargo::rerun-if-changed={ICON}\ncargo::rerun-if-changed={PRODUCT}");
+    let manifest = std::fs::read_to_string(PRODUCT).expect("fakt-core is beside this crate");
+    let version = manifest.lines().find_map(|l| l.strip_prefix("version = \"")?.strip_suffix('"')).expect("it has a version");
+    let number = version.split(['-', '+']).next().unwrap_or_default().replace('.', ",");
+    let icon = std::fs::canonicalize(ICON).expect("the icon is there");
+    let icon = icon.to_str().expect("the path is text").trim_start_matches(r"\\?\").replace('\\', "/");
+    let about = [("CompanyName", "Fakt-utils"), ("FileDescription", "Fakt-utils"), ("FileVersion", version), ("LegalCopyright", "Copyright Le Minh Duc"), ("ProductName", "Fakt-utils"), ("ProductVersion", version)];
+    let about: String = about.iter().map(|(key, value)| format!("VALUE \"{key}\", \"{value}\"\n")).collect();
+    // 0x4: a program; 0x409, 1200: English in Unicode.
+    let script = format!(
+        "1 ICON \"{icon}\"\n1 VERSIONINFO\nFILEVERSION {number},0\nPRODUCTVERSION {number},0\nFILEOS 0x4\nFILETYPE 0x1\nBEGIN\n\
+         BLOCK \"StringFileInfo\"\nBEGIN\nBLOCK \"040904B0\"\nBEGIN\n{about}END\nEND\n\
+         BLOCK \"VarFileInfo\"\nBEGIN\nVALUE \"Translation\", 0x409, 1200\nEND\nEND\n"
+    );
+    let file = Path::new(&std::env::var_os("OUT_DIR").expect("Cargo names it")).join("file.rc");
+    std::fs::write(&file, script).expect("the output folder can be written to");
+    embed_resource::compile(&file, embed_resource::NONE).manifest_required().expect("the resource compiler of the Windows SDK did not run");
 }
 
 /// Writes the table as the files Slint takes translations from, one for each language, and gives their folder.

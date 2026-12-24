@@ -1,4 +1,3 @@
-import { ListView } from "std-widgets.slint";
 import { Theme, Icons, Icon } from "theme.slint";
 
 // The menus of the window. One at a time is open.
@@ -261,6 +260,15 @@ export component Link inherits FlatButton {
     height: Theme.row;
     pad: 8px;
     corner: 5px;
+}
+
+// A link to a web page or to another page of the app: blue, not in the accent colour of a command.
+export component PageLink inherits Link {
+    ink: self.hovered ? Theme.link-hover : Theme.link;
+    ground-hover: transparent;
+    ground-armed: transparent;
+    height: 17px;
+    pad: 1px;
 }
 
 // The same on the dark card.
@@ -529,6 +537,30 @@ export global Lists {
     pure callback starting([string], string, int) -> int;
 }
 
+// Slint makes only the rows in sight of a list that has this name and these properties. Its own one has scroll bars
+// and tells a screen reader that it is a list. Then the rows are not the children of what has the keyboard, and the
+// screen reader cannot be told which row that is on.
+export component ListView {
+    out property <length> visible-width <=> flickable.width;
+    out property <length> visible-height <=> flickable.height;
+    in-out property <length> content-width <=> flickable.content-width;
+    in-out property <length> content-height <=> flickable.content-height;
+    in-out property <length> content-x <=> flickable.content-x;
+    in-out property <length> content-y <=> flickable.content-y;
+    min-height: 50px;
+    min-width: 50px;
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+    preferred-height: 100%;
+    preferred-width: 100%;
+    flickable := Flickable {
+        mouse-drag-pan-enabled: false;
+        width: parent.width;
+        height: parent.height;
+        @children
+    }
+}
+
 // One of several values, chosen from a list.
 export component Choice inherits Rectangle {
     in property <string> label;
@@ -644,6 +676,10 @@ export component Choice inherits Rectangle {
             clip: true;
             list-keys := FocusScope {
                 in-out property <int> at: -1;
+                accessible-role: AccessibleRole.list;
+                accessible-label: root.label;
+                accessible-delegate-focus: self.at;
+                accessible-item-count: root.entries.length;
                 function go(i: int) {
                     self.at = max(0, min(root.entries.length - 1, i));
                     if list.content-y + self.at * 27px < 0px {
@@ -694,6 +730,8 @@ export component Choice inherits Rectangle {
                         background: list-keys.at == i ? Theme.accent : transparent;
                         accessible-role: list-item;
                         accessible-label: entry;
+                        accessible-item-index: i;
+                        accessible-item-selectable: true;
                         accessible-item-selected: list-keys.at == i;
                         accessible-action-default => { list-keys.take(i); }
                         Text { x: 8px; width: parent.width - 16px; text: entry; color: list-keys.at == i ? Theme.on-accent : Theme.text; vertical-alignment: center; overflow: elide; accessible-role: none; }
@@ -1086,6 +1124,7 @@ export component PartTab inherits Rectangle {
     horizontal-stretch: 0;
     accessible-role: tab;
     accessible-label: root.count == "" ? root.text : root.text + " " + root.count;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-action-default => { root.chosen(); }
     keys := FocusScope {

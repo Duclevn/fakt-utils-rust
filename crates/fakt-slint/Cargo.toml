@@ -38,3 +38,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphic
 
 [build-dependencies]
 slint-build = "=1.19.1"
+
+[target.'cfg(windows)'.build-dependencies]
+# The icon and the version of the .exe file.
+embed-resource = "3"

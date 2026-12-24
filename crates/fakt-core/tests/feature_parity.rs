@@ -257,7 +257,7 @@ fn cross_write() {
                 "fx.pdf" => convert_to_facturx(BASE)?,
                 "zug.pdf" => convert_to_zugferd_xrechnung(&xr)?,
                 "ubl.pdf" => convert_to_facturx(&xr)?,
-                "anon.pdf" => anonymize_to_facturx(BASE)?,
+                "anon.pdf" => anonymize_to_facturx(BASE)?.bytes,
                 "unsigned.pdf" => {
                     return save_unsigned_facturx_copy(
                         &dir.join("pdf/s01_signature.pdf"),
@@ -522,7 +522,8 @@ fn compare_redaction() {
         } else {
             Some(fs::read_to_string(path.with_extension("xml.java")).unwrap())
         };
-        let rust = result.ok().map(|x| String::from_utf8(x).unwrap());
+        let is_told = result.as_ref().is_ok_and(|x| !x.review.is_empty());
+        let rust = result.ok().map(|x| String::from_utf8(x.bytes).unwrap());
         if let Some(s) = &rust {
             fs::write(path.with_extension("xml.rust"), s).unwrap();
             let account_and_line_data = [
@@ -545,7 +546,8 @@ fn compare_redaction() {
                 "Lyon",
                 "69003",
             ];
-            if PERSONAL.iter().chain(&account_and_line_data).any(|key| s.contains(key)) {
+            // What stays is told to the user.
+            if !is_told && PERSONAL.iter().chain(&account_and_line_data).any(|key| s.contains(key)) {
                 leaks.push(file.to_owned());
             }
         }
@@ -562,7 +564,7 @@ fn compare_redaction() {
             "changed"
         };
         let exposed = java.as_ref().is_some_and(|s| PERSONAL.iter().any(|key| s.contains(key)));
-        report.push(format!("{file}\t{outcome}\t{exposed}"));
+        report.push(format!("{file}\t{outcome}{}\t{exposed}", if is_told { ", told" } else { "" }));
     }
     fs::write(work().join("redaction.tsv"), report.join("\n")).unwrap();
     assert!(leaks.is_empty(), "{leaks:?}");
@@ -575,7 +577,7 @@ fn compare_redaction() {
 }
 
 #[test]
-fn personal_data_cannot_hide_in_metadata_or_longer_strings() {
+fn personal_data_in_metadata_or_longer_strings_goes_or_is_told() {
     for source in [include_str!("data/anonymize-ubl.xml"), include_str!("data/anonymize-cii.xml")] {
         for case in [
             source.replace("Consulting service", "Project ATELIERS DUPONT SARL, Paris"),
@@ -584,18 +586,15 @@ fn personal_data_cannot_hide_in_metadata_or_longer_strings() {
             source.replace("Consulting service", "Service<!--PRIV--><?info PRIV?>"),
             source.replace("Consulting service", "<x:Client xmlns:x=\"urn:custom\">PRIV</x:Client>"),
         ] {
-            let output = match fakt_core::anonymize::anonymize_xml(case.as_bytes()) {
-                Ok(bytes) => String::from_utf8(bytes).unwrap(),
-                Err(e) => e.to_string(),
-            };
-            for key in PERSONAL {
-                assert!(!output.to_uppercase().contains(&key.to_uppercase()), "{key} survived");
-            }
+            let copy = fakt_core::anonymize::anonymize_xml(case.as_bytes()).unwrap();
+            let output = String::from_utf8(copy.bytes).unwrap().to_uppercase();
+            let stays = PERSONAL.iter().any(|key| output.contains(&key.to_uppercase()));
+            assert_eq!(stays, !copy.review.is_empty(), "{:?}", copy.review);
         }
     }
     let src = include_str!("data/anonymize-ubl.xml").replace("<cbc:ID>1</cbc:ID>", "<cbc:ID>INV-2026-0042</cbc:ID>");
-    let xml = fakt_core::anonymize::anonymize_xml(src.as_bytes()).unwrap();
-    assert!(!String::from_utf8(xml).unwrap().contains("INV-2026-0042"));
+    let copy = fakt_core::anonymize::anonymize_xml(src.as_bytes()).unwrap();
+    assert!(copy.review.is_empty() && !String::from_utf8(copy.bytes).unwrap().contains("INV-2026-0042"));
 }
 
 // Fast regression subset using the Java-generated fixtures, without a JVM.

@@ -170,6 +170,7 @@ Runtime	Environnement	Laufzeitumgebung	Entorno de ejecución	Runtime
 SMP & AP	SMP & AP	SMP & AP	SMP & AP	SMP & AP
 Save	Enregistrer	Speichern	Guardar	Opslaan
 Save (Ctrl+S)	Enregistrer (Ctrl+S)	Speichern (Strg+S)	Guardar (Ctrl+S)	Opslaan (Ctrl+S)
+Save as	Enregistrer sous	Speichern unter	Guardar como	Opslaan als
 Saved	Enregistré	Gespeichert	Guardado	Opgeslagen
 Search	Rechercher	Suchen	Buscar	Zoeken
 Search Peppol	Rechercher sur Peppol	Peppol durchsuchen	Buscar en Peppol	Peppol doorzoeken
@@ -206,6 +207,7 @@ Validate	Valider	Validieren	Validar	Valideren
 Validate again	Revalider	Erneut validieren	Volver a validar	Opnieuw valideren
 Validate checks this invoice with the selected rule set	Valider avec le jeu de règles choisi	Mit gewähltem Regelwerk validieren	Validar con las reglas elegidas	Valideren met gekozen regelset
 Validate the current XML with the {} rules (F5)	Valider le XML actuel avec les règles {} (F5)	Aktuelles XML mit den Regeln „{}“ validieren (F5)	Validar el XML actual con las reglas {} (F5)	Huidige XML valideren met de regels {} (F5)
+Validate your invoice	Valider la facture	Rechnung validieren	Validar factura	Factuur valideren
 Validate · {}	Valider · {}	Validieren · {}	Validar · {}	Valideren · {}
 Validating…	Validation…	Validierung…	Validando…	Valideren…
 Validation could not run	Validation impossible	Validierung nicht möglich	No se pudo validar	Validatie niet mogelijk
@@ -238,3 +240,4 @@ verb => Edit	Modifier	Bearbeiten	Editar	Bewerken
 {} theme	Thème {}	Design {}	Tema {}	Thema {}
 {}, unsaved	{}, non enregistré	{}, ungespeichert	{}, sin guardar	{}, niet opgeslagen
 ↑↓ choose    Enter run    Esc close	↑↓ choisir    Entrée exécuter    Échap fermer	↑↓ wählen    Eingabe ausführen    Esc schließen	↑↓ elegir    Intro ejecutar    Esc cerrar	↑↓ kiezen    Enter uitvoeren    Esc sluiten
+Views of the invoice	Vues de la facture	Ansichten der Rechnung	Vistas de la factura	Weergaven van de factuur

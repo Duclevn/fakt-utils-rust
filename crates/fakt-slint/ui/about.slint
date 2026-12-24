@@ -1,6 +1,6 @@
 import { AboutSlint, ListView } from "std-widgets.slint";
 import { Theme, Icons, Icon, Logo } from "theme.slint";
-import { PageHeader, PartTab, Field, Scroll, Value, Link, OutlineButton, Focus } from "controls.slint";
+import { PageHeader, PartTab, Field, Scroll, Value, Link, PageLink, OutlineButton, Focus } from "controls.slint";
 
 export struct AboutFact { name: string, text: string }
 export struct ReleaseView { version: string, changes: [AboutFact] }
@@ -41,13 +41,6 @@ component Fact inherits HorizontalLayout {
     Value { text: root.value; label: root.name + " " + root.value; ink: Theme.text-soft; }
 }
 // Words that open a page.
-component PageLink inherits Link {
-    ink: self.hovered ? Theme.link-hover : Theme.link;
-    ground-hover: transparent;
-    ground-armed: transparent;
-    height: 17px;
-    pad: 1px;
-}
 component Web inherits HorizontalLayout {
     in property <string> text;
     in property <string> url;
@@ -235,6 +228,7 @@ export component AboutPage inherits Rectangle {
                         alignment: start;
                         spacing: 22px;
                         accessible-role: tab-list;
+                        accessible-label: @tr("About Fakt-utils");
                         if !root.wide : PartTab { page: true; text: @tr("About"); selected: root.part == 0; chosen => { root.part = 0; } }
                         PartTab { page: true; text: @tr("Change log"); selected: root.part == 1; chosen => { root.part = 1; } }
                         PartTab { page: true; text: @tr("Libraries"); selected: root.part == 2; chosen => { root.part = 2; } }

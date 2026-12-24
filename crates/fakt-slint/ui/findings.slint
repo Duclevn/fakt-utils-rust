@@ -1,6 +1,5 @@
-import { ListView } from "std-widgets.slint";
 import { Theme, Icons, Icon } from "theme.slint";
-import { FlatButton, AmberButton, CopyButton, Choice, Link, LightScrollBar, Scroll, Value, Action, Menu } from "controls.slint";
+import { ListView, FlatButton, AmberButton, CopyButton, Choice, Link, LightScrollBar, Scroll, Value, Action, Menu } from "controls.slint";
 import { FindingView, FindingCard, MissingTag } from "finding.slint";
 
 // A finding, or the name of a set over its findings.
@@ -20,6 +19,7 @@ export enum CheckState { never, running, current, out-of-date, failed }
 component Cell inherits Text {
     vertical-alignment: center;
     overflow: elide;
+    // Said here and where it is used: Slint takes a text out only then.
     accessible-role: none;
 }
 
@@ -188,10 +188,10 @@ export component FindingsDrawer inherits Rectangle {
                         text: root.has-result ? (self.visible ? @tr("XML changed · Was: {}", root.outcome()) : root.outcome()) : "";
                         color: Theme.text;
                     }
-                    if root.check == CheckState.current && root.errors > 0 : Part { text: @tr("{n} error" | "{n} errors" % root.errors); color: Theme.drawer-error; }
-                    if root.check == CheckState.current && root.warnings > 0 : Part { text: root.errors > 0 ? ", " : @tr("passed with "); }
-                    if root.check == CheckState.current && root.warnings > 0 : Part { text: @tr("{n} warning" | "{n} warnings" % root.warnings); color: Theme.drawer-warning; }
-                    if root.check == CheckState.current && root.errors == 0 && root.warnings == 0 : Part { text: @tr("passed"); color: Theme.drawer-passed; }
+                    if root.check == CheckState.current && root.errors > 0 : Part { text: @tr("{n} error" | "{n} errors" % root.errors); color: Theme.drawer-error; accessible-role: none; }
+                    if root.check == CheckState.current && root.warnings > 0 : Part { text: root.errors > 0 ? ", " : @tr("passed with "); accessible-role: none; }
+                    if root.check == CheckState.current && root.warnings > 0 : Part { text: @tr("{n} warning" | "{n} warnings" % root.warnings); color: Theme.drawer-warning; accessible-role: none; }
+                    if root.check == CheckState.current && root.errors == 0 && root.warnings == 0 : Part { text: @tr("passed"); color: Theme.drawer-passed; accessible-role: none; }
                     if root.rules-not-run && root.check == CheckState.current : Text { text: @tr(" (rules not run)"); color: Theme.text; vertical-alignment: center; }
                 }
                 if root.check == CheckState.out-of-date : VerticalLayout {
@@ -211,7 +211,7 @@ export component FindingsDrawer inherits Rectangle {
                     }
                 }
                 Text {
-                    text: root.check == CheckState.never ? @tr("Validate checks this invoice with the selected rule set")
+                    text: root.check == CheckState.never ? (root.open ? "" : @tr("Validate checks this invoice with the selected rule set"))
                         : root.has-result && root.versions.length == 0 && root.rules != "" ? root.rules-caption + ": " + root.rules : "";
                     color: Theme.text-soft;
                     vertical-alignment: center;
@@ -333,13 +333,17 @@ export component FindingsDrawer inherits Rectangle {
                 padding-left: 30px;
                 padding-right: 8px + root.bar-room;
                 spacing: 10px;
-                HeadCell { width: root.code-width; text: @tr("Code"); }
-                HeadCell { horizontal-stretch: 1; text: @tr("Message"); }
-                if root.with-element : HeadCell { width: root.element-width; text: @tr("Element"); }
-                HeadCell { width: root.line-width; text: @tr("Line"); horizontal-alignment: right; }
+                HeadCell { width: root.code-width; text: @tr("Code"); accessible-role: none; }
+                HeadCell { horizontal-stretch: 1; text: @tr("Message"); accessible-role: none; }
+                if root.with-element : HeadCell { width: root.element-width; text: @tr("Element"); accessible-role: none; }
+                HeadCell { width: root.line-width; text: @tr("Line"); horizontal-alignment: right; accessible-role: none; }
             }
         }
         scope := FocusScope {
+            // The keyboard is here, and a screen reader is told of the finding it is on.
+            accessible-role: list;
+            accessible-label: @tr("Validation results");
+            accessible-delegate-focus: root.selected;
             height: root.open && root.check != CheckState.failed ? root.list-height - (root.has-list ? root.head : 0px) : 0px;
             visible: root.open && root.check != CheckState.failed;
             opacity: root.here;
@@ -384,17 +388,13 @@ export component FindingsDrawer inherits Rectangle {
                 finding-list := ListView {
                     height: parent.height - (root.has-list ? root.foot : 0px);
                     y: 0;
-                    vertical-scrollbar-policy: always-off;
-                    horizontal-scrollbar-policy: always-off;
-                    accessible-role: list;
-                    accessible-label: @tr("Validation results");
                     for finding in root.findings : Rectangle {
                         property <bool> is-selected: finding.id >= 0 && root.selected == finding.id;
                         height: root.row-high;
                         if finding.id < 0 : Rectangle {
                             accessible-role: text;
                             accessible-label: finding.message;
-                            HeadCell { x: 8px; width: parent.width - 32px; text: finding.message; }
+                            HeadCell { x: 8px; width: parent.width - 32px; text: finding.message; accessible-role: none; }
                         }
                         if finding.id >= 0 : Rectangle {
                             y: 0;
@@ -402,6 +402,8 @@ export component FindingsDrawer inherits Rectangle {
                             background: is-selected ? Theme.drawer-selected : row-touch.has-hover ? Theme.row-hover : transparent;
                             accessible-role: list-item;
                             accessible-label: (finding.error ? @tr("Error") : @tr("Warning")) + " " + finding.code + ": " + finding.message + (finding.element != "" ? ", " + finding.element : "") + (finding.line != "" ? ", " + finding.line : "");
+                            accessible-item-index: finding.id;
+                            accessible-item-selectable: true;
                             accessible-item-selected: is-selected;
                             accessible-action-default => { root.choose(finding.id); }
                             if is-selected && Theme.contrast : Rectangle { border-width: 1px; border-color: Theme.line; }
@@ -416,20 +418,20 @@ export component FindingsDrawer inherits Rectangle {
                                         alignment: center;
                                         Icon { commands: finding.error ? Icons.error : Icons.warning; fill: finding.error ? Theme.error-icon : Theme.warning-icon; }
                                     }
-                                    Cell { width: root.code-width; text: finding.code; color: Theme.text; }
+                                    Cell { width: root.code-width; text: finding.code; color: Theme.text; accessible-role: none; }
                                 }
-                                Cell { horizontal-stretch: 1; text: finding.message; color: is-selected ? Theme.text : Theme.text-soft; }
+                                Cell { horizontal-stretch: 1; text: finding.message; color: is-selected ? Theme.text : Theme.text-soft; accessible-role: none; }
                                 if root.with-element : HorizontalLayout {
                                     width: root.element-width;
                                     spacing: 6px;
-                                    HeadCell { max-width: self.preferred-width; horizontal-stretch: 1; text: finding.element; }
+                                    HeadCell { max-width: self.preferred-width; horizontal-stretch: 1; text: finding.element; accessible-role: none; }
                                     if finding.missing : VerticalLayout {
                                         alignment: center;
                                         MissingTag { error: finding.error; }
                                     }
                                     Rectangle { horizontal-stretch: 0; }
                                 }
-                                Cell { width: root.line-width; text: finding.line; color: Theme.text-soft; horizontal-alignment: right; }
+                                Cell { width: root.line-width; text: finding.line; color: Theme.text-soft; horizontal-alignment: right; accessible-role: none; }
                             }
                             row-touch := TouchArea {
                                 clicked => {
@@ -485,7 +487,7 @@ export component FindingsDrawer inherits Rectangle {
                     alignment: center;
                     VerticalLayout {
                         alignment: center;
-                        AmberButton { text: @tr("Validate"); icon: Icons.validate; clicked => { root.run(Action.validate); } }
+                        AmberButton { text: @tr("Validate your invoice"); clicked => { root.run(Action.validate); } }
                     }
                 }
             }

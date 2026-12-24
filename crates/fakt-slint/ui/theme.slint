@@ -21,7 +21,6 @@ export global Theme {
     property <color> ink-c: root.ink-of-system;
     property <color> tint-c: root.ground-of-system.mix(root.ink-of-system, 78%);
     property <color> dim-c: root.ink-of-system.mix(root.ground-of-system, 62%);
-    property <color> veil-c: root.ground-of-system.with-alpha(0.75);
     property <color> none-c: transparent;
 
     // The user wants no movement, says the system.
@@ -100,8 +99,6 @@ export global Theme {
     out property <color> sheet-thumb-hover:    root.of(#5d6878, #9aa2ae, #b9bcba, #6f604c, root.ink-c);  // -app-scroll-thumb-hover
     out property <color> tip:                  root.of(#1f2937, #323842, #353535, #173f2e, root.ink-c);  // -app-tooltip-bg
     out property <color> tip-text:             root.of(#ffffff, #d7dae0, #b9bcba, #ffffff, root.ground-c);  // -app-tooltip-ink
-    // Over the window while it asks something. Java has windows of their own for that.
-    out property <color> scrim:                root.of(#1018286b, #0b0d1099, #00000099, #2a1a106b, root.veil-c);
     // Over what is being worked on: the window under its bar, and the Document card.
     out property <color> busy:                 root.of(#f8fafdc7, #1e2227c7, #1f1f1fc7, #faf7f2c7, root.none-c);  // -app-scrim
     out property <color> busy-card:            root.of(#f7f8fab8, #21252bb8, #282828b8, #faf7f2b8, root.none-c);  // -app-card-scrim

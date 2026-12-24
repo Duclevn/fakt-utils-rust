@@ -11,9 +11,12 @@ component Edge inherits FocusScope {
     changed has-focus => { if self.has-focus { root.taken(); } }
 }
 
-// Dims the window and holds what the user has to answer first. The keyboard does not leave it.
+// Holds what the user has to answer first. As in Java the window behind it stays as it is; only the pointer and the
+// keyboard do not get there.
 component Modal inherits Rectangle {
     in property <string> title;
+    // What a screen reader says after the title.
+    in property <string> about;
     in property <length> card-width: 440px;
     callback escape;
     callback enter;
@@ -22,7 +25,6 @@ component Modal inherits Rectangle {
     property <float> here: 0;
     init => { root.here = 1; }
     animate here { duration: Theme.enter; easing: ease-out; }
-    background: Theme.scrim;
     opacity: root.here;
     TouchArea { }
     Edge { taken => { scope.focus(); } }
@@ -39,6 +41,7 @@ component Modal inherits Rectangle {
         drop-shadow-color: Theme.shadow-large;
         accessible-role: groupbox;
         accessible-label: root.title;
+        accessible-description: root.about;
         scope := FocusScope {
             focus-on-tab-navigation: false;
             // The window's own keys do not come by here.
@@ -110,6 +113,7 @@ export component Question inherits Modal {
     escape => { root.answer(Answer.cancel); }
     enter => { root.answer(root.yes != "" && !root.risky && !root.careful ? Answer.yes : Answer.cancel); }
     card-width: root.open ? 640px : 450px;
+    about: root.message;
     VerticalLayout {
         padding: 20px;
         padding-bottom: 18px;

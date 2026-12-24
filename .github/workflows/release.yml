@@ -1,6 +1,6 @@
-# Builds the desktop app for Windows, macOS and Linux when a release tag (R2.4.7, R2.4.8, ...) is
-# pushed, and attaches one installer per system to a draft release of that tag. The draft stays
-# private until it is published by hand on GitHub.
+# Builds the desktop app for Windows and Linux when a release tag (R2.4.9, R2.4.10, ...) is pushed, and attaches
+# the installers to a draft release of that tag. The draft stays private until it is published by hand on GitHub.
+# macOS is not built yet.
 name: Release
 
 on:
@@ -9,11 +9,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag, such as R2.4.7"
+        description: "Release tag, such as R2.4.9"
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -21,57 +21,73 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Windows: the NSIS installer (Fakt-utils_2.4.7_x64-setup.exe).
+          # An installer for the current user.
           - platform: windows-latest
-            rust-targets: ""
-            args: "--bundles nsis"
-          # macOS: one disk image for Apple silicon and Intel Macs.
-          - platform: macos-latest
-            rust-targets: "aarch64-apple-darwin,x86_64-apple-darwin"
-            args: "--target universal-apple-darwin --bundles dmg"
-          # Linux: an AppImage that runs on most distributions.
+            script: packaging/build-windows.mjs
+            files: packaging/out/*-setup.exe
+          # A Debian package and an archive. The oldest system there is: the app runs with its glibc or a newer one.
           - platform: ubuntu-22.04
-            rust-targets: ""
-            args: "--bundles appimage"
+            script: packaging/build-linux.mjs
+            files: |
+              packaging/out/*.deb
+              packaging/out/*.tar.gz
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Linux libraries for the webview
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.rust-targets }}
 
       - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: ". -> target"
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: NSIS
+        if: runner.os == 'Windows'
+        shell: bash
+        run: test -e "/c/Program Files (x86)/NSIS/makensis.exe" || choco install nsis -y --no-progress
+
+      # The notices are made offline from the whole workspace, not only from what the app is built of.
+      - run: cargo fetch --locked
+      - run: cargo build --release --locked -p fakt-slint --bin fakt-utils-editor
+
+      - run: node ${{ matrix.script }}
+
+      - uses: actions/upload-artifact@v4
         with:
-          projectPath: crates/fakt-desktop
-          tauriScript: npx --yes @tauri-apps/cli@2
-          tagName: ${{ inputs.tag || github.ref_name }}
-          releaseName: Fakt-utils ${{ inputs.tag || github.ref_name }}
-          releaseBody: |
-            Fakt-utils ${{ inputs.tag || github.ref_name }}, the Rust port of Fakt-utils 2.4.9.
+          name: ${{ runner.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
 
-            - Windows: run the `-setup.exe` installer.
-            - macOS: open the `.dmg` and drag Fakt-utils to Applications. The app is not signed yet:
-              the first time, right-click it and choose Open.
-            - Linux: make the `.AppImage` executable (`chmod +x`) and run it.
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
 
-            The installers are not signed, so Windows SmartScreen and macOS Gatekeeper warn on first start.
-          releaseDraft: true
-          prerelease: ${{ contains(inputs.tag || github.ref_name, 'RC') }}
-          args: ${{ matrix.args }}
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          cd files
+          sha256sum * > SHA256SUMS.txt
+          cat > ../notes.md <<EOF
+          Fakt-utils $TAG, the Rust port of Fakt-utils.
+
+          - Windows: run the \`-setup.exe\` installer.
+          - Debian and Ubuntu: \`sudo apt install ./fakt-utils-editor_*.deb\`.
+          - Other Linux: unpack the \`.tar.gz\` and run \`bin/fakt-utils-editor\`.
+
+          The installers are not signed, so Windows SmartScreen warns on first start.
+          EOF
+          candidate=
+          case "$TAG" in *RC*) candidate=--prerelease ;; esac
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Fakt-utils $TAG" --notes-file ../notes.md $candidate ./*

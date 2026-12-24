@@ -1,4 +1,4 @@
-import { Theme, Icons, Icon, Logo, CardEdge } from "theme.slint";
+import { Theme, Icons, Icon, Logo } from "theme.slint";
 import { Action, FlatButton, Link, Scroll, Hint, Focus } from "controls.slint";
 
 import { Christmas, Street } from "christmas.slint";
@@ -110,7 +110,6 @@ export component StartScreen inherits Rectangle {
     callback run(Action);
     property <bool> wide: root.width >= 820px;
     background: Theme.christmas ? #fff8eb : Theme.surface;
-    border-radius: 16px;
     clip: true;
     accessible-role: groupbox;
     accessible-label: @tr("Start screen");
@@ -130,8 +129,6 @@ export component StartScreen inherits Rectangle {
     changed all-of-it => { root.tell(); }
 
     if Theme.christmas : Street { }
-    // The picture has square corners.
-    if Theme.christmas && root.border-radius > 0px : CardEdge { edge: transparent; }
     Scroll {
         pad: 24px;
         // Christmas has the content in the sky above its street.

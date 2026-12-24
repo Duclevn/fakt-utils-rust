@@ -1,6 +1,5 @@
-import { ListView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { Field, LightScrollBar } from "controls.slint";
+import { ListView, Field, LightScrollBar } from "controls.slint";
 
 export struct PaletteRow {
     title: string,
@@ -93,8 +92,6 @@ export component CommandPalette inherits Rectangle {
             }
             list := ListView {
                 height: min(Palette.rows.length, 10) * 28px;
-                vertical-scrollbar-policy: always-off;
-                horizontal-scrollbar-policy: always-off;
                 accessible-role: AccessibleRole.list;
                 accessible-label: @tr("Commands");
                 for row[i] in Palette.rows : Rectangle {
@@ -105,6 +102,8 @@ export component CommandPalette inherits Rectangle {
                     background: self.chosen ? (row.reason == "" ? Theme.accent : Theme.hover) : touch.has-hover ? Theme.hover : transparent;
                     accessible-role: list-item;
                     accessible-label: row.label;
+                    accessible-item-index: i;
+                    accessible-item-selectable: true;
                     accessible-item-selected: self.chosen;
                     accessible-enabled: row.reason == "";
                     accessible-action-default => { Palette.run(i); }
@@ -122,6 +121,13 @@ export component CommandPalette inherits Rectangle {
             }
             HorizontalLayout {
                 padding-left: 10px;
+                // The keyboard stays in the field while the arrows go through the list, so this tells where they are.
+                Rectangle {
+                    width: 0px;
+                    accessible-role: text;
+                    accessible-label: Palette.at >= 0 && Palette.at < Palette.rows.length ? Palette.rows[Palette.at].label : "";
+                    accessible-live-region: polite;
+                }
                 Text { height: 16px; text: @tr("↑↓ choose    Enter run    Esc close"); font-size: Theme.small; color: Theme.text-soft; }
             }
         }

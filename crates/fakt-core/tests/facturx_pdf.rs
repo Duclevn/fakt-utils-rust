@@ -487,7 +487,7 @@ const SECRETS: &[&str] = &[
 fn an_anonymized_facturx_leaves_nothing_behind() {
     // The Rust build stages nothing on disk; the PDF comes back in memory.
     let _l = lock();
-    let pdf = anonymize_to_facturx(include_bytes!("data/anonymize-cii.xml")).unwrap();
+    let pdf = anonymize_to_facturx(include_bytes!("data/anonymize-cii.xml")).unwrap().bytes;
     assert!(!pdf.is_empty());
 }
 
@@ -495,7 +495,7 @@ fn an_anonymized_facturx_leaves_nothing_behind() {
 fn builds_an_anonymized_facturx_without_any_original_text() {
     let _l = lock();
     let dir = folder("anonymized");
-    let pdf = anonymize_to_facturx(include_bytes!("data/anonymize-cii.xml")).unwrap();
+    let pdf = anonymize_to_facturx(include_bytes!("data/anonymize-cii.xml")).unwrap().bytes;
     let file = dir.join("anonymized.pdf");
     std::fs::write(&file, &pdf).unwrap();
     let doc = Document::load_mem(&pdf).unwrap();

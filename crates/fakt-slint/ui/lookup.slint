@@ -1,5 +1,5 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { FlatButton, Link, Field, Choice, CopyButton, Value, Scroll, PartTab, Hint, OutlineButton, Focus } from "controls.slint";
+import { FlatButton, PageLink, Field, Choice, CopyButton, Value, Scroll, PartTab, Hint, OutlineButton, Focus } from "controls.slint";
 
 // How something stands: by a colour, and by words beside it.
 export enum Tone { none, good, warning, bad, info, busy }
@@ -473,7 +473,7 @@ export component LookupPanel inherits Rectangle {
                     }
                     if Lookup.back != "" : HorizontalLayout {
                         alignment: start;
-                        Link { icon: Icons.previous; icon-size: 14px; text: Lookup.back; clicked => { Lookup.go-back(); } }
+                        PageLink { icon: Icons.previous; icon-size: 14px; text: Lookup.back; clicked => { Lookup.go-back(); } }
                     }
                     if Lookup.shown != LookupShown.nothing : heads := Rectangle {
                         // On one line where both have room.
@@ -547,7 +547,7 @@ export component LookupPanel inherits Rectangle {
                         Text { text: Lookup.nowhere; color: Theme.text-soft; wrap: word-wrap; }
                         HorizontalLayout {
                             alignment: start;
-                            Link { text: Lookup.nowhere-link; pad: 0px; clicked => { Lookup.search-nowhere(); } }
+                            PageLink { text: Lookup.nowhere-link; pad: 0px; clicked => { Lookup.search-nowhere(); } }
                         }
                     }
                     if Lookup.state != "" : Rectangle {

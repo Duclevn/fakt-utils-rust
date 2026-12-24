@@ -32,17 +32,18 @@ component FileTab inherits Rectangle {
     border-radius: 5px;
     accessible-role: AccessibleRole.tab;
     accessible-label: root.tab.changed-text ? @tr("{}, unsaved", root.tab.title) : root.tab.title;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-action-default => { root.chosen(); }
     touch := TouchArea {
         clicked => { root.chosen(); }
         row := HorizontalLayout {
             padding-left: 9px;
-            padding-right: root.tab.made ? 4px : 9px;
+            padding-right: root.tab.made ? 1px : 9px;
             spacing: 4px;
-            VerticalLayout {
+            if !root.tab.made : VerticalLayout {
                 alignment: center;
-                Icon { commands: root.tab.made ? Icons.format : Icons.invoice; fill: root.selected ? Theme.text : Theme.text-soft; }
+                Icon { commands: Icons.invoice; fill: root.selected ? Theme.text : Theme.text-soft; }
             }
             Text {
                 text: root.tab.title + (root.tab.changed-text ? " •" : "");
@@ -54,7 +55,8 @@ component FileTab inherits Rectangle {
             }
             if root.tab.made : VerticalLayout {
                 alignment: center;
-                FlatButton { height: 18px; icon: Icons.close; icon-size: 14px; pad: 2px; ink: Theme.text-soft; label: @tr("Close {}", root.tab.title); tip: @tr("Close this output (Ctrl+W)"); clicked => { root.closed(); } }
+                padding-left: 5px;
+                FlatButton { height: 24px; icon: Icons.close; icon-size: 18px; pad: 3px; ink: root.selected ? Theme.text : Theme.text-soft; label: @tr("Close {}", root.tab.title); tip: @tr("Close this output (Ctrl+W)"); clicked => { root.closed(); } }
             }
         }
     }
@@ -222,7 +224,9 @@ component Tab inherits Rectangle {
     min-width: words.preferred-width + 4px;
     horizontal-stretch: 0;
     accessible-role: tab;
-    accessible-label: root.text;
+    // Without the mark: the tab of the file says that it is unsaved.
+    accessible-label: root.text == "XML •" ? "XML" : root.text;
+    accessible-item-selectable: true;
     accessible-item-selected: root.selected;
     accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.chosen(); } }
@@ -283,9 +287,8 @@ export component CardHeader inherits HorizontalLayout {
     in property <bool> has-visual;
     in property <bool> can-visualize;
     in property <string> why-not-visualize;
-    // What the XML was converted from, and what that means.
-    in property <string> origin;
-    in property <string> origin-tip;
+    // The XML came from a conversion.
+    in property <bool> is-made;
     in property <Menu> menu;
     callback run(Action);
     callback open-menu(Menu, length, length);
@@ -297,36 +300,25 @@ export component CardHeader inherits HorizontalLayout {
     tabs := HorizontalLayout {
         spacing: 18px;
         accessible-role: tab-list;
+        accessible-label: @tr("Views of the invoice");
         horizontal-stretch: 0;
         if root.has-pdf : Tab { text: @tr("Original PDF"); selected: root.showing == Showing.pdf; chosen => { root.run(Action.show-pdf); } }
-        Tab { text: "XML"; selected: root.showing == Showing.xml; chosen => { root.run(Action.show-xml); } }
+        Tab { text: root.changed-text ? "XML •" : "XML"; selected: root.showing == Showing.xml; chosen => { root.run(Action.show-xml); } }
         Tab { text: root.tight ? @tr("Visualize") : @tr("Visualize from XML"); selected: root.showing == Showing.visual; enabled: root.can-visualize; tip: root.can-visualize ? "" : root.why-not-visualize; chosen => { root.run(Action.show-visual); } }
     }
-    Rectangle {
-        horizontal-stretch: 1;
-        clip: true;
-        if root.origin != "" && !root.narrow : Rectangle {
-            x: 10px;
-            y: (parent.height - self.height) / 2;
-            width: min(told.preferred-width + 18px, parent.width - 10px);
-            height: 21px;
-            border-radius: 10.5px;
-            background: Theme.card-hover;
-            told := Text { x: 9px; width: parent.width - 18px; text: root.origin; font-size: Theme.small; color: Theme.card-soft; vertical-alignment: center; overflow: elide; }
-            Hint { text: root.origin-tip; }
-        }
-    }
+    Rectangle { horizontal-stretch: 1; }
     // What the words of the XML's tools need.
     words := HorizontalLayout {
         width: 0px;
         visible: false;
-        Text { text: @tr("Save"); }
+        Text { text: root.is-made ? @tr("Save as") : @tr("Save"); }
         Text { text: @tr("Pretty print"); }
         Text { text: @tr("Copy"); }
     }
-    if root.showing == Showing.xml : Tool { icon: Icons.save; text: root.narrow ? "" : @tr("Save"); label: @tr("Save (Ctrl+S)"); enabled: root.changed-text; clicked => { root.run(Action.save); } }
+    if root.showing == Showing.xml && !root.is-made : Tool { icon: Icons.save; text: root.narrow ? "" : @tr("Save"); label: @tr("Save (Ctrl+S)"); enabled: root.changed-text; clicked => { root.run(Action.save); } }
     if root.showing == Showing.xml && !root.tight : Tool { icon: Icons.format; text: root.narrow ? "" : @tr("Pretty print"); label: @tr("Pretty print XML"); clicked => { root.run(Action.pretty-print); } }
     if root.showing == Showing.xml && !root.tight : Tool { icon: Icons.copy; text: root.narrow ? "" : @tr("Copy"); label: @tr("Copy the whole XML to the clipboard"); clicked => { root.run(Action.copy-xml); } }
+    if root.showing == Showing.xml && root.is-made : Tool { icon: Icons.save; text: root.narrow ? "" : @tr("Save as"); label: @tr("Save as"); clicked => { root.run(Action.save-as); } }
     if root.showing == Showing.xml && !root.tight : Rectangle { width: 17px; Rectangle { width: 1px; height: 16px; background: Theme.card-line; } }
     if root.showing == Showing.xml : Tool { icon: Icons.search; label: @tr("Find (Ctrl+F)"); clicked => { root.run(Action.find); } }
     if root.showing != Showing.xml : Tool { icon: Icons.print; label: @tr("Print from the PDF viewer (Ctrl+P)"); enabled: Pages.count > 0; clicked => { root.run(Action.print); } }

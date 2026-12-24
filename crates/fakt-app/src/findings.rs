@@ -437,6 +437,23 @@ mod tests {
         assert!(french[0].reason != f.ghosts[0].reason && french[0].line == 4);
     }
 
+    /// A line is one of the file, however it is shown. Java's editor writes XML anew, with the root element
+    /// behind the declaration, and then counts one less; `tools/line-parity` compares the two.
+    #[test]
+    fn lines_are_those_of_the_file() {
+        let issues = [(Severity::Error, "A", "bad", "/:Invoice[1]", ""), (Severity::Error, "B", "bad", "/:Invoice[1]/c:ID[1]", "")];
+        let long = format!("<c:Note>{}</c:Note>", "x".repeat(5000));
+        for (between, lines) in [("\r\n", [2, 4]), ("\n", [2, 4]), ("", [1, 3]), ("\n\n<!-- a\nb -->\n", [5, 7])] {
+            let text = format!("<?xml version='1.0'?>{between}<Invoice xmlns='urn:i' xmlns:c='urn:c'>\n{long}\n<c:ID>1</c:ID>\n</Invoice>");
+            let f = found(report(&issues), &text);
+            assert_eq!(f.items.iter().map(|i| i.line.unwrap()).collect::<Vec<_>>(), lines);
+            let buffer = fakt_editor::buffer::Buffer::new(text, usize::MAX);
+            for item in &f.items {
+                assert_eq!(buffer.line_column(item.range.as_ref().unwrap().start).0, item.line.unwrap(), "the status line says the same");
+            }
+        }
+    }
+
     #[test]
     fn broken_xml_is_marked_where_the_parser_stopped() {
         let check = |text: &str| found(fakt_core::validate::validate_xml(text.as_bytes(), "x.xml", Default::default(), ""), text);

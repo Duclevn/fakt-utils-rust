@@ -19,12 +19,9 @@ members = [
     "port-java-to-rust/helger-pdflayout",
     "port-java-to-rust/java-compat",
     "xtask",
-    "crates/fakt-desktop",
     "crates/fakt-slint",
 ]
-# The desktop app needs the system webview (WebKitGTK on Linux) to build, so a plain
-# `cargo build` or `cargo test` leaves it out; build it with `cargo build -p fakt-desktop`.
-# The Slint app is left out for its long build; build it with `cargo build --release -p fakt-slint`.
+# The desktop app is left out for its long build; build it with `cargo build --release -p fakt-slint`.
 default-members = [
     "crates/fakt-core",
     "crates/fakt-cli",

@@ -1,5 +1,8 @@
 # Prompt cho agent trên máy của anh Duc
 
+> Tài liệu của đợt R2.4.7. Các bước dùng `crates/fakt-desktop` (bản Tauri) không còn chạy được: bản này đã
+> được bỏ. Ứng dụng hiện nay là `crates/fakt-slint`, bản cài làm theo `packaging/README.md`. Bước 2, 3 và 5 còn dùng được.
+
 Dán toàn bộ khối dưới đây cho agent (Claude Code hoặc agent khác) trên một máy có internet.
 Máy cần quyền đọc hai repo riêng tư `Duclevn/fakt-utils-rust` và `Duclevn/Fakt-utils-release`
 (ví dụ `gh auth login` bằng tài khoản của anh).

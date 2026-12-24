@@ -12,12 +12,13 @@ Check for updates reads the newest of them.
 | Path | What it holds |
 | --- | --- |
 | `crates/fakt-core` | The app's own logic, ported from `facturx-core`. Depends only on Rust crates and on `port-java-to-rust`. |
-| `crates/fakt-cli` | The `fakt-utils` command line (`inspect`, `extract`, `validate`, `save`). |
-| `crates/fakt-desktop` | The desktop app (Tauri 2): `ui/` holds its window, plain HTML, CSS and JavaScript. |
-| `crates/fakt-slint` | The new desktop app (`fakt-utils-editor`), drawn with Slint: the window and the glue, nothing else. It takes the place of `fakt-desktop` once it does all of its work. |
+| `crates/fakt-cli` | The `fakt-utils` command line (`inspect`, `extract`, `validate`, `save`, `anonymize`). |
+| `crates/fakt-slint` | The desktop app (`fakt-utils-editor`), drawn with Slint: the window and the glue, nothing else. |
 | `crates/fakt-app` | What that app does without a window: which documents are open, which text a result belongs to, work in the background, findings, reading and writing files. |
 | `crates/fakt-pages` | The pages of a PDF without a window: where they lie, which parts are wanted, and the thread that draws them. |
 | `crates/fakt-editor` | Its text editor without a window: text, undo, folds, search, keys, what is on screen. |
+| `crates/fakt-views` | The texts of the app in five languages, and what its lists, cards and forms say. |
+| `packaging/` | The Windows installer, the Debian package and the Linux archive. |
 | `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches. |
 | `xtask` | Maintenance commands, such as `cargo xtask helger-status`. |
 
@@ -33,11 +34,12 @@ gives the same text, positions and page images as the Java app on all 2178 + 725
 to a Factur-X or ZUGFeRD XRECHNUNG PDF, and anonymizing into a Factur-X PDF, give the same attached XML,
 metadata and pages as the Java app on 2903 files.
 
-The desktop app (`crates/fakt-desktop`, Tauri 2) opens, validates, edits and saves invoices with the
-same code; its release build is about 11 MB on Linux, as it uses the system's web view.
+`fakt-utils anonymize <invoice.pdf|invoice.xml> <copy.xml|copy.pdf>`, which the Java command line does not have,
+writes an anonymized copy and names the places in it that are left to check by hand.
 
-The new desktop app (`crates/fakt-slint`) opens, shows, edits, validates and saves hybrid PDF and XML invoices on
-Windows and Linux without a web view. It is built by name:
+The desktop app (`crates/fakt-slint`) opens, shows, edits, validates and saves hybrid PDF and XML invoices on
+Windows and Linux without a web view. macOS is not built yet. The app is built by name, and `packaging/README.md`
+tells how its installers are made:
 
 ```
 cargo build --release -p fakt-slint

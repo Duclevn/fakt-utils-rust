@@ -1,10 +1,11 @@
 //! `fakt-utils` command line, mirroring the Java `FacturxCli`: results as one line of JSON on
-//! standard output, failures as `{"error":"…"}` on standard error with exit code 2.
+//! standard output, failures as `{"error":"…"}` on standard error with exit code 2. `anonymize` is not in Java's.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use fakt_core::anonymize::Place;
 use fakt_core::registry::{RuleSetVersions, UNAVAILABLE_CODE};
 use fakt_core::{FaktError, ValidationProfile, ValidationReport};
 
@@ -14,6 +15,7 @@ Usage:
   fakt-utils extract <invoice.pdf> <xmlOut>
   fakt-utils validate <invoice.pdf|invoice.xml> [--rule-set-version <version>]
   fakt-utils save <invoice.pdf|invoice.xml> <editedXml>
+  fakt-utils anonymize <invoice.pdf|invoice.xml> <copy.xml|copy.pdf>
   fakt-utils --version
 ";
 
@@ -59,6 +61,10 @@ fn run(args: &[String], out: &mut String) -> Result<(), String> {
         Some("save") => {
             require_argument_count(args, 3, "save <invoice.pdf|invoice.xml> <editedXml>")?;
             save(&require_path(args, 1)?, &require_path(args, 2)?, out)
+        }
+        Some("anonymize") => {
+            require_argument_count(args, 3, "anonymize <invoice.pdf|invoice.xml> <copy.xml|copy.pdf>")?;
+            anonymize(&require_path(args, 1)?, &require_path(args, 2)?, out)
         }
         Some(other) => Err(format!("Unknown command: {other}")),
     }
@@ -141,6 +147,36 @@ fn save(invoice: &Path, edited: &Path, out: &mut String) -> Result<(), String> {
         r.error_count(),
         r.blocking_count(),
         r.warning_count()
+    ));
+    Ok(())
+}
+
+/// Never over a file that is there: nobody is asked about it here.
+fn anonymize(invoice: &Path, copy: &Path, out: &mut String) -> Result<(), String> {
+    let has_end = |path: &Path, end: &str| path.extension().is_some_and(|e| e.eq_ignore_ascii_case(end));
+    let pdf = has_end(copy, "pdf");
+    if !pdf && !has_end(copy, "xml") {
+        return Err("Name the anonymized copy .xml, or .pdf for a Factur-X PDF drawn from the anonymized CII XML.".into());
+    }
+    if copy.exists() {
+        return Err(format!("{} exists already; choose another name for the anonymized copy.", copy.display()));
+    }
+    let xml = if has_end(invoice, "pdf") { fakt_core::pdf::extract_primary_xml(invoice) } else { fakt_core::xml::read_xml_file(invoice) }.map_err(message)?;
+    let made = if pdf { fakt_core::facturx_pdf::anonymize_to_facturx(&xml) } else { fakt_core::anonymize::anonymize_xml(&xml) }.map_err(message)?;
+    let copy = std::path::absolute(copy).map_err(|e| e.to_string())?;
+    fakt_core::atomic::write_new(&copy, &made.bytes).map_err(|e| format!("Could not save the anonymized copy: {e}"))?;
+    let places = |found: &[Place]| found.iter().map(|p| format!("{{\"line\":{},\"element\":\"{}\"}}", p.line, escape(&p.element))).collect::<Vec<_>>().join(",");
+    let note = if made.review.is_empty() {
+        ""
+    } else {
+        "Not everything could be anonymized. Check these places of the copy's XML by hand before you share it: a value of the original is still there (kept), or an unknown extension was copied as it is (extensions)."
+    };
+    out.push_str(&format!(
+        "{{\"wrote\":\"{}\",\"note\":\"{}\",\"kept\":[{}],\"extensions\":[{}]}}\n",
+        escape(&copy.display().to_string()),
+        escape(note),
+        places(&made.review.kept),
+        places(&made.review.extensions)
     ));
     Ok(())
 }

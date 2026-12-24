@@ -310,7 +310,7 @@ component Form inherits Card {
                 property <string> name: adjustment.kind + " " + (i + 1);
                 property <AdjustmentState> state: TestInvoice.adjustment-states[i];
                 spacing: 7px;
-                Name { width: 88px; text: adjustment.kind; }
+                Name { width: 88px; text: adjustment.kind; accessible-role: none; }
                 Choice { horizontal-stretch: 1; label: name + ", " + @tr("applies to"); entries: TestInvoice.targets; chosen: adjustment.target; choose(target) => { TestInvoice.adjustment-target(i, target); } }
                 Entry { number: 500 + i; width: 105px; align: right; label: name + ", " + @tr("Amount"); value: adjustment.amount; invalid: state.invalid; edited(text) => { TestInvoice.adjustment-edited(i, text); } }
                 Choice { width: 82px; label: name + ", " + @tr("VAT rate"); entries: TestInvoice.rates; chosen: adjustment.rate; enabled: state.has-rate; choose(rate) => { TestInvoice.adjustment-rate(i, rate); } }

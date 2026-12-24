@@ -19,7 +19,7 @@ dựa trên test case của repo Java gốc, và so với bản Java 2.4.9 trên
 
 Ghi phiên bản: git, gh (đã đăng nhập chưa), Rust với toolchain MSVC (`rustup show`), Visual Studio Build Tools
 (C++), Node 22, JDK 25 (desktop Java 2.4.9 cần 25; nếu Maven enforcer chặn thì thêm `-Denforcer.skip=true`),
-Python 3, WebView2 runtime, và poppler (`pdftotext`, `pdftoppm`) nếu có.
+Python 3, và poppler (`pdftotext`, `pdftoppm`) nếu có.
 
 ## Bước 1. Test của Java gốc
 
@@ -51,7 +51,8 @@ Peppol Directory, so với app Java.
 
 ## Bước 5. App Windows
 
-Build bản cài trên chính máy này: `cd crates\fakt-desktop` rồi `npx --yes @tauri-apps/cli@2 build --bundles nsis`.
+Build bản cài trên chính máy này theo `packaging/README.md` (`cargo build --release -p fakt-slint`, rồi
+`node packaging/build-windows.mjs`).
 Ghi build được không, tên, dung lượng, SHA-256 file `.exe`. Cài và chạy cạnh app Java 2.4.9 (jar desktop từ bước 1).
 
 Với vài file test case (một UBL, một CII, một PDF Factur-X, một file có lỗi), so sánh hai app:

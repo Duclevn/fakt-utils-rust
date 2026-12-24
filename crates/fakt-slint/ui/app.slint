@@ -322,11 +322,11 @@ export component AppWindow inherits Window {
                     Christmas.moved();
                 }
                 if work.has-start : StartScreen {
-                    x: root.lookup-open ? work.gap : 0px;
-                    y: root.lookup-open ? work.gap : 0px;
-                    width: root.lookup-open ? work.card-width : work.width;
-                    height: work.height - 2 * self.y;
-                    border-radius: root.lookup-open ? 16px : 0px;
+                    x: 0;
+                    y: 0;
+                    // Up to the edge of the window, as far as the lookup leaves room.
+                    width: root.lookup-open ? work.card-x + work.card-width : work.width;
+                    height: work.height;
                     notice: root.notice;
                     run(action) => { root.run(action); }
                 }
@@ -374,14 +374,18 @@ export component AppWindow inherits Window {
                             has-visual: root.has-visual;
                             can-visualize: root.can-visualize;
                             why-not-visualize: root.why-not-visualize;
-                            origin: root.origin;
-                            origin-tip: root.origin-tip;
+                            is-made: root.origin != "";
                             text-zoom: root.zoom;
                             tight: work.card-width < 480px;
                             changed-text: root.changed-text;
                             menu: root.menu;
                             run(action) => { root.run(action); }
                             open-menu(menu, x, y) => { root.open-menu-at(menu, x, y); }
+                        }
+                        if root.origin != "" && root.showing == Showing.xml : Rectangle {
+                            height: 22px;
+                            Text { x: 16px; y: 6px; width: parent.width - 32px; text: root.origin; font-size: Theme.small; color: Theme.card-soft; overflow: elide; }
+                            Hint { text: root.origin-tip; }
                         }
                         // The views lie on each other: each keeps its place while another one is seen.
                         Rectangle {

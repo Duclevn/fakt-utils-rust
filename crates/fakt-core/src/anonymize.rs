@@ -10,10 +10,12 @@
 //! replaced; amounts, tax rates and categories, currencies, countries, dates, quantities, item names
 //! and the profile identifiers stay. The result is written as Saxon writes it with `indent="yes"`.
 //!
-//! Afterwards a check reads the main identity values of the original and refuses the result if one
-//! is still there, as the Java app does.
+//! Names in free text, such as an item name, and extensions the rules do not know cannot be replaced safely.
+//! The copy is made all the same, and [`Review`] says where the user has to look before sharing it. The Java
+//! app refuses the copy when a value stands alone somewhere, and is silent about one in a longer text.
 
-use std::collections::{BTreeMap, HashSet};
+use aho_corasick::AhoCorasick;
+use std::collections::{HashMap, HashSet};
 
 use crate::dom::{Document, Element, Node};
 use crate::xml::{MAX_XML_BYTES, XmlDocument};
@@ -34,6 +36,38 @@ const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
 
 /// Shorter values (a line number, a one-letter code) can match by chance and say nothing about a party.
 const MIN_CHECKED_LENGTH: usize = 3;
+
+/// An anonymized invoice, and what is left to do by hand.
+#[derive(Debug, Clone)]
+pub struct Anonymized {
+    /// The copy: UTF-8 XML, or the PDF that carries it.
+    pub bytes: Vec<u8>,
+    pub review: Review,
+}
+
+/// What the rules could not make anonymous. It never names a value: the message can end up in a bug report.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Review {
+    /// Where a value of the original that was replaced elsewhere still stands.
+    pub kept: Vec<Place>,
+    /// Extensions without rules, copied as they are.
+    pub extensions: Vec<Place>,
+}
+
+impl Review {
+    pub fn is_empty(&self) -> bool {
+        self.kept.is_empty() && self.extensions.is_empty()
+    }
+}
+
+/// An element of the copy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Place {
+    /// From 1.
+    pub line: usize,
+    /// "cac:Item \u{203a} cbc:Name"
+    pub element: String,
+}
 
 /// The syntax of an invoice the rules cover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -378,15 +412,14 @@ fn retain_qualifiers(e: &mut Element) {
 }
 
 /// The copy of `e`: `xsl:strip-space elements="*"`, then the templates.
-fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool, preserve: bool) -> Element {
+fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool, preserve: bool, replaced: &mut Vec<String>) -> Element {
     let preserve = match e.attributes.iter().find(|a| a.ns == XML_NS && a.local == "space") {
         Some(a) if a.value == "preserve" => true,
         Some(a) if a.value == "default" => false,
         _ => preserve,
     };
     let mut copy = e.alone();
-    // Unsupported extensions are rejected after the bounded serialization
-    // check. Leave their attributes intact for that size check.
+    // Nobody knows what the attributes of an extension mean: the user is told to look at it.
     if matches!(&*e.ns, CBC | CAC | RAM | CII_NS) {
         retain_qualifiers(&mut copy);
     }
@@ -397,19 +430,21 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
         Syntax::Cii => cii_rule(e, parent),
         Syntax::Ubl => ubl_rule(e, parent, grandparent, root_child),
     };
+    if matches!(rule, Some(Content::Text(_) | Content::Nothing)) {
+        replaced.push(e.text_content());
+    }
     match rule {
         Some(Content::Text(s)) => {
             if !s.is_empty() {
                 copy.children.push(Node::Text(s));
             }
         }
-        // Each text stays one of its own for [`kept_texts`]; written out they are one.
-        Some(Content::Same) => own_texts(&e.children, &mut copy.children),
+        Some(Content::Same) => copy.children.push(Node::Text(e.text_content())),
         Some(Content::Nothing) => {}
         None => {
             for n in &e.children {
                 match n {
-                    Node::Element(c) => copy.children.push(Node::Element(transform(syntax, c, Some(e), parent, false, preserve))),
+                    Node::Element(c) => copy.children.push(Node::Element(transform(syntax, c, Some(e), parent, false, preserve, replaced))),
                     Node::Text(s) if !preserve && is_xml_whitespace(s) => {}
                     other => copy.children.push(other.clone()),
                 }
@@ -419,17 +454,9 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
     copy
 }
 
-fn own_texts(nodes: &[Node], out: &mut Vec<Node>) {
-    for n in nodes {
-        match n {
-            Node::Text(_) => out.push(n.clone()),
-            Node::Element(e) => own_texts(&e.children, out),
-            _ => {}
-        }
-    }
-}
-
-fn anonymized_document(syntax: Syntax, doc: &Document) -> Document {
+/// The copy, and the texts the rules replaced in it.
+fn anonymized_document(syntax: Syntax, doc: &Document) -> (Document, Vec<String>) {
+    let mut replaced = vec![];
     let children = doc
         .children
         .iter()
@@ -441,7 +468,7 @@ fn anonymized_document(syntax: Syntax, doc: &Document) -> Document {
                 let preserve = root.attributes.iter().any(|a| a.ns == XML_NS && a.local == "space" && a.value == "preserve");
                 for c in &root.children {
                     match c {
-                        Node::Element(child) => copy.children.push(Node::Element(transform(syntax, child, Some(root), None, true, preserve))),
+                        Node::Element(child) => copy.children.push(Node::Element(transform(syntax, child, Some(root), None, true, preserve, &mut replaced))),
                         Node::Text(s) if !preserve && is_xml_whitespace(s) => {}
                         other => copy.children.push(other.clone()),
                     }
@@ -452,7 +479,7 @@ fn anonymized_document(syntax: Syntax, doc: &Document) -> Document {
             other => Some(other.clone()),
         })
         .collect();
-    Document { children }
+    (Document { children }, replaced)
 }
 
 /// `String.strip ()`.
@@ -527,100 +554,175 @@ fn is_replacement(value: &str) -> bool {
     value.to_uppercase().contains(PREFIX) || value.chars().all(|c| matches!(c, '0' | '+' | '-' | '(' | ')' | '.') || java_whitespace(c))
 }
 
-/// The original's identity values, each mapped to true when it is an identifier (checked only in
-/// the identity elements) and false when it is a name, address or contact (checked everywhere).
-fn identity_values(doc: &roxmltree::Document, syntax: Syntax) -> Vec<(String, bool)> {
-    let mut values: Vec<(String, bool)> = Vec::new();
-    let mut index: BTreeMap<String, usize> = BTreeMap::new();
+/// A value of the original that must not be in the copy, or be told of.
+struct Secret {
+    value: String,
+    /// [`folded`]
+    folded: String,
+    /// A short identifier is looked for only where identifiers of parties stand: elsewhere it means nothing.
+    in_identity: bool,
+}
+
+/// What the original says of its parties, and all else the rules replaced in it.
+fn secrets(doc: &roxmltree::Document, syntax: Syntax, replaced: &[String]) -> Vec<Secret> {
+    let is_telling = |value: &str| value.encode_utf16().count() >= MIN_CHECKED_LENGTH && !is_replacement(value);
+    let mut found: Vec<Secret> = Vec::new();
+    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut add = |value: &str, in_identity: bool| match index.get(value) {
+        // A value that is an identifier here and a name there is looked for everywhere.
+        Some(&i) => found[i].in_identity &= in_identity,
+        None => {
+            index.insert(value.to_string(), found.len());
+            found.push(Secret { value: value.to_string(), folded: folded(value), in_identity });
+        }
+    };
     for node in identity_nodes(doc, syntax) {
         let content = text_content(node);
-        let value = strip(&content).to_string();
-        if value.encode_utf16().count() < MIN_CHECKED_LENGTH || is_replacement(&value) {
-            continue;
-        }
-        let identifier = node.tag_name().name().ends_with("ID") && !value.contains('@');
-        // A value that is both an identifier and a name somewhere is checked everywhere.
-        match index.get(&value) {
-            Some(&i) => values[i].1 &= identifier,
-            None => {
-                index.insert(value.clone(), values.len());
-                values.push((value, identifier));
-            }
+        let value = strip(&content);
+        if is_telling(value) {
+            add(value, node.tag_name().name().ends_with("ID") && !value.contains('@') && value.len() < LONG);
         }
     }
-    values
+    for value in replaced.iter().map(|v| strip(v)).filter(|v| is_telling(v)) {
+        // "Mr", a floor or a building's number would be found in every invoice.
+        if value.len() >= LONG || value.chars().count() > MIN_CHECKED_LENGTH && value.contains(char::is_alphabetic) {
+            add(value, false);
+        }
+    }
+    found
 }
 
-/// Whether `name` stands in `text` as words of their own.
-fn has_words(text: &str, name: &str) -> bool {
-    text.match_indices(name).any(|(at, _)| {
-        !text[..at].ends_with(char::is_alphanumeric) && !text[at + name.len()..].starts_with(char::is_alphanumeric)
-    })
+/// From this length on a value means the same wherever it stands.
+const LONG: usize = 6;
+
+/// Upper and lower case, and blanks, make no difference to a reader.
+fn folded(text: &str) -> String {
+    normalize_space(text).to_lowercase()
 }
 
-/// The identity values that are a text of their own in `nodes`, or part of the ID of a line, which stays as it
-/// is. Written out, texts between which a comment was are one, and a name at the end of the first would no
-/// longer be found.
-fn kept_texts(nodes: &[Node], identity: &[(String, bool)], kept: &mut HashSet<String>) {
-    for n in nodes {
-        match n {
-            Node::Text(text) => {
-                let text = strip(text);
-                if identity.iter().any(|(value, is_identifier)| !is_identifier && value == text) {
-                    kept.insert(text.to_string());
-                }
-            }
-            Node::Element(e) => {
-                if e.local == "ID" && e.ns == CBC {
-                    let id: String = e.children.iter().filter_map(|n| if let Node::Text(t) = n { Some(&**t) } else { None }).collect();
-                    let names = identity.iter().filter(|(value, is_identifier)| !is_identifier && has_words(&id, value));
-                    kept.extend(names.map(|(value, _)| value.clone()));
-                }
-                kept_texts(&e.children, identity, kept);
-            }
-            _ => {}
-        }
+/// Finds [`Secret`]s in texts. An invoice can have a hundred thousand elements and as many values.
+struct Finder<'a> {
+    /// Those looked for everywhere, in the order `search` knows them by.
+    everywhere: Vec<&'a Secret>,
+    search: AhoCorasick,
+    identifiers: HashSet<&'a str>,
+    names: HashSet<&'a str>,
+}
+
+impl<'a> Finder<'a> {
+    fn new(secrets: &'a [Secret]) -> Result<Finder<'a>> {
+        let everywhere: Vec<_> = secrets.iter().filter(|s| !s.in_identity).collect();
+        let search = AhoCorasick::new(everywhere.iter().map(|s| &s.folded)).map_err(|e| FaktError::Facturx(e.to_string().into()))?;
+        let names = everywhere.iter().map(|s| &*s.value).collect();
+        Ok(Finder { search, names, identifiers: secrets.iter().filter(|s| s.in_identity).map(|s| &*s.value).collect(), everywhere })
+    }
+
+    /// Whether `text` tells one of them. A short one must not be part of a longer word or number: "Lyon" is
+    /// not in "Lyonnaise".
+    fn finds(&self, text: &str, is_figure: bool) -> bool {
+        let text = folded(text);
+        let goes_on = |a: Option<char>, b: Option<char>| {
+            a.zip(b).is_some_and(|(a, b)| a.is_alphabetic() && b.is_alphabetic() || a.is_numeric() && b.is_numeric())
+        };
+        self.search.find_overlapping_iter(&text).any(|found| {
+            let secret = &self.everywhere[found.pattern()].folded;
+            let (before, after) = (&text[..found.start()], &text[found.end()..]);
+            secret.len() >= LONG
+                || !(is_figure && secret.bytes().all(|b| b.is_ascii_digit()))
+                    && !goes_on(before.chars().next_back(), secret.chars().next())
+                    && !goes_on(secret.chars().next_back(), after.chars().next())
+        })
     }
 }
 
-/// The identity values still in the result.
-fn kept_values(result: &roxmltree::Document, syntax: Syntax, identity: &[(String, bool)]) -> HashSet<String> {
-    if identity.is_empty() {
-        return HashSet::new();
-    }
-    let anywhere: HashSet<&str> = identity.iter().filter(|(_, id)| !id).map(|(v, _)| v.as_str()).collect();
-    let identifiers: HashSet<&str> = identity.iter().filter(|(_, id)| *id).map(|(v, _)| v.as_str()).collect();
-    let mut kept: HashSet<String> = HashSet::new();
-    if !anywhere.is_empty() {
-        for n in result.root_element().descendants() {
-            if n.is_text() {
-                let v = strip(n.text().unwrap_or(""));
-                if anywhere.contains(v) {
-                    kept.insert(v.to_string());
-                }
-            } else if n.is_element() {
-                // The DOM counts the namespace declarations among the attributes.
-                let declared: Vec<String> = match n.parent_element() {
-                    Some(p) => n.namespaces().filter(|ns| !p.namespaces().any(|q| q == *ns)).map(|ns| ns.uri().to_string()).collect(),
-                    None => n.namespaces().filter(|ns| ns.name() != Some("xml")).map(|ns| ns.uri().to_string()).collect(),
-                };
-                for v in n.attributes().map(|a| a.value().to_string()).chain(declared) {
-                    let v = strip(&v);
-                    if anywhere.contains(v) {
-                        kept.insert(v.to_string());
-                    }
-                }
-            }
+/// Amounts, quantities and dates stay, and one can be the same number as a postcode.
+fn is_figure(local: &str) -> bool {
+    ["Amount", "Quantity", "Percent", "Numeric", "Rate", "Date", "Time", "DateTimeString", "DateString"].iter().any(|end| local.ends_with(end))
+}
+
+/// Goes through an element of the copy and all in it, in the order of the document.
+struct Search<'a, 'i> {
+    syntax: Syntax,
+    finder: Finder<'a>,
+    /// The same elements where they are in the text, and those that say who somebody is.
+    nodes: Vec<roxmltree::Node<'a, 'i>>,
+    identity: HashSet<roxmltree::NodeId>,
+    at: usize,
+    found: Vec<(usize, String, bool)>,
+}
+
+impl Search<'_, '_> {
+    fn go(&mut self, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool, in_extension: bool) {
+        let node = self.nodes[self.at];
+        self.at += 1;
+        let place = || (node.range().start, parent.map(|p| shortened(&p.qname()) + " \u{203a} ").unwrap_or_default() + &shortened(&e.qname()));
+        let is_extension = !is_known(&e.ns);
+        if is_extension && !in_extension {
+            let (at, element) = place();
+            self.found.push((at, element, true));
+        }
+        if self.tells_something(e, node, parent, grandparent, root_child) {
+            let (at, element) = place();
+            self.found.push((at, element, false));
+        }
+        for child in e.child_elements() {
+            self.go(child, Some(e), parent, parent.is_none(), in_extension || is_extension);
         }
     }
-    for node in identity_nodes(result, syntax) {
-        let content = text_content(node);
-        let v = strip(&content);
-        if identifiers.contains(v) {
-            kept.insert(v.to_string());
-        }
+
+    fn tells_something(&self, e: &Element, node: roxmltree::Node, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool) -> bool {
+        let own: String = e.children.iter().filter_map(|n| if let Node::Text(t) = n { Some(&**t) } else { None }).collect();
+        // What the rules wrote is no secret, though a party may be called "Company".
+        let rule = match self.syntax {
+            Syntax::Cii => cii_rule(e, parent),
+            Syntax::Ubl => ubl_rule(e, parent, grandparent, root_child),
+        };
+        let is_written = matches!(rule, Some(Content::Text(text)) if text == own) || own.starts_with(LINE_ID);
+        let is_figure = is_figure(&e.local) && own.bytes().all(|b| b.is_ascii_digit() || b"+-.,:TZ \t\r\n".contains(&b));
+        !is_written && self.finder.finds(&own, is_figure)
+            || e.attributes.iter().any(|a| self.finder.finds(&a.value, false))
+            || e.declarations.iter().any(|(_, uri)| self.finder.names.contains(strip(uri)))
+            || self.identity.contains(&node.id()) && self.finder.identifiers.contains(strip(&text_content(node)))
     }
-    kept
+}
+
+/// A name in an extension can be as long as a book.
+fn shortened(name: &str) -> String {
+    const MOST: usize = 60;
+    if name.chars().count() > MOST { name.chars().take(MOST).chain(['\u{2026}']).collect() } else { name.to_string() }
+}
+
+/// The namespaces the rules were made for.
+fn is_known(ns: &str) -> bool {
+    matches!(ns,
+        UBL_INVOICE_NS | UBL_CREDIT_NOTE_NS | CAC | CBC | CII_NS | RAM |
+        "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100" |
+        "urn:un:unece:uncefact:data:standard:QualifiedDataType:100")
+}
+
+/// What is left to look at in the copy.
+fn review(copy: &roxmltree::Document, syntax: Syntax, secrets: &[Secret]) -> Result<Review> {
+    let tree = Document::from_roxmltree(copy);
+    let mut search = Search {
+        syntax,
+        finder: Finder::new(secrets)?,
+        nodes: copy.descendants().filter(|n| n.is_element()).collect(),
+        identity: identity_nodes(copy, syntax).iter().map(|n| n.id()).collect(),
+        at: 0,
+        found: vec![],
+    };
+    if let Some(root) = tree.root() {
+        search.go(root, None, None, false, false);
+    }
+    let mut review = Review::default();
+    let (mut line, mut from) = (1, 0);
+    // The places come in the order of the text.
+    for (at, element, is_extension) in search.found {
+        line += copy.input_text()[from..at].bytes().filter(|b| *b == b'\n').count();
+        from = at;
+        if is_extension { &mut review.extensions } else { &mut review.kept }.push(Place { line, element });
+    }
+    Ok(review)
 }
 
 fn describe_root(root: roxmltree::Node) -> String {
@@ -632,7 +734,7 @@ fn describe_root(root: roxmltree::Node) -> String {
 }
 
 /// The anonymized invoice as UTF-8 XML (`XmlAnonymizationSupport.anonymize`).
-pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
+pub fn anonymize(xml: &[u8]) -> Result<Anonymized> {
     let parsed = XmlDocument::parse(xml)?;
     let doc = parsed.doc();
     let Some(syntax) = syntax_of(doc.root_element()) else {
@@ -641,10 +743,9 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
             describe_root(doc.root_element())
         ));
     };
-    let identity = identity_values(doc, syntax);
     let mut tree = Document::from_roxmltree(doc);
     drop_remarks(&mut tree.children);
-    let mut copy = anonymized_document(syntax, &tree);
+    let (mut copy, replaced) = anonymized_document(syntax, &tree);
     let mut line = 0;
     scrub_line_ids(&mut copy.children, &mut line);
     // It is written with line breaks and can be larger. A file the app cannot open is of no use.
@@ -656,42 +757,12 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
     if syntax_of(result.doc().root_element()) != Some(syntax) {
         return Err(facturx!(ANONYMIZE_RESULT, "Could not anonymize the invoice: the result is not a {} invoice.", syntax.name()));
     }
-    // An extension has no known redaction policy. Never copy it on trust.
-    if result.doc().descendants().filter(|n| n.is_element()).any(|n| {
-        !matches!(n.tag_name().namespace().unwrap_or(""),
-            UBL_INVOICE_NS | UBL_CREDIT_NOTE_NS | CAC | CBC | CII_NS | RAM |
-            "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100" |
-            "urn:un:unece:uncefact:data:standard:QualifiedDataType:100")
-    }) {
-        return Err(facturx!(ANONYMIZE_RESULT, "Could not anonymize an unsupported XML extension, so no copy was made."));
-    }
-    let mut kept = kept_values(result.doc(), syntax, &identity);
-    kept_texts(&copy.children, &identity, &mut kept);
-    // Check the parsed result too: removing a comment can join two text nodes.
-    let sensitive: Vec<_> = identity.iter().filter(|(v, id)| !*id || v.len() >= 6)
-        .map(|(v, _)| normalize_space(v).to_lowercase()).collect();
-    for node in result.doc().descendants().filter(|n| n.is_element()) {
-        let content = node.children().filter(|c| c.is_text()).filter_map(|n| n.text()).collect::<String>();
-        for value in node.attributes().map(|a| a.value()).chain([content.as_str()]) {
-            let folded = normalize_space(value).to_lowercase();
-            for original in &sensitive {
-                if folded.contains(original) {
-                    kept.insert(original.clone());
-                }
-            }
-        }
-    }
-    let kept = kept.len();
-    if kept > 0 {
-        // Never name the values: the message can end up in a bug report.
-        return Err(if kept == 1 {
-            facturx!(IDENTITY_RETAINED, "Could not anonymize the invoice: {} name, identifier or address was not replaced, so no copy was made.", kept)
-        } else {
-            facturx!(IDENTITY_RETAINED, "Could not anonymize the invoice: {} names, identifiers or addresses were not replaced, so no copy was made.", kept)
-        });
-    }
-    Ok(anonymized)
+    let review = review(result.doc(), syntax, &secrets(doc, syntax, &replaced))?;
+    Ok(Anonymized { bytes: anonymized, review })
 }
+
+/// What a line ID that says something is replaced by, before its number.
+const LINE_ID: &str = "ANONYMIZED-LINE-";
 
 // Line identifiers can repeat invoice or order identifiers. Keep short
 // numeric sequence numbers and replace free-form identifiers consistently.
@@ -705,7 +776,7 @@ fn scrub_line_ids(nodes: &mut [Node], line: &mut usize) {
                 let value = c.text_content();
                 if value.len() > 5 || !value.bytes().all(|b| b.is_ascii_digit()) {
                     *line += 1;
-                    c.set_text_content(&format!("{PREFIX}-LINE-{line}"));
+                    c.set_text_content(&format!("{LINE_ID}{line}"));
                 }
             }
         }
@@ -725,7 +796,7 @@ fn drop_remarks(nodes: &mut Vec<Node>) {
 }
 
 /// `FacturxService.anonymizeXml`.
-pub fn anonymize_xml(xml: &[u8]) -> Result<Vec<u8>> {
+pub fn anonymize_xml(xml: &[u8]) -> Result<Anonymized> {
     crate::document::require_xml_within_limit(xml)?;
     anonymize(xml)
 }

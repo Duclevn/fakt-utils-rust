@@ -1,6 +1,7 @@
 //! Conversion, anonymization and safe file targets. Pass all open paths,
 //! including the source, to operations that produce new files.
 use crate::Language;
+use fakt_core::anonymize::{Anonymized, Review};
 use fakt_core::target::{Staged, Target};
 use fakt_core::{FaktError, Result};
 use std::{
@@ -140,11 +141,12 @@ pub const LISTED_LOSSES: usize = 8;
 
 /// `lostContentList`: the first values as a bulleted list, the rest counted.
 pub fn lost_content_list(lang: Language, lost: &[String]) -> String {
-    let shown = if lost.len() <= LISTED_LOSSES {
-        lost.len()
-    } else {
-        LISTED_LOSSES - 1
-    };
+    listed(lang, lost, LISTED_LOSSES)
+}
+
+/// At most `most` lines.
+fn listed(lang: Language, lost: &[String], most: usize) -> String {
+    let shown = if lost.len() <= most { lost.len() } else { most - 1 };
     let mut text = format!("• {}", lost[..shown].join("\n• "));
     if shown < lost.len() {
         text.push_str("\n• ");
@@ -499,6 +501,50 @@ pub struct AnonymizedCopy {
     pub path: PathBuf,
     pub pdf: bool,
     pub announce: String,
+    /// What the user has to look at by hand, when there is something.
+    pub check: Option<CopyCheck>,
+}
+
+/// Says where an anonymized copy may still tell who is who.
+#[derive(Debug, Clone)]
+pub struct CopyCheck {
+    pub title: &'static str,
+    pub text: String,
+    /// Every place, where `text` names only the first ones.
+    pub places: String,
+}
+
+impl CopyCheck {
+    fn new(lang: Language, name: &str, review: &Review, pdf: bool) -> Option<CopyCheck> {
+        /// More would be no help to anybody.
+        const MOST: usize = 1000;
+        /// There are two lists, and the window can be low.
+        const LISTED: usize = 4;
+        if review.is_empty() {
+            return None;
+        }
+        let mut text = lang.format("anonymize.check.text", &[name]);
+        let mut places = Vec::new();
+        for (key, found) in [("anonymize.check.kept", &review.kept), ("anonymize.check.extensions", &review.extensions)] {
+            if found.is_empty() {
+                continue;
+            }
+            let told: Vec<String> = found.iter().map(|p| lang.format("label.value", &[&lang.format("line.format", &[&p.line.to_string()]), &p.element])).collect();
+            text.push_str(&format!("\n\n{}\n{}", lang.text(key), listed(lang, &told, LISTED)));
+            if told.len() > LISTED {
+                places.push(lang.text(key).to_string());
+                places.extend(told.iter().take(MOST).cloned());
+                if told.len() > MOST {
+                    places.push(lang.format("and.more", &[&lang.integer(told.len() - MOST)]));
+                }
+            }
+        }
+        if pdf {
+            text.push_str("\n\n");
+            text.push_str(lang.text("anonymize.check.pdf"));
+        }
+        Some(CopyCheck { title: lang.text("anonymize.check.title"), text, places: places.join("\n") })
+    }
 }
 
 pub fn anonymized_copy(
@@ -532,23 +578,22 @@ pub fn anonymized_copy_if(
         ));
     }
     let place = Place::of(lang, target, if pdf { ".pdf" } else { ".xml" }, open_files)?;
-    let bytes = if pdf {
+    let Anonymized { bytes, review } = if pdf {
         fakt_core::facturx_pdf::anonymize_to_facturx_in(xml, lang.of_pages())
     } else {
         fakt_core::anonymize::anonymize_xml(xml)
     }?;
     let file = place.staged(lang, &bytes)?;
     let path = place.publish(lang, file, may_write)?;
-    let mut announce = lang.format(
-        "saved.an.anonymized.copy.as.format",
-        &[&path.file_name().unwrap().to_string_lossy()],
-    );
+    let name = path.file_name().unwrap().to_string_lossy().into_owned();
+    let mut announce = lang.format("saved.an.anonymized.copy.as.format", &[&name]);
     announce.push_str(if pdf {
         lang.text("factur.x.pdf.drawn.from.the.anonymized")
     } else {
         "."
     });
     Ok(AnonymizedCopy {
+        check: CopyCheck::new(lang, &name, &review, pdf),
         path,
         pdf,
         announce,
@@ -868,6 +913,7 @@ mod tests {
             "Saved an anonymized copy as a-anonymized.xml."
         );
         assert_ne!(std::fs::read(dir.join("a-anonymized.xml")).unwrap(), ubl);
+        assert!(xml.check.is_none(), "{xml:?}");
         assert_eq!(
             anonymized_copy(En, &ubl, &dir.join("b.pdf"), true, &[])
                 .unwrap_err()
@@ -886,6 +932,28 @@ mod tests {
             syntax_of(&fakt_core::pdf::extract_primary_xml(&dir.join("a-anonymized.pdf")).unwrap()),
             Some(Syntax::Cii)
         );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// What could not be made anonymous is told in every language, and never by its value.
+    #[test]
+    fn a_copy_says_what_to_check_by_hand() {
+        let dir = folder("anonymize-check");
+        let name = "Ateliers Dupont SARL";
+        let cii = include_str!("../../fakt-core/tests/data/anonymize-cii.xml").replace("Consulting service", &format!("Service for {name}"));
+        for lang in Language::ALL {
+            for (file, pdf) in [("copy.xml", false), ("copy.pdf", true)] {
+                let copy = anonymized_copy(lang, cii.as_bytes(), &dir.join(format!("{}-{file}", lang.code())), pdf, &[]).unwrap();
+                let check = copy.check.expect("the name is in the item's name");
+                assert!(!check.text.contains(name) && check.text.contains("ram:SpecifiedTradeProduct \u{203a} ram:Name"), "{}", check.text);
+                assert_eq!(check.text.contains(lang.text("anonymize.check.pdf")), pdf);
+                assert!(check.places.is_empty(), "all of it is in the text");
+            }
+        }
+        let many: Vec<_> = (1..=1500).map(|line| fakt_core::anonymize::Place { line, element: "x:Y".into() }).collect();
+        let check = CopyCheck::new(En, "a.xml", &Review { kept: many, extensions: vec![] }, false).unwrap();
+        assert_eq!(check.text.lines().skip(3).collect::<Vec<_>>(), ["• Line 1: x:Y", "• Line 2: x:Y", "• Line 3: x:Y", "• and 1,497 more"]);
+        assert_eq!(check.places.lines().count(), 1002);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

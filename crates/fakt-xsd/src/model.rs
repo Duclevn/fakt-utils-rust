@@ -34,6 +34,7 @@ pub struct ElementDecl {
     pub name: QName,
     pub type_ref: Option<TypeRef>,
     pub nillable: bool,
+    pub block: String,
     pub fixed: Option<String>,
     pub is_abstract: bool,
 }
@@ -71,6 +72,7 @@ pub enum Process {
 #[derive(Debug, Clone)]
 pub enum Term {
     Element(ElemRef),
+    Group(QName),
     Sequence(Vec<Particle>),
     Choice(Vec<Particle>),
     All(Vec<Particle>),
@@ -190,7 +192,37 @@ impl SchemaSet {
         for i in 0..docs.len() {
             set.read_doc(&docs, i, None, &by_file, &mut done)?;
         }
+        // Group declarations may follow their uses, even in another schema.
+        for p in set.groups.values() {
+            set.check_groups(p, &mut Vec::new())?;
+        }
+        for t in &set.types {
+            if let TypeDef::Complex(ComplexType { content: Content::Elements(p, _), .. }) = t {
+                set.check_groups(p, &mut Vec::new())?;
+            }
+        }
         Ok(set)
+    }
+
+    fn check_groups(&self, p: &Particle, stack: &mut Vec<QName>) -> Result<(), SchemaError> {
+        match &p.term {
+            Term::Group(q) => {
+                let error = |msg| SchemaError::Invalid { name: q.0.to_string(), msg: format!("{msg} group {}", q.1) };
+                if stack.contains(q) {
+                    return Err(error("circular"));
+                }
+                stack.push(q.clone());
+                self.check_groups(self.groups.get(q).ok_or_else(|| error("unknown"))?, stack)?;
+                stack.pop();
+            }
+            Term::Choice(v) | Term::Sequence(v) | Term::All(v) => {
+                for p in v {
+                    self.check_groups(p, stack)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     fn read_doc(
@@ -341,24 +373,18 @@ impl SchemaSet {
         Ok(ElementDecl {
             name,
             type_ref,
-            nillable: n.attribute("nillable") == Some("true"),
+            block: n.attribute("block").or_else(|| n.document().root_element().attribute("blockDefault")).unwrap_or_default().into(),
+            nillable: matches!(n.attribute("nillable"), Some("true" | "1")),
             fixed: n.attribute("fixed").map(str::to_string),
-            is_abstract: n.attribute("abstract") == Some("true"),
+            is_abstract: matches!(n.attribute("abstract"), Some("true" | "1")),
         })
     }
 
-    fn occurs(n: roxmltree::Node<'_, '_>) -> (u32, Option<u32>) {
-        let min = n.attribute("minOccurs").and_then(|v| v.parse().ok()).unwrap_or(1);
-        let max = match n.attribute("maxOccurs") {
-            Some("unbounded") => None,
-            Some(v) => Some(v.parse().unwrap_or(1)),
-            None => Some(1),
-        };
-        (min, max)
-    }
-
     fn particle(&mut self, n: roxmltree::Node<'_, '_>, ctx: &Ctx<'_>) -> Result<Particle, SchemaError> {
-        let (min, max) = Self::occurs(n);
+        let occurs = |key| n.attribute(key).unwrap_or("1").trim_ascii().parse::<u32>()
+            .map_err(|_| self.err(ctx, &format!("invalid {key}")));
+        let min = occurs("minOccurs")?;
+        let max = if n.attribute("maxOccurs") == Some("unbounded") { None } else { Some(occurs("maxOccurs")?) };
         let term = match n.tag_name().name() {
             "element" => {
                 if let Some(r) = n.attribute("ref") {
@@ -383,7 +409,7 @@ impl SchemaSet {
                     "##any" => NsConstraint::Any,
                     "##other" => NsConstraint::Other(ctx.target.clone()),
                     list => NsConstraint::List(
-                        list.split_whitespace()
+                        list.split_ascii_whitespace()
                             .map(|t| match t {
                                 "##targetNamespace" => ctx.target.clone(),
                                 "##local" => Rc::from(""),
@@ -402,8 +428,7 @@ impl SchemaSet {
             "group" => {
                 let r = n.attribute("ref").ok_or_else(|| self.err(ctx, "group without ref"))?;
                 let q = self.resolve_qname(n, r, ctx)?;
-                let g = self.groups.get(&q).cloned().ok_or_else(|| self.err(ctx, &format!("unknown group {r}")))?;
-                return Ok(Particle { min, max, term: Term::Sequence(vec![g]) });
+                Term::Group(q)
             }
             other => return Err(self.err(ctx, &format!("unsupported particle xs:{other}"))),
         };
@@ -457,7 +482,7 @@ impl SchemaSet {
                     let ns = match c.attribute("namespace").unwrap_or("##any") {
                         "##any" => NsConstraint::Any,
                         "##other" => NsConstraint::Other(ctx.target.clone()),
-                        l => NsConstraint::List(l.split_whitespace().map(|t| if t == "##targetNamespace" { ctx.target.clone() } else if t == "##local" { Rc::from("") } else { Rc::from(t) }).collect()),
+                        l => NsConstraint::List(l.split_ascii_whitespace().map(|t| if t == "##targetNamespace" { ctx.target.clone() } else if t == "##local" { Rc::from("") } else { Rc::from(t) }).collect()),
                     };
                     let p = match c.attribute("processContents").unwrap_or("strict") {
                         "lax" => Process::Lax,
@@ -481,7 +506,7 @@ impl SchemaSet {
             content: Content::Empty,
             attrs: vec![],
             any_attr: None,
-            is_abstract: n.attribute("abstract") == Some("true"),
+            is_abstract: matches!(n.attribute("abstract"), Some("true" | "1")),
             mixed,
         };
         for c in xs_children(n) {
@@ -545,7 +570,7 @@ impl SchemaSet {
             "union" => {
                 let mut members = Vec::new();
                 if let Some(m) = d.attribute("memberTypes") {
-                    for t in m.split_whitespace() {
+                    for t in m.split_ascii_whitespace() {
                         members.push(TypeRef::Named(self.resolve_qname(d, t, ctx)?));
                     }
                 }
@@ -571,6 +596,49 @@ impl SchemaSet {
             facets.add(f.tag_name().name(), v).map_err(|m| self.err(ctx, &m))?;
         }
         Ok(SimpleType { name, base, variety: None, facets })
+    }
+
+    pub(crate) fn derived(&self, mut id: TypeId, declared: TypeId, block: &str) -> bool {
+        for _ in 0..self.types.len() {
+            if id == declared {
+                return true;
+            }
+            let (base, method) = match &self.types[id.0] {
+                TypeDef::Complex(t) => (t.base.as_ref(), t.derivation),
+                TypeDef::Simple(t) => (t.base.as_ref(), Derivation::Restriction),
+            };
+            if block.split_ascii_whitespace().any(|b| b == "#all" ||
+                (b == "extension" && method == Derivation::Extension) ||
+                (b == "restriction" && method != Derivation::Extension)) {
+                return false;
+            }
+            if let Some(r) = base {
+                let Some((parent, _)) = self.lookup(r) else { return false };
+                id = parent;
+            } else {
+                use Builtin::*;
+                let parent = match &self.types[id.0] {
+                    TypeDef::Complex(_) | TypeDef::Simple(SimpleType { variety: Some(Variety::Atomic(AnySimpleType)), .. }) => return Some(declared) == self.any_type,
+                    TypeDef::Simple(SimpleType { variety: Some(Variety::Atomic(b)), .. }) => match b {
+                        NormalizedString => String,
+                        Token => NormalizedString,
+                        Language | Name | NmToken => Token,
+                        NCName => Name,
+                        Id | IdRef | Entity => NCName,
+                        Integer => Decimal,
+                        Long | NonNegativeInteger | NonPositiveInteger => Integer,
+                        Int => Long, Short => Int, Byte => Short,
+                        NegativeInteger => NonPositiveInteger,
+                        PositiveInteger | UnsignedLong => NonNegativeInteger,
+                        UnsignedInt => UnsignedLong, UnsignedShort => UnsignedInt, UnsignedByte => UnsignedShort,
+                        _ => AnySimpleType,
+                    },
+                    _ => AnySimpleType,
+                };
+                id = self.type_names[&qn(XS, parent.name())];
+            }
+        }
+        false
     }
 
     pub(crate) fn lookup(&self, r: &TypeRef) -> Option<(TypeId, &TypeDef)> {

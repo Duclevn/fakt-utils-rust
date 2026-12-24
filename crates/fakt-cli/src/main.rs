@@ -164,10 +164,24 @@ fn rule_set_version(args: &[String]) -> Result<String, String> {
     if args.len() <= 2 {
         return Ok(String::new());
     }
-    if args.len() == 4 && args[2] == "--rule-set-version" && !args[3].trim().is_empty() {
-        return Ok(args[3].trim().to_string());
+    if args.len() == 4 && args[2] == "--rule-set-version" {
+        let version = args[3].trim_matches(java_compat::is_whitespace);
+        if !version.is_empty() {
+            return Ok(version.to_string());
+        }
     }
     Err("Unknown validate option. Usage: validate <invoice> [--rule-set-version <version>]".into())
+}
+
+#[test]
+fn version_option_uses_java_strip() {
+    let parse = |v: &str| rule_set_version(&["validate".into(), "test.xml".into(), "--rule-set-version".into(), v.into()]);
+    assert_eq!(parse(" \t2026.5\u{2003}").unwrap(), "2026.5");
+    assert!(parse("\u{2003}").is_err());
+    for space in ['\u{a0}', '\u{2007}', '\u{202f}'] {
+        let value = format!("2026.5{space}");
+        assert_eq!(parse(&value).unwrap(), value);
+    }
 }
 
 fn require_path(args: &[String], index: usize) -> Result<PathBuf, String> {

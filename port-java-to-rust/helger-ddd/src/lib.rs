@@ -19,6 +19,8 @@ pub enum DddError {
     Xml(#[from] roxmltree::Error),
     #[error("DDD data: {0}")]
     Data(String),
+    #[error(transparent)]
+    XPath(#[from] fakt_xpath::XPathError),
 }
 
 /// The fields DDD reads from a document (`EDDDSourceField`), in the order it consults them.
@@ -160,13 +162,13 @@ impl Determinator {
         let sdoc = roxmltree::Document::parse(syntaxes_xml)?;
         let mut syntaxes = Vec::new();
         for s in child_elems(sdoc.root_element(), "syntax") {
-            let text = |name: &str| s.children().find(|c| c.is_element() && c.tag_name().name() == name).and_then(|c| c.text()).map(|t| t.trim().to_string());
+            let text = |name: &str| s.children().find(|c| c.is_element() && c.tag_name().name() == name).and_then(|c| c.text()).map(|t| t.trim_matches(|c: char| c <= ' ').to_string());
             let mut getters: BTreeMap<SourceField, Vec<(String, Expr)>> = BTreeMap::new();
             for g in child_elems(s, "get") {
                 let id = g.attribute("id").unwrap_or_default();
                 let field = SourceField::from_id(id).ok_or_else(|| DddError::Data(format!("unknown getter '{id}'")))?;
                 for x in child_elems(g, "xpath") {
-                    let src = x.text().unwrap_or_default().trim().to_string();
+                    let src = x.text().unwrap_or_default().trim_matches(|c: char| c <= ' ').to_string();
                     let e = parse(&src, &ns).map_err(|e| DddError::Data(format!("getter xpath '{src}': {e}")))?;
                     getters.entry(field).or_default().push((src, e));
                 }
@@ -194,14 +196,14 @@ impl Determinator {
     }
 
     /// Finds the details of `doc`, or `None` when no syntax matches its root element.
-    pub fn find(&self, doc: &roxmltree::Document<'_>) -> Option<DocumentDetails> {
+    pub fn find(&self, doc: &roxmltree::Document<'_>) -> Result<Option<DocumentDetails>, DddError> {
         let root = doc.root_element();
         let ns = root.tag_name().namespace().unwrap_or("");
         let local = root.tag_name().name();
-        let syntax = self.syntaxes.iter().find(|s| s.ns == ns && s.root == local)?;
+        let Some(syntax) = self.syntaxes.iter().find(|s| s.ns == ns && s.root == local) else { return Ok(None) };
         let mut values: BTreeMap<SourceField, Option<String>> = BTreeMap::new();
         for f in SourceField::ALL {
-            values.insert(f, self.get_value(syntax, f, doc));
+            values.insert(f, self.get_value(syntax, f, doc)?);
         }
         let mut det = DocumentDetails {
             syntax_id: syntax.id.clone(),
@@ -240,46 +242,46 @@ impl Determinator {
             std::mem::swap(&mut det.sender_country_code, &mut det.receiver_country_code);
         }
         det.flags = flags;
-        Some(det)
+        Ok(Some(det))
     }
 
     /// `DDDSyntax.getValue`: the first getter that yields a value, trimmed.
-    fn get_value(&self, syntax: &Syntax, field: SourceField, doc: &roxmltree::Document<'_>) -> Option<String> {
-        let getters = syntax.getters.get(&field)?;
+    fn get_value(&self, syntax: &Syntax, field: SourceField, doc: &roxmltree::Document<'_>) -> Result<Option<String>, DddError> {
+        let Some(getters) = syntax.getters.get(&field) else { return Ok(None) };
         let mut ev = fakt_xpath::Evaluator::new(doc, &fakt_xpath::NoHost);
         let focus = fakt_xpath::Focus::node(fakt_xpath::XNode::new(doc.root_element()));
         for (_, e) in getters {
-            if let Some(v) = getter_value(&mut ev, e, &focus) {
-                return Some(v.trim().to_string());
+            if let Some(v) = getter_value(&mut ev, e, &focus)? {
+                return Ok(Some(v.trim_matches(|c: char| c <= ' ').to_string()));
             }
         }
-        None
+        Ok(None)
     }
 }
 
 /// `DDDGetterXPath.getValue`: one node gives its text unless it is a structured element; no node
 /// falls back to the expression's string value.
-fn getter_value<'d>(ev: &mut fakt_xpath::Evaluator<'d, '_>, e: &Expr, focus: &fakt_xpath::Focus<'d>) -> Option<String> {
-    let v = ev.eval(e, focus).ok()?;
+fn getter_value<'d>(ev: &mut fakt_xpath::Evaluator<'d, '_>, e: &Expr, focus: &fakt_xpath::Focus<'d>) -> Result<Option<String>, DddError> {
+    let v = ev.eval(e, focus)?;
     let nodes: Vec<_> = v.iter().filter_map(|i| if let fakt_xpath::Item::Node(n) = i { Some(*n) } else { None }).collect();
     if nodes.len() == v.len() {
         match nodes.len() {
             1 => {
                 let n = nodes[0];
                 if n.is_element() && n.node.children().any(|c| c.is_element()) {
-                    return None;
+                    return Ok(None);
                 }
-                return Some(n.string_value());
+                return Ok(Some(n.string_value()));
             }
             0 => {}
-            _ => return None,
+            _ => return Ok(None),
         }
     }
     let s: String = match v.first() {
         Some(i) => i.string_value(),
         None => String::new(),
     };
-    if s.is_empty() { None } else { Some(s) }
+    Ok((!s.is_empty()).then_some(s))
 }
 
 fn read_select(sel: roxmltree::Node<'_, '_>) -> Result<(SourceField, Select), DddError> {
@@ -292,10 +294,10 @@ fn read_select(sel: roxmltree::Node<'_, '_>) -> Result<(SourceField, Select), Dd
         for s in child_elems(i, "set") {
             let sid = s.attribute("id").unwrap_or_default();
             let f = DeterminedField::from_id(sid).ok_or_else(|| DddError::Data(format!("unknown setter '{sid}'")))?;
-            vif.values.insert(f, s.text().unwrap_or_default().trim().to_string());
+            vif.values.insert(f, s.text().unwrap_or_default().trim_matches(|c: char| c <= ' ').to_string());
         }
         for f in child_elems(i, "flag") {
-            vif.flags.insert(f.text().unwrap_or_default().trim().to_string());
+            vif.flags.insert(f.text().unwrap_or_default().trim_matches(|c: char| c <= ' ').to_string());
         }
         for n in child_elems(i, "select") {
             let (f, s) = read_select(n)?;
@@ -333,6 +335,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn failed_xpath_is_not_a_missing_value() {
+        let syntax = r#"<syntaxes><syntax id="x" root="Invoice">
+            <get id="CustomizationID"><xpath>1 idiv 0</xpath><xpath>'fallback'</xpath></get>
+            </syntax></syntaxes>"#;
+        let d = Determinator::from_data(syntax, "<providers/>").unwrap();
+        let doc = roxmltree::Document::parse("<Invoice/>").unwrap();
+        assert!(matches!(d.find(&doc), Err(DddError::XPath(_))));
+    }
+
+    #[test]
     fn peppol_ubl_invoice() {
         let xml = r#"<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
             xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
@@ -340,7 +352,7 @@ mod tests {
             <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
             <cbc:ID>INV-1</cbc:ID></Invoice>"#;
         let doc = roxmltree::Document::parse(xml).unwrap();
-        let d = Determinator::new().unwrap().find(&doc).unwrap();
+        let d = Determinator::new().unwrap().find(&doc).unwrap().unwrap();
         assert_eq!(d.syntax_id, "ubl2-invoice");
         assert_eq!(d.business_document_id.as_deref(), Some("INV-1"));
         assert!(d.vesid.as_deref().unwrap().starts_with("eu.peppol.bis3:invoice:"), "{:?}", d.vesid);
@@ -353,7 +365,7 @@ mod tests {
             <rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen.eu:en16931:2017</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>
             </rsm:CrossIndustryInvoice>"#;
         let doc = roxmltree::Document::parse(xml).unwrap();
-        let d = Determinator::new().unwrap().find(&doc).unwrap();
+        let d = Determinator::new().unwrap().find(&doc).unwrap().unwrap();
         assert_eq!(d.syntax_id, "cii");
         assert_eq!(d.vesid.as_deref(), Some("eu.cen.en16931:cii:latest"));
         assert!(d.flags.contains("IsEN16931-2017CIUS"));

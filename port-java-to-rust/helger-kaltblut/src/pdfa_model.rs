@@ -133,7 +133,8 @@ impl<'a> Model<'a> {
     pub(crate) fn trailer(&mut self) {
         let doc = self.doc;
         let trailer = &doc.trailer;
-        if trailer.get(b"Encrypt").is_ok() {
+        // lopdf removes Encrypt when the empty password opens the file.
+        if doc.was_encrypted() || trailer.get(b"Encrypt").is_ok() {
             self.push("6.1.3-2", "root/trailer[0]".into());
         }
         if let Some(info) = dict_get(doc, trailer, b"Info").and_then(|o| as_dict(doc, o)) {

@@ -65,7 +65,7 @@ fn assert_xsd_error(report: &ValidationReport, location: &str) {
 #[test]
 fn every_registered_rule_set_starts_with_an_xsd_that_stops_the_run() {
     for ves in helger_phive_rules::all() {
-        assert!(matches!(ves.executors.first(), Some(helger_phive_rules::Executor::Xsd { .. })), "{}", ves.id());
+        assert!(matches!(ves.executors.first().map(helger_phive_rules::Executor::inner), Some(helger_phive_rules::Executor::Xsd { .. })), "{}", ves.id());
     }
 }
 

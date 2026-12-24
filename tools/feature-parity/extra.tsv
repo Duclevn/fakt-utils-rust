@@ -1,0 +1,45 @@
+business/rule-bis-currency.xml	TaxSubtotal/TaxAmount currencyID: GBP
+business/rule-xr-currency.xml	TaxSubtotal/TaxAmount currencyID: GBP
+business/scheme.xml	PartyIdentification/ID schemeAgencyID: AGENCY998
+variants/c133-TypeCode.xml	AdditionalReferencedDocument/TypeCode: MARK133Z
+variants/c135-TypeCode.xml	AdditionalReferencedDocument/TypeCode: MARK135Z
+variants/c139-TypeCode.xml	AdditionalReferencedDocument/TypeCode: MARK139Z
+variants/c146-TypeCode.xml	AdditionalReferencedDocument/TypeCode: MARK146Z
+variants/c71-TypeCode.xml	AdditionalReferencedDocument/TypeCode: MARK71Z
+variants/u10-DocumentCurrencyCode.xml	AllowanceCharge/Amount currencyID: EUR|AllowanceCharge/BaseAmount currencyID: EUR|TaxSubtotal/TaxableAmount currencyID: EUR|TaxSubtotal/TaxAmount currencyID: EUR|LegalMonetaryTotal/LineExtensionAmount currencyID: EUR|LegalMonetaryTotal/TaxExclusiveAmount currencyID: EUR|LegalMonetaryTotal/TaxInclusiveAmount currencyID: EUR|LegalMonetaryTotal/AllowanceTotalAmount currencyID: EUR|LegalMonetaryTotal/ChargeTotalAmount currencyID: EUR|LegalMonetaryTotal/PrepaidAmount currencyID: EUR|LegalMonetaryTotal/PayableRoundingAmount currencyID: EUR|LegalMonetaryTotal/PayableAmount currencyID: EUR|InvoiceLine/LineExtensionAmount currencyID: EUR|Price/PriceAmount currencyID: EUR
+variants/u123-currencyID.xml	AllowanceCharge/Amount currencyID: MARK123Z
+variants/u125-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK125Z
+variants/u134-currencyID.xml	AllowanceCharge/Amount currencyID: MARK134Z
+variants/u136-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK136Z
+variants/u145-currencyID.xml	AllowanceCharge/Amount currencyID: MARK145Z
+variants/u147-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK147Z
+variants/u156-currencyID.xml	AllowanceCharge/Amount currencyID: MARK156Z
+variants/u158-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK158Z
+variants/u165-currencyID.xml	TaxSubtotal/TaxableAmount currencyID: MARK165Z
+variants/u167-currencyID.xml	TaxSubtotal/TaxAmount currencyID: MARK167Z
+variants/u172-currencyID.xml	TaxSubtotal/TaxableAmount currencyID: MARK172Z
+variants/u174-currencyID.xml	TaxSubtotal/TaxAmount currencyID: MARK174Z
+variants/u183-currencyID.xml	LegalMonetaryTotal/LineExtensionAmount currencyID: MARK183Z
+variants/u185-currencyID.xml	LegalMonetaryTotal/TaxExclusiveAmount currencyID: MARK185Z
+variants/u187-currencyID.xml	LegalMonetaryTotal/TaxInclusiveAmount currencyID: MARK187Z
+variants/u189-currencyID.xml	LegalMonetaryTotal/AllowanceTotalAmount currencyID: MARK189Z
+variants/u191-currencyID.xml	LegalMonetaryTotal/ChargeTotalAmount currencyID: MARK191Z
+variants/u193-currencyID.xml	LegalMonetaryTotal/PrepaidAmount currencyID: MARK193Z
+variants/u195-currencyID.xml	LegalMonetaryTotal/PayableRoundingAmount currencyID: MARK195Z
+variants/u197-currencyID.xml	LegalMonetaryTotal/PayableAmount currencyID: MARK197Z
+variants/u203-currencyID.xml	InvoiceLine/LineExtensionAmount currencyID: MARK203Z
+variants/u216-currencyID.xml	AllowanceCharge/Amount currencyID: MARK216Z
+variants/u218-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK218Z
+variants/u224-currencyID.xml	AllowanceCharge/Amount currencyID: MARK224Z
+variants/u226-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK226Z
+variants/u232-currencyID.xml	AllowanceCharge/Amount currencyID: MARK232Z
+variants/u234-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK234Z
+variants/u240-currencyID.xml	AllowanceCharge/Amount currencyID: MARK240Z
+variants/u242-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK242Z
+variants/u264-currencyID.xml	Price/PriceAmount currencyID: MARK264Z
+variants/u269-currencyID.xml	AllowanceCharge/Amount currencyID: MARK269Z
+variants/u271-currencyID.xml	AllowanceCharge/BaseAmount currencyID: MARK271Z
+variants/u55-ID.xml	TaxScheme/ID: MARK55Z
+variants/u57-ID.xml	TaxScheme/ID: MARK57Z
+variants/u78-ID.xml	TaxScheme/ID: MARK78Z
+variants/u99-ID.xml	TaxScheme/ID: MARK99Z

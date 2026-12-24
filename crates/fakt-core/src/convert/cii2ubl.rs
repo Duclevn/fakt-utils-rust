@@ -9,7 +9,7 @@ use super::codes;
 use super::jaxb::text_element;
 use super::jaxb_in::{encode_base64, X};
 use crate::date::Date;
-use crate::decimal::Decimal;
+use fakt_xpath::Decimal;
 use crate::dom::{Attr, Element, Node};
 
 pub const CAC: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
@@ -215,7 +215,7 @@ fn copy_code(x: X, local: &str) -> Option<Element> {
 fn copy_quantity(x: X, local: &str) -> Option<Element> {
     x.element()?;
     let v = x.dec()?;
-    let mut e = cbc(local, &dec_text(&v.strip_trailing_zeros()));
+    let mut e = cbc(local, &v.plain());
     attr_if(&mut e, "unitCode", x.attr_token("unitCode"));
     attr_if(&mut e, "unitCodeListID", x.attr_token("unitCodeListID"));
     attr_if(&mut e, "unitCodeListAgencyID", x.attr_token("unitCodeListAgencyID"));
@@ -227,7 +227,7 @@ fn copy_quantity(x: X, local: &str) -> Option<Element> {
 fn copy_amount(x: X, local: &str, default_currency: Option<&str>) -> Option<Element> {
     x.element()?;
     let v = x.dec()?;
-    let mut e = cbc(local, &dec_text(&v.strip_trailing_zeros()));
+    let mut e = cbc(local, &v.plain());
     let currency = x.attr_token("currencyID");
     let currency = match currency {
         Some(c) if !c.is_empty() => Some(c),
@@ -605,7 +605,7 @@ fn copy_allowance_charge(ac: X, out: &mut Element, default_currency: Option<&str
         let mut cat = cac("TaxCategory");
         set(&mut cat, cbc_opt("ID", tt.c("CategoryCode").tok().as_deref()));
         if let Some(p) = tt.c("RateApplicablePercent").dec() {
-            set(&mut cat, cbc("Percent", &dec_text(&p.strip_trailing_zeros())));
+            set(&mut cat, cbc("Percent", &p.plain()));
         }
         let mut scheme = cac("TaxScheme");
         set(&mut scheme, cbc("ID", VAT_SCHEME));
@@ -756,7 +756,7 @@ fn swap_quantity_and_price(negative_line: bool, quantity: Decimal, price: Option
                 if neg_quantity == neg_price {
                     errors.warn(format!("A negative line extension amount with quantity {q} and price {} looks interesting.", p.to_plain_string()));
                 } else if neg_price {
-                    return (Some(quantity.negate()), Some(p.negate()));
+                    return (Some(-quantity), Some(-p));
                 }
             }
             None => {
@@ -771,7 +771,7 @@ fn swap_quantity_and_price(negative_line: bool, quantity: Decimal, price: Option
             Some(p) => {
                 let neg_price = p.signum() < 0;
                 if neg_quantity && neg_price {
-                    return (Some(quantity.negate()), Some(p.negate()));
+                    return (Some(-quantity), Some(-p));
                 } else if neg_quantity || neg_price {
                     errors.warn(format!("A positive line extension amount with quantity {q} and price {} looks interesting.", p.to_plain_string()));
                 }
@@ -1153,7 +1153,7 @@ fn convert_document(cii: X, credit: bool, errors: &mut Errors) -> Result<Option<
         let mut cat = cac("TaxCategory");
         set(&mut cat, cbc_opt("ID", tax.c("CategoryCode").tok().as_deref()));
         if let Some(p) = tax.c("RateApplicablePercent").dec() {
-            set(&mut cat, cbc("Percent", &dec_text(&p.strip_trailing_zeros())));
+            set(&mut cat, cbc("Percent", &p.plain()));
         }
         if let Some(v) = not_empty(tax.c("ExemptionReasonCode").tok().as_deref()) {
             set(&mut cat, cbc("TaxExemptionReasonCode", v));
@@ -1239,7 +1239,7 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
     if sum.is_some() && sum.has("LineTotalAmount") {
         let a = copy_amount(sum.c("LineTotalAmount"), "LineExtensionAmount", dc);
         if let Some(a) = a.as_ref()
-            && value_of(a).and_then(|v| v.parse::<Decimal>().ok()).is_some_and(|d| d.signum() < 0)
+            && value_of(a).and_then(|v| Decimal::parse(&v)).is_some_and(|d| d.signum() < 0)
         {
             negative_line = true;
         }
@@ -1348,7 +1348,7 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
         let mut cat = cac("ClassifiedTaxCategory");
         set(&mut cat, cbc_opt("ID", tax.c("CategoryCode").tok().as_deref()));
         if let Some(p) = tax.c("RateApplicablePercent").dec() {
-            set(&mut cat, cbc("Percent", &dec_text(&p.strip_trailing_zeros())));
+            set(&mut cat, cbc("Percent", &p.plain()));
         }
         let mut scheme = cac("TaxScheme");
         set(&mut scheme, cbc("ID", VAT_SCHEME));
@@ -1441,9 +1441,9 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
     }
     add(&mut price, price_ac);
     let quantity_q = format!("cbc:{quantity_name}");
-    let quantity_value = get(&line, &quantity_q).and_then(value_of).and_then(|v| v.parse::<Decimal>().ok());
+    let quantity_value = get(&line, &quantity_q).and_then(value_of).and_then(|v| Decimal::parse(&v));
     if let Some(q) = quantity_value {
-        let price_value = if use_price { get(&price, "cbc:PriceAmount").and_then(value_of).and_then(|v| v.parse::<Decimal>().ok()) } else { None };
+        let price_value = if use_price { get(&price, "cbc:PriceAmount").and_then(value_of).and_then(|v| Decimal::parse(&v)) } else { None };
         let (new_q, new_p) = swap_quantity_and_price(negative_line, q, price_value, errors);
         if let Some(nq) = new_q
             && let Some(e) = get_mut(&mut line, &quantity_q)

@@ -180,6 +180,8 @@ miniz_oxide	0.9.1	MIT OR Zlib OR Apache-2.0
 moxcms	0.8.2	BSD-3-Clause OR Apache-2.0
 muda	0.21.2	Apache-2.0 OR MIT
 nom	8.0.0	MIT
+num-bigint	0.4.8	MIT OR Apache-2.0
+num-integer	0.1.47	MIT OR Apache-2.0
 num-traits	0.2.19	MIT OR Apache-2.0
 once_cell	1.21.4	MIT OR Apache-2.0
 open	5.4.5	MIT
@@ -228,7 +230,6 @@ rfd	0.18.0	MIT
 rgb	0.8.53	MIT
 ring	0.17.14	Apache-2.0 AND ISC
 roxmltree	0.21.3	MIT OR Apache-2.0
-rust_decimal	1.43.0	MIT
 rustc-hash	2.1.5	Apache-2.0 OR MIT
 rustix	0.38.44	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 rustix	1.1.6	Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT

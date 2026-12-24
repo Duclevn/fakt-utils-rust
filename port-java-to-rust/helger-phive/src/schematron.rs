@@ -26,6 +26,10 @@ pub enum SchematronError {
     Stopped,
 }
 
+fn required_test<'a>(n: roxmltree::Node<'a, '_>) -> Result<&'a str, SchematronError> {
+    n.attribute("test").ok_or_else(|| SchematronError::Unsupported("missing test expression".into()))
+}
+
 fn xp(expr: &str, ns: &Namespaces) -> Result<Expr, SchematronError> {
     parse(expr, ns).map_err(|source| SchematronError::XPath { expr: expr.to_string(), source })
 }
@@ -240,6 +244,11 @@ impl CompiledSchematron {
         if cs.patterns.is_empty() {
             return Err(SchematronError::Unsupported("no root template with patterns".into()));
         }
+        for pattern in &cs.patterns {
+            if !cs.modes.contains_key(&pattern.mode) {
+                return Err(SchematronError::Unsupported(format!("no templates for mode '{}'", pattern.mode)));
+            }
+        }
         // Highest priority first; among equal priorities the later template wins.
         for list in cs.modes.values_mut() {
             list.reverse();
@@ -259,7 +268,11 @@ impl CompiledSchematron {
         if mode.starts_with("schematron-") || mode == "generate-id-from-path" || mode == "generate-id-2" {
             return Ok(());
         }
-        let priority = attr(t, "priority").and_then(|p| p.parse().ok()).unwrap_or(0.0);
+        let priority = attr(t, "priority").unwrap_or("0").parse::<f64>()
+            .map_err(|_| SchematronError::Unsupported("invalid template priority".into()))?;
+        if !priority.is_finite() {
+            return Err(SchematronError::Unsupported("non-finite template priority".into()));
+        }
         let pattern = xp(m, &self.ns)?;
         let index_names = last_step_names(&pattern);
         let mut body = Vec::new();
@@ -304,7 +317,7 @@ impl CompiledSchematron {
             if c.is_text() {
                 let t = c.text().unwrap_or_default();
                 // XSLT strips whitespace-only text nodes from the stylesheet.
-                if !t.trim().is_empty() {
+                if !t.trim_ascii().is_empty() {
                     parts.push(TextPart::Lit(t.to_string()));
                 }
             } else if is_xsl(&c, "text") {
@@ -328,7 +341,7 @@ impl CompiledSchematron {
         for c in n.children() {
             if c.is_text() {
                 let t = c.text().unwrap_or_default();
-                if !t.trim().is_empty() {
+                if !t.trim_ascii().is_empty() {
                     body.push(Op::Text(t.to_string()));
                 }
             } else if c.is_element() {
@@ -408,14 +421,14 @@ impl CompiledSchematron {
             let whens: Vec<_> = c.children().filter(|x| x.is_element()).collect();
             if whens.len() == 2 && is_xsl(&whens[0], "when") && whens[0].children().all(|x| !x.is_element()) && is_xsl(&whens[1], "otherwise") {
                 if let Some(fa) = whens[1].children().find(|x| is_svrl(x, "failed-assert")) {
-                    let test = attr(whens[0], "test").unwrap_or("true()");
+                    let test = required_test(whens[0])?;
                     out.push(Op::Check(Box::new(self.check(FindingKind::FailedAssert, test, fa)?)));
                     return Ok(());
                 }
             }
             let mut branches = Vec::new();
             for w in whens {
-                let test = if is_xsl(&w, "when") { Some(xp(attr(w, "test").unwrap_or("true()"), &self.ns)?) } else { None };
+                let test = if is_xsl(&w, "when") { Some(xp(required_test(w)?, &self.ns)?) } else { None };
                 let mut body = Vec::new();
                 for x in w.children().filter(|x| x.is_element()) {
                     self.compile_op(x, &mut body)?;
@@ -424,7 +437,7 @@ impl CompiledSchematron {
             }
             out.push(Op::Choose(branches));
         } else if is_xsl(&c, "if") {
-            let test = attr(c, "test").unwrap_or("true()");
+            let test = required_test(c)?;
             if let Some(sr) = c.children().find(|x| is_svrl(x, "successful-report")) {
                 out.push(Op::Check(Box::new(self.check(FindingKind::SuccessfulReport, test, sr)?)));
             } else {
@@ -524,7 +537,7 @@ struct Run<'p, 'd> {
 
 /// Node sets of patterns matched by evaluating them as a whole, keyed by the pattern's address.
 #[derive(Default)]
-struct SelectionCache(RefCell<HashMap<usize, Option<Rc<HashSet<(usize, usize)>>>>>);
+struct SelectionCache(RefCell<HashMap<usize, Rc<HashSet<(usize, usize)>>>>);
 
 impl<'p, 'd> Run<'p, 'd> {
     fn build_index(&mut self, mode: &str) {
@@ -549,7 +562,7 @@ impl<'p, 'd> Run<'p, 'd> {
     }
 
     /// The template that applies to `n`: the first by priority whose pattern matches.
-    fn find_template(&self, ev: &mut Evaluator<'d, '_>, n: XNode<'d>, mode: &str) -> Option<usize> {
+    fn find_template(&self, ev: &mut Evaluator<'d, '_>, n: XNode<'d>, mode: &str) -> Result<Option<usize>, SchematronError> {
         let (by_name, any) = &self.index[mode];
         let named: &[usize] = by_name.get(n.local_name()).map(Vec::as_slice).unwrap_or(&[]);
         let templates = &self.program.modes[mode];
@@ -563,12 +576,12 @@ impl<'p, 'd> Run<'p, 'd> {
                 b += 1;
                 any[b - 1]
             };
-            // A dynamic error while matching means the pattern does not match (XSLT 3.0, as Saxon does).
-            if matches!(pattern_matches(ev, &templates[i].pattern, n, &self.selections), Ok(true)) {
-                return Some(i);
+            if pattern_matches(ev, &templates[i].pattern, n, &self.selections)
+                .map_err(|source| SchematronError::XPath { expr: templates[i].context.clone(), source })? {
+                return Ok(Some(i));
             }
         }
-        None
+        Ok(None)
     }
 
     fn apply(&mut self, ev: &mut Evaluator<'d, '_>, nodes: &[Item<'d>], mode: &str) -> Result<(), SchematronError> {
@@ -578,7 +591,7 @@ impl<'p, 'd> Run<'p, 'd> {
             if (self.stop)() {
                 return Err(SchematronError::Stopped);
             }
-            match self.find_template(ev, *n, mode) {
+            match self.find_template(ev, *n, mode)? {
                 Some(i) => {
                     let t = &self.program.modes[mode][i];
                     let saved_vars = ev.vars.len();
@@ -617,8 +630,10 @@ impl<'p, 'd> Run<'p, 'd> {
                     ev.push_var(name.clone(), value);
                 }
                 Op::Check(c) => {
-                    let id = c.attrs.iter().find(|(k, _)| k == "id").map(|(_, v)| text_value(ev, v, &focus).unwrap_or_default()).unwrap_or_default();
-                    let ok = ev.eval_bool(&c.test, &focus).map_err(|e| rt(&id, e))?;
+                    let id = c.attrs.iter().find(|(k, _)| k == "id")
+                        .map(|(_, v)| text_value(ev, v, &focus)).transpose().map_err(|e| rt("id", e))?;
+                    let rule = id.as_deref().unwrap_or_default();
+                    let ok = ev.eval_bool(&c.test, &focus).map_err(|e| rt(rule, e))?;
                     let fires = match c.kind {
                         FindingKind::FailedAssert => !ok,
                         FindingKind::SuccessfulReport => ok,
@@ -627,20 +642,20 @@ impl<'p, 'd> Run<'p, 'd> {
                         let mut get = |key: &str| -> Result<Option<String>, SchematronError> {
                             match c.attrs.iter().find(|(k, _)| k == key) {
                                 None => Ok(None),
-                                Some((_, v)) => Ok(Some(text_value(ev, v, &focus).map_err(|e| rt(&id, e))?)),
+                                Some((_, v)) => Ok(Some(text_value(ev, v, &focus).map_err(|e| rt(rule, e))?)),
                             }
                         };
                         let flag = get("flag")?;
                         let role = get("role")?;
-                        let id_v = get("id")?;
-                        let text = text_value(ev, &c.text, &focus).map_err(|e| rt(&id, e))?;
+                        let text = text_value(ev, &c.text, &focus).map_err(|e| rt(rule, e))?;
+                        let test = text_value(ev, &c.test_text, &focus).map_err(|e| rt(rule, e))?;
                         self.findings.push(SvrlFinding {
                             kind: c.kind,
-                            id: id_v,
+                            id,
                             flag,
                             role,
                             location: if c.location { full_path(n) } else { String::new() },
-                            test: text_value(ev, &c.test_text, &focus).map_err(|e| rt(&id, e))?,
+                            test,
                             text,
                             pattern: self.pattern.clone(),
                         });
@@ -668,7 +683,10 @@ impl<'p, 'd> Run<'p, 'd> {
                         }
                     }
                 }
-                Op::Sequence(_) | Op::ValueOf(_) | Op::Text(_) => {}
+                Op::Sequence(e) | Op::ValueOf(e) => {
+                    ev.eval(e, &focus).map_err(|e| rt("select", e))?;
+                }
+                Op::Text(_) => {}
             }
         }
         Ok(())
@@ -724,12 +742,13 @@ fn exec_function<'d>(ev: &mut Evaluator<'d, '_>, body: &[Op], focus: &Focus<'d>,
                 ev.push_var(name.clone(), value);
             }
             Op::Sequence(e) => out.extend(ev.eval(e, focus)?),
+            // value-of and text construct text nodes, which atomize to untypedAtomic.
             Op::ValueOf(e) => {
                 let v = ev.eval(e, focus)?;
                 let s = v.iter().map(|i| i.string_value()).collect::<Vec<_>>().join(" ");
-                out.push(Item::Atomic(Atomic::Str(Rc::from(s.as_str()))));
+                out.push(Item::Atomic(Atomic::Untyped(Rc::from(s.as_str()))));
             }
-            Op::Text(t) => out.push(Item::Atomic(Atomic::Str(Rc::from(t.as_str())))),
+            Op::Text(t) => out.push(Item::Atomic(Atomic::Untyped(Rc::from(t.as_str())))),
             Op::Choose(branches) => {
                 for (test, b) in branches {
                     let take = match test {
@@ -831,11 +850,9 @@ impl<'d> RunHost<'_, 'd> {
             let k = self.program.keys.get(&name).ok_or_else(|| XPathError::Dynamic(format!("unknown key {name}")))?;
             let root = Focus::node(ev.root);
             let mut ix: HashMap<String, Vec<XNode<'d>>> = HashMap::new();
-            for item in ev.eval(&k.pattern, &root)? {
-                if let Item::Node(n) = item {
-                    for v in ev.eval(&k.use_, &Focus::node(n))? {
-                        ix.entry(v.string_value()).or_default().push(n);
-                    }
+            for n in fakt_xpath::eval::nodes_of(ev.eval(&k.pattern, &root)?)? {
+                for v in ev.eval(&k.use_, &Focus::node(n))? {
+                    ix.entry(v.string_value()).or_default().push(n);
                 }
             }
             let ix = Rc::new(ix);
@@ -879,17 +896,20 @@ fn pattern_matches<'d>(ev: &mut Evaluator<'d, '_>, p: &Expr, n: XNode<'d>, cache
     match p {
         Expr::Union(a, b) => Ok(pattern_matches(ev, a, n, cache)? || pattern_matches(ev, b, n, cache)?),
         Expr::Path(start, steps) => {
-            if steps.iter().all(|s| matches!(s, Step::Axis { axis: Axis::Child | Axis::Attribute | Axis::DescendantOrSelf, .. })) {
+            // Only the unfiltered descendant-or-self::node() inserted for //
+            // can be reduced to an ancestor walk without evaluating a test.
+            if steps.iter().all(|s| match s {
+                Step::Axis { axis: Axis::Child | Axis::Attribute, .. } => true,
+                Step::Axis { axis: Axis::DescendantOrSelf, test: NodeTest::AnyNode, preds } => preds.is_empty(),
+                _ => false,
+            }) {
                 match_steps(ev, *start, steps, n)
             } else {
                 selection_contains(ev, p, n, cache)
             }
         }
         Expr::ContextItem => Ok(true),
-        _ => {
-            let _ = NodeTest::AnyNode;
-            selection_contains(ev, p, n, cache)
-        }
+        _ => selection_contains(ev, p, n, cache),
     }
 }
 
@@ -901,15 +921,13 @@ fn selection_contains<'d>(ev: &mut Evaluator<'d, '_>, p: &Expr, n: XNode<'d>, ca
         None => {
             let sel = pattern_to_selection(p.clone());
             let root = Focus::node(ev.root);
-            // An error leaves the pattern matching nothing, as for a step-by-step match.
-            let s = ev.eval(&sel, &root).ok().map(|v| {
-                Rc::new(v.iter().filter_map(|i| if let Item::Node(x) = i { Some(x.order_key()) } else { None }).collect::<HashSet<_>>())
-            });
+            let nodes = fakt_xpath::eval::nodes_of(ev.eval(&sel, &root)?)?;
+            let s = Rc::new(nodes.iter().map(|n| n.order_key()).collect::<HashSet<_>>());
             cache.0.borrow_mut().insert(key, s.clone());
             s
         }
     };
-    Ok(set.is_some_and(|s| s.contains(&n.order_key())))
+    Ok(set.contains(&n.order_key()))
 }
 
 fn match_steps<'d>(ev: &mut Evaluator<'d, '_>, start: PathStart, steps: &[fakt_xpath::ast::Step], n: XNode<'d>) -> Result<bool, XPathError> {

@@ -780,7 +780,7 @@ fn a_pdf_that_cannot_be_written_leaves_everything_as_it_was() {
 
 #[test]
 fn an_invoice_deep_in_the_name_tree_is_replaced_too() {
-    let folder = Folder::new("deep");
+    let folder = Folder::new("deep-name-tree");
     let source = folder.file("in.pdf", invoice_pdf("DEEP-1"));
     edit_pdf(&source, &source, |doc| {
         let names = doc.get_dictionary(catalog_id(doc)).unwrap().get(b"Names").unwrap().clone();

@@ -23,6 +23,7 @@ struct Ves {
     deprecated: bool,
     valid_from: Option<(u16, u8, u8)>,
     executors: Vec<Exec>,
+    partials: BTreeMap<usize, (String, BTreeMap<String, String>)>,
 }
 
 enum Exec {
@@ -42,11 +43,16 @@ pub fn run(registry: &Path, tree: &Path) -> Res<()> {
         let mut parts = id.splitn(3, ':');
         let (group, artifact, version) = (parts.next().unwrap(), parts.next().unwrap_or(""), parts.next().unwrap_or(""));
         let mut executors = Vec::new();
+        let mut partials = BTreeMap::new();
         for e in v["executors"].as_array().ok_or("registry: executors")? {
             let resource = e["resource"].as_str().unwrap_or_default().to_string();
             let path = resource.trim_start_matches('/').to_string();
             if !tree.join(&path).is_file() {
                 return Err(format!("{id}: {path} is not in {}", tree.display()));
+            }
+            if let Some(xpath) = e["partial"].as_str() {
+                let bindings = serde_json::from_value(e["bindings"].clone()).map_err(|e| format!("{id}: {e}"))?;
+                partials.insert(executors.len(), (xpath.to_string(), bindings));
             }
             match e["type"].as_str() {
                 Some("xsd") => executors.push(Exec::Xsd { files: schemas.closure(&path)?, resource }),
@@ -66,6 +72,7 @@ pub fn run(registry: &Path, tree: &Path) -> Res<()> {
             deprecated: v["deprecated"].as_bool().unwrap_or(false),
             valid_from: v["validFrom"].as_str().and_then(date),
             executors,
+            partials,
         });
     }
 
@@ -159,11 +166,17 @@ pub fn run(registry: &Path, tree: &Path) -> Res<()> {
             }
         )
         .unwrap();
-        for e in &v.executors {
+        for (index, e) in v.executors.iter().enumerate() {
+            out += "        ";
+            let partial = v.partials.get(&index);
+            if let Some((xpath, bindings)) = partial {
+                let ns: Vec<_> = bindings.iter().map(|(p, u)| format!("({p:?}, {u:?})")).collect();
+                write!(out, "Executor::Partial {{ selector: Prerequisite {{ xpath: {xpath:?}, namespaces: &[{}] }}, inner: &", ns.join(", ")).unwrap();
+            }
             match e {
                 Exec::Xsd { resource, files } => {
                     let nos: Vec<String> = files.iter().map(|f| file_no[f.as_str()].to_string()).collect();
-                    writeln!(out, "        Executor::Xsd {{ resource: {resource:?}, files: &[{}] }},", nos.join(", ")).unwrap();
+                    write!(out, "Executor::Xsd {{ resource: {resource:?}, files: &[{}] }}", nos.join(", ")).unwrap();
                 }
                 Exec::Schematron { resource, levels, prerequisite } => {
                     let lv: Vec<String> = levels.iter().map(|(id, l)| format!("({id:?}, Level::{l})")).collect();
@@ -174,9 +187,10 @@ pub fn run(registry: &Path, tree: &Path) -> Res<()> {
                             format!("Some(Prerequisite {{ xpath: {xpath:?}, namespaces: &[{}] }})", ns.join(", "))
                         }
                     };
-                    writeln!(out, "        Executor::Schematron {{ resource: {resource:?}, levels: &[{}], prerequisite: {pre} }},", lv.join(", ")).unwrap();
+                    write!(out, "Executor::Schematron {{ resource: {resource:?}, levels: &[{}], prerequisite: {pre} }}", lv.join(", ")).unwrap();
                 }
             }
+            out += if partial.is_some() { " },\n" } else { ",\n" };
         }
         out += "    ] },\n";
     }

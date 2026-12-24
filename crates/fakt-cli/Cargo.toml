@@ -12,3 +12,4 @@ path = "src/main.rs"
 
 [dependencies]
 fakt-core.workspace = true
+java-compat.workspace = true

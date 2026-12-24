@@ -6,7 +6,7 @@ use roxmltree::{Document, Node};
 
 use crate::registry::{self, FRANCE_CTC_GROUP};
 use crate::report::{ValidationLayer, ValidationReport};
-use crate::{xml, Severity};
+use crate::Severity;
 
 const NS_CII: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
 const NS_RAM: &str = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
@@ -57,19 +57,26 @@ thread_local! {
 }
 
 pub fn determine_document_details(doc: &Document<'_>) -> Option<helger_ddd::DocumentDetails> {
-    DDD.with(|d| d.find(doc))
+    // Best-effort metadata for display. Validation uses the fallible lookup below.
+    DDD.with(|d| d.find(doc)).unwrap_or_default()
 }
 
 pub fn summarize_guideline<'d>(doc: &'d Document<'d>) -> String {
-    for e in [
-        "//*[local-name()='GuidelineSpecifiedDocumentContextParameter']/*[local-name()='ID']",
-        "/*[local-name()='Invoice']/*[local-name()='CustomizationID']",
-        "/*[local-name()='CreditNote']/*[local-name()='CustomizationID']",
-    ] {
-        let v = xml::text(doc, e);
-        if !v.is_empty() {
-            return v;
-        }
+    // Resolve the two fixed paths directly so a failed XPath evaluation
+    // cannot turn into an empty guideline and select a fallback rule set.
+    let value = |n: Node<'_, '_>| {
+        n.descendants().filter(|c| c.is_text()).filter_map(|c| c.text()).collect::<String>()
+            .trim_matches(|c: char| c <= ' ').to_string()
+    };
+    if let Some(id) = doc.descendants().find(|n| n.tag_name().name() == "ID"
+        && n.parent_element().is_some_and(|p| p.tag_name().name() == "GuidelineSpecifiedDocumentContextParameter"))
+    {
+        let id = value(id);
+        if !id.is_empty() { return id; }
+    }
+    let root = doc.root_element();
+    if matches!(root.tag_name().name(), "Invoice" | "CreditNote") {
+        return root.children().find(|c| c.tag_name().name() == "CustomizationID").map(value).unwrap_or_default();
     }
     String::new()
 }
@@ -95,7 +102,15 @@ pub fn profile_key_from_guideline(guideline: &str) -> &'static str {
 }
 
 pub fn document_identity<'d>(doc: &'d Document<'d>, hybrid: &HybridIdentity) -> DocumentIdentity {
-    let details = determine_document_details(doc);
+    checked_identity(doc, hybrid).unwrap_or_default()
+}
+
+pub(crate) fn checked_identity(doc: &Document<'_>, hybrid: &HybridIdentity) -> Result<DocumentIdentity, helger_ddd::DddError> {
+    let details = DDD.with(|d| d.find(doc))?;
+    Ok(identity_from_details(doc, hybrid, details))
+}
+
+fn identity_from_details(doc: &Document<'_>, hybrid: &HybridIdentity, details: Option<helger_ddd::DocumentDetails>) -> DocumentIdentity {
     let syntax_id = details.as_ref().map(|d| d.syntax_id.clone()).unwrap_or_default();
     let profile_name = details.as_ref().and_then(|d| d.profile_name.clone()).unwrap_or_default();
     let ddd_ves_id = details.as_ref().and_then(|d| d.vesid.clone()).unwrap_or_default();
@@ -121,7 +136,7 @@ fn first_direct_child<'a, 'd>(parent: Option<Node<'a, 'd>>, ns: &str, local: &st
 }
 
 fn text_content(n: Option<Node<'_, '_>>) -> String {
-    n.map(|n| n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>().trim().to_string())
+    n.map(|n| n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>().trim_matches(java_compat::is_whitespace).to_string())
         .unwrap_or_default()
 }
 

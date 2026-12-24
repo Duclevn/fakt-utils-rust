@@ -2,8 +2,8 @@
 
 use std::rc::Rc;
 
-use rust_decimal::prelude::*;
-use rust_decimal::{Decimal, RoundingStrategy};
+use crate::decimal::{Decimal, Round};
+use num_traits::{Signed, ToPrimitive};
 
 use crate::ast::AtomicType;
 use crate::eval::{bool_seq, ebv, single_atomic, Evaluator, Focus};
@@ -15,11 +15,11 @@ fn s<'d>(v: String) -> Seq<'d> {
 }
 
 fn int<'d>(i: i128) -> Seq<'d> {
-    vec![Item::Atomic(Atomic::Int(i))]
+    vec![Item::Atomic(Atomic::Int(i.into()))]
 }
 
 /// The string value of an optional single item; the empty sequence gives "".
-fn str_arg(v: &[Item<'_>]) -> Result<String, XPathError> {
+fn single_string(v: &[Item<'_>]) -> Result<String, XPathError> {
     match v.len() {
         0 => Ok(String::new()),
         1 => Ok(v[0].string_value()),
@@ -50,10 +50,17 @@ pub fn constructor<'d>(local: &str, args: Vec<Seq<'d>>) -> Result<Seq<'d>, XPath
     if args.len() != 1 {
         return Err(XPathError::Unsupported(format!("xs:{local}#{}", args.len())));
     }
-    match single_atomic(&args[0])? {
-        None => Ok(vec![]),
-        Some(a) => Ok(vec![Item::Atomic(a.cast(t)?)]),
-    }
+    let Some(a) = single_atomic(&args[0])? else { return Ok(vec![]) };
+    let cast = match local {
+        "normalizedString" => Atomic::str(&a.to_xs_string().replace(['\t', '\n', '\r'], " ")),
+        "token" => Atomic::str(&normalize_space(&a.to_xs_string())),
+        _ => a.cast(t)?,
+    };
+    Ok(vec![Item::Atomic(cast)])
+}
+
+fn normalize_space(text: &str) -> String {
+    text.split([' ', '\t', '\n', '\r']).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 fn numeric_arg(v: &[Item<'_>]) -> Result<Option<Atomic>, XPathError> {
@@ -65,32 +72,11 @@ fn numeric_arg(v: &[Item<'_>]) -> Result<Option<Atomic>, XPathError> {
     }
 }
 
-fn round_dec(d: Decimal, places: i64, strategy: RoundingStrategy) -> Decimal {
-    if places >= 0 {
-        d.round_dp_with_strategy(places.min(28) as u32, strategy)
-    } else {
-        let factor = Decimal::from_i128(10i128.pow((-places).min(27) as u32)).unwrap();
-        (d / factor).round_dp_with_strategy(0, strategy) * factor
-    }
-}
-
 fn round_numeric(a: Atomic, places: i64, half_even: bool) -> Atomic {
-    let dec_strategy = if half_even { RoundingStrategy::MidpointNearestEven } else { RoundingStrategy::MidpointAwayFromZero };
+    let mode = if half_even { Round::Even } else { Round::Nearest };
     match a {
-        Atomic::Int(i) => {
-            if places >= 0 {
-                Atomic::Int(i)
-            } else {
-                match Decimal::from_i128(i) {
-                    Some(d) => {
-                        let r = if half_even { round_dec(d, places, dec_strategy) } else { round_half_up_dec(d, places) };
-                        Atomic::Int(r.to_i128().unwrap_or(i))
-                    }
-                    None => Atomic::Int(i),
-                }
-            }
-        }
-        Atomic::Dec(d) => Atomic::Dec(if half_even { round_dec(d, places, dec_strategy) } else { round_half_up_dec(d, places) }),
+        Atomic::Int(i) => Atomic::Int(Decimal::from(i).round(places, mode).integer()),
+        Atomic::Dec(d) => Atomic::Dec(d.round(places, mode)),
         Atomic::Dbl(x) => {
             if !x.is_finite() {
                 return Atomic::Dbl(x);
@@ -118,15 +104,6 @@ fn round_numeric(a: Atomic, places: i64, half_even: bool) -> Atomic {
     }
 }
 
-/// XPath `round()`: halves go towards positive infinity.
-fn round_half_up_dec(d: Decimal, places: i64) -> Decimal {
-    if d.is_sign_negative() {
-        -round_dec(-d, places, RoundingStrategy::MidpointTowardZero)
-    } else {
-        round_dec(d, places, RoundingStrategy::MidpointAwayFromZero)
-    }
-}
-
 /// Converts an XML Schema regular expression into one the `regex` crate accepts.
 fn translate_regex(p: &str, flags: &str) -> Result<String, XPathError> {
     let mut out = String::new();
@@ -136,17 +113,26 @@ fn translate_regex(p: &str, flags: &str) -> Result<String, XPathError> {
             'i' => inline.push('i'),
             's' => inline.push('s'),
             'm' => inline.push('m'),
-            'x' => inline.push('x'),
+            'x' => {}
             _ => return Err(XPathError::Dynamic(format!("unsupported regex flag {f}"))),
         }
     }
     if !inline.is_empty() {
         out.push_str(&format!("(?{inline})"));
     }
-    let mut chars = p.chars().peekable();
+    // XPath flag x strips XML whitespace outside classes. Rust's flag x
+    // would also remove spaces inside classes and start comments at '#'.
+    let extended = flags.contains('x');
+    let mut depth = 0usize;
+    let mut chars = p.chars();
     while let Some(c) = chars.next() {
         match c {
+            '[' => { depth += 1; out.push(c); }
+            ']' => { depth = depth.saturating_sub(1); out.push(c); }
+            ' ' | '\n' | '\t' | '\r' if extended && depth == 0 => {}
             '\\' => match chars.next() {
+                Some('s') => out.push_str(r"[\x20\t\r\n]"),
+                Some('S') => out.push_str(r"[^\x20\t\r\n]"),
                 Some('i') => out.push_str(r"[\p{L}_:]"),
                 Some('I') => out.push_str(r"[^\p{L}_:]"),
                 Some('c') => out.push_str(r"[\p{L}\p{N}._:\-]"),
@@ -155,7 +141,7 @@ fn translate_regex(p: &str, flags: &str) -> Result<String, XPathError> {
                     out.push('\\');
                     out.push(o);
                 }
-                None => out.push_str("\\\\"),
+                None => return Err(XPathError::Dynamic("incomplete regex escape".into())),
             },
             other => out.push(other),
         }
@@ -200,6 +186,14 @@ pub fn builtin<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args: 
 }
 
 fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args: Vec<Seq<'d>>) -> Result<Option<Seq<'d>>, XPathError> {
+    let first_node = ev.first_node_as_string;
+    let str_arg = |items: &[Item<'_>]| {
+        if first_node && items.len() > 1 && items.iter().all(|i| matches!(i, Item::Node(_))) {
+            Ok(items[0].string_value())
+        } else {
+            single_string(items)
+        }
+    };
     let r = match name {
         "not" => {
             arity(name, &args, 1, 1)?;
@@ -239,16 +233,16 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
         "normalize-space" => {
             arity(name, &args, 0, 1)?;
             let v = if args.is_empty() {
-                f.item.as_ref().map(|i| i.string_value()).unwrap_or_default()
+                f.item.as_ref().ok_or_else(|| XPathError::Dynamic("context item is undefined".into()))?.string_value()
             } else {
                 str_arg(&args[0])?
             };
-            s(v.split([' ', '\t', '\n', '\r']).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" "))
+            s(normalize_space(&v))
         }
         "string-length" => {
             arity(name, &args, 0, 1)?;
             let v = if args.is_empty() {
-                f.item.as_ref().map(|i| i.string_value()).unwrap_or_default()
+                f.item.as_ref().ok_or_else(|| XPathError::Dynamic("context item is undefined".into()))?.string_value()
             } else {
                 str_arg(&args[0])?
             };
@@ -340,7 +334,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
         }
         "string-to-codepoints" => {
             arity(name, &args, 1, 1)?;
-            str_arg(&args[0])?.chars().map(|c| Item::Atomic(Atomic::Int(c as i128))).collect()
+            str_arg(&args[0])?.chars().map(|c| Item::Atomic(Atomic::Int((c as u32).into()))).collect()
         }
         "codepoints-to-string" => {
             arity(name, &args, 1, 1)?;
@@ -350,7 +344,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                     Atomic::Int(v) => v,
                     _ => unreachable!(),
                 };
-                out.push(char::from_u32(cp as u32).ok_or_else(|| XPathError::Dynamic(format!("invalid codepoint {cp}")))?);
+                out.push(cp.to_u32().and_then(char::from_u32).ok_or_else(|| XPathError::Dynamic(format!("invalid codepoint {cp}")))?);
             }
             s(out)
         }
@@ -377,7 +371,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
             arity(name, &args, 1, 3)?;
             let a = str_arg(&args[0])?;
             if args.len() == 1 {
-                a.split_whitespace().map(|t| Item::Atomic(Atomic::str(t))).collect()
+                a.split([' ', '\t', '\r', '\n']).filter(|t| !t.is_empty()).map(|t| Item::Atomic(Atomic::str(t))).collect()
             } else {
                 let p = str_arg(&args[1])?;
                 let fl = if args.len() == 3 { str_arg(&args[2])? } else { String::new() };
@@ -407,7 +401,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
             let Some(a) = numeric_arg(&args[0])? else { return Ok(Some(vec![])) };
             let places = if args.len() == 2 {
                 match single_atomic(&args[1])? {
-                    Some(Atomic::Int(p)) => p as i64,
+                    Some(Atomic::Int(p)) => p.to_i64().ok_or_else(|| XPathError::Arithmetic("round precision out of range".into()))?,
                     Some(o) => o.to_double() as i64,
                     None => 0,
                 }
@@ -422,12 +416,12 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                     o => o,
                 },
                 "floor" => match a {
-                    Atomic::Dec(d) => Atomic::Dec(d.floor()),
+                    Atomic::Dec(d) => Atomic::Dec(d.round(0, Round::Floor)),
                     Atomic::Dbl(d) => Atomic::Dbl(d.floor()),
                     o => o,
                 },
                 "ceiling" => match a {
-                    Atomic::Dec(d) => Atomic::Dec(d.ceil()),
+                    Atomic::Dec(d) => Atomic::Dec(d.round(0, Round::Ceiling)),
                     Atomic::Dbl(d) => Atomic::Dbl(d.ceil()),
                     o => o,
                 },
@@ -464,7 +458,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                         acc = crate::eval::arith(crate::ast::ArithOp::Add, acc, v.clone())?;
                     }
                     if name == "avg" {
-                        acc = crate::eval::arith(crate::ast::ArithOp::Div, acc, Atomic::Int(vals.len() as i128))?;
+                        acc = crate::eval::arith(crate::ast::ArithOp::Div, acc, Atomic::Int(vals.len().into()))?;
                     }
                     vec![Item::Atomic(acc)]
                 }
@@ -519,7 +513,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                     o => o,
                 };
                 if matches!(compare_atomic(&a, &needle), Ok(Some(std::cmp::Ordering::Equal))) {
-                    out.push(Item::Atomic(Atomic::Int(k as i128 + 1)));
+                    out.push(Item::Atomic(Atomic::Int((k + 1).into())));
                 }
             }
             out
@@ -581,7 +575,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                 return Err(XPathError::Unsupported(format!("format-integer picture '{pic}'")));
             }
             let digits = pic.len();
-            let sign = if v < 0 { "-" } else { "" };
+            let sign = if v.is_negative() { "-" } else { "" };
             s(format!("{sign}{:0width$}", v.abs(), width = digits))
         }
         "year-from-date" | "month-from-date" | "day-from-date" => {

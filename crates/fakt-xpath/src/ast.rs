@@ -113,8 +113,8 @@ pub enum PathStart {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
     Str(Rc<str>),
-    Int(i128),
-    Dec(rust_decimal::Decimal),
+    Int(num_bigint::BigInt),
+    Dec(crate::decimal::Decimal),
     Dbl(f64),
     Var(Rc<str>),
     ContextItem,

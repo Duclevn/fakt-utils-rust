@@ -79,7 +79,7 @@ fn display(n: Node<'_, '_>) -> String {
 fn raw_name(doc: &roxmltree::Document<'_>, n: Node<'_, '_>) -> String {
     let text = &doc.input_text()[n.range().start..];
     let text = text.strip_prefix('<').unwrap_or(text);
-    let end = text.find(|c: char| c.is_whitespace() || c == '>' || c == '/').unwrap_or(text.len());
+    let end = text.find(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/').unwrap_or(text.len());
     text[..end].to_string()
 }
 
@@ -128,32 +128,61 @@ impl<'s, 'd> Validator<'s, 'd> {
             self.error(n, format!("cvc-elt.2: The value of {{abstract}} in the element declaration for '{}' must be false.", display(n)));
             return;
         }
-        let mut type_ref = decl.type_ref.clone();
-        if let Some(t) = n.attribute((XSI, "type")) {
-            let (p, l) = t.split_once(':').unwrap_or(("", t));
-            let ns = n.lookup_namespace_uri(if p.is_empty() { None } else { Some(p) }).unwrap_or("");
-            let q = qn(ns, l);
-            if self.set.type_names.contains_key(&q) {
-                type_ref = Some(TypeRef::Named(q));
-            } else {
-                self.error(n, format!("cvc-elt.4.2: Cannot resolve '{t}' to a type definition for element '{}'.", display(n)));
-                return;
-            }
-        }
-        if n.attribute((XSI, "nil")) == Some("true") {
-            if !decl.nillable {
-                self.error(n, format!("cvc-elt.3.1: Attribute 'http://www.w3.org/2001/XMLSchema-instance,nil' must not appear on element '{}', because the {{nillable}} property of '{}' is false.", display(n), display(n)));
-            } else // Xerces counts any character data here, white space included.
-                if n.children().any(|c| c.is_element() || c.is_text() && !c.text().unwrap_or("").is_empty()) {
-                self.error(n, format!("cvc-elt.3.2.1: Element '{}' cannot have character or element information [children], because 'http://www.w3.org/2001/XMLSchema-instance,nil' is specified.", display(n)));
-            }
-            return;
-        }
-        let type_ref = type_ref.unwrap_or(TypeRef::Id(self.set.any_type.unwrap()));
-        let Some((_, def)) = self.set.lookup(&type_ref) else {
+        let declared = decl.type_ref.clone().unwrap_or(TypeRef::Id(self.set.any_type.unwrap()));
+        let Some((mut id, _)) = self.set.lookup(&declared) else {
             self.error(n, format!("src-resolve: Cannot resolve the type of element '{}'.", display(n)));
             return;
         };
+        if let Some(raw) = n.attribute((XSI, "type")) {
+            let t = raw.trim_ascii();
+            let (prefix, local) = t.split_once(':').map_or((None, t), |(p, l)| (Some(p), l));
+            let ns = n.lookup_namespace_uri(prefix);
+            let Some(&actual) = self.set.type_names.get(&qn(ns.unwrap_or(""), local))
+                .filter(|_| Builtin::QName.lexical_ok(t) && (prefix.is_none() || ns.is_some())) else {
+                self.error(n, format!("cvc-elt.4.2: Cannot resolve '{t}' to a type definition for element '{}'.", display(n)));
+                return;
+            };
+            if !self.set.derived(actual, id, &decl.block) {
+                self.error(n, format!("cvc-elt.4.3: Type '{t}' is not validly derived from the type definition of element '{}'.", display(n)));
+                return;
+            }
+            id = actual;
+        }
+        let type_ref = TypeRef::Id(id);
+        let def = &self.set.types[id.0];
+        if matches!(def, TypeDef::Complex(t) if t.is_abstract) {
+            self.error(n, format!("cvc-type.2: The type definition cannot be abstract for element '{}'.", display(n)));
+            return;
+        }
+        for a in n.attributes().filter(|a| a.namespace() == Some(XSI)) {
+            let valid = match a.name() {
+                "nil" | "type" => true,
+                "schemaLocation" => a.value().split_ascii_whitespace().all(|v| Builtin::AnyUri.lexical_ok(v)),
+                "noNamespaceSchemaLocation" => Builtin::AnyUri.lexical_ok(a.value()),
+                _ => false,
+            };
+            if !valid {
+                self.error(n, format!("cvc-attribute.3: Invalid attribute '{}' on element '{}'.", attr_display(&a, n), display(n)));
+            }
+        }
+        let mut nil = false;
+        if let Some(value) = n.attribute((XSI, "nil")) {
+            if !decl.nillable {
+                self.error(n, format!("cvc-elt.3.1: Attribute 'http://www.w3.org/2001/XMLSchema-instance,nil' must not appear on element '{}', because the {{nillable}} property of '{}' is false.", display(n), display(n)));
+                return;
+            }
+            match value.trim_ascii() {
+                "false" | "0" => {}
+                "true" | "1" => nil = true,
+                _ => self.error(n, format!("cvc-attribute.3: Invalid xsi:nil value '{value}'.")),
+            }
+            if nil && n.children().any(|c| c.is_element() || c.is_text()) {
+                self.error(n, format!("cvc-elt.3.2.1: Element '{}' cannot have character or element information [children], because 'http://www.w3.org/2001/XMLSchema-instance,nil' is specified.", display(n)));
+            }
+            if nil && decl.fixed.is_some() {
+                self.error(n, format!("cvc-elt.3.2.2: Element '{}' has a fixed value.", display(n)));
+            }
+        }
         match def {
             TypeDef::Simple(_) => {
                 for a in n.attributes() {
@@ -166,18 +195,19 @@ impl<'s, 'd> Validator<'s, 'd> {
                     self.error(n, format!("cvc-type.3.1.2: Element '{}' is a simple type, so it must have no element information item [children].", display(n)));
                     return;
                 }
+                if nil { return; }
                 let text = text_of(n);
                 if let Err(e) = self.check_simple(&text, &type_ref) {
                     self.error(n, e);
                     let shown = self.normalized_for(&text, &type_ref);
                     self.error(n, format!("cvc-type.3.1.3: The value '{shown}' of element '{}' is not valid.", display(n)));
                 } else if let Some(f) = &decl.fixed {
-                    if text.trim() != f.trim() {
+                    if self.normalized_for(&text, &type_ref) != self.normalized_for(f, &type_ref) {
                         self.error(n, format!("cvc-elt.5.2.2.2.2: The value '{text}' of element '{}' does not match the {{value constraint}} value '{f}'.", display(n)));
                     }
                 }
             }
-            TypeDef::Complex(_) => self.complex(n, &type_ref),
+            TypeDef::Complex(_) => self.complex(n, &type_ref, nil),
         }
     }
 
@@ -224,7 +254,7 @@ impl<'s, 'd> Validator<'s, 'd> {
         }
     }
 
-    fn complex(&mut self, n: Node<'d, 'd>, r: &TypeRef) {
+    fn complex(&mut self, n: Node<'d, 'd>, r: &TypeRef, nil: bool) {
         let (attrs, any_attr, content) = self.effective(r);
         // Attributes.
         for a in n.attributes() {
@@ -245,7 +275,10 @@ impl<'s, 'd> Validator<'s, 'd> {
                         }
                     }
                     if let Some(f) = &u.fixed {
-                        if a.value().trim() != f.trim() {
+                        if match &u.type_ref {
+                            Some(t) => self.normalized_for(a.value(), t) != self.normalized_for(f, t),
+                            None => a.value() != f,
+                        } {
                             self.error(n, format!("cvc-complex-type.3.1: Value '{}' of attribute '{}' of element '{}' is not valid with respect to the corresponding attribute use. Attribute '{}' has a fixed value of '{f}'.", a.value(), attr_display(&a, n), display(n), attr_display(&a, n)));
                         }
                     }
@@ -271,6 +304,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                 self.error(n, format!("cvc-complex-type.4: Attribute '{}' must appear on element '{}'.", u.name.1, display(n)));
             }
         }
+        if nil { return; }
         // Content.
         match content {
             Content::Empty => {
@@ -294,7 +328,7 @@ impl<'s, 'd> Validator<'s, 'd> {
             }
             Content::Elements(p, mixed) => {
                 if !mixed {
-                    if let Some(t) = n.children().find(|c| c.is_text() && !c.text().unwrap_or("").trim().is_empty()) {
+                    if let Some(t) = n.children().find(|c| c.is_text() && !c.text().unwrap_or("").trim_ascii().is_empty()) {
                         let _ = t;
                         self.error(n, format!("cvc-complex-type.2.3: Element '{}' cannot have character [children], because the type's content type is element-only.", display(n)));
                     }
@@ -381,6 +415,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                 }
             }
             Term::Sequence(v) | Term::Choice(v) | Term::All(v) => v.iter().find_map(|c| self.decl_in(c, q)),
+            Term::Group(group) => self.decl_in(&self.set.groups[group], q),
             Term::Any(..) => None,
         }
     }
@@ -435,6 +470,7 @@ impl<'s, 'd> Validator<'s, 'd> {
         p.min == 0
             || match &p.term {
                 Term::Sequence(ps) | Term::All(ps) => ps.iter().all(|x| self.nullable(x)),
+                Term::Group(q) => self.nullable(&self.set.groups[q]),
                 Term::Choice(ps) => ps.iter().any(|x| self.nullable(x)),
                 _ => false,
             }
@@ -456,6 +492,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                 self.note(frontier, pos, xerces_qname(&name.0, &name.1), out);
                 None
             }
+            Term::Group(q) => self.match_term(&self.set.groups[q].term, kids, pos, out, frontier),
             Term::Any(c, process) => {
                 if let Some(k) = kids.get(pos) {
                     if c.allows(k.tag_name().namespace().unwrap_or("")) {
@@ -618,7 +655,7 @@ impl<'s, 'd> Validator<'s, 'd> {
 
     /// Checks a value against a simple type: the base first, then this type's own facets.
     fn check_simple(&self, raw: &str, r: &TypeRef) -> Result<(), String> {
-        let Some((_, def)) = self.set.lookup(r) else { return Ok(()) };
+        let Some((_, def)) = self.set.lookup(r) else { return Err(format!("src-resolve: Cannot resolve type {r:?}.")) };
         let st = match def {
             TypeDef::Simple(st) => st,
             TypeDef::Complex(_) => {

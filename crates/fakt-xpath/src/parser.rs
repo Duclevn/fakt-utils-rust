@@ -439,7 +439,7 @@ impl Parser<'_> {
             Ok(Expr::Neg(b(e)))
         } else if any {
             // Unary plus atomizes to a number.
-            Ok(Expr::Arith(ArithOp::Add, b(Expr::Int(0)), b(e)))
+            Ok(Expr::Arith(ArithOp::Add, b(Expr::Int(0.into())), b(e)))
         } else {
             Ok(e)
         }
@@ -653,15 +653,8 @@ impl Parser<'_> {
     fn primary(&mut self) -> Result<Expr, XPathError> {
         match self.next() {
             Tok::Str(s) => Ok(Expr::Str(Rc::from(s.as_str()))),
-            Tok::Int(s) => match s.parse::<i128>() {
-                Ok(v) => Ok(Expr::Int(v)),
-                Err(_) => Ok(Expr::Dec(s.parse().map_err(|_| XPathError::Syntax(format!("bad integer {s}")))?)),
-            },
-            Tok::Dec(s) => {
-                let norm = if s.starts_with('.') { format!("0{s}") } else { s.clone() };
-                let norm = norm.strip_suffix('.').map(str::to_string).unwrap_or(norm);
-                Ok(Expr::Dec(norm.parse().map_err(|_| XPathError::Syntax(format!("bad decimal {s}")))?))
-            }
+            Tok::Int(s) => Ok(Expr::Int(s.parse().map_err(|_| XPathError::Syntax(format!("bad integer {s}")))?)),
+            Tok::Dec(s) => Ok(Expr::Dec(crate::decimal::Decimal::parse(&s).ok_or_else(|| XPathError::Syntax(format!("bad decimal {s}")))?)),
             Tok::Dbl(s) => Ok(Expr::Dbl(s.parse().map_err(|_| XPathError::Syntax(format!("bad double {s}")))?)),
             Tok::Var(v) => Ok(Expr::Var(Rc::from(v.as_str()))),
             Tok::Dot => Ok(Expr::ContextItem),

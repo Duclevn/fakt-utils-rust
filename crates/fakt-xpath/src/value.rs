@@ -4,8 +4,9 @@ use std::cmp::Ordering;
 use std::rc::Rc;
 
 use roxmltree::{Node, NodeType};
-use rust_decimal::Decimal;
-use rust_decimal::prelude::*;
+use crate::decimal::Decimal;
+use num_bigint::BigInt;
+use num_traits::{FromPrimitive, ToPrimitive, Zero};
 
 use crate::ast::AtomicType;
 use crate::XPathError;
@@ -130,7 +131,7 @@ pub struct Date {
 
 impl Date {
     pub fn parse(s: &str) -> Option<Date> {
-        let s = s.trim();
+        let s = s.trim_matches([' ', '\t', '\r', '\n']);
         let (neg, body) = match s.strip_prefix('-') {
             Some(r) => (true, r),
             None => (false, s),
@@ -212,7 +213,7 @@ pub enum Atomic {
     Untyped(Rc<str>),
     Str(Rc<str>),
     Bool(bool),
-    Int(i128),
+    Int(BigInt),
     Dec(Decimal),
     Dbl(f64),
     Date(Date),
@@ -266,9 +267,7 @@ pub fn format_double(d: f64) -> String {
 }
 
 pub fn format_decimal(d: &Decimal) -> String {
-    let n = d.normalize();
-    let s = n.to_string();
-    if s == "-0" { "0".into() } else { s }
+    d.plain()
 }
 
 impl Atomic {
@@ -297,8 +296,8 @@ impl Atomic {
 
     pub fn to_double(&self) -> f64 {
         match self {
-            Atomic::Int(i) => *i as f64,
-            Atomic::Dec(d) => d.to_f64().unwrap_or(f64::NAN),
+            Atomic::Int(i) => i.to_f64().unwrap_or(f64::NAN),
+            Atomic::Dec(d) => d.plain().parse().unwrap_or(f64::NAN),
             Atomic::Dbl(d) => *d,
             Atomic::Bool(b) => {
                 if *b { 1.0 } else { 0.0 }
@@ -317,12 +316,12 @@ impl Atomic {
             AtomicType::UntypedAtomic => Atomic::Untyped(Rc::from(self.to_xs_string().as_str())),
             AtomicType::Boolean => match self {
                 Atomic::Bool(b) => Atomic::Bool(*b),
-                Atomic::Untyped(s) | Atomic::Str(s) => match s.trim() {
+                Atomic::Untyped(s) | Atomic::Str(s) => match s.trim_matches([' ', '\t', '\r', '\n']) {
                     "true" | "1" => Atomic::Bool(true),
                     "false" | "0" => Atomic::Bool(false),
                     _ => return Err(fail()),
                 },
-                Atomic::Int(i) => Atomic::Bool(*i != 0),
+                Atomic::Int(i) => Atomic::Bool(!i.is_zero()),
                 Atomic::Dec(d) => Atomic::Bool(!d.is_zero()),
                 Atomic::Dbl(d) => Atomic::Bool(*d != 0.0 && !d.is_nan()),
                 Atomic::Date(_) => return Err(fail()),
@@ -334,28 +333,28 @@ impl Atomic {
             },
             AtomicType::Decimal => match self {
                 Atomic::Untyped(s) | Atomic::Str(s) => Atomic::Dec(parse_decimal(s).ok_or_else(fail)?),
-                Atomic::Int(i) => Atomic::Dec(Decimal::from_i128(*i).ok_or_else(fail)?),
-                Atomic::Dec(d) => Atomic::Dec(*d),
+                Atomic::Int(i) => Atomic::Dec(i.clone().into()),
+                Atomic::Dec(d) => Atomic::Dec(d.clone()),
                 Atomic::Dbl(d) => {
                     if !d.is_finite() {
                         return Err(fail());
                     }
-                    Atomic::Dec(Decimal::from_f64(*d).ok_or_else(fail)?)
+                    Atomic::Dec(Decimal::parse(&d.to_string()).ok_or_else(fail)?)
                 }
-                Atomic::Bool(b) => Atomic::Dec(if *b { Decimal::ONE } else { Decimal::ZERO }),
+                Atomic::Bool(b) => Atomic::Dec(BigInt::from(*b).into()),
                 Atomic::Date(_) => return Err(fail()),
             },
             AtomicType::Integer => match self {
                 Atomic::Untyped(s) | Atomic::Str(s) => Atomic::Int(parse_integer(s).ok_or_else(fail)?),
-                Atomic::Int(i) => Atomic::Int(*i),
-                Atomic::Dec(d) => Atomic::Int(d.trunc().to_i128().ok_or_else(fail)?),
+                Atomic::Int(i) => Atomic::Int(i.clone()),
+                Atomic::Dec(d) => Atomic::Int(d.integer()),
                 Atomic::Dbl(d) => {
                     if !d.is_finite() {
                         return Err(fail());
                     }
-                    Atomic::Int(d.trunc() as i128)
+                    Atomic::Int(BigInt::from_f64(*d).ok_or_else(fail)?)
                 }
-                Atomic::Bool(b) => Atomic::Int(*b as i128),
+                Atomic::Bool(b) => Atomic::Int(BigInt::from(*b)),
                 Atomic::Date(_) => return Err(fail()),
             },
             AtomicType::Date => match self {
@@ -368,7 +367,7 @@ impl Atomic {
 }
 
 pub fn parse_double(s: &str) -> Option<f64> {
-    let t = s.trim();
+    let t = s.trim_matches([' ', '\t', '\r', '\n']);
     match t {
         "INF" | "+INF" => return Some(f64::INFINITY),
         "-INF" => return Some(f64::NEG_INFINITY),
@@ -385,36 +384,11 @@ pub fn parse_double(s: &str) -> Option<f64> {
 }
 
 pub fn parse_decimal(s: &str) -> Option<Decimal> {
-    let t = s.trim();
-    let body = t.strip_prefix(['+', '-']).unwrap_or(t);
-    if body.is_empty() || body == "." {
-        return None;
-    }
-    let mut dots = 0;
-    for c in body.chars() {
-        if c == '.' {
-            dots += 1;
-        } else if !c.is_ascii_digit() {
-            return None;
-        }
-    }
-    if dots > 1 {
-        return None;
-    }
-    let mut norm = t.strip_prefix('+').unwrap_or(t).to_string();
-    if norm.ends_with('.') {
-        norm.pop();
-    }
-    if norm.starts_with('.') {
-        norm.insert(0, '0');
-    } else if norm.starts_with("-.") {
-        norm.insert(1, '0');
-    }
-    Decimal::from_str_exact(&norm).ok().or_else(|| Decimal::from_str(&norm).ok())
+    Decimal::parse(s)
 }
 
-pub fn parse_integer(s: &str) -> Option<i128> {
-    let t = s.trim();
+pub fn parse_integer(s: &str) -> Option<BigInt> {
+    let t = s.trim_matches([' ', '\t', '\r', '\n']);
     let body = t.strip_prefix(['+', '-']).unwrap_or(t);
     if body.is_empty() || !body.bytes().all(|c| c.is_ascii_digit()) {
         return None;
@@ -433,7 +407,7 @@ pub fn compare_atomic(a: &Atomic, b: &Atomic) -> Result<Option<Ordering>, XPathE
         (Int(_) | Dec(_), Int(_) | Dec(_)) => {
             let x = to_dec(a)?;
             let y = to_dec(b)?;
-            Some(x.cmp(&y))
+            Some(x.compare(&y))
         }
         (x, y) if x.is_numeric() && y.is_numeric() => x.to_double().partial_cmp(&y.to_double()),
         _ => {
@@ -448,8 +422,8 @@ pub fn compare_atomic(a: &Atomic, b: &Atomic) -> Result<Option<Ordering>, XPathE
 
 pub fn to_dec(a: &Atomic) -> Result<Decimal, XPathError> {
     match a {
-        Atomic::Int(i) => Decimal::from_i128(*i).ok_or_else(|| XPathError::Arithmetic("integer too large".into())),
-        Atomic::Dec(d) => Ok(*d),
+        Atomic::Int(i) => Ok(i.clone().into()),
+        Atomic::Dec(d) => Ok(d.clone()),
         other => match other.cast(AtomicType::Decimal)? {
             Atomic::Dec(d) => Ok(d),
             _ => unreachable!(),

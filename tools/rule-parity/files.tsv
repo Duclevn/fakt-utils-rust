@@ -1,0 +1,674 @@
+scope	path	Maven jar	Maven SHA256	CLI	desktop	Rust raw	Rust text
+used	ddd/syntaxes.xml	ddd-1.0.0.jar	698c2cec22fa008f97484d5ed1d0a2bdbcd35094ea6b101bc1591f1e3e227d03	=	=	= after LF	=
+used	ddd/value-providers.xml	ddd-1.0.0.jar	c1463ff3d32c1cc708a6a3d0f1e530533f3e9f4c603f0fc7e6c6d26b408aca61	=	=	= after LF	=
+used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum.xsd	phive-rules-zugferd-5.1.4.jar	fb67303c270114d4bea9c68f911a6d9c25de612abc6fbac82411f84e20ce2b78	=	-	=	=
+used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	22e103619ecd48656acd75438e16cbf60b14dd16e9d043a649d5f0d0a6c76733	=	-	=	=
+used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	1e9e4977c8bfc95ccab258f2f891b84e3782a5b1e5672504a8004992e6c52220	=	-	=	=
+used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	cb74b2cc8b8475aaa985a77f026136d9497bc01ea0f3b2e2476a2dc7c125cbed	=	-	=	=
+used	external/schemas/2.0.1/en16931/zugferd2p0_en16931.xsd	phive-rules-zugferd-5.1.4.jar	12ed5100a1e470dc3e1f310b6794b6853296d1dc6a3ddeabd89ca0f6e62a0660	=	-	=	=
+used	external/schemas/2.0.1/en16931/zugferd2p0_en16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	66c18ee3496c71848a807293152c77a4631c62ebc1d402b840132ffd867918f3	=	-	=	=
+used	external/schemas/2.0.1/en16931/zugferd2p0_en16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	0a3ca62a9be9647259c81a6ca0040b13c62dbe50a32a13a291c459e87da532b7	=	-	=	=
+used	external/schemas/2.0.1/en16931/zugferd2p0_en16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	6c3771e181290385749515613d0cd30c69aa6f4897841c34a0f8f936a2f15d3f	=	-	=	=
+used	external/schemas/2.0.1/extended/zugferd2p0_extended.xsd	phive-rules-zugferd-5.1.4.jar	0968d202aef7045f14f6991b52c56408eca0e6e865238b1b4b012d0123289292	=	-	=	=
+used	external/schemas/2.0.1/extended/zugferd2p0_extended_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c55611eac0051edd27a106498224e84022a3d0f533120e289550a431d7287ec7	=	-	=	=
+used	external/schemas/2.0.1/extended/zugferd2p0_extended_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	85350b2b41af292fb51eb44d876e576559e39281835b6b96d7ace4ed0ee6dd57	=	-	=	=
+used	external/schemas/2.0.1/extended/zugferd2p0_extended_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	d00c6004528b871c67826685cab1581debb693ecec4c28b404c6acaeae3087fc	=	-	=	=
+used	external/schemas/2.1/basic/FACTUR-X_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	1977cffd7303d9d155a9a6c0f5b33cbbe4fa2b17a349e1f7a1f6338bb172e077	=	-	=	=
+used	external/schemas/2.1/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	58ef0a7efb834c88f2b527b5def8645dab94abc86e16c469e384bb79c5e21498	=	-	=	=
+used	external/schemas/2.1/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	bce96676d3c3122bc9b6a0242e04ec837e226854b72fc72c6ec464efa9244e24	=	-	=	=
+used	external/schemas/2.1/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	d75fe11099df9aebe67a37df939ea5dc9a7e4e1229841a19c5827fe0a3ad9dea	=	-	=	=
+used	external/schemas/2.1/basicwl/FACTUR-X_BASIC-WL.xsd	phive-rules-zugferd-5.1.4.jar	19d30cd79ae44bfb2631c035e8a42fc7e0b7b22e7d86c47c9838b8f72706b3db	=	-	=	=
+used	external/schemas/2.1/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	39803abf86e9e92b2333f2fd570d215a356c756337c2ae8f11f022d017fd160e	=	-	=	=
+used	external/schemas/2.1/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	df7c7f0a77c5d72e48604fa9ebe9f9e334e2e872dfa4023373e0af827712dcd9	=	-	=	=
+used	external/schemas/2.1/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	27a55cdef05a57b412d4e5d037c05cba664f30dbfcb5269a6dc76ec8a40c25ff	=	-	=	=
+outside VES	external/schemas/2.1/en16931/FACTUR-X_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	86954590e493fe18d109e31150c2992cf8defaf9623fc91ec0c2733b91d29bb6	=	-	-	-
+outside VES	external/schemas/2.1/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	65eb72e7129e7d9e06e645f46ec61bd008c6731c37fd58f9349d0ea666acc53b	=	-	-	-
+outside VES	external/schemas/2.1/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	018b3edcfdc576657d6126a1852f3b1b2592a78d5ee5c41e5b31f592cb5e0480	=	-	-	-
+outside VES	external/schemas/2.1/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	86bf7702e28afed978c41423bc03c4dd8984190fce698dbec8cefa956c6fb820	=	-	-	-
+used	external/schemas/2.1/extended/FACTUR-X_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	aaad7ecb3b8922f9293a871397deb1944aaed237b304398f935be7864165ad21	=	-	=	=
+used	external/schemas/2.1/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	88b8771f8bdb0955d98ee19cca2078b4e7618ecd282ef824fc75efb6b9e19d9d	=	-	=	=
+used	external/schemas/2.1/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	fcf0299dbe672c1d417fef618c968004c47b94d2f0e9e4cc0830a7e61e06eaa6	=	-	=	=
+used	external/schemas/2.1/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	22779fc759b4863b67a2cbc65c9ea3c885bfce69caa362fcbe5537bb16527faa	=	-	=	=
+used	external/schemas/2.1/minimum/FACTUR-X_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	fd3b2d1a850d2dcab9d5eda7749e66f6ad031c9b0a3866494d85f88012c5171c	=	-	=	=
+used	external/schemas/2.1/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	bf37fe6aa5984e3e8aa54e7e2347a74c8e57cd589c29f85a3344e052d4918880	=	-	=	=
+used	external/schemas/2.1/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	2850b58e67e5a89b459ee75b6df52f2266c1a8810ef5eb8c3322908130cecd70	=	-	=	=
+used	external/schemas/2.1/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	2774894215955ea3a519bd13d6833d6896aa72a81c27fb283bde16a0f21aa6f4	=	-	=	=
+used	external/schemas/2.2/basic/FACTUR-X_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	1977cffd7303d9d155a9a6c0f5b33cbbe4fa2b17a349e1f7a1f6338bb172e077	=	-	=	=
+used	external/schemas/2.2/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	303316bd8039d58669c2cff77b08135b55103ed9fa582b5d0522c0aabf848893	=	-	=	=
+used	external/schemas/2.2/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	6563a19c7079cf10aefb3a8d554103e300feb1eae884157d2b8a2756a59bc20b	=	-	=	=
+used	external/schemas/2.2/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5c3ca8e63da1c101f438abb5e7ba1a35e504887c5767d9fcf1f9a3b36ec2cbdc	=	-	=	=
+used	external/schemas/2.2/basicwl/FACTUR-X_BASIC-WL.xsd	phive-rules-zugferd-5.1.4.jar	19d30cd79ae44bfb2631c035e8a42fc7e0b7b22e7d86c47c9838b8f72706b3db	=	-	=	=
+used	external/schemas/2.2/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	819aa83ef5fcd506472c021392b0aa7275583e3408eec057dbb1f9826af6762b	=	-	=	=
+used	external/schemas/2.2/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	c3cef1c050dca49aed777eba816b04cb6a334db135a46d536770b776dba000db	=	-	=	=
+used	external/schemas/2.2/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	27a55cdef05a57b412d4e5d037c05cba664f30dbfcb5269a6dc76ec8a40c25ff	=	-	=	=
+outside VES	external/schemas/2.2/en16931/FACTUR-X_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	86954590e493fe18d109e31150c2992cf8defaf9623fc91ec0c2733b91d29bb6	=	-	-	-
+outside VES	external/schemas/2.2/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	257eef0db5f65fc8217e4f6813289f9ea81d4a8c3022a227927e247cacd1d6fb	=	-	-	-
+outside VES	external/schemas/2.2/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	220a9c8fdd2e95ddca08118204568222bb7b633a9d11d2800f5ca162583512b8	=	-	-	-
+outside VES	external/schemas/2.2/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	59593bc625c71be9256905346115e41c7c8cb864cafa2cfacce1f2da35cf2aeb	=	-	-	-
+used	external/schemas/2.2/extended/FACTUR-X_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	aaad7ecb3b8922f9293a871397deb1944aaed237b304398f935be7864165ad21	=	-	=	=
+used	external/schemas/2.2/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	bbfa58806dd4018da4b485ce6846c632df1d732812480d7b4043bb29bbae2401	=	-	=	=
+used	external/schemas/2.2/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	97dca47b19dd92e84bdd249f06811cf6bac9394c26c10b052e44f8f65a5803f3	=	-	=	=
+used	external/schemas/2.2/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	3e41b559cc7722a0c3a49422c3cddb13cccf0c88c12ce058f195d5b81abe6a05	=	-	=	=
+used	external/schemas/2.2/minimum/FACTUR-X_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	fd3b2d1a850d2dcab9d5eda7749e66f6ad031c9b0a3866494d85f88012c5171c	=	-	=	=
+used	external/schemas/2.2/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	f0bd8797d748952d28478c4aef7e884d743192b7c3efbe7bf4451292cff6c49d	=	-	=	=
+used	external/schemas/2.2/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	05c45925b47cd61596d0f68deab3fe649d40fe1d129f4c3f744e98e9cb885bf6	=	-	=	=
+used	external/schemas/2.2/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	e75bde501e45b643ac6a9098c7d7215d3e799daa996e7b59f2b25731ef29b3dd	=	-	=	=
+used	external/schemas/2.3.2/basic/Factur-X_1.07.2_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	ca58d937c2fbfe0cc8576284dc319b0fc161e3bee9e1b8b87a995063b9a51374	=	-	=	=
+used	external/schemas/2.3.2/basic/Factur-X_1.07.2_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	-	=	=
+used	external/schemas/2.3.2/basic/Factur-X_1.07.2_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	a43f3c6d93c4f7e834dff01ee7ffffdd0c715ab5d6cd25816ea4e246970b3bc1	=	-	=	=
+used	external/schemas/2.3.2/basic/Factur-X_1.07.2_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	b76b93c58468c07029de38e3436e632f4a9e852ee6ff9321d2dd76303b71ad09	=	-	=	=
+used	external/schemas/2.3.2/basicwl/Factur-X_1.07.2_BASICWL.xsd	phive-rules-zugferd-5.1.4.jar	1a1f3b968a0a02324313fa225543e81a781db87153641dab37affd0cd423ba68	=	-	=	=
+used	external/schemas/2.3.2/basicwl/Factur-X_1.07.2_BASICWL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	-	=	=
+used	external/schemas/2.3.2/basicwl/Factur-X_1.07.2_BASICWL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	85bfe5520fd2b7f3935c131b67feb5c5beacbf380d524cdc5f58ee0e0eb0dfbf	=	-	=	=
+used	external/schemas/2.3.2/basicwl/Factur-X_1.07.2_BASICWL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	380a1003f09866c0d1d5ccebfa8067b019a7603f962fd7f8aa9dd9bca673dbbd	=	-	=	=
+used	external/schemas/2.3.2/en16931/Factur-X_1.07.2_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	069c170cb0ccbe717640993da9f2557487bf6e573bb11d157856cb32885d6078	=	-	=	=
+used	external/schemas/2.3.2/en16931/Factur-X_1.07.2_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	4bd1753b1f078ecc50468ec90e505a63a72c6c1f2449a893f37c72a2e933fe04	=	-	=	=
+used	external/schemas/2.3.2/en16931/Factur-X_1.07.2_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	4b26eb62df67373f9aa3705f13aca23476215bc497a0feaa645830592ab7f194	=	-	=	=
+used	external/schemas/2.3.2/en16931/Factur-X_1.07.2_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	e2fe938128758f0b794b88f308a6a4e2cc21ae80eaa33d94d4b6e0a68934ee5c	=	-	=	=
+used	external/schemas/2.3.2/extended/Factur-X_1.07.2_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	445e4bc50b1789a0d95bebfbec666765867d1e40e7cb0bfe0865fd713bb3f8bf	=	-	=	=
+used	external/schemas/2.3.2/extended/Factur-X_1.07.2_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	14f8c441da8c7eb78e154594ce4f2b97a38514df9015f34891af06b065ee1773	=	-	=	=
+used	external/schemas/2.3.2/extended/Factur-X_1.07.2_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	65e298a304430d721d514903373fad3323a5acbd32a9688e0c0f0ca9acdd1894	=	-	=	=
+used	external/schemas/2.3.2/extended/Factur-X_1.07.2_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	a6398435d5441d5bdbd3bb3a5f5d6c22d36cda434538a89daecddb8fd59d0878	=	-	=	=
+used	external/schemas/2.3.2/minimum/Factur-X_1.07.2_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	830c936ecb1c3bc8e4d1d81ecb9b82d0c970959f509172e0eb2e23a2f39cddb3	=	-	=	=
+used	external/schemas/2.3.2/minimum/Factur-X_1.07.2_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c65c4929cb6f51d59aec498851a9026f0a915555555b1c3e5eafd99f191be5f5	=	-	=	=
+used	external/schemas/2.3.2/minimum/Factur-X_1.07.2_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	9c85eb42ca9007bb209af6251569636a117bb9786471af6d38d86a7b58df8d39	=	-	=	=
+used	external/schemas/2.3.2/minimum/Factur-X_1.07.2_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	43042860a12cc9921df64486de7238756d382b7d92acdea1a4df25483c757dd4	=	-	=	=
+used	external/schemas/2.3.3/basic/Factur-X_1.07.3_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	81c4dde1e0014bf356ee1c7ce48383905e71a92ba65abf7e31c9bb4ab2be9d3f	=	-	=	=
+used	external/schemas/2.3.3/basic/Factur-X_1.07.3_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	-	=	=
+used	external/schemas/2.3.3/basic/Factur-X_1.07.3_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	5d66485f07443843a4e58feffa5e08fd0d3cf0a403892495148d0b3d2d53fb5b	=	-	=	=
+used	external/schemas/2.3.3/basic/Factur-X_1.07.3_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	b76b93c58468c07029de38e3436e632f4a9e852ee6ff9321d2dd76303b71ad09	=	-	=	=
+used	external/schemas/2.3.3/basicwl/Factur-X_1.07.3_BASICWL.xsd	phive-rules-zugferd-5.1.4.jar	82d4f6d037837ab742621da496964865944960cfbf5005dd3779bd3a3d57ab4e	=	-	=	=
+used	external/schemas/2.3.3/basicwl/Factur-X_1.07.3_BASICWL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	-	=	=
+used	external/schemas/2.3.3/basicwl/Factur-X_1.07.3_BASICWL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	9111029c2fc0fdd8a49c5f09938897c10425076e2c3188d400d4731b21c14274	=	-	=	=
+used	external/schemas/2.3.3/basicwl/Factur-X_1.07.3_BASICWL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	380a1003f09866c0d1d5ccebfa8067b019a7603f962fd7f8aa9dd9bca673dbbd	=	-	=	=
+used	external/schemas/2.3.3/en16931/Factur-X_1.07.3_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	c2fd87c79f94bfb4c05c4b2274bcfe8272f3cf127f5f0cb5355915d8d86a21f7	=	-	=	=
+used	external/schemas/2.3.3/en16931/Factur-X_1.07.3_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	4bd1753b1f078ecc50468ec90e505a63a72c6c1f2449a893f37c72a2e933fe04	=	-	=	=
+used	external/schemas/2.3.3/en16931/Factur-X_1.07.3_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	3fc787c63a3fe487fc8f19f29b9eb4d75313252c265a73289444a3cca5be426d	=	-	=	=
+used	external/schemas/2.3.3/en16931/Factur-X_1.07.3_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	e2fe938128758f0b794b88f308a6a4e2cc21ae80eaa33d94d4b6e0a68934ee5c	=	-	=	=
+used	external/schemas/2.3.3/extended/Factur-X_1.07.3_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	35e215279369edfa093506859ab6440b4ef4875499ab3db9434e1f0b5dcb5cf4	=	-	=	=
+used	external/schemas/2.3.3/extended/Factur-X_1.07.3_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	14f8c441da8c7eb78e154594ce4f2b97a38514df9015f34891af06b065ee1773	=	-	=	=
+used	external/schemas/2.3.3/extended/Factur-X_1.07.3_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	87cab7a7763096fae215d9344d934a12e2bf419aba6032746c3d06542cc9960c	=	-	=	=
+used	external/schemas/2.3.3/extended/Factur-X_1.07.3_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	a6398435d5441d5bdbd3bb3a5f5d6c22d36cda434538a89daecddb8fd59d0878	=	-	=	=
+used	external/schemas/2.3.3/minimum/Factur-X_1.07.3_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	74989f8c9a61bf059c1f48124f9d5a1455cc006b9c083bd2c658ad366cf219b3	=	-	=	=
+used	external/schemas/2.3.3/minimum/Factur-X_1.07.3_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c65c4929cb6f51d59aec498851a9026f0a915555555b1c3e5eafd99f191be5f5	=	-	=	=
+used	external/schemas/2.3.3/minimum/Factur-X_1.07.3_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	17b8e0e8d428974edbae6dabb4bdceb85e7a929db97064cb13643776b09e29ce	=	-	=	=
+used	external/schemas/2.3.3/minimum/Factur-X_1.07.3_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	43042860a12cc9921df64486de7238756d382b7d92acdea1a4df25483c757dd4	=	-	=	=
+used	external/schemas/2.4/basic/FACTUR-X_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	1977cffd7303d9d155a9a6c0f5b33cbbe4fa2b17a349e1f7a1f6338bb172e077	=	-	=	=
+used	external/schemas/2.4/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	-	=	=
+used	external/schemas/2.4/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	52d30b21d11795d00cf392a1e590006c4803946335032244dc75c87736addff1	=	-	=	=
+used	external/schemas/2.4/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	ad32b1828200bdb0afd24fbe92fe90880bf357c6a51a9da95cddbdf593e3e35b	=	-	=	=
+used	external/schemas/2.4/basicwl/FACTUR-X_BASIC-WL.xsd	phive-rules-zugferd-5.1.4.jar	19d30cd79ae44bfb2631c035e8a42fc7e0b7b22e7d86c47c9838b8f72706b3db	=	-	=	=
+used	external/schemas/2.4/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	-	=	=
+used	external/schemas/2.4/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	d8d76b983d1678e6f1d866d51be39617212f33187b233cf9057fc7801558fc25	=	-	=	=
+used	external/schemas/2.4/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	2f4686c41172611f7fc2347a7103a12c01746da17a5f7eded53254ceeff2469f	=	-	=	=
+used	external/schemas/2.4/en16931/FACTUR-X_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	86954590e493fe18d109e31150c2992cf8defaf9623fc91ec0c2733b91d29bb6	=	-	=	=
+used	external/schemas/2.4/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	4bd1753b1f078ecc50468ec90e505a63a72c6c1f2449a893f37c72a2e933fe04	=	-	=	=
+used	external/schemas/2.4/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	2ed31df26f78f5812b0fa66d90c20aef404abba5eafa96da985d5318dbb67770	=	-	=	=
+used	external/schemas/2.4/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	60ee4d11da40c7ec42a4da1fb77b5d7bbffcdce42afd863fcd9da9334765315c	=	-	=	=
+used	external/schemas/2.4/extended/FACTUR-X_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	aaad7ecb3b8922f9293a871397deb1944aaed237b304398f935be7864165ad21	=	-	=	=
+used	external/schemas/2.4/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	14f8c441da8c7eb78e154594ce4f2b97a38514df9015f34891af06b065ee1773	=	-	=	=
+used	external/schemas/2.4/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	e7c7891fdcfd8fd171bb4381ec062ad9a18eb71253f33e9c068be623c8020070	=	-	=	=
+used	external/schemas/2.4/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c6c9f7b3f36c821999f20d7b7fff30db64112bc7b2a8f132e3d048d859855d00	=	-	=	=
+used	external/schemas/2.4/minimum/FACTUR-X_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	fd3b2d1a850d2dcab9d5eda7749e66f6ad031c9b0a3866494d85f88012c5171c	=	-	=	=
+used	external/schemas/2.4/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c65c4929cb6f51d59aec498851a9026f0a915555555b1c3e5eafd99f191be5f5	=	-	=	=
+used	external/schemas/2.4/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	bfdac1ebd17d1425bffee0bdbf76bbcb93703f9884cc0db70b9a3b6b19a8ba88	=	-	=	=
+used	external/schemas/2.4/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	7110f93a32e20af6fbc3b8c308ec77f75be18bafca9a933584eb457a187bd539	=	-	=	=
+used	external/schemas/2.5.2/basic/FACTUR-X_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	1977cffd7303d9d155a9a6c0f5b33cbbe4fa2b17a349e1f7a1f6338bb172e077	=	=	=	=
+used	external/schemas/2.5.2/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	=	=	=
+used	external/schemas/2.5.2/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	52d30b21d11795d00cf392a1e590006c4803946335032244dc75c87736addff1	=	=	=	=
+used	external/schemas/2.5.2/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	ad32b1828200bdb0afd24fbe92fe90880bf357c6a51a9da95cddbdf593e3e35b	=	=	=	=
+used	external/schemas/2.5.2/basicwl/FACTUR-X_BASIC-WL.xsd	phive-rules-zugferd-5.1.4.jar	19d30cd79ae44bfb2631c035e8a42fc7e0b7b22e7d86c47c9838b8f72706b3db	=	=	=	=
+used	external/schemas/2.5.2/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	=	=	=
+used	external/schemas/2.5.2/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	d8d76b983d1678e6f1d866d51be39617212f33187b233cf9057fc7801558fc25	=	=	=	=
+used	external/schemas/2.5.2/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	2f4686c41172611f7fc2347a7103a12c01746da17a5f7eded53254ceeff2469f	=	=	=	=
+used	external/schemas/2.5.2/en16931/FACTUR-X_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	86954590e493fe18d109e31150c2992cf8defaf9623fc91ec0c2733b91d29bb6	=	=	=	=
+used	external/schemas/2.5.2/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	4bd1753b1f078ecc50468ec90e505a63a72c6c1f2449a893f37c72a2e933fe04	=	=	=	=
+used	external/schemas/2.5.2/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	2ed31df26f78f5812b0fa66d90c20aef404abba5eafa96da985d5318dbb67770	=	=	=	=
+used	external/schemas/2.5.2/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	60ee4d11da40c7ec42a4da1fb77b5d7bbffcdce42afd863fcd9da9334765315c	=	=	=	=
+used	external/schemas/2.5.2/extended/FACTUR-X_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	aaad7ecb3b8922f9293a871397deb1944aaed237b304398f935be7864165ad21	=	=	=	=
+used	external/schemas/2.5.2/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	ece13000d4f99c97ef09b909e9f8646d45415c46fd24d19d3c9b771c72ae2b34	=	=	=	=
+used	external/schemas/2.5.2/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	8ee345359c35354feb9a193c59b1bdf09073d7853a54cc10e7d6bd3aced0dcb3	=	=	=	=
+used	external/schemas/2.5.2/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c6c9f7b3f36c821999f20d7b7fff30db64112bc7b2a8f132e3d048d859855d00	=	=	=	=
+used	external/schemas/2.5.2/minimum/FACTUR-X_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	fd3b2d1a850d2dcab9d5eda7749e66f6ad031c9b0a3866494d85f88012c5171c	=	=	=	=
+used	external/schemas/2.5.2/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c65c4929cb6f51d59aec498851a9026f0a915555555b1c3e5eafd99f191be5f5	=	=	=	=
+used	external/schemas/2.5.2/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	bfdac1ebd17d1425bffee0bdbf76bbcb93703f9884cc0db70b9a3b6b19a8ba88	=	=	=	=
+used	external/schemas/2.5.2/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	7110f93a32e20af6fbc3b8c308ec77f75be18bafca9a933584eb457a187bd539	=	=	=	=
+used	external/schemas/2.5/basic/FACTUR-X_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	1977cffd7303d9d155a9a6c0f5b33cbbe4fa2b17a349e1f7a1f6338bb172e077	=	=	=	=
+used	external/schemas/2.5/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	=	=	=
+used	external/schemas/2.5/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	52d30b21d11795d00cf392a1e590006c4803946335032244dc75c87736addff1	=	=	=	=
+used	external/schemas/2.5/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	ad32b1828200bdb0afd24fbe92fe90880bf357c6a51a9da95cddbdf593e3e35b	=	=	=	=
+used	external/schemas/2.5/basicwl/FACTUR-X_BASIC-WL.xsd	phive-rules-zugferd-5.1.4.jar	19d30cd79ae44bfb2631c035e8a42fc7e0b7b22e7d86c47c9838b8f72706b3db	=	=	=	=
+used	external/schemas/2.5/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	=	=	=
+used	external/schemas/2.5/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	d8d76b983d1678e6f1d866d51be39617212f33187b233cf9057fc7801558fc25	=	=	=	=
+used	external/schemas/2.5/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	2f4686c41172611f7fc2347a7103a12c01746da17a5f7eded53254ceeff2469f	=	=	=	=
+used	external/schemas/2.5/en16931/FACTUR-X_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	86954590e493fe18d109e31150c2992cf8defaf9623fc91ec0c2733b91d29bb6	=	=	=	=
+used	external/schemas/2.5/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	4bd1753b1f078ecc50468ec90e505a63a72c6c1f2449a893f37c72a2e933fe04	=	=	=	=
+used	external/schemas/2.5/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	2ed31df26f78f5812b0fa66d90c20aef404abba5eafa96da985d5318dbb67770	=	=	=	=
+used	external/schemas/2.5/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	60ee4d11da40c7ec42a4da1fb77b5d7bbffcdce42afd863fcd9da9334765315c	=	=	=	=
+used	external/schemas/2.5/extended/FACTUR-X_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	aaad7ecb3b8922f9293a871397deb1944aaed237b304398f935be7864165ad21	=	=	=	=
+used	external/schemas/2.5/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	ece13000d4f99c97ef09b909e9f8646d45415c46fd24d19d3c9b771c72ae2b34	=	=	=	=
+used	external/schemas/2.5/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	39151c38586c70d8328bd18402041c988bb0261777c09d697e8b97da8921ca54	=	=	=	=
+used	external/schemas/2.5/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c6c9f7b3f36c821999f20d7b7fff30db64112bc7b2a8f132e3d048d859855d00	=	=	=	=
+used	external/schemas/2.5/minimum/FACTUR-X_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	fd3b2d1a850d2dcab9d5eda7749e66f6ad031c9b0a3866494d85f88012c5171c	=	=	=	=
+used	external/schemas/2.5/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c65c4929cb6f51d59aec498851a9026f0a915555555b1c3e5eafd99f191be5f5	=	=	=	=
+used	external/schemas/2.5/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	bfdac1ebd17d1425bffee0bdbf76bbcb93703f9884cc0db70b9a3b6b19a8ba88	=	=	=	=
+used	external/schemas/2.5/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	7110f93a32e20af6fbc3b8c308ec77f75be18bafca9a933584eb457a187bd539	=	=	=	=
+used	external/schemas/2.6/basic/FACTUR-X_BASIC.xsd	phive-rules-zugferd-5.1.4.jar	1977cffd7303d9d155a9a6c0f5b33cbbe4fa2b17a349e1f7a1f6338bb172e077	=	=	=	=
+used	external/schemas/2.6/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	=	=	=
+used	external/schemas/2.6/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	1acf9c743037bff420309fed2e007c0672978fc034ea0b4a188963e5d1263825	=	=	=	=
+used	external/schemas/2.6/basic/FACTUR-X_BASIC_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	0af0317f56fbc6bc4e110ea58627a86b15ddbf45d024501503b946948b8fd3a7	=	=	=	=
+used	external/schemas/2.6/basicwl/FACTUR-X_BASIC-WL.xsd	phive-rules-zugferd-5.1.4.jar	19d30cd79ae44bfb2631c035e8a42fc7e0b7b22e7d86c47c9838b8f72706b3db	=	=	=	=
+used	external/schemas/2.6/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	5d72dd3f0df511b2994ea41b199685f9cc538e9ce57d50c84d21988fe1455c6e	=	=	=	=
+used	external/schemas/2.6/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	3faa921047930947d9dc1a406517f5165f46fa19c1dc7eb165674527b5c95c78	=	=	=	=
+used	external/schemas/2.6/basicwl/FACTUR-X_BASIC-WL_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	4941733b48a710e13d24e7ddf083054723d754493d85eade3f7aa48e4da72b4a	=	=	=	=
+used	external/schemas/2.6/en16931/FACTUR-X_EN16931.xsd	phive-rules-zugferd-5.1.4.jar	86954590e493fe18d109e31150c2992cf8defaf9623fc91ec0c2733b91d29bb6	=	=	=	=
+used	external/schemas/2.6/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	4bd1753b1f078ecc50468ec90e505a63a72c6c1f2449a893f37c72a2e933fe04	=	=	=	=
+used	external/schemas/2.6/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	bb162f3a8d4ec72644cb98e9c12faf40ada7e95e9e5fd55125f60b9cec55c95e	=	=	=	=
+used	external/schemas/2.6/en16931/FACTUR-X_EN16931_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	1c27eb07db18c2db4fcd8f36c3061434e2ca708f4b17d2d124a10e2e0a9b12b8	=	=	=	=
+used	external/schemas/2.6/extended/FACTUR-X_EXTENDED.xsd	phive-rules-zugferd-5.1.4.jar	aaad7ecb3b8922f9293a871397deb1944aaed237b304398f935be7864165ad21	=	=	=	=
+used	external/schemas/2.6/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	3c8f1ef3fcc277e86733d6f2ad25be321b4ab00c7a152bc02a6bd1df1292ffde	=	=	=	=
+used	external/schemas/2.6/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	1fe6cefd85ea33e24b211ef747356b7dd56d84db51cd3c24ed98c07a08fbf04b	=	=	=	=
+used	external/schemas/2.6/extended/FACTUR-X_EXTENDED_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	950ff09e68232b8b7fb2aa126ed5f249ac39bf4b62c8ec8ccb2240cb4e494e69	=	=	=	=
+used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM.xsd	phive-rules-zugferd-5.1.4.jar	fd3b2d1a850d2dcab9d5eda7749e66f6ad031c9b0a3866494d85f88012c5171c	=	=	=	=
+used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c65c4929cb6f51d59aec498851a9026f0a915555555b1c3e5eafd99f191be5f5	=	=	=	=
+used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	72cf84cd89b781aee5deb2dfa28729adfd8f9296c027e24ff55ae08a4180440e	=	=	=	=
+used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	786a0464b95bd2869eead66373647b43e4f9f3ecf051c3b22f27b77c53c6b8fe	=	=	=	=
+used	external/schemas/d16b/data/standard/CrossIndustryInvoice_100pD16B.xsd	ph-cii-d16b-4.1.4.jar	b9798aafcba039d0630f0015ffae5092a1758bf924d19d97b6bf0bf9d95f22a0	=	=	=	=
+used	external/schemas/d16b/data/standard/CrossIndustryInvoice_QualifiedDataType_100pD16B.xsd	ph-cii-d16b-4.1.4.jar	a39e0662c31fbdca22237118d6b6bbfa16f69efbd1ee5b23787366349c5b924d	=	=	=	=
+used	external/schemas/d16b/data/standard/CrossIndustryInvoice_ReusableAggregateBusinessInformationEntity_100pD16B.xsd	ph-cii-d16b-4.1.4.jar	cc682d67791ffe16c45320619ff089a1c8f3ad22691fc426e4056f2e67909fe0	=	=	=	=
+used	external/schemas/d16b/data/standard/CrossIndustryInvoice_UnqualifiedDataType_100pD16B.xsd	ph-cii-d16b-4.1.4.jar	5d4ce8a6445caa4b7691f6fba6ad08e312e6a853cd3a422666d121ee2d13ef8c	=	=	=	=
+used	external/schemas/d22b/cdar/CrossDomainAcknowledgementAndResponse_100pD22B.xsd	ph-cii-d22b-4.1.4.jar	cacdfe3cfe0e105f9f53d8392ccc36d0a322dd2eed270a569b725f23b16b85a1	=	=	=	=
+used	external/schemas/d22b/cdar/CrossDomainAcknowledgementAndResponse_100pD22B_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	ph-cii-d22b-4.1.4.jar	35fb52e4ce999bebe065291a000456bd1e916994639e8ddddfda20790e3ba3c1	=	=	=	=
+used	external/schemas/d22b/cdar/CrossDomainAcknowledgementAndResponse_100pD22B_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	ph-cii-d22b-4.1.4.jar	055355fac00e61a9475a154c8f1361bee517049aaff6adecdcc966d0baaf33f4	=	=	=	=
+used	external/schemas/d22b/cdar/CrossDomainAcknowledgementAndResponse_100pD22B_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	ph-cii-d22b-4.1.4.jar	1953681991569751c95fbc34a39c8aea5a5a0e9c82234185ad30df902958b4c9	=	=	=	=
+used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B.xsd	ph-cii-d22b-4.1.4.jar	7583e47fff08269b209b7c54978a9c275c686a55c5c9c608a8bdc790a3a7b04b	=	=	=	=
+used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	ph-cii-d22b-4.1.4.jar	f65a6da160632dbe52af53fe89d4e32df35e2eda217d115a03e6f065e068893a	=	=	=	=
+used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	ph-cii-d22b-4.1.4.jar	59c731cb82195e637e6104cb80650842478c0842073f2d6028d0804f76f1cc01	=	=	=	=
+used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	ph-cii-d22b-4.1.4.jar	631ee3c895c0f80086e4a00b467653c9122dc85ee629e86ad6dd1e487d2abdb2	=	=	=	=
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/EDIFICAS-EU_AccountingAccountType_D11A.xsd	phive-rules-france-5.1.4.jar	b361d255f47705f6b9f561fc907428858e14653473fc9e75b0f75b2b9e8e48b5	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/EDIFICAS-EU_AccountingAmountType_D11A.xsd	phive-rules-france-5.1.4.jar	92d067ba81b986972258e468ffbe7b22d2a1e4e6199d7f537e179204ff7bdbc5	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/ISO_ISO3AlphaCurrencyCode_2012-08-31.xsd	phive-rules-france-5.1.4.jar	aa9cbc3e4ba0def75255b66a260fc442fccea054d308e8fbb8ca70ae715e21e2	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_ActionCode_D16A.xsd	phive-rules-france-5.1.4.jar	5cd5abcba783a09d9d019ad2a1c81e3d528029b867ed399c50ed89a59a30ccb1	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_AdjustmentReasonDescriptionCode_D16A.xsd	phive-rules-france-5.1.4.jar	166049478c09d64c5acaf93ffa47d72b13b4b815af712da4c794f7f3c7368224	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_AllowanceChargeIdentificationCode_D16A.xsd	phive-rules-france-5.1.4.jar	636fe3edafd159d5fe70249b2766140104977509b82e76c04128327e32752ddb	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_AllowanceChargeReasonCode_D16A.xsd	phive-rules-france-5.1.4.jar	c2c444eb7ecd086f86bfb457d429b7e425544f2375845ca32113557eb6a01451	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_AutomaticDataCaptureMethodCode_D16A.xsd	phive-rules-france-5.1.4.jar	b1dc8d783f4fda8bb41293282ad2bfec9a19cdcaa5ea4c44883cd60bf5245639	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_CargoOperationalCategoryCode_D16A.xsd	phive-rules-france-5.1.4.jar	cab6e7d4366175005fb6b4b917f532b59661dd85bc98818d5b9036daa450d69e	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_CargoTypeCode_1996Rev2Final.xsd	phive-rules-france-5.1.4.jar	aaa666b36e590fa105110a34ddb0099640afa17027fdab04605cb05dab3f168c	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_CommodityIdentificationCode_D16A.xsd	phive-rules-france-5.1.4.jar	482155316eefbbf1cd772ec46b81a74c1486df4eb3738d1962b3f1c701efff35	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_CommunicationMeansTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	eb44f72bd9ba8772df1a7868ef2d102efab06e9ef2004bf59588e5ec761b4b50	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_ContactFunctionCode_D16A.xsd	phive-rules-france-5.1.4.jar	d384d467bc16428141498b6016b53a085a45efdb4fcdccec0df47ad6a407be55	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_DeliveryTermsCode_2010.xsd	phive-rules-france-5.1.4.jar	408859328850274ea72ce70540d511285b6dc6e2c26f9a8ebea07b72ea03ac15	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_DimensionTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	076690b1f51a15bb8f29420469d3d6bb2935d72c0aa865cf7734911be8552de1	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_DocumentNameCode_Accounting_D16A.xsd	phive-rules-france-5.1.4.jar	6c6bd43fee17dd35ffc2115fcd72925c98ee00affcc9d261008843247f70206e	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_DocumentNameCode_D16A.xsd	phive-rules-france-5.1.4.jar	213ed454ccdd6386cd371ecacf913d7eddfccf8819cd51ebbeab93389078f676	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_DocumentStatusCode_D16A.xsd	phive-rules-france-5.1.4.jar	f253eeabc2120310a90d99058235b2f0817e052b3696fb25268562eac94a1fd0	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_DutyTaxFeeTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	b2bd6b78faa666b0b2e75e82cb2360117b3dd2a8e30080ecd827f9b9ef1ff3e5	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_DutyorTaxorFeeCategoryCode_D16A.xsd	phive-rules-france-5.1.4.jar	9c067673378bb8b557e58d499b3a6b41ad482431a3c23550aed4837816d7fa39	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_EquipmentSizeTypeDescriptionCode_D16A.xsd	phive-rules-france-5.1.4.jar	7936b66984df69229f9ded17ac286bd54e55731002bda0cbd622c227444aa312	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_EventTimeReferenceCodePaymentTermsEvent_D16A.xsd	phive-rules-france-5.1.4.jar	739bfda0ef8376956c49b842a7bed0a2d9f44757fc5dc2afc31a4619b0146cd9	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_EventTimeReferenceCode_D16A.xsd	phive-rules-france-5.1.4.jar	2bd1aafb7ff7dd001f46c6ff254c00a6ad7c1db305fcda7ffbd5daece286b6e8	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_FreightChargeQuantityUnitBasisCode_D16A.xsd	phive-rules-france-5.1.4.jar	bc73d4f16067d57c50b16e2a93839359e3f43de54fb1973425f60454a675996f	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_FreightChargeTariffCode_D16A.xsd	phive-rules-france-5.1.4.jar	aef84f453a450528e9084573858ce2eb71f7b2e20533ed94f059ae313dd17269	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_GoodsTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	1faa4d576617fb8cc81b6dbf86242c506ad5b4cea4ecd14440dd13d0c8596dea	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_GoodsTypeExtensionCode_D16A.xsd	phive-rules-france-5.1.4.jar	1b464672338ae2a7b717877cbe29b6954c5f6be8c507868a61d7edfa5899bec0	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_MeasurementUnitCommonCodeLinear_4.xsd	phive-rules-france-5.1.4.jar	d4e48ab51445ae0270bcbb7ebb757eead18e653b3f36534a91befa7f9e958fe6	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_MeasurementUnitCommonCodeVolume_4.xsd	phive-rules-france-5.1.4.jar	96b42244d774bbbd628ef137b775ba93d0becd2c5463de7e4eaad3ca39db1230	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_MeasurementUnitCommonCodeWeight_4.xsd	phive-rules-france-5.1.4.jar	a1e85e992e9d071bd01785f696704d5c3f9110cc20f3665410663cdaade5fced	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_MessageFunctionCode_D16A.xsd	phive-rules-france-5.1.4.jar	884e2de87556d44eaaba5a6610999166835ceb17a95ffa8ee0513ea3537270a4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PackageTypeCode_2006.xsd	phive-rules-france-5.1.4.jar	24b52c6daa4e25c8daa497de0c2ae455b2d009108c56d937810ebc88e1033a96	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PackagingMarkingCode_D16A.xsd	phive-rules-france-5.1.4.jar	23264a849c7d1c10fd49c4225c8515227ca84111dbbc8ee1604847eb8709ddc4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PartyRoleCode_ChargePaying_D16A.xsd	phive-rules-france-5.1.4.jar	9b0fdc65dc42b6321946f73928738d37270f09f8336aeaee45ccbab19ee97c2f	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PartyRoleCode_D16A.xsd	phive-rules-france-5.1.4.jar	6964994cbddcf4bd958d53989b3e6c58f4deb85557631931053064c812fe1505	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PaymentGuaranteeMeansCode_D16A.xsd	phive-rules-france-5.1.4.jar	410d9664834c4386339cda07490fb3193e407ffff8f98de33588568300ff1761	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PaymentMeansChannelCode_D16A.xsd	phive-rules-france-5.1.4.jar	32096394aa869a6822bb00387cd8aa681544edc42f3048becf831446d59a9020	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PaymentMeansCode_D16A.xsd	phive-rules-france-5.1.4.jar	6c3b02f1b0900f405fbe3cba8de0513c3a7f92f84581eaab47d722e3813c1ad0	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PaymentTermsTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	f53f9b980eaa3adf742a31d3af2f2a0439858c01234fff29f2293ee2bc25aef9	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_PriceTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	9753c0e3350b214046905a959604cf32d81f48f6eb1a0a582b80f020ed276ac4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_ReferenceTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	d23f6d424f0b050ea686ca887b525914b2e4a31a4c62a5949693c636d9b5b2cc	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_TimePointFormatCode_D16A.xsd	phive-rules-france-5.1.4.jar	43e8c9bf574bffe72f2c282339a04b49704a7d675dcca4b1d946e98f0b896cfd	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_TransportEquipmentCategoryCode_D16A.xsd	phive-rules-france-5.1.4.jar	b05e90441f1fb5205347ae3e0be34207ce9686ec1cf15fe7108c48e2a0767ad4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_TransportEquipmentFullnessCode_D16A.xsd	phive-rules-france-5.1.4.jar	7ceaf04b36e285942de0624923492944d8a7e7766694efc7bc6e48df5bfb2abb	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_TransportMeansTypeCode_2007.xsd	phive-rules-france-5.1.4.jar	74840fc911e38efccd73ded1271b1a722d3dec2bf31d2670ec499bc3751d9ec7	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_TransportModeCode_2.xsd	phive-rules-france-5.1.4.jar	73784d1e62b6cac27ae668541c0eacbf2e20daf5dba7f0d3ad0957a80642e100	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/UNECE_TransportMovementStageCode_D16A.xsd	phive-rules-france-5.1.4.jar	745e2e548ade9c3a456c31ee8f664befa1fbe89cf9cfbd7002e7e8156fcab565	=	=	-	-
+used	external/schemas/flux1/1.0/cii-cible/uncefact/data/standard/F1FULL_CrossIndustryInvoice_100pD22B.xsd	phive-rules-france-5.1.4.jar	a86270e623a1e26e63a8c3f4852fc58a3ebc2bce4a2d00fc62ef16c6c194533d	=	=	=	=
+used	external/schemas/flux1/1.0/cii-cible/uncefact/data/standard/F1FULL_CrossIndustryInvoice_QualifiedDataType_100pD22B.xsd	phive-rules-france-5.1.4.jar	fcb761c1634592be398b1632877215160e5fbfe1b2b9133ab59c27d7382c3868	=	=	=	=
+used	external/schemas/flux1/1.0/cii-cible/uncefact/data/standard/F1FULL_CrossIndustryInvoice_ReusableAggregateBusinessInformationEntity_100pD22B.xsd	phive-rules-france-5.1.4.jar	618f6fb77648b762f750379dd0d619209fe3317da5db9715aef17276828daf17	=	=	=	=
+used	external/schemas/flux1/1.0/cii-cible/uncefact/data/standard/F1FULL_CrossIndustryInvoice_UnqualifiedDataType_100pD22B.xsd	phive-rules-france-5.1.4.jar	3a9247812b3875ae922355bd2de10dc707363f3110f922cdefc24c1a4a3ae5d9	=	=	=	=
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/identifierlist/standard/ISO_ISOTwo-letterCountryCode_SecondEdition2006.xsd	phive-rules-france-5.1.4.jar	9260e5b7abd9a419938ed3eb1c5c63382e93c7f3b6a863b090e81840a2dddd6c	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/identifierlist/standard/UNECE_FreightCostCode_4.xsd	phive-rules-france-5.1.4.jar	30778d3ed87f425c524de0ffd270e334f7209fc3d9d146c70b2e465f42fe3031	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/identifierlist/standard/UNECE_PaymentTermsDescriptionIdentifier_D16A.xsd	phive-rules-france-5.1.4.jar	8c5500644c0ece33aee4853175bc7ad33a375d7a0783d65e44aefa12914997c5	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/EDIFICAS-EU_AccountingAccountType_D11A.xsd	phive-rules-france-5.1.4.jar	b361d255f47705f6b9f561fc907428858e14653473fc9e75b0f75b2b9e8e48b5	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/EDIFICAS-EU_AccountingAmountType_D11A.xsd	phive-rules-france-5.1.4.jar	92d067ba81b986972258e468ffbe7b22d2a1e4e6199d7f537e179204ff7bdbc5	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/ISO_ISO3AlphaCurrencyCode_2012-08-31.xsd	phive-rules-france-5.1.4.jar	aa9cbc3e4ba0def75255b66a260fc442fccea054d308e8fbb8ca70ae715e21e2	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_ActionCode_D16A.xsd	phive-rules-france-5.1.4.jar	5cd5abcba783a09d9d019ad2a1c81e3d528029b867ed399c50ed89a59a30ccb1	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_AdjustmentReasonDescriptionCode_D16A.xsd	phive-rules-france-5.1.4.jar	166049478c09d64c5acaf93ffa47d72b13b4b815af712da4c794f7f3c7368224	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_AllowanceChargeIdentificationCode_D16A.xsd	phive-rules-france-5.1.4.jar	636fe3edafd159d5fe70249b2766140104977509b82e76c04128327e32752ddb	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_AllowanceChargeReasonCode_D16A.xsd	phive-rules-france-5.1.4.jar	c2c444eb7ecd086f86bfb457d429b7e425544f2375845ca32113557eb6a01451	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_AutomaticDataCaptureMethodCode_D16A.xsd	phive-rules-france-5.1.4.jar	b1dc8d783f4fda8bb41293282ad2bfec9a19cdcaa5ea4c44883cd60bf5245639	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_CargoOperationalCategoryCode_D16A.xsd	phive-rules-france-5.1.4.jar	cab6e7d4366175005fb6b4b917f532b59661dd85bc98818d5b9036daa450d69e	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_CargoTypeCode_1996Rev2Final.xsd	phive-rules-france-5.1.4.jar	aaa666b36e590fa105110a34ddb0099640afa17027fdab04605cb05dab3f168c	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_CommodityIdentificationCode_D16A.xsd	phive-rules-france-5.1.4.jar	482155316eefbbf1cd772ec46b81a74c1486df4eb3738d1962b3f1c701efff35	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_CommunicationMeansTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	eb44f72bd9ba8772df1a7868ef2d102efab06e9ef2004bf59588e5ec761b4b50	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_ContactFunctionCode_D16A.xsd	phive-rules-france-5.1.4.jar	d384d467bc16428141498b6016b53a085a45efdb4fcdccec0df47ad6a407be55	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_DeliveryTermsCode_2010.xsd	phive-rules-france-5.1.4.jar	408859328850274ea72ce70540d511285b6dc6e2c26f9a8ebea07b72ea03ac15	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_DimensionTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	076690b1f51a15bb8f29420469d3d6bb2935d72c0aa865cf7734911be8552de1	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_DocumentNameCode_Accounting_D16A.xsd	phive-rules-france-5.1.4.jar	6c6bd43fee17dd35ffc2115fcd72925c98ee00affcc9d261008843247f70206e	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_DocumentNameCode_D16A.xsd	phive-rules-france-5.1.4.jar	213ed454ccdd6386cd371ecacf913d7eddfccf8819cd51ebbeab93389078f676	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_DocumentStatusCode_D16A.xsd	phive-rules-france-5.1.4.jar	f253eeabc2120310a90d99058235b2f0817e052b3696fb25268562eac94a1fd0	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_DutyTaxFeeTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	b2bd6b78faa666b0b2e75e82cb2360117b3dd2a8e30080ecd827f9b9ef1ff3e5	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_DutyorTaxorFeeCategoryCode_D16A.xsd	phive-rules-france-5.1.4.jar	9c067673378bb8b557e58d499b3a6b41ad482431a3c23550aed4837816d7fa39	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_EquipmentSizeTypeDescriptionCode_D16A.xsd	phive-rules-france-5.1.4.jar	7936b66984df69229f9ded17ac286bd54e55731002bda0cbd622c227444aa312	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_EventTimeReferenceCodePaymentTermsEvent_D16A.xsd	phive-rules-france-5.1.4.jar	739bfda0ef8376956c49b842a7bed0a2d9f44757fc5dc2afc31a4619b0146cd9	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_EventTimeReferenceCode_D16A.xsd	phive-rules-france-5.1.4.jar	2bd1aafb7ff7dd001f46c6ff254c00a6ad7c1db305fcda7ffbd5daece286b6e8	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_FreightChargeQuantityUnitBasisCode_D16A.xsd	phive-rules-france-5.1.4.jar	bc73d4f16067d57c50b16e2a93839359e3f43de54fb1973425f60454a675996f	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_FreightChargeTariffCode_D16A.xsd	phive-rules-france-5.1.4.jar	aef84f453a450528e9084573858ce2eb71f7b2e20533ed94f059ae313dd17269	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_GoodsTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	1faa4d576617fb8cc81b6dbf86242c506ad5b4cea4ecd14440dd13d0c8596dea	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_GoodsTypeExtensionCode_D16A.xsd	phive-rules-france-5.1.4.jar	1b464672338ae2a7b717877cbe29b6954c5f6be8c507868a61d7edfa5899bec0	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_MeasurementUnitCommonCodeLinear_4.xsd	phive-rules-france-5.1.4.jar	d4e48ab51445ae0270bcbb7ebb757eead18e653b3f36534a91befa7f9e958fe6	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_MeasurementUnitCommonCodeVolume_4.xsd	phive-rules-france-5.1.4.jar	96b42244d774bbbd628ef137b775ba93d0becd2c5463de7e4eaad3ca39db1230	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_MeasurementUnitCommonCodeWeight_4.xsd	phive-rules-france-5.1.4.jar	a1e85e992e9d071bd01785f696704d5c3f9110cc20f3665410663cdaade5fced	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_MessageFunctionCode_D16A.xsd	phive-rules-france-5.1.4.jar	884e2de87556d44eaaba5a6610999166835ceb17a95ffa8ee0513ea3537270a4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PackageTypeCode_2006.xsd	phive-rules-france-5.1.4.jar	24b52c6daa4e25c8daa497de0c2ae455b2d009108c56d937810ebc88e1033a96	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PackagingMarkingCode_D16A.xsd	phive-rules-france-5.1.4.jar	23264a849c7d1c10fd49c4225c8515227ca84111dbbc8ee1604847eb8709ddc4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PartyRoleCode_ChargePaying_D16A.xsd	phive-rules-france-5.1.4.jar	9b0fdc65dc42b6321946f73928738d37270f09f8336aeaee45ccbab19ee97c2f	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PartyRoleCode_D16A.xsd	phive-rules-france-5.1.4.jar	6964994cbddcf4bd958d53989b3e6c58f4deb85557631931053064c812fe1505	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PaymentGuaranteeMeansCode_D16A.xsd	phive-rules-france-5.1.4.jar	410d9664834c4386339cda07490fb3193e407ffff8f98de33588568300ff1761	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PaymentMeansChannelCode_D16A.xsd	phive-rules-france-5.1.4.jar	32096394aa869a6822bb00387cd8aa681544edc42f3048becf831446d59a9020	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PaymentMeansCode_D16A.xsd	phive-rules-france-5.1.4.jar	6c3b02f1b0900f405fbe3cba8de0513c3a7f92f84581eaab47d722e3813c1ad0	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PaymentTermsTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	f53f9b980eaa3adf742a31d3af2f2a0439858c01234fff29f2293ee2bc25aef9	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_PriceTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	9753c0e3350b214046905a959604cf32d81f48f6eb1a0a582b80f020ed276ac4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_ReferenceTypeCode_D16A.xsd	phive-rules-france-5.1.4.jar	d23f6d424f0b050ea686ca887b525914b2e4a31a4c62a5949693c636d9b5b2cc	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_TimePointFormatCode_D16A.xsd	phive-rules-france-5.1.4.jar	43e8c9bf574bffe72f2c282339a04b49704a7d675dcca4b1d946e98f0b896cfd	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_TransportEquipmentCategoryCode_D16A.xsd	phive-rules-france-5.1.4.jar	b05e90441f1fb5205347ae3e0be34207ce9686ec1cf15fe7108c48e2a0767ad4	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_TransportEquipmentFullnessCode_D16A.xsd	phive-rules-france-5.1.4.jar	7ceaf04b36e285942de0624923492944d8a7e7766694efc7bc6e48df5bfb2abb	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_TransportMeansTypeCode_2007.xsd	phive-rules-france-5.1.4.jar	74840fc911e38efccd73ded1271b1a722d3dec2bf31d2670ec499bc3751d9ec7	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_TransportModeCode_2.xsd	phive-rules-france-5.1.4.jar	73784d1e62b6cac27ae668541c0eacbf2e20daf5dba7f0d3ad0957a80642e100	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/codelist/standard/UNECE_TransportMovementStageCode_D16A.xsd	phive-rules-france-5.1.4.jar	745e2e548ade9c3a456c31ee8f664befa1fbe89cf9cfbd7002e7e8156fcab565	=	=	-	-
+used	external/schemas/flux1/1.0/cii-demarrage/uncefact/data/standard/F1BASE_CrossIndustryInvoice_100pD22B.xsd	phive-rules-france-5.1.4.jar	d9945b2a3554f9c2765828a80d20798595b8bc96c9d94bfed26d632ad2d01106	=	=	=	=
+used	external/schemas/flux1/1.0/cii-demarrage/uncefact/data/standard/F1BASE_CrossIndustryInvoice_QualifiedDataType_100pD22B.xsd	phive-rules-france-5.1.4.jar	650fa2904fdca823e8faf321031ddeedc2adfdc84eafde2af15e453b714bb60d	=	=	=	=
+used	external/schemas/flux1/1.0/cii-demarrage/uncefact/data/standard/F1BASE_CrossIndustryInvoice_ReusableAggregateBusinessInformationEntity_100pD22B.xsd	phive-rules-france-5.1.4.jar	56ce13f471e2329571b4065af3a86313850006184638883ece976127cce3af0d	=	=	=	=
+used	external/schemas/flux1/1.0/cii-demarrage/uncefact/data/standard/F1BASE_CrossIndustryInvoice_UnqualifiedDataType_100pD22B.xsd	phive-rules-france-5.1.4.jar	1f9307847a9f389deb49d475c89aab8bc2061400d1eef6bdcc54a59d7eed5c4e	=	=	=	=
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/identifierlist/standard/ISO_ISOTwo-letterCountryCode_SecondEdition2006.xsd	phive-rules-france-5.1.4.jar	9260e5b7abd9a419938ed3eb1c5c63382e93c7f3b6a863b090e81840a2dddd6c	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/identifierlist/standard/UNECE_FreightCostCode_4.xsd	phive-rules-france-5.1.4.jar	30778d3ed87f425c524de0ffd270e334f7209fc3d9d146c70b2e465f42fe3031	=	=	-	-
+outside VES	external/schemas/flux1/1.0/cii-demarrage/uncefact/identifierlist/standard/UNECE_PaymentTermsDescriptionIdentifier_D16A.xsd	phive-rules-france-5.1.4.jar	8c5500644c0ece33aee4853175bc7ad33a375d7a0783d65e44aefa12914997c5	=	=	-	-
+used	external/schemas/flux1/1.0/ubl-cible/F1FULL_UBL_CreditNote-2.1.xsd	phive-rules-france-5.1.4.jar	5f6e4118568d2fd40f42f7a13cc00e52711e0784ab34a0b6fa1a279d5c096ae8	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/F1FULL_UBL_invoice-2.1.xsd	phive-rules-france-5.1.4.jar	bafa978006727304ff2ce92274d10bc40a630481c4a85b3d1768535b69b9101e	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/CCTS_CCT_SchemaModule-2.1.xsd	phive-rules-france-5.1.4.jar	df4b1e762d52e716507fdd793426dac77c2a29ec1c7d6521dfc74c602eaf0af7	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/F1FULL_UBL-CommonAggregateComponents-2.1.xsd	phive-rules-france-5.1.4.jar	7b35b983b4b809d6e1556037680c5c145abad7b1dc0cc7cabac60ea082676161	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/F1FULL_UBL-CommonBasicComponents-2.1.xsd	phive-rules-france-5.1.4.jar	7880f091cdd63eeb42b5226716277f778b5a524926cd9db9f57e3f6f18ce4dc0	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/F1FULL_UBL-CommonExtensionComponents-2.1.xsd	phive-rules-france-5.1.4.jar	df79c382cdc7261e0b3f6f91cf16a5654a59a7d6e60f244ef7bb9a91d42c0c95	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-CommonSignatureComponents-2.1.xsd	phive-rules-france-5.1.4.jar	3db472305f029bba5c1ae157bfd0178f715c3f9b94bd8e6c557dbce5e88da874	=	=	=	=
+outside VES	external/schemas/flux1/1.0/ubl-cible/common/UBL-CoreComponentParameters-2.1.xsd	phive-rules-france-5.1.4.jar	8be3379dbdcbcc7802fafdd16bac72c48fff1c0bb364213a31a17911dd06100b	=	=	-	-
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-ExtensionContentDataType-2.1.xsd	phive-rules-france-5.1.4.jar	fcee77a11870208e6377ea6311b9f2a050bca24bdad8606ea02d71e9f9e72f8d	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-QualifiedDataTypes-2.1.xsd	phive-rules-france-5.1.4.jar	7dcb156e610239c97ae70940cf4653b88e48c3595bf5f56a2204a32e2893e6cf	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-SignatureAggregateComponents-2.1.xsd	phive-rules-france-5.1.4.jar	6801e96c00f6f91917ed22f2c7b41b5bd3cc8d4c2d269a8f3f56afaa01d160fa	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-SignatureBasicComponents-2.1.xsd	phive-rules-france-5.1.4.jar	cef924d7ba3d1d8ade14469325cde1364f8c174e46f0198ec02da8e9e748a489	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-UnqualifiedDataTypes-2.1.xsd	phive-rules-france-5.1.4.jar	26287679513a834b8a273ecfa03b6eec892ffa386091b670aeec478c1bd66450	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-XAdESv132-2.1.xsd	phive-rules-france-5.1.4.jar	a4f726bcf8cc3f7d9ffa4dab99e005535a8e8b60dced1e5d94578d2e05afa96e	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-XAdESv141-2.1.xsd	phive-rules-france-5.1.4.jar	1fa4625e9cefcb7a9abb5ac1b64315547450031eece8a55bd584e4ba4b79dbc1	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-cible/common/UBL-xmldsig-core-schema-2.1.xsd	phive-rules-france-5.1.4.jar	101909c9f06456d61ddcc4fb982f1d40dc357b439f393b1a2eb46e42acd60809	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-CreditNote-2.1.xsd	phive-rules-france-5.1.4.jar	7882d3c4545fe02153b2358d9ab1b3efd0409e3e17da1ac9d1f9878f036bdb4c	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-invoice-2.1.xsd	phive-rules-france-5.1.4.jar	cdbb37dda9c486c37b13d964477a014be0ecd6a0e65d35000cf7a12ce9770b5e	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/CCTS_CCT_SchemaModule-2.1.xsd	phive-rules-france-5.1.4.jar	dd546e4809df86b6445589f69f0d6c9df162840ae386574ddfc1da7638103e15	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/F1BASE_UBL-CommonAggregateComponents-2.1.xsd	phive-rules-france-5.1.4.jar	875389b90741a70190c053fc0c95828041a8a75ea410adbdc0a55783df120273	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/F1BASE_UBL-CommonBasicComponents-2.1.xsd	phive-rules-france-5.1.4.jar	2f42cc822a9afda3d6a8019b6be318c4240d37e3ca9e928254a4d81f33257d15	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/F1BASE_UBL-CommonExtensionComponents-2.1.xsd	phive-rules-france-5.1.4.jar	3c2786bb754e9ed2b323b6d5a3e27f1b4a97e8a73bda80c53370bff30dadf321	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-CommonSignatureComponents-2.1.xsd	phive-rules-france-5.1.4.jar	3db472305f029bba5c1ae157bfd0178f715c3f9b94bd8e6c557dbce5e88da874	=	=	=	=
+outside VES	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-CoreComponentParameters-2.1.xsd	phive-rules-france-5.1.4.jar	8be3379dbdcbcc7802fafdd16bac72c48fff1c0bb364213a31a17911dd06100b	=	=	-	-
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-ExtensionContentDataType-2.1.xsd	phive-rules-france-5.1.4.jar	fcee77a11870208e6377ea6311b9f2a050bca24bdad8606ea02d71e9f9e72f8d	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-QualifiedDataTypes-2.1.xsd	phive-rules-france-5.1.4.jar	7dcb156e610239c97ae70940cf4653b88e48c3595bf5f56a2204a32e2893e6cf	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-SignatureAggregateComponents-2.1.xsd	phive-rules-france-5.1.4.jar	7765094b3d501709b3b9e4dbd4eb65d99ff9996fa2d97eaf6dc3de84bb1eb252	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-SignatureBasicComponents-2.1.xsd	phive-rules-france-5.1.4.jar	cef924d7ba3d1d8ade14469325cde1364f8c174e46f0198ec02da8e9e748a489	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-UnqualifiedDataTypes-2.1.xsd	phive-rules-france-5.1.4.jar	26287679513a834b8a273ecfa03b6eec892ffa386091b670aeec478c1bd66450	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-XAdESv132-2.1.xsd	phive-rules-france-5.1.4.jar	a4f726bcf8cc3f7d9ffa4dab99e005535a8e8b60dced1e5d94578d2e05afa96e	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-XAdESv141-2.1.xsd	phive-rules-france-5.1.4.jar	1fa4625e9cefcb7a9abb5ac1b64315547450031eece8a55bd584e4ba4b79dbc1	=	=	=	=
+used	external/schemas/flux1/1.0/ubl-demarrage/common/UBL-xmldsig-core-schema-2.1.xsd	phive-rules-france-5.1.4.jar	101909c9f06456d61ddcc4fb982f1d40dc357b439f393b1a2eb46e42acd60809	=	=	=	=
+used	external/schemas/flux10/1.0/ereporting.xsd	phive-rules-france-5.1.4.jar	a2b5d643d934636eeacef9c1141c5894c74bac550f51260c612a7c8159c6368e	=	=	=	=
+used	external/schemas/flux10/1.0/parametre.xsd	phive-rules-france-5.1.4.jar	e600486d4b0a0eb96e45e783694c289d4e0a0ed63cdf4af8367c54d99c0c7c16	=	=	=	=
+used	external/schemas/flux10/1.0/payment.xsd	phive-rules-france-5.1.4.jar	2e3ed86ede3be94c668f0d6e07a29f16a6fc41a7a412fae4fc87e67edce86263	=	=	=	=
+used	external/schemas/flux10/1.0/report.xsd	phive-rules-france-5.1.4.jar	87001161152adc8f4638c8fd8f0c4a43b3e437e85e3daa4a02fc9c46018d717d	=	=	=	=
+used	external/schemas/flux10/1.0/transaction.xsd	phive-rules-france-5.1.4.jar	1f1eeff4d0c37cffd1ebafc17b9cf193136e2018e8db6475e41035c1e94df965	=	=	=	=
+used	external/schemas/peppol-directory-business-card-20160112.xsd	phive-rules-peppol-5.1.4.jar	120def90389198d3b37357cf1cb9ba4095a6e2c12d7b32fe806d95beec4461b3	=	=	=	=
+used	external/schemas/peppol-directory-business-card-20161123.xsd	phive-rules-peppol-5.1.4.jar	9bae6e84f588627e2c6f6accbb192098eaad8bb6deec802df5b801ca164fb67d	=	=	=	=
+used	external/schemas/peppol-directory-business-card-20180621.xsd	phive-rules-peppol-5.1.4.jar	bfc5e3c5e5b11ab41bcbd9e0e1f56f32cb44d32a7f5095e438415b967c019c89	=	=	=	=
+used	external/schemas/peppol-end-user-statistics-reporting-1.1.xsd	phive-rules-peppol-5.1.4.jar	d1b87dbfd1749fae94569d1fa09ddb382a2fd2cd9351a755291878921a963f52	=	=	=	=
+used	external/schemas/peppol-transaction-statistics-reporting-1.0.1.xsd	phive-rules-peppol-5.1.4.jar	5fd4422746d644666b68b42b02fc774859ad358f9ddf8a17239784fd71a9c99e	=	=	=	=
+used	external/schemas/sbdh/BasicTypes.xsd	ph-sbdh-6.1.0.jar	6e1f7d14765e8a0014eef884d2ad1e73a980833bcf9a822d75eacde2b6399914	=	=	=	=
+used	external/schemas/sbdh/BusinessScope.xsd	ph-sbdh-6.1.0.jar	86059e2f11623b527b4f10476105c4ad23f01cc62e1a1a89f1dc395f1913cbbe	=	=	=	=
+used	external/schemas/sbdh/DocumentIdentification.xsd	ph-sbdh-6.1.0.jar	ac455965972c5ab2a6592c9ae8bdec10788473f8fc195efab7a1900485601487	=	=	=	=
+used	external/schemas/sbdh/Manifest.xsd	ph-sbdh-6.1.0.jar	38b0a8f50209d35d4dc734a628ead7c49bcf0d83f308401a1e5ca2c06658f3c8	=	=	=	=
+used	external/schemas/sbdh/Partner.xsd	ph-sbdh-6.1.0.jar	f144554d2bd11d28eef7e6423be3b85950e81818f818530e3fb7251cc50d43dd	=	=	=	=
+used	external/schemas/sbdh/StandardBusinessDocumentHeader.xsd	ph-sbdh-6.1.0.jar	97f5d85c144f0127192e6789f0c3ab354c17dc5c9abdc40b541917cc6c99cd33	=	=	=	=
+used	external/schemas/ubl21/common/UBL-CommonAggregateComponents-2.1.xsd	ph-ubl21-10.3.0.jar	528eb001745a79736f6670b1709907783bbcfb5ac121136764e273d0d80cf5bd	=	=	=	=
+used	external/schemas/ubl21/common/UBL-CommonBasicComponents-2.1.xsd	ph-ubl21-10.3.0.jar	a823da6fef43553b6e36c8be4e85e31adac71d4784cb9d4533ff290313aa2b8f	=	=	=	=
+used	external/schemas/ubl21/common/UBL-CommonExtensionComponents-2.1.xsd	ph-ubl21-10.3.0.jar	a6ab5a2505b97d5c70b7a7ef1e892f75b6c6817a861c48b51734b2c6ec71264b	=	=	=	=
+used	external/schemas/ubl21/common/UBL-CommonSignatureComponents-2.1.xsd	ph-ubl21-10.3.0.jar	25b61f0a8375e76dc6e28d19d4d92937770e822466b113b2236879d71621d981	=	=	=	=
+used	external/schemas/ubl21/common/UBL-ExtensionContentDataType-2.1.xsd	ph-ubl21-10.3.0.jar	5ce28bab70a88fe5a668215fae482c03f6111b56e67d1df30da82efe4a009071	=	=	=	=
+used	external/schemas/ubl21/common/UBL-QualifiedDataTypes-2.1.xsd	ph-ubl21-10.3.0.jar	f05722cc678188bd1aaa3ef410cedda39e3b95f88e97de786207e342421c5f48	=	=	=	=
+used	external/schemas/ubl21/common/UBL-SignatureAggregateComponents-2.1.xsd	ph-ubl21-10.3.0.jar	25fa89fe43be6e890ef2835851db1d19df9be753d3fcc39b7ec242b3250a57bf	=	=	=	=
+used	external/schemas/ubl21/common/UBL-SignatureBasicComponents-2.1.xsd	ph-ubl21-10.3.0.jar	ae2c29db19b46d3f76b1c347098419eb1753e7fae2e29d9c76901d6325133463	=	=	=	=
+used	external/schemas/ubl21/common/UBL-UnqualifiedDataTypes-2.1.xsd	ph-ubl21-10.3.0.jar	47ad1bbdec949d3b8b1a76f9a1dbee8f7e54b310ba08abf0ef5abd471027785d	=	=	=	=
+used	external/schemas/ubl21/maindoc/UBL-ApplicationResponse-2.1.xsd	ph-ubl21-10.3.0.jar	9420edfe126e86eb3aa051a872940935a4badef12e56322c1a76d2cbcb07ad18	=	=	=	=
+used	external/schemas/ubl21/maindoc/UBL-Catalogue-2.1.xsd	ph-ubl21-10.3.0.jar	82126ea541855fd9479760b027f05af75ae346dca3de9421d2e5554024ac0c3f	=	=	=	=
+used	external/schemas/ubl21/maindoc/UBL-CreditNote-2.1.xsd	ph-ubl21-10.3.0.jar	21eee9df7418a4ec2a26d92ad80c9b41d5e884959a698793311d2c5c6754c4b0	=	=	=	=
+used	external/schemas/ubl21/maindoc/UBL-DespatchAdvice-2.1.xsd	ph-ubl21-10.3.0.jar	bef1d0dd89e5caf31642b30f27c1e7c36dea9e2722da99a2236f8fde353309a1	=	=	=	=
+used	external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd	ph-ubl21-10.3.0.jar	6943ac608d877dc014b6bda8accdd985f526e3a3314b6f6abdb7eb4ff558cc36	=	=	=	=
+used	external/schemas/ubl21/maindoc/UBL-Order-2.1.xsd	ph-ubl21-10.3.0.jar	1114924c112022bbe0a5d9bcd8bbacedf027b99f41dbe38fb5d7abdca2fb795c	=	=	=	=
+used	external/schemas/ubl21/maindoc/UBL-OrderResponse-2.1.xsd	ph-ubl21-10.3.0.jar	6b37a1b1680ce76ddfc770e0c4673e2b89e160842e69c242716904b652a16e98	=	=	=	=
+used	external/schemas/ubl23/common/BDNDR-UnqualifiedDataTypes-1.1.xsd	ph-ubl23-10.3.0.jar	412590b6adad40354dfb4da21f97c1a7f751878903876d35a1000b745b34cd6f	=	=	=	=
+used	external/schemas/ubl23/common/UBL-CommonAggregateComponents-2.3.xsd	ph-ubl23-10.3.0.jar	0f27764a159a0716339aac3684c628abc4dd5c245e253f126706be72a5cacb9f	=	=	=	=
+used	external/schemas/ubl23/common/UBL-CommonBasicComponents-2.3.xsd	ph-ubl23-10.3.0.jar	9531c0246ef6367cc3c40806a25b71b5eb27807b856172fb4285f5aeae3b4e9a	=	=	=	=
+used	external/schemas/ubl23/common/UBL-CommonExtensionComponents-2.3.xsd	ph-ubl23-10.3.0.jar	80dcae5d6aae596cca9d1047c753bb4323672569114a796c6979ac87d2ec530c	=	=	=	=
+used	external/schemas/ubl23/common/UBL-CommonSignatureComponents-2.3.xsd	ph-ubl23-10.3.0.jar	97376dfd10f095558a983b4efddcf5beddddf39bd8d9da711143f81c66f49e37	=	=	=	=
+used	external/schemas/ubl23/common/UBL-ExtensionContentDataType-2.3.xsd	ph-ubl23-10.3.0.jar	880040cca218e12e95b8c9ff70244958f41b657b10402cd49d00c589753f55f8	=	=	=	=
+used	external/schemas/ubl23/common/UBL-QualifiedDataTypes-2.3.xsd	ph-ubl23-10.3.0.jar	9f4dec7aa410c25fba22fa1dc680f29e907c510dfe8fc0e177227c65b4b35476	=	=	=	=
+used	external/schemas/ubl23/common/UBL-SignatureAggregateComponents-2.3.xsd	ph-ubl23-10.3.0.jar	253358086f534ef7f486a3687dc89926f146e062666cb3bf575681df91667ff3	=	=	=	=
+used	external/schemas/ubl23/common/UBL-SignatureBasicComponents-2.3.xsd	ph-ubl23-10.3.0.jar	e1bce169e8e6f16b41a430de01d69a9fc806e93d29491b5074c4a77b183d8abd	=	=	=	=
+used	external/schemas/ubl23/maindoc/UBL-OrderCancellation-2.3.xsd	ph-ubl23-10.3.0.jar	92e523c61b8b7c30ce0574e63b6916cda44090f5ae38726a3acb87c0958d925d	=	=	=	=
+used	external/schemas/ubl23/maindoc/UBL-OrderChange-2.3.xsd	ph-ubl23-10.3.0.jar	48d4ebb4689c22cf8b05b64aae32cad7825422d0a26ae5e9d995446d74f37b30	=	=	=	=
+used	external/schemas/ubl23/maindoc/UBL-OrderResponse-2.3.xsd	ph-ubl23-10.3.0.jar	4764cefbdbaef3fb00ba407fedc900b78ff6c808bc88769ec6305b5b0985f09d	=	=	=	=
+used	external/schematron/1.0.0/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	9dccd7e431a711c83e991a79010fc5790009b2fd4ecfd80306f2c6a868498f1c	=	-	=	=
+outside VES	external/schematron/1.0.0/edifact/xslt/EN16931-EDIFACT-validation.xslt	phive-rules-en16931-5.1.4.jar	2094b8ae1e19e5f387a7698c16d774d8b9b67d4097dcaa58bd6fcb6fda235a39	=	-	-	-
+used	external/schematron/1.0.0/ubl/xslt/EN16931-UBL-model.xslt	phive-rules-en16931-5.1.4.jar	9436c543cc4287c36c800e0d1c18036ca00b29b5b2d216fbbfc29a8f8e6ba55c	=	-	=	=
+used	external/schematron/1.1.0/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	aaa60d840a16535e32692b2eb18d9eaf67fe52386b26406a8db283858287f97e	=	=	=	=
+used	external/schematron/1.1.0/ubl/xslt/EN16931-UBL-model.xslt	phive-rules-en16931-5.1.4.jar	a20966ab79f7c4222fc5cddeb32a5c6133e5eb5a36eb20115a0c8a95ebf90fed	=	=	=	=
+used	external/schematron/1.2.0/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	a889201b0ae26d5faec0b7abf09ed25a1b17197e369e43762e65f2bf1e0b2e27	=	=	=	=
+used	external/schematron/1.2.0/XRechnung-UBL-validation-CreditNote.xslt	phive-rules-xrechnung-5.1.4.jar	e417e10e203168c0e4b0ed115eb4754cb51d6e13fcb67567ef49445ed47434cd	=	=	=	=
+used	external/schematron/1.2.0/XRechnung-UBL-validation-Invoice.xslt	phive-rules-xrechnung-5.1.4.jar	abeb5568549acfb09f5cba26bb52d9f88bc53706157a51ae72782b1a49213531	=	=	=	=
+used	external/schematron/1.2.0/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	383d475a21258b9a8d0932c035db756539d04e0e566287bf7def7e1239f4ace2	=	-	=	=
+used	external/schematron/1.2.0/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	21655a0c5dbff0e9e62b9ecff01cd13c8b000a1a7f52ef5089dd9b9af6009c57	=	-	=	=
+used	external/schematron/1.2.1/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	a889201b0ae26d5faec0b7abf09ed25a1b17197e369e43762e65f2bf1e0b2e27	=	=	=	=
+used	external/schematron/1.2.1/XRechnung-UBL-validation-CreditNote.xslt	phive-rules-xrechnung-5.1.4.jar	e417e10e203168c0e4b0ed115eb4754cb51d6e13fcb67567ef49445ed47434cd	=	=	=	=
+used	external/schematron/1.2.1/XRechnung-UBL-validation-Invoice.xslt	phive-rules-xrechnung-5.1.4.jar	abeb5568549acfb09f5cba26bb52d9f88bc53706157a51ae72782b1a49213531	=	=	=	=
+used	external/schematron/1.2.1/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	8afd6e64d10ad6effcd499b7f50781a1400a3a46abbf2b7cfd761702648bf949	=	=	=	=
+used	external/schematron/1.2.1/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	c5aeaaa653252b794c0b28324d6743e95a94bf287b1d8ebbf8894aaf8c782647	=	=	=	=
+used	external/schematron/1.2.2/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	10a05fefe7addd95ea2c5e65d337b0dd73137f488e7c4e49fdd41d9938fe72e3	=	=	=	=
+used	external/schematron/1.2.2/XRechnung-UBL-validation-CreditNote.xslt	phive-rules-xrechnung-5.1.4.jar	cdd0cfea45581f08dfa4f6941718dd3036be2fb4cbfe737f98e534980c555385	=	=	=	=
+used	external/schematron/1.2.2/XRechnung-UBL-validation-Invoice.xslt	phive-rules-xrechnung-5.1.4.jar	bd86ef0f8294db35e087fa1b430ae99c187aefb7410aba880d5be397a8c0c1f7	=	=	=	=
+used	external/schematron/1.2.3/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	09b9d2d62fec254f54217bc17df1638e84180d3fdc427fc4c8c3a4a401375023	=	-	=	=
+used	external/schematron/1.2.3/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	155c5dafcdf04f1bf514f98e843fd6b9b02c7f1f407999e54e41f56f270bb22f	=	-	=	=
+used	external/schematron/1.3.0/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	db5fa450bd1bbeb0441bbff87b04addd386c865588bf39a67f9cfdf2456ed326	=	=	=	=
+used	external/schematron/1.3.0/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	e8faf6f1158e7e150f719adcf8109d08b9715b25241d5bf7006499443acdc537	=	=	=	=
+used	external/schematron/1.3.1/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	365a095af579cb1736c775c055cb09213d91c0cb681ff4569b685987bd3458dc	=	-	=	=
+used	external/schematron/1.3.1/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	65402c646d0b421b07611f427c554999108c1e70b8d4bc6bd2b7ac8014c5e096	=	-	=	=
+used	external/schematron/1.3.10/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	5fc69b81aa5560391c8a0d5e3e8e0937f6f3b621856786aea4386428991743d6	=	=	=	=
+used	external/schematron/1.3.10/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	1517f14f23229c26ab6da4b181a78505466627ff82ee648fdc836feaf7f25ce9	=	=	=	=
+used	external/schematron/1.3.11/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	5fc69b81aa5560391c8a0d5e3e8e0937f6f3b621856786aea4386428991743d6	=	=	=	=
+used	external/schematron/1.3.11/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	1517f14f23229c26ab6da4b181a78505466627ff82ee648fdc836feaf7f25ce9	=	=	=	=
+used	external/schematron/1.3.12/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	34dfa85f9d983e21cfd9d86f99319dbe8ef294956b2f6cccd2564a261f6f7390	=	-	=	=
+used	external/schematron/1.3.12/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	893b3e1568e37ec204170007ccbece4a764ba9503035395483bfc302d11f73a6	=	-	=	=
+used	external/schematron/1.3.13/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	00dab84bac34046b7efefb3ecc07defadfc7ac60d51eca8aa5de99e31a313c26	=	-	=	=
+used	external/schematron/1.3.13/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	83614427806a88ef1bead03eb276679d4da880ff2fb35f4bc0b7af6672f2b247	=	-	=	=
+used	external/schematron/1.3.14.1/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	dc5c353215eaea1369203bb877c2403e4600868cb5de4962a085e3cccbd2b99a	=	-	=	=
+used	external/schematron/1.3.14.1/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	c62a46a06f343d770cabee506bd016b7831196b4e0a215a65eaa7a56fc931851	=	-	=	=
+used	external/schematron/1.3.14.2/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	253a0b252520efa64f0775598e3c27cd9ff233e73a9c2b6f0e513d6152d6cd68	=	-	=	=
+used	external/schematron/1.3.14.2/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	502c3d9387cf8b517cdc6bda54b7893187d2290df6800eba0738347bd4668481	=	-	=	=
+used	external/schematron/1.3.15/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	e55f1b01ffcbcc037dd1b9d01c52423a3f91f45a2e966e6bc8a56ea6c69188b6	=	=	=	=
+used	external/schematron/1.3.15/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	c1caf4926947a3b6da52c8247dcf9e67ba4cf5fbd562bdf0528b2b8c51af2d0d	=	=	=	=
+used	external/schematron/1.3.16/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	0b234dea2bbfee739b7761e607a992c17fab88773014ef56355b6158cfb1cc53	=	=	=	=
+used	external/schematron/1.3.16/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	39f9d282867f1a49e7708d9e29a53da89643e1ee56f10cec1ebcf1277595fcbd	=	=	=	=
+used	external/schematron/1.3.17/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	2c9ef879ea5fded0dca784cc403b2417d62929799d7bdb3922d9588ff821b3d4	=	=	=	=
+used	external/schematron/1.3.17/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	f641a85d01c135d265886ee34a6218ddf05862788f140922a311de442653c1e2	=	=	=	=
+used	external/schematron/1.3.2/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	a8f9d59680b5924e475127f5fece1108da5c180861e5ab0173ba8a4e5bac8e64	=	=	=	=
+used	external/schematron/1.3.2/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	a6ce6df1c6bcc50346ddf6cc2c16725259c9491ef42a5f9df687fe9b6b756751	=	=	=	=
+used	external/schematron/1.3.3/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	4948e7def3c78dc58953bfed3ae661756c8ebf10fc3b967ad0d300664649d2b3	=	=	=	=
+used	external/schematron/1.3.3/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	e8b7d6655a677a6d50234b256ba90c8a0d25865329b8883be78673caf905459e	=	=	=	=
+used	external/schematron/1.3.4/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	a504076b58b65a88ac79059eb0bd93f3f1b9b805cd2dff0dd520d666eadc3738	=	-	=	=
+used	external/schematron/1.3.4/ubl/xslt/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	a04d8026d3a70ccaff1390a412f466bba8c59279832fa0aaf914e5eeb1536c4b	=	-	=	=
+used	external/schematron/1.3.5/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	207173c795451e194ce2dbd28b6f355b301d1b46a18fc95cd49ae5109cf80336	=	-	=	=
+used	external/schematron/1.3.5/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	712962807319c7c1568493b93168a455597826d8a6392b00c94a333bb6b3fea9	=	-	=	=
+used	external/schematron/1.3.6/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	c68c35c5dd5f3d55e4384773083ac26abaf3365eaf1560ed9865a38134bbfc45	=	-	=	=
+used	external/schematron/1.3.6/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	c13ee58b3063d0f3c6d5f5e871e6e6a61f5f9700b60ed159ec3e5749a2c17124	=	-	=	=
+used	external/schematron/1.3.6a/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	b266fbf0a1046cd05b384a02bbaa584ceeb85d7a09ae0146aaafab77f213cd4a	=	=	=	=
+used	external/schematron/1.3.6a/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	1080d089071fab092a17264a7461d3d67119194522cfbe0039db9f7aca9b052b	=	=	=	=
+used	external/schematron/1.3.7/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	49b206d830e8dd78c62442999d13dbf994cf60c651717e6771a8a4ca3865d44b	=	=	=	=
+used	external/schematron/1.3.7/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	26078f45fd879a3ac16b9c53dbbb21f759931a0c33010f5b1110b9a9d29bf151	=	=	=	=
+used	external/schematron/1.3.8/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	3778773da42c4d8872ecd4b7c00bd96930e8223000ccc100d7032758d0031513	=	-	=	=
+used	external/schematron/1.3.8/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	ac5517c2dc5243165779ed4dde996ebdbe2a7303f66b6cc4c60b8a6b7faac4e8	=	-	=	=
+used	external/schematron/1.3.9/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	7d5207457d689e889e22f3c4eb0f048bea39c6a70f98fc7f6dbe96fafbb7e507	=	=	=	=
+used	external/schematron/1.3.9/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	f640d8ccf72898711bca5a9dddb533df413c0ae64013e7b368e012dca368653c	=	=	=	=
+used	external/schematron/2.0.0/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	b92cf54dcbfd92bc036aeac2694f9f14606ae28e37c9e4c27ff9140a5606fea5	=	=	=	=
+used	external/schematron/2.0.0/XRechnung-UBL-validation-CreditNote.xslt	phive-rules-xrechnung-5.1.4.jar	e1eb1ab513ddb20cd79af07ea2edfef2892aac264129514bb58617f828ec28bb	=	=	=	=
+used	external/schematron/2.0.0/XRechnung-UBL-validation-Invoice.xslt	phive-rules-xrechnung-5.1.4.jar	9b4780a25400102558bbf9497ceeff09a4da206ec504adadb21d67e1c2fd4a8c	=	=	=	=
+used	external/schematron/2.0.1/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	4e7b43b090d6a8f139c8efbaa812fff9e61a4d6432a9c07329f9078c171228f1	=	=	=	=
+used	external/schematron/2.0.1/XRechnung-UBL-validation-CreditNote.xslt	phive-rules-xrechnung-5.1.4.jar	7fb56a98fc90750d29cdab604c489ec1df15e8689faf6990dc0303d4f1a4bb71	=	=	=	=
+used	external/schematron/2.0.1/XRechnung-UBL-validation-Invoice.xslt	phive-rules-xrechnung-5.1.4.jar	c0ed42c6837cbba2a7faa257ce902048c657cc123f74041a7a71bdee369e6745	=	=	=	=
+used	external/schematron/2.0.1/zugferd2p0_basicwl_minimum.xslt	phive-rules-zugferd-5.1.4.jar	fa3fa23322fe3dfdadf4f602cda1168b26b15385b14c1d75c532344dd7479baf	=	-	=	=
+used	external/schematron/2.0.1/zugferd2p0_basicwl_minimum_codedb.xml	phive-rules-zugferd-5.1.4.jar	5953337afd5f1a840e14775e08d0ae244e365bf1426d1772ce87f495c5aa6cc9	=	-	=	=
+used	external/schematron/2.0.1/zugferd2p0_en16931.xslt	phive-rules-zugferd-5.1.4.jar	54524072d4c22d8853d7b4821a55adf8f651549aca7c6fe705235ceef1a8e7ec	=	-	=	=
+used	external/schematron/2.0.1/zugferd2p0_en16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	9da29689f10bfc274339b052c4191cf8c9f968eaeaa96f07f554dfb8d1768ba2	=	-	=	=
+used	external/schematron/2.0.1/zugferd2p0_extended.xslt	phive-rules-zugferd-5.1.4.jar	520cad43cb39df13b68f0d0722c09751349701111b4563dc26a311900ce2c006	=	-	=	=
+used	external/schematron/2.0.1/zugferd2p0_extended_codedb.xml	phive-rules-zugferd-5.1.4.jar	ad05ae88a11f1e7557d569299e490acd332af4dd0702d32a796edaedaed733b6	=	-	=	=
+used	external/schematron/2.1.1/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	88e215620a504f9f3018e8d940994d03065e8472d0300cb76e4156a3d9302872	=	=	=	=
+used	external/schematron/2.1.1/XRechnung-UBL-validation-CreditNote.xslt	phive-rules-xrechnung-5.1.4.jar	0808d45e2bf5c5b1038da2221bb539b6f256d861c7a70ab4f00d299a97a89999	=	=	=	=
+used	external/schematron/2.1.1/XRechnung-UBL-validation-Invoice.xslt	phive-rules-xrechnung-5.1.4.jar	1d8aded76cce0f4a06ead52241bae8b19a2b921b46aba5f4ada26d823b04e6d7	=	=	=	=
+used	external/schematron/2.1/FACTUR-X_BASIC-WL.xslt	phive-rules-zugferd-5.1.4.jar	7b61eac413763376ac523b7613c9237f9ec27bfd2f3343cd56e0a637ba9820a5	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_BASIC-WL_codedb.xml	phive-rules-zugferd-5.1.4.jar	8f401400469c9e13fc3b6dac2d4e795c91610c5fd3ec4c013d3fb3eb1ac11a96	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	59485aa93260f304cfa3e18e538ce7fcf00c9dcc3ee55e6be8c18f68203e52a3	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	efebd9c03fe31b22929181cd9730f2a2dc67928d2ebf071bc97e4123f2fb971b	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	b6670c971f19dc4247932aedb90508e098e8e1aa94e098b65e400c320e3b3f25	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	76fa41c00afd2f5c76b569fb2f51ef310c5fe7acca340696adbe5747747972e0	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	956d1c7a65821f00c8fe15f0656c29a988be7d268a1d628298420e0473653c5d	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	b336741526770fa9583fb2662e9a5e89f315f4e3dfd98bc80abc436401ffd3ca	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	a30b03e78c8b8a36e278868dd3586b54659a389671b8124177252011ea230eae	=	-	=	=
+used	external/schematron/2.1/FACTUR-X_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	3dd3f8e1406007658c4dcec7726e69ac3e94607d643e2444b3eb2d858eb8e6c8	=	-	=	=
+used	external/schematron/2.2.0/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	01cecc9b5648128945485c7400fa6c3da76d4abaee27f034a43247f36bcc7402	=	=	=	=
+used	external/schematron/2.2.0/XRechnung-UBL-validation-CreditNote.xslt	phive-rules-xrechnung-5.1.4.jar	1a26db05dbf7a9caad3f8a1247fe5234b846075272825df4638ec5a1e6f397ec	=	=	=	=
+used	external/schematron/2.2.0/XRechnung-UBL-validation-Invoice.xslt	phive-rules-xrechnung-5.1.4.jar	032ec14a43549e477da26c8b40655c4c5291121411bebc2f725dcf74cf0a313d	=	=	=	=
+used	external/schematron/2.2/FACTUR-X_BASIC-WL.xslt	phive-rules-zugferd-5.1.4.jar	5a8aedc8e77ea50051f514eb46e0bbb946668abe1a4ea746fedcc5478cae3bbe	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_BASIC-WL_codedb.xml	phive-rules-zugferd-5.1.4.jar	9a2ed3bc5d4d2b96b51dda1cddf7f2294a93b10cca6ad1948dcc78926cf4a56e	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	21b49b1172c37a75eefeff2780c7e6e85f62d9076a61448e3738d538160ce6f7	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	8162694ca39bfd442b14eab89c8a4702730e451fe520ddb390922c690f164596	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	75442ae2f4a63752fa39d3df5633401715a6b23e55aa1e381994943cffc187b1	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	174cd0087f2e8c0152b6fdbfd4724856b385fa4085dc0456ff9eeb3e232ffdc0	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	09cc51b2a49f1d45f473c452871306393eedbbca8938e84225a3647192bf4fca	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	7a5dd109ef0fe54593b340a1261e72961b4dc5e192b1defd89f6cdacef70cdfe	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	6d8293f6d80775735338fd0c8126be8335d3511c07b2a5fd1b6fdb0091f55232	=	-	=	=
+used	external/schematron/2.2/FACTUR-X_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	13a2fbb3f8c38f6cca7b93c7028f4bbbfe0753e0c39c6ed77b7a33dfe778c28b	=	-	=	=
+used	external/schematron/2.3.1/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	b3884b910576bf3534e4cf266e3c91a2c1d70f9e72d6aabfa17f25f38592dc96	=	=	=	=
+used	external/schematron/2.3.1/XRechnung-UBL-validation.xslt	phive-rules-xrechnung-5.1.4.jar	a7385e057e8286c9d36c9ba2b52bea2552ebfd8d1a546363e31ab3b2b76f12b5	=	=	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	4db54ff53b77bdcbd59498dca7734469efc281bc1e843e4b86dd43de95483bb8	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_BASICWL.xslt	phive-rules-zugferd-5.1.4.jar	5cb459c64f22ac5ec2e6840566a61eea3008f65c9c94502434207dd3f6abc224	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_BASICWL_codedb.xml	phive-rules-zugferd-5.1.4.jar	bf07e90870006c3dce42132d2ea99f4d7193ee52088efacdf49d2920cbf3550a	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	1a1e93d0c02ee51a428d07d6489b84a28415ac7313ab739dc01bd45bab7cf248	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	b7a280117f2e5c99b6b25e35de1a0c3912cae2d6d0cd61f309464d9b7073eefa	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	0155be073b5bd8beba87a865469a158ecf9392799616a0f98a424bcd15548a6d	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	4e0290f644b0bc9d523cd3aefaa451babdd21c833ba0387ec5ef3d477b0d5e35	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	51e1019e8337386a8e3bcdb9d98bff28160461c76db4440eed3fbfefcce845f5	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	3aac74886778f6e88cf372afe71edf6dd4c0330209f76a81442bf8c093ec874e	=	-	=	=
+used	external/schematron/2.3.2/Factur-X_1.07.2_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	694e5fbf8d21ec02ff554fee070a93dd9e344c52cad973f3a1127c3fcbd39c6b	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	dd1bf4756060dd4868bc5f70618f4d0faeeae6bed9b6a0239c2d6d0a4e7fc439	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_BASICWL.xslt	phive-rules-zugferd-5.1.4.jar	631c56163fc95509a12d6db4ca5581cf8873091dd28ac806ec12d95b3fae168f	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_BASICWL_codedb.xml	phive-rules-zugferd-5.1.4.jar	58895e62df12c2dda539d9102de91cb47dbd18785e9e288b2ac033e023ab1ed5	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	c8612ce11c05255fef75f5a004aebccafee599a251c12716c19c4bad2eb0b19a	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	f91da3e3406916335e695ed86e18969467708dcbad6a4168047b3ede8c31b845	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	33d04741e2970478d2e1129854b8960aef972e16e0352dd16108d35f94ad147a	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	505bcd11df1a7267fcb0ac7cbcc867aaf1043cfaebb4452abb4c0c0dbbf179fe	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	08a5e27ed66695c2f45cac060eec7a3505aead933386bea0e09e8ea0145f6286	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	e7c7f3d654e7fe8a7cc5b73f09d5ff0cfe56df289690c6a6d5c32cddfead2115	=	-	=	=
+used	external/schematron/2.3.3/Factur-X_1.07.3_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	ab152b26bff314b5a38584ab8b8e2801227489f5d1ca20dc1937b815eb1cc967	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_BASIC-WL.xslt	phive-rules-zugferd-5.1.4.jar	fd44226a334fdc2477dcc33706149d0c4099f5040b475543aeba6a6d52b9d856	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_BASIC-WL_codedb.xml	phive-rules-zugferd-5.1.4.jar	b2204fc20abd2293b7347663605bd8245ce6054cc8d434393d46701e8d7daa59	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	76762d70dd715dba39c2825a0071084c0ccd98b4bcde026cb155e5f8ce7d1406	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	f8e2b456e61ae241e5a575f47bd02fd32c05ccb18cbf698a2855ed2d1aa9bfe8	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	584acd0c0abbda7af5b3475ac704833e0797175aa2767f93a14abd6172e4228b	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	ac0d6771de07bd927362c4492cbc5a04011d9ba3302db1bd24659edb339bf9b3	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	a61c1fda6317d5dfcb09e00ded817c73ecdb3ac6414ec85e18a67911dc1350d1	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	f9fd4ebdf92ba91a9fed1d0bfa0dc568bed6d694d39883b74729242564e1072a	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	bdb04e05d77d2a4fc4eb4a07e4cb7dd8acff4afb54453971dca1735086180ad8	=	-	=	=
+used	external/schematron/2.4/FACTUR-X_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	14fb1639bfd74b2702052735986c7d7c600aae1d6165cdf436c46bfe6756aa8c	=	-	=	=
+used	external/schematron/2.5.2-ph1/FACTUR-X_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	d71a12d9854f554c45d3416515ccfc38c37f0671f370f05a8b819dd59507a5c8	=	=	=	=
+used	external/schematron/2.5.2-ph1/FACTUR-X_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	6e23aedbba0e3b32b3b1211d145186193215f56f755201555306c42327e75fbc	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_BASIC-WL.xslt	phive-rules-zugferd-5.1.4.jar	105cd23797d4b0a29f60d4cb0faf384f765287817717101917172c5de8bf367a	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_BASIC-WL_codedb.xml	phive-rules-zugferd-5.1.4.jar	a34cd66dda00a9260368fa02dad97e966ded1c1ad100787a5318074328d20abb	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	9fdf25b97a0fe53cb6009ebb9584034a64210080eaddeca34d9401ab02e64632	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	a150b48359a72e1c1629edddb147d5133aabd03adb6ce8b3d287d0c2a6936d21	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	1c5b85b48a5da1b5c1e4e93ecd8536359854992a9bdb72a210850fb62776b9fd	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	70339a41d71b02bb97683f8eea04acbd764e077a88a446b32860d89c3351b62f	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	cf0968d0dbef56b1f5b9662c72bc87b22dcf3d97c078ab441bdac345f376e89f	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	6e23aedbba0e3b32b3b1211d145186193215f56f755201555306c42327e75fbc	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	a8fcc37e037bc07f71d05d54e59c876addd494b7bec1af61ecd85ad47172aad6	=	=	=	=
+used	external/schematron/2.5.2/FACTUR-X_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	5c575cf37533a12a758f08b6b9691841c1691f2af214f21e040a07ec892e1f20	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_BASIC-WL.xslt	phive-rules-zugferd-5.1.4.jar	b8fc6601f5355237dbadafec6dbca36db0adf8033fc879bb63b2a0e58b80c9f2	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_BASIC-WL_codedb.xml	phive-rules-zugferd-5.1.4.jar	9f3431d984d65184d895c271fde0225da213eb2aed2e820e7f706a0777726fd1	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	75855eb72fe605130dcc9b4c6e4b182fc7d157becbb24ede364e0356ab298b5d	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	194d8a832458e07f08d0351f948de6c2b0edab6f0fd10368dbc0158b3e44d864	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	ad17794b088dfb89a5e92c9e3b9a2f6663b95bd12b23677667e3e7996d1c4b1f	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	7407fe3481ac418dabdd570c5b98fcb91a9469c8f54fc6cbe0ad4383782a6bf3	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	19ce249e4b9724478867727ffbb39624033d203015e5284c08d4f728bc8fe479	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	9e7c8f22c0a3a67441a7c844fbed0a3f0716a12378dabe5ec74f3fdfb3c5ce65	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	9531a573099a8335cbfe142965604782725ee31af09d44f45b893965e95082c6	=	=	=	=
+used	external/schematron/2.5/FACTUR-X_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	13747b78eab1015f739ee40e0f9790ec13b3973f409a10f1d9491cbe797c14cb	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_BASIC-WL.xslt	phive-rules-zugferd-5.1.4.jar	6256451446ff63f059d7d84fbe757592c239c21b6ae215a29ea15d66719d9204	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_BASIC-WL_codedb.xml	phive-rules-zugferd-5.1.4.jar	a718bf048a47e962398ba4aad07c964593197d2057830279e89c1a86896afa88	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_BASIC.xslt	phive-rules-zugferd-5.1.4.jar	4eaf905111e5f7b468f5aba07a33cd9e635925ca36bcdc28bd4c7176f518016e	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_BASIC_codedb.xml	phive-rules-zugferd-5.1.4.jar	3ccec3d440cd5ccb8727d62895ba3ce2c5e6ec9a7ae5aab7e98a927bb877091c	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_EN16931.xslt	phive-rules-zugferd-5.1.4.jar	4b4a9d8e3e05b95c78fdc6a8e829537ac8296e3291fbcc55b80fbcb6d492644f	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_EN16931_codedb.xml	phive-rules-zugferd-5.1.4.jar	d4b3920ff3408d5501d68ec3d4c88c53627a2e714fcf0ef18cefbfc7e6f56de9	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_EXTENDED.xslt	phive-rules-zugferd-5.1.4.jar	ebe0215b7649174bd46dd80e65fe7b323a9cd81c0147469b8b9ff6e15fd867f0	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_EXTENDED_codedb.xml	phive-rules-zugferd-5.1.4.jar	72f7acfccbf484b0f3efc1f884384309250e975fec2312a921d07299a904288a	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_MINIMUM.xslt	phive-rules-zugferd-5.1.4.jar	178e70505faaffd880c056ebb718f384e191d87b2cbe4965405c77091a75144e	=	=	=	=
+used	external/schematron/2.6/FACTUR-X_MINIMUM_codedb.xml	phive-rules-zugferd-5.1.4.jar	e72aa72b4ffaa968032e7d23153780da1c50872f7d643f84f53458d506367853	=	=	=	=
+used	external/schematron/3.0.0/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	eff1555d758a47cfb2a083f753c28ab533f5e3c7e6e9ce6ba60e8f18048d02ce	=	=	=	=
+used	external/schematron/3.0.0/XRechnung-UBL-validation.xslt	phive-rules-xrechnung-5.1.4.jar	f88fc0988d3380ae331883e95477d61b8e5f66093b27ddbdfb1d87f2e9d943ab	=	=	=	=
+used	external/schematron/3.0.1/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	7a43d8239f4398e1b2a142a2abaee83ec0373943485ea6716ce89864094a1b72	=	=	=	=
+used	external/schematron/3.0.1/XRechnung-UBL-validation.xslt	phive-rules-xrechnung-5.1.4.jar	f88fc0988d3380ae331883e95477d61b8e5f66093b27ddbdfb1d87f2e9d943ab	=	=	=	=
+used	external/schematron/3.0.2/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	994ff71f562b37bfb88dc428c2b7cafff2276b36829fbc4016ae05dae681f003	=	=	=	=
+used	external/schematron/3.0.2/XRechnung-UBL-validation.xslt	phive-rules-xrechnung-5.1.4.jar	53cbc062078c35f83f8433bf130b34964ab2ab5f27d48659bd03e3fe4ba7f35b	=	=	=	=
+used	external/schematron/ctc/0.1/xslt/20250731_BR-FR-Flux2-Schematron-CII_V0.1.xslt	phive-rules-france-5.1.4.jar	56ab928ef3e42611eddff215fe241bdc60402e67d2ed1ed1419323ea915f48ca	=	-	=	=
+used	external/schematron/ctc/0.1/xslt/20250731_BR-FR-Flux2-Schematron-UBL_V0.1.xslt	phive-rules-france-5.1.4.jar	676f062e4757ced3952ab1e487cafb9d1e23aff971f5102a66fba26021d5734a	=	-	=	=
+used	external/schematron/ctc/1.2.0/xslt/20251114_BR-FR-CDV-Schematron-CDAR_V1.2.0.xslt	phive-rules-france-5.1.4.jar	6f235c017bde9d32d460ff3638e5ba359dc1a870b2b2ec4d66f37a790e0a7ee2	=	-	=	=
+used	external/schematron/ctc/1.2.0/xslt/20251114_BR-FR-Flux2-Schematron-CII_V1.2.0.xslt	phive-rules-france-5.1.4.jar	40ba5333dc7c2a9f655e9bcc53d9fccd1d5bc2b0b9474b2fc5c16a170121e073	=	-	=	=
+used	external/schematron/ctc/1.2.0/xslt/20251114_BR-FR-Flux2-Schematron-UBL_V1.2.0.xslt	phive-rules-france-5.1.4.jar	1b3bf6aa0f42682b6bd93e43b5e8699e9d3a06538bff233c0a55d6a617b0150b	=	-	=	=
+used	external/schematron/ctc/1.3.0/xslt/20260216_BR-FR-CDV-Schematron-CDAR_V1.3.0.xslt	phive-rules-france-5.1.4.jar	7c6cbbd6e546550f43d52cb6dc65a56b4afd022d831d9e32bc059c6fa160dc19	=	-	=	=
+used	external/schematron/ctc/1.3.0/xslt/20260216_BR-FR-Flux2-Schematron-CII_V1.3.0.xslt	phive-rules-france-5.1.4.jar	66869aeb7e027474d0d77242d30b52d9f05d7636f9c12c2ec7eb4822d53d9945	=	-	=	=
+used	external/schematron/ctc/1.3.0/xslt/20260216_BR-FR-Flux2-Schematron-UBL_V1.3.0.xslt	phive-rules-france-5.1.4.jar	98af386437446624ae3bd0ccf6b08a59fcebef30350abe25ca352b99f62662c1	=	-	=	=
+used	external/schematron/ctc/1.3.0/xslt/20260216_EXTENDED-CTC-FR-CII-V1.3.0.xslt	phive-rules-france-5.1.4.jar	fb008b414faa3ae6e12782bdc8e0923445af0e40c5073112d30461c94d9103ee	=	-	=	=
+used	external/schematron/ctc/1.3.0/xslt/20260216_EXTENDED-CTC-FR-UBL-V1.3.0.xslt	phive-rules-france-5.1.4.jar	e9aa1db60904781d5e4bd344881b0be3976f9cc9471b4ef0717ee5c3ad979d38	=	-	=	=
+used	external/schematron/ctc/1.3.1/xslt/20260430_BR-FR-CDV-Schematron-CDAR_V1.3.1.xslt	phive-rules-france-5.1.4.jar	7c6cbbd6e546550f43d52cb6dc65a56b4afd022d831d9e32bc059c6fa160dc19	=	=	=	=
+used	external/schematron/ctc/1.3.1/xslt/20260430_BR-FR-Flux2-Schematron-CII_V1.3.1.xslt	phive-rules-france-5.1.4.jar	31dd26d17ad198097a4b21b8f9dace95b2f3db8ebcf7fe1bcd5225c1f2a56ea9	=	=	=	=
+used	external/schematron/ctc/1.3.1/xslt/20260430_BR-FR-Flux2-Schematron-UBL_V1.3.1.xslt	phive-rules-france-5.1.4.jar	51b1de1abbc678c63c8fb881b86e8fab2af6cc0fe8342dfe4fed5e1660bac642	=	=	=	=
+used	external/schematron/ctc/1.3.1/xslt/20260430_EXTENDED-CTC-FR-CII-V1.3.1.xslt	phive-rules-france-5.1.4.jar	def38e460fb7129668a6d7a4edbebc58b39245b7013fb8b06206186cbbde8d40	=	=	=	=
+used	external/schematron/ctc/1.3.1/xslt/20260430_EXTENDED-CTC-FR-UBL-V1.3.1.xslt	phive-rules-france-5.1.4.jar	de8238d89c6e4c63dc563e945b71d6cf94733eef6284af9cdf6d63ea87473c9d	=	=	=	=
+used	external/schematron/ctc/1.4.0.03/xslt/20260804_BR-FR-CDV-Schematron-CDAR_V1.4.0.03.xslt	phive-rules-france-5.1.4.jar	caf0e948da996b5384c5dcded2d421a73b70c42d6d696f46e340c5dae196f7e6	=	-	=	=
+used	external/schematron/ctc/1.4.0.03/xslt/20260804_BR-FR-Flux2-Schematron-CII_V1.4.0.03.xslt	phive-rules-france-5.1.4.jar	3f74d6112585cd4a0ca7c17c8c461213b1565b4de94269b00867983427267197	=	-	=	=
+used	external/schematron/ctc/1.4.0.03/xslt/20260804_BR-FR-Flux2-Schematron-UBL_V1.4.0.03.xslt	phive-rules-france-5.1.4.jar	dc180c16d5b9606a861bac6c633e910059522d0688f624ef3849ee99a940c00d	=	-	=	=
+used	external/schematron/ctc/1.4.0.03/xslt/20260804_EXTENDED-CTC-FR-CII-V1.4.0.03.xslt	phive-rules-france-5.1.4.jar	3a703cb11f3ce767a1df1f4effc0512caf58496319a2a88f8f06262ca0036ea0	=	-	=	=
+used	external/schematron/ctc/1.4.0.03/xslt/20260804_EXTENDED-CTC-FR-UBL-V1.4.0.03.xslt	phive-rules-france-5.1.4.jar	c2ebb278fde9b4070d2fcc1d625d6b00c4bb3f3ea565251d8c4d8088182db3ec	=	-	=	=
+used	external/schematron/ctc/1.4.0.04/xslt/20260903_BR-FR-CDV-Schematron-CDAR_V1.4.0.04.xslt	phive-rules-france-5.1.4.jar	9c559056f02fae65bed6c15e7e0412dba38e93e1c7a109cca2163575d51dabbd	=	=	=	=
+used	external/schematron/ctc/1.4.0.04/xslt/20260903_BR-FR-Flux2-Schematron-CII_V1.4.0.04.xslt	phive-rules-france-5.1.4.jar	f1acc07a799da0de2f6fe7e60efedc9de93f0be35cedd35602cf23a8bc0f8fd2	=	=	=	=
+used	external/schematron/ctc/1.4.0.04/xslt/20260903_BR-FR-Flux2-Schematron-UBL_V1.4.0.04.xslt	phive-rules-france-5.1.4.jar	ddd822455268283684e34763bc9879cc02a5f0c8f69e5e134bfa7da05c12c17d	=	=	=	=
+used	external/schematron/ctc/1.4.0.04/xslt/20260903_EXTENDED-CTC-FR-CII-V1.4.0.04.xslt	phive-rules-france-5.1.4.jar	612104868fd7bcda80dc410455ef58018fbde7fdbdd43208d10b7741fbc5e868	=	=	=	=
+used	external/schematron/ctc/1.4.0.04/xslt/20260903_EXTENDED-CTC-FR-UBL-V1.4.0.04.xslt	phive-rules-france-5.1.4.jar	c2ebb278fde9b4070d2fcc1d625d6b00c4bb3f3ea565251d8c4d8088182db3ec	=	=	=	=
+used	external/schematron/ctc/1.4.0.04/xslt/20260903_FACTUR-X_EXTENDED_V1.4.0.04.xslt	phive-rules-france-5.1.4.jar	fa9acd8a2e01bdf875fda0b5b90fbbebd876844bbc5b76cb5d9a7089782261c9	=	=	=	=
+used	external/schematron/ctc/1.4.0.04/xslt/FACTUR-X_EXTENDED_codedb.xml	phive-rules-france-5.1.4.jar	6e23aedbba0e3b32b3b1211d145186193215f56f755201555306c42327e75fbc	=	=	=	=
+used	external/schematron/ctc/1.4.0/xslt/20260630_BR-FR-CDV-Schematron-CDAR_V1.4.0.xslt	phive-rules-france-5.1.4.jar	dcb92b4998db52d7c7e93c6e463c37da3349df5308183747d865c8f761d369a8	=	-	=	=
+used	external/schematron/ctc/1.4.0/xslt/20260630_BR-FR-Flux2-Schematron-CII_V1.4.0.xslt	phive-rules-france-5.1.4.jar	d939c8cd09f8ec606a69995bed5bbf83e9a30ec09b98a2aec26c171e664197e0	=	-	=	=
+used	external/schematron/ctc/1.4.0/xslt/20260630_BR-FR-Flux2-Schematron-UBL_V1.4.0.xslt	phive-rules-france-5.1.4.jar	bb8261559204354de3259d02e9fc409e9242fe03621a62e782ab83abee9342df	=	-	=	=
+used	external/schematron/ctc/1.4.0/xslt/20260630_EXTENDED-CTC-FR-CII-V1.4.0.xslt	phive-rules-france-5.1.4.jar	7e5d53ec523f55d5f2c917d1fc0de4ad40c99aa812df1a83a18b9d8bbcba2c31	=	-	=	=
+used	external/schematron/ctc/1.4.0/xslt/20260630_EXTENDED-CTC-FR-UBL-V1.4.0.xslt	phive-rules-france-5.1.4.jar	43302b43691ce3d6e92e9c4efa47fccbcf179340ab23b0f49ad7118a16196dfe	=	-	=	=
+used	external/schematron/flux1/0.2/xslt/PPF_Flux1_CII_1_8_CIBLE_v0_2.xslt	phive-rules-france-5.1.4.jar	cdcbd24b7d6a5fa1d7b0ee0bee5bc4eb642d7fe305525adda2b31a55b22ec97f	=	-	=	=
+used	external/schematron/flux1/0.2/xslt/PPF_Flux1_CII_1_8_DEMARRAGE_v0_2.xslt	phive-rules-france-5.1.4.jar	11a7d1d6cf14c228739c2091b5f962d5c68cbbdb0f211fe7c4fd8db0f2f50799	=	-	=	=
+used	external/schematron/flux1/0.2/xslt/PPF_Flux1_UBL_1_8_CIBLE_v0_2.xslt	phive-rules-france-5.1.4.jar	9f87db72f30b2b4106133a08ce09b2f5c6945c7c77549d1e12c4c9933219deba	=	-	=	=
+used	external/schematron/flux1/0.2/xslt/PPF_Flux1_UBL_1_8_DEMARRAGE_v0_2.xslt	phive-rules-france-5.1.4.jar	89d9d1100d30e8bb0b4d83f73c76a5cb1f90370a084dab1220c2f4cf20e38ed1	=	-	=	=
+used	external/schematron/flux1/1.1/xslt/PPF_Flux1_CII_1_8_CIBLE_v1_1.xslt	phive-rules-france-5.1.4.jar	361126f9430b86bbf55d93b33064b16989954cedb019fd9a72ea5cb718d58ac8	=	=	=	=
+used	external/schematron/flux1/1.1/xslt/PPF_Flux1_CII_1_8_DEMARRAGE_v1_1.xslt	phive-rules-france-5.1.4.jar	e5e3c82f573d630e5211de72386007942d2cd36810ea84338454bca4526171a0	=	=	=	=
+used	external/schematron/flux1/1.1/xslt/PPF_Flux1_UBL_1_8_CIBLE_v1_1.xslt	phive-rules-france-5.1.4.jar	263a8d18acc138bdb40572fb8a49099cb453883a3dc40a7d82a52bac08929fe7	=	=	=	=
+used	external/schematron/flux1/1.1/xslt/PPF_Flux1_UBL_1_8_DEMARRAGE_v1_1.xslt	phive-rules-france-5.1.4.jar	84224c72566ab307f07a156a14f48149c17e1ed88c548eb83c66d514bfa83c18	=	=	=	=
+used	external/schematron/flux1/1.2/xslt/PPF_Flux1_CII_1_9_CIBLE_v1_2.xslt	phive-rules-france-5.1.4.jar	6b34cf68e5fc15606f2d861cced9b55c04cd87b3a071ca1ebf4b987bdbc0c501	=	=	=	=
+used	external/schematron/flux1/1.2/xslt/PPF_Flux1_CII_1_9_DEMARRAGE_v1_2.xslt	phive-rules-france-5.1.4.jar	38ae6405978a686cc46dc24b020d4a8ec4e2e6934db23bd7b8865a9dd4c935f0	=	=	=	=
+used	external/schematron/flux1/1.2/xslt/PPF_Flux1_UBL_1_9_CIBLE_v1_2.xslt	phive-rules-france-5.1.4.jar	49e10d3657dfaa8539b1c224deb32c70ad49ecdd464dc8ff43e2487d1bdcd760	=	=	=	=
+used	external/schematron/flux1/1.2/xslt/PPF_Flux1_UBL_1_9_DEMARRAGE_v1_2.xslt	phive-rules-france-5.1.4.jar	4be4f67c5a7757dfc4e577b11ca3fd6dbd2dfcb7b591b1e0a74e01c661da6603	=	=	=	=
+used	external/schematron/flux10/1.0/xslt/PPF_Flux10_v1_0.xslt	phive-rules-france-5.1.4.jar	c5cde642227a0ebbca600706f6b68e6f1f8f12dfc77b323e0861d4f910d1b6e1	=	-	=	=
+used	external/schematron/flux10/1.1/xslt/PPF_Flux10_v1_1.xslt	phive-rules-france-5.1.4.jar	0bf36b5bf67357e168f07d5aa4b47e9927adb852b37cc5e1f90599ad45f78185	=	=	=	=
+used	external/schematron/flux10/1.2/xslt/PPF_Flux10_v1_2.xslt	phive-rules-france-5.1.4.jar	0247ab2342138e2e46b2682c4eddfbd95f00a32412d9827b03e6533a68b69298	=	=	=	=
+outside VES	external/schematron/iso-schematron-2006.sch	ph-schematron-api-11.2.2.jar	a6749db64fc5600f43a2fee4e1984ed08b931665bfb896cef20a354a50d55cfd	=	=	-	-
+outside VES	external/schematron/iso-schematron-2016.sch	ph-schematron-api-11.2.2.jar	5e9939ff031f7bd523f10b8bce3f97624c77bc81e839f768e94faf787d765904	=	=	-	-
+used	external/schematron/mls/1.0.0/xslt/peppol-mls-1.0.0.xslt	phive-rules-peppol-5.1.4.jar	536b15475317e84bd848a7d422b029f484dde159e32e11f0b3b92c6539c22743	=	=	=	=
+used	external/schematron/mls/1.0.1/xslt/peppol-mls-1.0.1.xslt	phive-rules-peppol-5.1.4.jar	438373429cbbd9e28c7bb92fbacb3c878514fb9096be297dd8a1a217077a74e2	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	ce5efe9455de3f46ec313df365e5560b6ad294cd356989efe3c982c6bed769a6	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	3094e350d0c08f356c3e8624d11dbfec2f73392a86eaf69a42698caf507854a9	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T01.xslt	phive-rules-peppol-5.1.4.jar	08239cb6bd016c1e6a35beff82765829301ab09c9c8fd6f7fcf67a844c8e8a2e	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T110.xslt	phive-rules-peppol-5.1.4.jar	d51fe5a9e092fe88a36fbac9ae094b7b3d43590b844901ba5f7bd57b2c278705	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T111.xslt	phive-rules-peppol-5.1.4.jar	2bbaceb10271e5cf091e4781b358ea62f25ea0c189bdf8a30a2a61b36eccfe05	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T114.xslt	phive-rules-peppol-5.1.4.jar	a1838f5df6c5a5b1652a96a642ee5289bc79422a140da3c4c15ec7da8fdce131	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T115.xslt	phive-rules-peppol-5.1.4.jar	273f461e34a3814a9ed79fe9c96dc91096331daa7688fb05067dab49d0377132	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T116.xslt	phive-rules-peppol-5.1.4.jar	9a93058751ff653208786bc9b128700eab24e0737e6284adae9a9113115470c2	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T16.xslt	phive-rules-peppol-5.1.4.jar	36bb4325d7ad494e502f64126cbfc8fc80d970929af883b0b09a63304b5f96e7	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T19.xslt	phive-rules-peppol-5.1.4.jar	aee67949826ef265afda3929147b9c3faeb4fc7bf0e5d58862e3cb1a42363e24	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T58.xslt	phive-rules-peppol-5.1.4.jar	c33bef546b6f08bd0339302989bb86d7dba9f93afc2e601bf09b021fc298a252	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T71.xslt	phive-rules-peppol-5.1.4.jar	b943c208443bf92e17f63cc28bdf56404cd84f3267c20fa6a0f3a5932bf99b8a	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T76.xslt	phive-rules-peppol-5.1.4.jar	3c5a48c727465237beba832fec08f0f422525363d0cc2433398cb48b89c0c96b	=	=	=	=
+used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T77.xslt	phive-rules-peppol-5.1.4.jar	26d35cb67f5d0c8e5d72f395743cbebb9f26365a9d71644b040a13edb5260fe6	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	8084f0a532549a19ca114501701c1976a1d20ec0cec8c2f470d99027a1a50fde	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOL-EN16931-UBL-SB.xslt	phive-rules-peppol-5.1.4.jar	bad8afae2ec4af065e6f332185b478f31e8cd4e4b8c5e95a8fffd9265c8f0f3b	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	4594015a4a2c05715dde9467aa849604ae9e1bd8d83f5522d0cca400413cb64f	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T01.xslt	phive-rules-peppol-5.1.4.jar	f394bfe9cad951d97b01a72f2dcc43b9b2a7029fde95cc51ac303b9b3de02097	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T110.xslt	phive-rules-peppol-5.1.4.jar	d3499cdc7e9901d53ed7545a7cc91b0f4ea5a563c264ce80a9672df1a02e6ee7	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T111.xslt	phive-rules-peppol-5.1.4.jar	14bfb0430a0f6e762038c281285e772d71226150c566a7f486d488648426ef7f	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T114.xslt	phive-rules-peppol-5.1.4.jar	c01b2993f45f87ed16ac345c671359d89926dc5b620a277f01a346cbbd35884f	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T115.xslt	phive-rules-peppol-5.1.4.jar	74430a93f79221b7c53e7e3c8ab067f336605e7896350baa903e245ebaa39e22	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T116.xslt	phive-rules-peppol-5.1.4.jar	d793d32f2f08da313d59c2aeb3a6e28c94d8896492c23c40d6e1d0bbedaed940	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T16.xslt	phive-rules-peppol-5.1.4.jar	aa7df679ea4d457d14b8cfab10cfd0bdec42437bc6b4d3901ce24fb6f1677823	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T19.xslt	phive-rules-peppol-5.1.4.jar	69260e7b1711d1a25ce2fe49aca3b3ff0adc956d33337b93f4cf3c6dc92bf530	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T58.xslt	phive-rules-peppol-5.1.4.jar	7d3051eecf998761917f04a658790780c77b18ede14c2efc7a88c1740d854124	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T71.xslt	phive-rules-peppol-5.1.4.jar	38b2f00685ceb763703d1b6be8c3d9f7f3d185e46b8fc7a104bd1d1a9b53ba71	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T76.xslt	phive-rules-peppol-5.1.4.jar	b5ad89d9cedcd09b8ec447f64d6157d0a0f30d674b78d61f9c929bb18a4c81ec	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PEPPOLBIS-T77.xslt	phive-rules-peppol-5.1.4.jar	3afc1afa33f9bdf45b80d6179ff6f314bd6440d5814bc37b81b2fbaa7dc91c13	=	=	=	=
+used	external/schematron/openpeppol/2026.11/xslt/PeppolBIS-Envelope-Rules.xslt	phive-rules-peppol-5.1.4.jar	a044124d91d440fad96b26d48ddbb099709638a92ba750f9451f3e86da631b21	=	=	=	=
+used	external/schematron/openpeppol/2026.3/xslt/CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	8d551dfe31677fa0dda95222daa2bc53adb64afc4d884d46808d9ef12111dc7a	=	=	=	=
+used	external/schematron/openpeppol/2026.3/xslt/PEPPOL-EN16931-UBL-SB.xslt	phive-rules-peppol-5.1.4.jar	08416c1e13d0c1967d15acb1fd531546e79261cb8ccddc5a17fff7d537d4848c	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	06a850a48703faa7e38cbcc7a8ded0f0645a941a0ee448598a02ae7197b86356	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL-SB.xslt	phive-rules-peppol-5.1.4.jar	87e1f1fbc7afd92394af1ce7031cf3b2561d27ecec2626c11e73cce9f03272f1	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	8c318aad5a3fc1fc69897422e1d2f631d8894069be5ac20e3475c7e6a2b62aeb	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T01.xslt	phive-rules-peppol-5.1.4.jar	76878389dd7a56d526355889ce32fa7270492e61177c05b96db46ea84c8c42e2	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T110.xslt	phive-rules-peppol-5.1.4.jar	0ac117ef4dc835cdedf25fafce8ccd448b347ca4881a036e57c74041ffb0d6f4	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T111.xslt	phive-rules-peppol-5.1.4.jar	994d0d311edb4b33954c2e6eee6e895da0e3f28e6fb533172203052c8dff4cf4	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T114.xslt	phive-rules-peppol-5.1.4.jar	ec547fb5a7ec5014725763609243c973472d7c266045f7f65f086ff0b18a2dca	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T115.xslt	phive-rules-peppol-5.1.4.jar	0cd4cd45d580694c6c45abc56efd4a86dc95f334586292de490f3c9c7f2d3f59	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T116.xslt	phive-rules-peppol-5.1.4.jar	c40a725d9530694195d65660d5b9aeeaeca860f61df0a41d7eb3e9b6aaaa0127	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T16.xslt	phive-rules-peppol-5.1.4.jar	05d3c78be17bfcbc954ced1d1f7c3fc5e32b087e1efb2d68233159c983a39f68	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T19.xslt	phive-rules-peppol-5.1.4.jar	06ca7cd4799a3cc467bf41f82259808c32d720fe1f0a923ddf776daff3508029	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T58.xslt	phive-rules-peppol-5.1.4.jar	1b956aadb26504d4a607866e271481df54e3a38a0bf362a38e0baee417458899	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T71.xslt	phive-rules-peppol-5.1.4.jar	b27289d85bde73e6b34294de35a2778892bd94b23ac84822cb70e7b25e4c6a3a	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T76.xslt	phive-rules-peppol-5.1.4.jar	b9cb10ede4d421f458186b5d83d95bc21605b0a9bca59fd4ada718d1a4af836d	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PEPPOLBIS-T77.xslt	phive-rules-peppol-5.1.4.jar	03807b875cec9390e7d432a9f9fdf62d8b1e6de7017f685aeace6332f4bcf899	=	=	=	=
+used	external/schematron/openpeppol/2026.5/xslt/PeppolBIS-Envelope-Rules.xslt	phive-rules-peppol-5.1.4.jar	c4fb7cc7aa6a628709fe67b8ea040f4a33248dadc25474e7d3b167f1feb712da	=	=	=	=
+used	external/schematron/peppol-aunz/1.0.11/xslt/AUNZ-PEPPOL-SB-validation.xslt	phive-rules-peppol-5.1.4.jar	85a734b6cc3c419c9ed88e328e6ae5fc4d247cbc82d1bbdae47a9561d513b61e	=	=	=	=
+used	external/schematron/peppol-aunz/1.0.11/xslt/AUNZ-PEPPOL-validation.xslt	phive-rules-peppol-5.1.4.jar	58feaad6edf119bb20e02c03914a58b95a8a49813ae12feb1711d4c1ac34ab5f	=	=	=	=
+used	external/schematron/peppol-aunz/1.0.11/xslt/AUNZ-UBL-validation.xslt	phive-rules-peppol-5.1.4.jar	e76d927c6a5730d6852daa6e1b3c7698b2cd5b1f01ce38ae26395294dc0fe4c8	=	=	=	=
+used	external/schematron/peppol-aunz/1.0.12/xslt/AUNZ-PEPPOL-SB-validation.xslt	phive-rules-peppol-5.1.4.jar	e50e9210b199419f08b2bc19d8dd194da43760963c786c36c45a3dde3ca8636f	=	=	=	=
+used	external/schematron/peppol-aunz/1.0.12/xslt/AUNZ-PEPPOL-validation.xslt	phive-rules-peppol-5.1.4.jar	18a2a7a1488757f1df63abc1db5e3ff655ba01d28cdf4c304027376f0d725b5c	=	=	=	=
+used	external/schematron/peppol-aunz/1.0.12/xslt/AUNZ-UBL-validation.xslt	phive-rules-peppol-5.1.4.jar	f5c29db76e1216a7851298c00badfce5e818afe870f875d8f67c4346b8530d71	=	=	=	=
+used	external/schematron/peppol-sg/2023.12/xslt/SG-Billing3-UBL.xslt	phive-rules-peppol-5.1.4.jar	1009c3eb037403874b1148102b5341de7f1683bc4b7617853822e87d851ae7cf	=	=	=	=
+used	external/schematron/peppol-sg/2023.12/xslt/SG-Subset-CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	891e13ebdbe43f304e944bdb4a0723761b00b115edf5322322007a5756eee51c	=	=	=	=
+used	external/schematron/peppol-sg/2023.12/xslt/SG-Subset-PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	9260a0beb4a93ca653fe16e0c6bcb830eaef4a0eae124d4425a58bf1ef872983	=	=	=	=
+used	external/schematron/peppol-sg/2023.7/xslt/SG-Billing3-UBL.xslt	phive-rules-peppol-5.1.4.jar	b5174ae5d8156f3005ce0934cbd201acb67df68f4a10537c3292c30d139fcab7	=	=	=	=
+used	external/schematron/peppol-sg/2023.7/xslt/SG-Subset-CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	9f31e6fc55578567f8bb30540a99541449f9e73762319acfb3202da85dc86995	=	=	=	=
+used	external/schematron/peppol-sg/2023.7/xslt/SG-Subset-PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	b4f59d06b340cfe3827b1388e5dbf7914d720830cd91406f92d07975a6fd2582	=	=	=	=
+used	external/schematron/peppol-sg/2024.12/xslt/SG-Billing3-UBL.xslt	phive-rules-peppol-5.1.4.jar	b4d9f4f14cd7dc6a8f4ff502fe096b4ca8fe0b6a40d49cce38c33339a3a6ae64	=	=	=	=
+used	external/schematron/peppol-sg/2024.12/xslt/SG-Subset-CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	187942a44459f76d5e3fcbd7aa3f485f575ea289af254d875a3248fc82708e0e	=	=	=	=
+used	external/schematron/peppol-sg/2024.12/xslt/SG-Subset-PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	e8e39c3f67763fa13979af22335689f7f7511e3979b296aa32473abc96b94720	=	=	=	=
+used	external/schematron/peppol-sg/2026.12/xslt/SG-Billing3-UBL.xslt	phive-rules-peppol-5.1.4.jar	35e9e36877709a08cf1ecbb2a80cfb394a4a0a249726e343f2810ab6bb2e7fb3	=	=	=	=
+used	external/schematron/peppol-sg/2026.12/xslt/SG-Envelope-Rules.xslt	phive-rules-peppol-5.1.4.jar	af9cd1b765db753d09576b39a872534b25a2b93c2eb6ef1ab8d5be9605ca9d8c	=	=	=	=
+used	external/schematron/peppol-sg/2026.12/xslt/SG-Subset-CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	8bfc68cb6e0ae445a7e50bf4805fee8d994994f7f09384d2bbffef0e334dac41	=	=	=	=
+used	external/schematron/peppol-sg/2026.12/xslt/SG-Subset-PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	52bae806e84de83a8b775a5183bfa0e2471bd5ed8f5772c22445443b59d563ee	=	=	=	=
+used	external/schematron/peppol-sg/2026.6/xslt/SG-Billing3-UBL.xslt	phive-rules-peppol-5.1.4.jar	5ee3d6be0bc29347c34adf247978be1003be451fae9897844dc67d04b90ba76d	=	=	=	=
+used	external/schematron/peppol-sg/2026.6/xslt/SG-Subset-CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	83d11bb5491076e71aff0a7fabe046c76bd9f9a33cfb7ec0af9f7ffda282db63	=	=	=	=
+used	external/schematron/peppol-sg/2026.6/xslt/SG-Subset-PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	17a67a5199693cfa03f3ffc2511e5c24672abc320afb23351d1174ed88005374	=	=	=	=
+used	external/schematron/peppol-sg/ob-1.0.2/xslt/SGBIS-TOB.xslt	phive-rules-peppol-5.1.4.jar	e9c0e4d5d8d56d9ea61a634c8304c6d18125a38cb3b1534320f2ef7d67386f33	=	=	=	=
+used	external/schematron/peppol-sg/ob-1.0/xslt/SGBIS-TOB.xslt	phive-rules-peppol-5.1.4.jar	c51a9c9848cf6a4eb007a990ae8b6b94cb33068ba140555a704944bd082bfeab	=	=	=	=
+used	external/schematron/reporting/eusr/1.1.4/xslt/peppol-end-user-statistics-reporting-1.1.4.xslt	phive-rules-peppol-5.1.4.jar	5ea7645715c67e92b20a219ecc95adc14c243c665fafcce28cdc363bc18275e7	=	=	=	=
+used	external/schematron/reporting/eusr/1.1.5/xslt/peppol-end-user-statistics-reporting-1.1.5.xslt	phive-rules-peppol-5.1.4.jar	d06efbb06327120413920558b5d7599cd7526ca5547b767ccb2593c7067b2735	=	=	=	=
+used	external/schematron/reporting/tsr/1.0.4/xslt/peppol-transaction-statistics-reporting-1.0.4.xslt	phive-rules-peppol-5.1.4.jar	d1143e3efb8a6ef55b6753cb66bac5fdc94972dbc383c37632b9bfdbacc27f8c	=	=	=	=
+used	external/schematron/reporting/tsr/1.0.5/xslt/peppol-transaction-statistics-reporting-1.0.5.xslt	phive-rules-peppol-5.1.4.jar	2e20801de1c3f119eedea057a78d573fa2fb8b161f0bcf2a35885f7abe1fe29f	=	=	=	=
+used	schemas/CCTS_CCT_SchemaModule.xsd	ph-xsds-ccts-cct-schemamodule-4.1.2.jar	0ef40b2f502934909edc11bea050306902ba328006434e8dfe20df063ad45f3e	=	=	=	=
+used	schemas/XAdES01903v132-201601.xsd	ph-xsds-xades132-4.1.2.jar	942936bdf288b6411e6a88737ba187f01fa8489f5a66f70e9e3e83109949ffb9	=	=	=	=
+used	schemas/XAdES01903v141-201601.xsd	ph-xsds-xades141-4.1.2.jar	c35e7a61ee8413d9c3067e40d5d13d0156fef2a94c726e6e5cf43be0e5dce8c2	=	=	=	=
+used	schemas/xmldsig-core-schema.xsd	ph-xsds-xmldsig-4.1.2.jar	dd603f6137029f46421e680e55d3eadcab357b3f71c5e1ce62b11477553eff86	=	=	=	=
+SMP	external/schemas/peppol-identifiers-v1.xsd	peppol-id-datatypes-13.4.1.jar	b95b5f447c294d85e64143892f22ec6a840af5cea63d3ad955ddd5cd94a5efa3	=	=	= after LF	=
+SMP	external/schemas/peppol-smp-types-v1-ext.xsd	peppol-smp-datatypes-13.4.1.jar	dde32c872372f8f62215f17c8257ef1403a0477a709fc2b9380b4d6369155392	=	=	= after LF	=
+SMP	schemas/ws-addr.xsd	ph-xsds-wsaddr-4.1.2.jar	a2b46db5a90c211a81eafb4d65dbc566ddce44797a8f1ff83e0a4d43282ddf3d	=	=	= after LF	=
+SMP	schemas/xmldsig-core-schema.xsd	ph-xsds-xmldsig-4.1.2.jar	dd603f6137029f46421e680e55d3eadcab357b3f71c5e1ce62b11477553eff86	=	=	= after LF	=

@@ -4,8 +4,8 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use rust_decimal::Decimal;
-use rust_decimal::prelude::*;
+use num_bigint::BigInt;
+use num_traits::{FromPrimitive, ToPrimitive, Zero};
 
 use crate::ast::*;
 use crate::value::*;
@@ -66,6 +66,8 @@ pub struct Evaluator<'d, 'h> {
     /// The item `current()` returns.
     pub current: Option<Item<'d>>,
     pub host: &'h dyn Host<'d>,
+    /// XPath 1.0 conversion of node sets supplied to string functions (JAXP).
+    pub first_node_as_string: bool,
     pub document_uri: Rc<str>,
     pub(crate) regex_cache: HashMap<(String, String), Rc<regex::Regex>>,
     /// Elements of the document by local name, in document order; built on first use of `//name`.
@@ -85,6 +87,7 @@ impl<'d, 'h> Evaluator<'d, 'h> {
             vars: Vec::new(),
             current: None,
             host,
+            first_node_as_string: false,
             document_uri: Rc::from(""),
             regex_cache: HashMap::new(),
             name_index: None,
@@ -117,8 +120,8 @@ impl<'d, 'h> Evaluator<'d, 'h> {
     pub fn eval(&mut self, e: &Expr, f: &Focus<'d>) -> Result<Seq<'d>, XPathError> {
         match e {
             Expr::Str(s) => Ok(vec![Item::Atomic(Atomic::Str(s.clone()))]),
-            Expr::Int(i) => Ok(vec![Item::Atomic(Atomic::Int(*i))]),
-            Expr::Dec(d) => Ok(vec![Item::Atomic(Atomic::Dec(*d))]),
+            Expr::Int(i) => Ok(vec![Item::Atomic(Atomic::Int(i.clone()))]),
+            Expr::Dec(d) => Ok(vec![Item::Atomic(Atomic::Dec(d.clone()))]),
             Expr::Dbl(d) => Ok(vec![Item::Atomic(Atomic::Dbl(*d))]),
             Expr::Var(v) => Ok((*self.lookup_var(v)?).clone()),
             Expr::ContextItem => match &f.item {
@@ -137,10 +140,11 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                 let b = self.single_integer(b, f)?;
                 match (a, b) {
                     (Some(a), Some(b)) if a <= b => {
-                        if b - a > 10_000_000 {
+                        let count = (&b - &a).to_usize().unwrap_or(usize::MAX);
+                        if count > 10_000_000 {
                             return Err(XPathError::Dynamic("range too large".into()));
                         }
-                        Ok((a..=b).map(|i| Item::Atomic(Atomic::Int(i))).collect())
+                        Ok((0..=count).map(|i| Item::Atomic(Atomic::Int(&a + i))).collect())
                     }
                     _ => Ok(vec![]),
                 }
@@ -246,7 +250,7 @@ impl<'d, 'h> Evaluator<'d, 'h> {
         }
     }
 
-    fn single_integer(&mut self, e: &Expr, f: &Focus<'d>) -> Result<Option<i128>, XPathError> {
+    fn single_integer(&mut self, e: &Expr, f: &Focus<'d>) -> Result<Option<BigInt>, XPathError> {
         let v = self.eval(e, f)?;
         match single_atomic(&v)? {
             None => Ok(None),
@@ -474,13 +478,13 @@ impl<'d, 'h> Evaluator<'d, 'h> {
     fn predicate_true(&mut self, p: &Expr, focus: &Focus<'d>) -> Result<bool, XPathError> {
         // Fast path for numeric literals.
         if let Expr::Int(i) = p {
-            return Ok(*i == focus.pos as i128);
+            return Ok(i.to_usize() == Some(focus.pos));
         }
         let v = self.eval(p, focus)?;
         if v.len() == 1 {
             if let Item::Atomic(a) = &v[0] {
                 if a.is_numeric() {
-                    return Ok(a.to_double() == focus.pos as f64);
+                    return Ok(compare_atomic(a, &Atomic::Int(focus.pos.into()))? == Some(Ordering::Equal));
                 }
             }
         }
@@ -519,8 +523,8 @@ impl<'d, 'h> Evaluator<'d, 'h> {
     fn call(&mut self, ns: &str, local: &str, args: &[Expr], f: &Focus<'d>) -> Result<Seq<'d>, XPathError> {
         if ns == crate::FN_NS {
             match local {
-                "position" => return Ok(vec![Item::Atomic(Atomic::Int(f.pos as i128))]),
-                "last" => return Ok(vec![Item::Atomic(Atomic::Int(f.size as i128))]),
+                "position" => return Ok(vec![Item::Atomic(Atomic::Int(f.pos.into()))]),
+                "last" => return Ok(vec![Item::Atomic(Atomic::Int(f.size.into()))]),
                 "current" => {
                     return match &self.current {
                         Some(c) => Ok(vec![c.clone()]),
@@ -566,7 +570,7 @@ pub fn ebv(s: &[Item<'_>]) -> Result<bool, XPathError> {
             Ok(match a {
                 Atomic::Bool(b) => *b,
                 Atomic::Str(x) | Atomic::Untyped(x) => !x.is_empty(),
-                Atomic::Int(i) => *i != 0,
+                Atomic::Int(i) => !i.is_zero(),
                 Atomic::Dec(d) => !d.is_zero(),
                 Atomic::Dbl(d) => *d != 0.0 && !d.is_nan(),
                 Atomic::Date(_) => return Err(XPathError::Type("effective boolean value of xs:date".into())),
@@ -643,10 +647,6 @@ pub fn general_compare(op: CompOp, l: &[Item<'_>], r: &[Item<'_>]) -> Result<boo
     Ok(false)
 }
 
-fn dec(i: i128) -> Result<Decimal, XPathError> {
-    Decimal::from_i128(i).ok_or_else(|| XPathError::Arithmetic("integer out of range".into()))
-}
-
 pub fn arith(op: ArithOp, a: Atomic, b: Atomic) -> Result<Atomic, XPathError> {
     let a = numeric_operand(a)?;
     let b = numeric_operand(b)?;
@@ -671,63 +671,20 @@ pub fn arith(op: ArithOp, a: Atomic, b: Atomic) -> Result<Atomic, XPathError> {
                     if !q.is_finite() {
                         return Err(overflow());
                     }
-                    Int(q as i128)
+                    Int(BigInt::from_f64(q).ok_or_else(overflow)?)
                 }
             }
         }
-        (Int(x), Int(y)) => match op {
-            ArithOp::Add => x.checked_add(*y).map(Int).unwrap_or(Dec(dec(*x)? + dec(*y)?)),
-            ArithOp::Sub => x.checked_sub(*y).map(Int).unwrap_or(Dec(dec(*x)? - dec(*y)?)),
-            ArithOp::Mul => match x.checked_mul(*y) {
-                Some(v) => Int(v),
-                None => Dec(dec(*x)?.checked_mul(dec(*y)?).ok_or_else(overflow)?),
-            },
-            ArithOp::Div => {
-                if *y == 0 {
-                    return Err(div_zero());
-                }
-                Dec(dec(*x)?.checked_div(dec(*y)?).ok_or_else(overflow)?)
-            }
-            ArithOp::IDiv => {
-                if *y == 0 {
-                    return Err(div_zero());
-                }
-                Int(x / y)
-            }
-            ArithOp::Mod => {
-                if *y == 0 {
-                    return Err(div_zero());
-                }
-                Int(x % y)
-            }
+        (Int(x), Int(y)) if !matches!(op, ArithOp::Div) => match op {
+            ArithOp::Add => Int(x + y),
+            ArithOp::Sub => Int(x - y),
+            ArithOp::Mul => Int(x * y),
+            _ if y.is_zero() => return Err(div_zero()),
+            ArithOp::IDiv => Int(x / y),
+            ArithOp::Mod => Int(x % y),
+            ArithOp::Div => unreachable!(),
         },
-        _ => {
-            let x = to_dec(&a)?;
-            let y = to_dec(&b)?;
-            match op {
-                ArithOp::Add => Dec(x.checked_add(y).ok_or_else(overflow)?),
-                ArithOp::Sub => Dec(x.checked_sub(y).ok_or_else(overflow)?),
-                ArithOp::Mul => Dec(x.checked_mul(y).ok_or_else(overflow)?),
-                ArithOp::Div => {
-                    if y.is_zero() {
-                        return Err(div_zero());
-                    }
-                    Dec(x.checked_div(y).ok_or_else(overflow)?)
-                }
-                ArithOp::IDiv => {
-                    if y.is_zero() {
-                        return Err(div_zero());
-                    }
-                    Int((x / y).trunc().to_i128().ok_or_else(overflow)?)
-                }
-                ArithOp::Mod => {
-                    if y.is_zero() {
-                        return Err(div_zero());
-                    }
-                    Dec(x.checked_rem(y).ok_or_else(overflow)?)
-                }
-            }
-        }
+        _ => return to_dec(&a)?.arithmetic(op, to_dec(&b)?),
     })
 }
 

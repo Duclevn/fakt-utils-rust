@@ -47,7 +47,11 @@ pub fn read_source(pdf: &Path) -> std::result::Result<Vec<u8>, FaktError> {
 }
 
 fn load(bytes: &[u8]) -> std::result::Result<Document, String> {
-    Document::load_mem(bytes).map_err(|e| e.to_string())
+    let doc = Document::load_mem(bytes).map_err(|e| e.to_string())?;
+    if doc.is_encrypted() {
+        return Err("PDF requires a password".into());
+    }
+    Ok(doc)
 }
 
 pub fn inspect_pdf(pdf: &Path) -> Result<PdfInspection> {

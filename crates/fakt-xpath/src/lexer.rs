@@ -68,7 +68,7 @@ impl<'s> Lexer<'s> {
     fn skip_ws_and_comments(&mut self) -> Result<(), XPathError> {
         loop {
             while let Some(c) = self.peek_char() {
-                if c.is_whitespace() {
+                if matches!(c, ' ' | '\t' | '\r' | '\n') {
                     self.pos += c.len_utf8();
                 } else {
                     break;

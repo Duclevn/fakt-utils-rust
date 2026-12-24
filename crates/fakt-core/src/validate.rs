@@ -98,7 +98,13 @@ pub(crate) fn validate_checked(
         report.add(Severity::Fatal, ValidationLayer::Xml, "XML-TOO-DEEP", &m, system_id);
         return Ok(report);
     }
-    let identity = identity::document_identity(doc, hybrid);
+    let identity = match identity::checked_identity(doc, hybrid) {
+        Ok(identity) => identity,
+        Err(e) => {
+            report.add(Severity::Fatal, ValidationLayer::Ddd, "DDD-ERROR", &e.to_string(), system_id);
+            return Ok(report);
+        }
+    };
     identity::add_ddd_profile_info(&mut report, &identity, system_id);
 
     // DDD does not identify the France PPF Flux 1 or Flux 10 formats; they run one rule set
@@ -154,7 +160,7 @@ fn choose_rule_set_version(
 ) -> Option<&'static VesDef> {
     let versions = versions.unwrap_or_else(|| registry::versions_of(detected.group, detected.artifact));
     let rule_set = format!("{}:{}", detected.group, detected.artifact);
-    let wanted = rule_set_version.trim();
+    let wanted = rule_set_version.trim_matches(java_compat::is_whitespace);
     let mut chosen = detected;
     if !wanted.is_empty() {
         match versions.iter().find(|v| v.version == wanted) {

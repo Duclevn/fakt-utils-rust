@@ -5,6 +5,7 @@
 //! version order, the first whose validity has started. A release registered ahead of its start
 //! date stays selectable but is not the default until that day.
 
+use chrono::{Datelike, Local, NaiveDate};
 use helger_phive_rules::{self as rules, VesDef};
 
 use crate::report::{ValidationLayer, ValidationReport};
@@ -15,21 +16,24 @@ pub const FRANCE_CTC_GROUP: &str = "fr.ctc";
 /// Environment variable with an ISO date (yyyy-mm-dd) that replaces today as the reference day.
 pub const REFERENCE_DATE_ENV: &str = "FAKT_UTILS_REFERENCE_DATE";
 
-/// The day rule sets are chosen for: today (UTC), unless [`REFERENCE_DATE_ENV`] holds a date.
+/// The day rule sets are chosen for: today (local time), unless [`REFERENCE_DATE_ENV`] holds a date.
 pub fn reference_date() -> (u16, u8, u8) {
     if let Ok(v) = std::env::var(REFERENCE_DATE_ENV)
-        && let Some(d) = parse_date(v.trim())
+        && let Some(d) = parse_date(v.trim_matches(java_compat::is_whitespace))
     {
         return d;
     }
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    civil_from_days((secs / 86_400) as i64)
+    today()
+}
+
+fn today() -> (u16, u8, u8) {
+    let d = Local::now();
+    (d.year() as u16, d.month() as u8, d.day() as u8)
 }
 
 fn parse_date(s: &str) -> Option<(u16, u8, u8)> {
-    let mut p = s.split('-');
-    let d = (p.next()?.parse().ok()?, p.next()?.parse().ok()?, p.next()?.parse().ok()?);
-    (p.next().is_none() && (1..=12).contains(&d.1) && (1..=31).contains(&d.2)).then_some(d)
+    let d = s.parse::<NaiveDate>().ok()?;
+    (d.to_string() == s).then_some((d.year().try_into().ok()?, d.month() as u8, d.day() as u8))
 }
 
 /// The calendar year (UTC) of seconds since 1970.
@@ -88,7 +92,15 @@ pub fn find_ves(vesid: &str) -> Option<&'static VesDef> {
     match v {
         "latest" => return rules::versions(g, a).first().copied(),
         "latest-active" => {
-            let day = reference_date();
+            // PHIVE resolves the alias on the real clock before the reference-date fallback.
+            // The registered start times are UTC midnight except France CTC
+            // (local midnight). VesRegistries.inForce still uses local dates.
+            let day = if g == FRANCE_CTC_GROUP {
+                today()
+            } else {
+                let d = chrono::Utc::now();
+                (d.year() as u16, d.month() as u8, d.day() as u8)
+            };
             return rules::versions(g, a).into_iter().find(|x| !x.deprecated && x.in_force_on(day));
         }
         _ => {}
@@ -246,6 +258,9 @@ mod tests {
     fn dates() {
         assert_eq!(civil_from_days(0), (1970, 1, 1));
         assert_eq!(civil_from_days(20_808), (2026, 12, 21));
+        assert_eq!(parse_date("2027-02-29"), None);
+        assert_eq!(parse_date("2028-02-29"), Some((2028, 2, 29)));
+        assert_eq!(parse_date("2027-1-4"), None);
         assert_eq!(parse_date("2027-01-04"), Some((2027, 1, 4)));
     }
 

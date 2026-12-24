@@ -1,8 +1,7 @@
 //! A subset of veraPDF's PDF/A-3 checks, reported as Kaltblut's veraPDF layer reports them.
 //!
-//! Kaltblut runs the full veraPDF engine. This port checks the PDF/A identification (the most
-//! common finding on hybrid invoices) and a few document-level rules; the rules about content
-//! streams, fonts and colour spaces are not ported yet, so a PDF that breaks only those passes here.
+//! Kaltblut runs the full veraPDF engine. This port implements selected document, metadata,
+//! content stream, font and colour rules.
 
 use lopdf::Object;
 
@@ -126,6 +125,7 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
         ));
     }
     let mut model = crate::pdfa_model::Model::new(pdf, bytes);
+    model.w.require_unicode = matches!(level.as_str(), "a" | "u");
     let order = indirect_object_order(pdf);
     let files = embedded_file_specs(pdf);
     if part == "3" {

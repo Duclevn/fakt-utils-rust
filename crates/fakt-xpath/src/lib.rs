@@ -4,6 +4,8 @@
 //! EN 16931, Peppol, XRechnung, ZUGFeRD / Factur-X and France CTC use, and replaces Saxon for them.
 
 pub mod ast;
+mod decimal;
+pub use decimal::Decimal;
 pub mod eval;
 pub mod functions;
 pub mod lexer;

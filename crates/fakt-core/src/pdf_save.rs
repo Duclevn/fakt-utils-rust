@@ -283,6 +283,11 @@ fn load(bytes: &[u8]) -> Result<Document> {
 }
 
 fn save(doc: &mut Document) -> Result<Vec<u8>> {
+    // An empty user password can open a protected file. Serializing the
+    // decrypted document would silently discard its protection.
+    if doc.was_encrypted() || doc.is_encrypted() {
+        return Err(FaktError::Io(std::io::Error::other("Cannot rewrite an encrypted PDF")));
+    }
     ensure_trailer_id(doc);
     // PDFBox writes only the objects reachable from the trailer; so does this save.
     doc.prune_objects();

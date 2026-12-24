@@ -171,7 +171,7 @@ fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &m
 }
 
 /// The code to Unicode mappings of a ToUnicode CMap (bfchar and bfrange).
-fn parse_cmap(b: &[u8]) -> HashMap<u32, String> {
+pub(crate) fn parse_cmap(b: &[u8]) -> HashMap<u32, String> {
     let text = String::from_utf8_lossy(b);
     let tokens = cmap_tokens(&text);
     let mut map = HashMap::new();
@@ -198,13 +198,13 @@ fn parse_cmap(b: &[u8]) -> HashMap<u32, String> {
                             if let Some(d) = hex_utf16(&tokens[j]) {
                                 map.insert(code, d);
                             }
-                            code += 1;
+                            code = code.saturating_add(1);
                             j += 1;
                         }
                         i = j + 1;
                     } else {
                         if let (Some(lo), Some(hi), Some(dst)) = (lo, hi, hex_units(&tokens[i + 2])) {
-                            for (k, code) in (lo..=hi.min(lo + 0xFFFF)).enumerate() {
+                            for (k, code) in (lo..=hi.min(lo.saturating_add(0xFFFF))).enumerate() {
                                 let mut units = dst.clone();
                                 if let Some(last) = units.last_mut() {
                                     *last = last.wrapping_add(k as u16);

@@ -39,6 +39,14 @@ impl PartialEq for Decimal {
     }
 }
 
+impl std::ops::Add for Decimal {
+    type Output = Self;
+    fn add(self, other: Self) -> Self {
+        let scale = self.scale.max(other.scale);
+        Self { coefficient: self.scaled(scale) + other.scaled(scale), scale }
+    }
+}
+
 impl Decimal {
     pub fn parse(text: &str) -> Option<Self> {
         let text = text.trim_matches([' ', '\t', '\r', '\n']);
@@ -58,9 +66,14 @@ impl Decimal {
         })
     }
 
-    pub fn plain(&self) -> String {
+    pub fn signum(&self) -> i32 {
+        self.coefficient.cmp(&BigInt::zero()) as i32
+    }
+
+    /// Like BigDecimal.toPlainString, retain the lexical scale even for zero.
+    pub fn to_plain_string(&self) -> String {
         let mut digits = self.coefficient.to_string();
-        if self.scale == 0 || self.is_zero() {
+        if self.scale == 0 {
             return digits;
         }
         let sign = usize::from(self.coefficient.is_negative());
@@ -71,6 +84,13 @@ impl Decimal {
         );
         digits.insert(digits.len() - scale, '.');
         digits
+    }
+
+    pub fn plain(&self) -> String {
+        if self.scale == 0 || self.is_zero() {
+            return self.coefficient.to_string();
+        }
+        self.to_plain_string()
             .trim_end_matches('0')
             .trim_end_matches('.')
             .to_owned()

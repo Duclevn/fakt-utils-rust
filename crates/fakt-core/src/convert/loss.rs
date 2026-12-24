@@ -271,9 +271,23 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
     let converted = parse(converted)?;
     let source = parse(source)?;
     let mut kept: HashMap<String, i64> = HashMap::new();
+    let mut currencies = HashSet::new();
+    let mut tax_currencies = HashSet::new();
+    let mut agencies = HashSet::new();
     if let Some(root) = converted.root() {
         walk(root, &mut |ctx| {
             let e = ctx.element;
+            if matches!(e.local.as_str(), "InvoiceCurrencyCode" | "DocumentCurrencyCode") {
+                currencies.insert(text(e));
+            }
+            if matches!(ctx.name.as_str(), "TaxTotal/TaxAmount" | "SpecifiedTradeSettlementHeaderMonetarySummation/TaxTotalAmount")
+                && let Some(currency) = e.attribute("currencyID")
+            {
+                tax_currencies.insert(currency.to_owned());
+            }
+            if let Some(agency) = e.attribute("schemeAgencyID") {
+                agencies.insert(agency.to_owned());
+            }
             // The DOM lists the namespace declarations among the attributes.
             for (_, uri) in &e.declarations {
                 *kept.entry(collapsed(uri)).or_default() += 1;
@@ -290,6 +304,9 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
     }
     let mut keys: HashSet<String> = HashSet::new();
     let mut lost: Vec<String> = Vec::new();
+    // The Java value comparison ignores these qualifiers. Preserve the order
+    // of its list, then append the unmapped qualifiers in document order.
+    let mut qualifiers = Vec::new();
     let mut put = |key: String, value: String, lost: &mut Vec<String>| {
         if keys.insert(key) {
             lost.push(value);
@@ -307,6 +324,18 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
                 }
                 return;
             }
+            let currency_codes = if matches!(name.as_str(), "TaxTotal/TaxAmount" | "SpecifiedTradeSettlementHeaderMonetarySummation/TaxTotalAmount") {
+                &tax_currencies
+            } else {
+                &currencies
+            };
+            for (key, retained) in [("currencyID", currency_codes), ("schemeAgencyID", &agencies)] {
+                if let Some(value) = e.attribute(key)
+                    && !is_blank(value) && !retained.contains(value)
+                {
+                    put(format!("{name} {key}: {value}"), format!("{name} {key}: {}", shown(value)), &mut qualifiers);
+                }
+            }
             let scheme = e.attribute("schemeID").unwrap_or("");
             // SEPA marks the creditor identifier (BT-90), which has an element of its own in CII; VA and
             // FC mark the tax registrations (BT-31, BT-32), which UBL tells apart by their tax scheme.
@@ -316,6 +345,13 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
             if is_leaf(e) {
                 let t = text(e);
                 let tax_registration_scheme = name == "TaxScheme/ID" && ctx.grandparent == Some("PartyTaxScheme");
+                let implicit_reference = name == "AdditionalReferencedDocument/TypeCode";
+                if (implicit_reference && !matches!(t.as_str(), "50" | "130" | "916")
+                    || tax_registration_scheme && !matches!(t.as_str(), "VAT" | "FC" | "LOC"))
+                    && !is_blank(&t) && !kept.contains_key(&t)
+                {
+                    put(format!("{name}: {t}"), format!("{name}: {}", shown(&t)), &mut qualifiers);
+                }
                 if !NOT_CONTENT.contains(&e.local.as_str())
                     && !NOT_CONTENT.contains(&name.as_str())
                     && !tax_registration_scheme
@@ -328,6 +364,7 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
             }
         });
     }
+    lost.extend(qualifiers);
     Ok(lost)
 }
 

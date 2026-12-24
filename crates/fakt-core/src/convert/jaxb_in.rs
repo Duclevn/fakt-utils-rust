@@ -7,7 +7,7 @@
 //! collapse spaces, numbers and dates are parsed after trimming).
 
 use crate::date::Date;
-use crate::decimal::Decimal;
+use fakt_xpath::Decimal;
 use crate::dom::{Element, Node};
 
 /// An element of the source, or nothing.
@@ -136,7 +136,7 @@ pub fn parse_decimal(s: &str) -> Option<Decimal> {
     if s.is_empty() || s.contains(['e', 'E']) {
         return None;
     }
-    s.parse().ok()
+    Decimal::parse(s)
 }
 
 /// An `xsd:date` lexical value (`2026-12-08`, with an optional zone), as the local date.

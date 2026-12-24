@@ -186,6 +186,10 @@ fn cii_path_rule(e: &Element, parent: &str, local: &str) -> Option<Content> {
         ("PostalTradeAddress", "LineThree") => text(" Address Line 3"),
         ("PostalTradeAddress", "LineFour") => text(" Address Line 4"),
         ("PostalTradeAddress", "LineFive") => text(" Address Line 5"),
+        ("PostalTradeAddress", "LineSix") => text(" Address Line 6"),
+        (_, "LocalNumber" | "AreaNumber" | "ExtensionNumber") if parent.ends_with("UniversalCommunication") => t("000"),
+        (_, "Description") if party => text(" Party"),
+        ("SpecifiedTradeProduct", "SellerAssignedID" | "BuyerAssignedID") => upper("-ITEM-ID"),
         ("PostalTradeAddress", "StreetName") => text(" Street"),
         ("PostalTradeAddress", "CityName") => text(" City"),
         ("PostalTradeAddress", "CitySubDivisionName") => text(" District"),
@@ -277,6 +281,9 @@ fn ubl_rule(e: &Element, parent: Option<&Element>, grandparent: Option<&Element>
         ("PartyTaxScheme", "RegistrationName") => text(" Tax Entity"),
         ("PartyName", "Name") => text(" Party"),
         ("Contact", "ID") => upper("-CONTACT-ID"),
+        ("Contact", "OtherCommunication") => text(" Contact"),
+        ("BuyersItemIdentification" | "SellersItemIdentification", "ID") => upper("-ITEM-ID"),
+        ("PartyLegalEntity", "CompanyLegalForm") => text(" Company"),
         ("Contact", "Name") => text(" Contact"),
         ("Person", "FirstName") => t(TEXT),
         ("Person", "FamilyName") => t("Person"),
@@ -335,6 +342,8 @@ fn ubl_rule(e: &Element, parent: Option<&Element>, grandparent: Option<&Element>
         "Department" => text(" Department"),
         "MarkAttention" | "MarkCare" => text(" Person"),
         "InhouseMail" => t(LOWER),
+        "LocationExtension" => text(" Location"),
+        "FileName" => lower(".bin"),
         "WebsiteURI" => t("https://www.example.com"),
         "Note" => text(" note"),
         "BuyerReference" => upper("-BUYER-REF"),
@@ -357,6 +366,17 @@ fn is_xml_whitespace(s: &str) -> bool {
     s.chars().all(|c| matches!(c, ' ' | '\t' | '\r' | '\n'))
 }
 
+// Retain structural qualifiers. Descriptive attributes, URIs and arbitrary
+// extension attributes can identify the sender even on a replaced element.
+fn retain_qualifiers(e: &mut Element) {
+    e.attributes.retain(|a| {
+        (a.ns == XML_NS && matches!(a.local.as_str(), "space" | "lang"))
+            || (a.ns.is_empty() && matches!(a.local.as_str(),
+                "schemeID" | "schemeVersionID" | "listID" | "listVersionID" | "unitCode" |
+                "currencyID" | "format" | "languageID" | "mimeCode" | "encodingCode" | "characterSetCode"))
+    });
+}
+
 /// The copy of `e`: `xsl:strip-space elements="*"`, then the templates.
 fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool, preserve: bool) -> Element {
     let preserve = match e.attributes.iter().find(|a| a.ns == XML_NS && a.local == "space") {
@@ -365,10 +385,13 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
         _ => preserve,
     };
     let mut copy = Element { children: Vec::new(), ..e.clone() };
-    if replaces_filename(syntax, e, parent) {
-        for a in copy.attributes.iter_mut().filter(|a| a.ns.is_empty() && a.local == "filename") {
-            a.value = format!("{LOWER}.bin");
-        }
+    // Unsupported extensions are rejected after the bounded serialization
+    // check. Leave their attributes intact for that size check.
+    if matches!(e.ns.as_str(), CBC | CAC | RAM | CII_NS) {
+        retain_qualifiers(&mut copy);
+    }
+    if replaces_filename(syntax, e, parent) && e.attribute("filename").is_some() {
+        copy.attributes.push(crate::dom::Attr::plain("filename", &format!("{LOWER}.bin")));
     }
     let rule = match syntax {
         Syntax::Cii => cii_rule(e, parent),
@@ -407,6 +430,7 @@ fn anonymized_document(syntax: Syntax, doc: &Document) -> Document {
         .filter_map(|n| match n {
             Node::Element(root) => {
                 let mut copy = Element { children: Vec::new(), ..root.clone() };
+                retain_qualifiers(&mut copy);
                 // The children of the document element are the ones `/*/cbc:ID` names.
                 let preserve = root.attributes.iter().any(|a| a.ns == XML_NS && a.local == "space" && a.value == "preserve");
                 for c in &root.children {
@@ -599,7 +623,9 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
     let identity = identity_values(doc, syntax);
     let mut tree = Document::from_roxmltree(doc);
     drop_remarks(&mut tree.children);
-    let copy = anonymized_document(syntax, &tree);
+    let mut copy = anonymized_document(syntax, &tree);
+    let mut line = 0;
+    scrub_line_ids(&mut copy.children, &mut line);
     // It is written with line breaks and can be larger. A file the app cannot open is of no use.
     let Some(anonymized) = crate::dom::serialize_within(&copy, true, MAX_XML_BYTES) else {
         return Err(FaktError::Facturx(format!("The anonymized copy would exceed the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)).into()));
@@ -609,8 +635,31 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
     if syntax_of(result.doc().root_element()) != Some(syntax) {
         return Err(facturx!(ANONYMIZE_RESULT, "Could not anonymize the invoice: the result is not a {} invoice.", syntax.name()));
     }
+    // An extension has no known redaction policy. Never copy it on trust.
+    if result.doc().descendants().filter(|n| n.is_element()).any(|n| {
+        !matches!(n.tag_name().namespace().unwrap_or(""),
+            UBL_INVOICE_NS | UBL_CREDIT_NOTE_NS | CAC | CBC | CII_NS | RAM |
+            "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100" |
+            "urn:un:unece:uncefact:data:standard:QualifiedDataType:100")
+    }) {
+        return Err(facturx!(ANONYMIZE_RESULT, "Could not anonymize an unsupported XML extension, so no copy was made."));
+    }
     let mut kept = kept_values(result.doc(), syntax, &identity);
     kept_texts(&copy.children, &identity, &mut kept);
+    // Check the parsed result too: removing a comment can join two text nodes.
+    let sensitive: Vec<_> = identity.iter().filter(|(v, id)| !*id || v.len() >= 6)
+        .map(|(v, _)| normalize_space(v).to_lowercase()).collect();
+    for node in result.doc().descendants().filter(|n| n.is_element()) {
+        let content = node.children().filter(|c| c.is_text()).filter_map(|n| n.text()).collect::<String>();
+        for value in node.attributes().map(|a| a.value()).chain([content.as_str()]) {
+            let folded = normalize_space(value).to_lowercase();
+            for original in &sensitive {
+                if folded.contains(original) {
+                    kept.insert(original.clone());
+                }
+            }
+        }
+    }
     let kept = kept.len();
     if kept > 0 {
         // Never name the values: the message can end up in a bug report.
@@ -621,6 +670,26 @@ pub fn anonymize(xml: &[u8]) -> Result<Vec<u8>> {
         });
     }
     Ok(anonymized)
+}
+
+// Line identifiers can repeat invoice or order identifiers. Keep short
+// numeric sequence numbers and replace free-form identifiers consistently.
+fn scrub_line_ids(nodes: &mut [Node], line: &mut usize) {
+    for node in nodes {
+        let Node::Element(e) = node else { continue };
+        let ubl_line = e.ns == CAC && matches!(e.local.as_str(), "InvoiceLine" | "CreditNoteLine" | "OrderLineReference");
+        for child in &mut e.children {
+            let Node::Element(c) = child else { continue };
+            if (ubl_line && c.local == "ID") || (c.ns == RAM && c.local == "LineID") || (c.ns == CBC && c.local == "LineID") {
+                let value = c.text_content();
+                if value.len() > 5 || !value.bytes().all(|b| b.is_ascii_digit()) {
+                    *line += 1;
+                    c.set_text_content(&format!("{PREFIX}-LINE-{line}"));
+                }
+            }
+        }
+        scrub_line_ids(&mut e.children, line);
+    }
 }
 
 /// Comments and processing instructions are not part of the invoice, and nobody knows whom they name. The Java

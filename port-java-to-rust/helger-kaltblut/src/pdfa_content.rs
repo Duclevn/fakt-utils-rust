@@ -7,7 +7,7 @@
 //! `strokeCS`, `colorSpace`, `font`, `xObject`). Fonts and images are checked once each, at their
 //! first use, as veraPDF checks an object it has met before only once.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use lopdf::content::Content;
 use lopdf::{Dictionary, Document, Object, ObjectId};
@@ -41,6 +41,9 @@ pub(crate) struct Walker<'a> {
     doc: &'a Document,
     /// The colour space of the PDF/A output intent's profile ("RGB ", "CMYK", "GRAY"), if any.
     output_cs: Option<[u8; 4]>,
+    pub(crate) require_unicode: bool,
+    unicode_maps: HashMap<ObjectId, HashMap<u32, String>>,
+    glyph_errors: HashSet<(ObjectId, &'static str)>,
     seen_fonts: HashSet<ObjectId>,
     seen_images: HashSet<ObjectId>,
     /// Content streams already walked (a form's, an appearance's), by their stream's id.
@@ -122,6 +125,9 @@ impl<'a> Walker<'a> {
         Walker {
             doc,
             output_cs: output_colour_space(doc),
+            require_unicode: false,
+            unicode_maps: HashMap::new(),
+            glyph_errors: HashSet::new(),
             seen_fonts: HashSet::new(),
             seen_images: HashSet::new(),
             seen_forms: HashSet::new(),
@@ -305,6 +311,7 @@ impl Walker<'_> {
                 "Tj" | "TJ" | "'" | "\"" => {
                     if let Some(font) = gs.font.clone() {
                         self.check_font(&font, gs.render_mode, &at);
+                        self.check_glyphs(&font, operands, gs.render_mode, &at);
                     }
                     let mode = gs.render_mode;
                     if matches!(mode, 0 | 2 | 4 | 6) {
@@ -467,6 +474,55 @@ impl Walker<'_> {
         }
     }
 
+    // Identity CMaps use two-byte character codes equal to the CID. Check only codes
+    // actually shown, including strings interleaved with positioning numbers in TJ.
+    fn check_glyphs(&mut self, obj: &Object, operands: &[Object], mode: i64, at: &str) {
+        let doc = self.doc;
+        let Object::Reference(id) = obj else { return };
+        let Some(font) = as_dict(doc, obj) else { return };
+        if !matches!(dict_get(doc, font, b"Encoding").and_then(name_of), Some(b"Identity-H" | b"Identity-V")) {
+            return;
+        }
+        let Some(cid) = dict_get(doc, font, b"DescendantFonts").and_then(|o| as_array(doc, o))
+            .and_then(|a| a.first()).and_then(|o| as_dict(doc, o)) else { return };
+        let no_map = missing_gid_map(doc, cid);
+        if !self.require_unicode && !no_map {
+            return;
+        }
+        let unicode = self.unicode_maps.entry(*id).or_insert_with(|| {
+            dict_get(doc, font, b"ToUnicode").and_then(|o| as_stream(doc, o))
+                .and_then(|s| decoded(s).ok()).map(|data| crate::text::parse_cmap(&data)).unwrap_or_default()
+        });
+        let strings = operands.iter().flat_map(|op| match op {
+            Object::Array(a) => a.as_slice(),
+            o => std::slice::from_ref(o),
+        }).filter_map(|o| o.as_str().ok());
+        for (i, bytes) in strings.flat_map(|s| s.chunks_exact(2)).enumerate() {
+            let code = u32::from(u16::from_be_bytes([bytes[0], bytes[1]]));
+            let mut report = |rule_id| {
+                if self.glyph_errors.insert((*id, rule_id)) {
+                    self.out.push(rule(rule_id, format!("{at}/usedGlyphs[{i}]")));
+                }
+            };
+            if self.require_unicode {
+                match unicode.get(&code) {
+                    None => report("6.2.11.7.2-1"),
+                    Some(s) if s.contains(['\0', '\u{feff}', '\u{fffe}']) => report("6.2.11.7.2-2"),
+                    _ => {}
+                }
+            }
+            // Without the required Type 2 mapping veraPDF resolves the glyph to
+            // .notdef. Its program width cannot be matched to the requested CID.
+            if no_map && code != 0 {
+                report("6.2.11.8-1");
+                if mode != 3 {
+                    report("6.2.11.4.1-2");
+                    report("6.2.11.5-1");
+                }
+            }
+        }
+    }
+
     fn check_font(&mut self, font_obj: &Object, render_mode: i64, at: &str) {
         let doc = self.doc;
         let Object::Reference(id) = font_obj else { return };
@@ -485,6 +541,9 @@ impl Walker<'_> {
         {
             let cid_base = dict_get(doc, cid, b"BaseFont").and_then(name_of).map(|n| String::from_utf8_lossy(n).into_owned()).unwrap_or_default();
             let cid_loc = format!("{loc}/DescendantFonts[0]({cid_base})");
+            if missing_gid_map(doc, cid) {
+                self.out.push(rule("6.2.11.3.2-1", cid_loc.clone()));
+            }
             let embedded = contains_font_file(doc, cid);
             if render_mode != 3 && !embedded {
                 self.out.push(err("VERAPDF-6.2.11.4.1-1", MSG_FONT_EMBEDDED, cid_loc.clone()));
@@ -494,6 +553,12 @@ impl Walker<'_> {
             }
         }
     }
+}
+
+fn missing_gid_map(doc: &Document, cid: &Dictionary) -> bool {
+    dict_get(doc, cid, b"Subtype").and_then(name_of) == Some(b"CIDFontType2")
+        && !matches!(dict_get(doc, cid, b"CIDToGIDMap"), Some(Object::Stream(_)))
+        && dict_get(doc, cid, b"CIDToGIDMap").and_then(name_of) != Some(b"Identity")
 }
 
 fn descriptor<'a>(doc: &'a Document, font: &'a Dictionary) -> Option<&'a Dictionary> {

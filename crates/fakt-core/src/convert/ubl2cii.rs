@@ -11,7 +11,7 @@ use super::codes;
 use super::jaxb::text_element;
 use super::jaxb_in::{encode_base64, X};
 use crate::date::Date;
-use crate::decimal::Decimal;
+use fakt_xpath::Decimal;
 use crate::dom::{Attr, Element, Node};
 
 pub const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
@@ -64,11 +64,6 @@ fn attr(e: &mut Element, name: &str, value: &str) {
 
 fn decimal_text(d: &Decimal) -> String {
     d.to_plain_string()
-}
-
-/// `BigHelper.getWithoutTrailingZeroes`.
-fn without_trailing_zeros(d: &Decimal) -> Decimal {
-    d.strip_trailing_zeros()
 }
 
 fn date_string(d: &Date) -> String {
@@ -126,7 +121,7 @@ fn amount(local: &str, x: X, with_currency: bool) -> Option<Element> {
         attr(&mut e, "currencyID", &c);
     }
     if let Some(v) = x.dec() {
-        e.children.push(Node::Text(decimal_text(&without_trailing_zeros(&v))));
+        e.children.push(Node::Text(v.plain()));
     }
     Some(e)
 }
@@ -142,7 +137,7 @@ fn gross_price_amount(base: X, net: X, discount: X) -> Option<Element> {
         return amount("ChargeAmount", base, false);
     }
     let (n, d) = (net.dec()?, discount.dec()?);
-    Some(val("ChargeAmount", &decimal_text(&without_trailing_zeros(&n.add(&d)))))
+    Some(val("ChargeAmount", &(n + d).plain()))
 }
 
 /// `convertNote`: BT-21 from a `#code#` prefix, BT-22.

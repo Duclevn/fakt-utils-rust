@@ -321,9 +321,9 @@ component Form inherits Card {
         HorizontalLayout {
             alignment: start;
             spacing: 4px;
-            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add line"); enabled: TestInvoice.can-add-line; clicked => { TestInvoice.add-line(); } }
-            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add discount"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(false); } }
-            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add charge"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(true); } }
+            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add line"); tip: self.text; enabled: TestInvoice.can-add-line; clicked => { TestInvoice.add-line(); } }
+            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add discount"); tip: self.text; enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(false); } }
+            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add charge"); tip: self.text; enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(true); } }
         }
     }
     public function take-focus() { first.take(); }
@@ -386,7 +386,7 @@ export component TestInvoicePage inherits Rectangle {
         spacing: 10px;
         HorizontalLayout {
             padding-right: 16px;
-            PageHeader { title: @tr("New test invoice (beta)"); closed => { root.closed(); } }
+            PageHeader { title: @tr("New test invoice (beta)"); close-tip: @tr("Close New test invoice (Esc)"); closed => { root.closed(); } }
         }
         Scroll {
             vertical-stretch: 1;

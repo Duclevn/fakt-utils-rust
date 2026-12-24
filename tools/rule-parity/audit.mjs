@@ -44,6 +44,9 @@ run(jdk+'javac',['-proc:none',...ex,'-cp',cli,'-d',work,root+'Probe.java']);
 function probe(jar,args,log) {
     return run(jdk+'java',['-Xmx768m','-XX:ActiveProcessorCount=4',...ex,'-cp',work+path.delimiter+jar,'Probe',...args],log);
 }
+// What the XML parser takes. crates/fakt-core/tests/xml_parity.rs holds Rust against it.
+run(jdk+'java',['--add-opens=java.xml/com.sun.org.apache.xerces.internal.util=ALL-UNNAMED','-cp',cli,root+'Parsing.java',work,root+'encodings.tsv']);
+for (const f of ['parsing.tsv','encodings.tsv']) check(f,read(work+f));
 const scan=lines(probe(cli,['scan',cli,desktop,repo]));
 const poms = ['pom.xml','facturx-core/pom.xml','facturx-cli/pom.xml','facturx-desktop/pom.xml'];
 check('versions.tsv',pack([...poms.map(p=>[p,sha(read(java+'/'+p))]),...scan.filter(a=>a[0]==='gav').sort()]));
@@ -145,7 +148,7 @@ for(const id of [...new Set([...registry.keys(),...rs.keys()])].sort()) {
 check('registry.tsv',pack(steps));
 console.log('VES',registry.size,rs.size,'steps',counts(steps.slice(1).map(a=>a.at(-1)==='='?'equal':a[6].includes('partial=')?'partial':'different')));
 if (!onlyFiles) {
-    const cargo = args=>run(bin+'/cargo.exe',['--offline','test','-j','4','-p','fakt-core','--test','rule_parity_java',...args]);
+    const cargo = args=>run(bin+'/cargo.exe',['--offline','test','-j','3','-p','fakt-core','--test','rule_parity_java',...args]);
     process.env.PATH=bin+path.delimiter+process.env.PATH;
     cargo(['export_inputs','--','--ignored']);
     const envelopes=probe(cli,['envelopes',work],'envelopes.log');
@@ -161,6 +164,7 @@ if (!onlyFiles) {
         process.exitCode=1;
         if(!String(err).includes('differences')) throw err;
     }
+    run(bin+'/cargo.exe',['--offline','test','-j','3','-p','fakt-core','--test','xml_parity']);
     const cases=lines(read(work+'cases.tsv'));
     const outputs=[...new Set(cases.map(x=>x[1]))].flatMap(day=>lines(read(work+'rust-'+day+'.tsv')));
     const results=new Map(outputs.map(([id,...row])=>[id,row]));

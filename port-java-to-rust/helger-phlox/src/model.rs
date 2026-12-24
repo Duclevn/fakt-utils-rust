@@ -4,7 +4,8 @@
 //! (`number`, `issueDate`, `seller`, ...). The template reaches them through the EN 16931 names of
 //! [`crate::registry`], as `PhloxModelRegistry` does.
 
-use java_compat::{Date, Decimal};
+use crate::decimal::Decimal;
+use java_compat::Date;
 
 /// The model class of an [`Obj`].
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]

@@ -388,7 +388,7 @@ fn compare_conversion() {
     use fakt_core::convert::*;
     let mut diffs = vec![];
     let mut extra = vec![];
-    for (group, converted_count, refused_count) in [("business", 256, 41), ("reverse", 256, 0), ("variants", 510, 10)] {
+    for (group, converted_count, refused_count) in [("business", 268, 41), ("reverse", 268, 0), ("variants", 510, 10)] {
         let mut same = 0;
         let mut refused = 0;
         let mut exact = 0;
@@ -601,6 +601,9 @@ fn personal_data_in_metadata_or_longer_strings_goes_or_is_told() {
 #[test]
 fn java_pdf_regressions() {
     use fakt_core::pdf_save::{SaveOptions, overwrite_pdf};
+    // Java's answers are those of the rules before 2027-01-04.
+    // SAFETY: the other tests that are not ignored do not depend on the day.
+    unsafe { std::env::set_var(fakt_core::registry::REFERENCE_DATE_ENV, "2026-12-24") };
     let golden = include_str!("../../../tools/feature-parity/pdf.tsv");
     let dir = work().join(format!("regressions-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();

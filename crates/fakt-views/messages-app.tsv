@@ -1,5 +1,6 @@
 key	en	fr	de	es	nl
 a.cdar.message.has.only.france.ctc	A CDAR message has only France CTC rules	Seules les règles France CTC s’appliquent au CDAR	Für CDAR gelten nur France-CTC-Regeln	CDAR solo admite reglas France CTC	Voor CDAR gelden alleen France CTC-regels
+a.cdar.message.is.validated.only.by	A CDAR message is validated only by the France CTC rules.	Seules les règles France CTC valident les messages CDAR.	CDAR wird nur mit France CTC validiert.	CDAR solo se valida con France CTC.	CDAR wordt alleen met France CTC gevalideerd.
 a.lookup.is.already.running	A lookup is already running.	Recherche déjà en cours.	Suche läuft bereits.	Ya hay una consulta en curso.	Er loopt al een zoekactie.
 a.peppol.directory.search.is.already.running	A Peppol Directory search is already running.	Recherche dans l’annuaire déjà en cours.	Verzeichnissuche läuft bereits.	Ya se está buscando en el directorio.	Zoekactie in de gids loopt al.
 about	About	À propos	Info	Acerca de	Over
@@ -113,6 +114,7 @@ checking.process.and.endpoints	Checking process and endpoints	Vérification du p
 checking.production.and.test	checking Production and Test…	vérification en production et en test…	Prüfung in Produktion und Test…	consultando producción y pruebas…	productie en test controleren…
 checking.smp.publication	Checking SMP publication	Vérification de la publication SMP	SMP-Veröffentlichung wird geprüft	Comprobando publicación SMP	SMP-publicatie controleren
 choose.save.to.select.an.output.file	Choose Save to select an output file, then close the tab after the save completes. Discarding cannot be undone.	Enregistrez dans un fichier, puis fermez l’onglet. L’abandon est définitif.	Datei speichern und danach Tab schließen. Verwerfen ist endgültig.	Guarde en un archivo y cierre la pestaña. Descartar es irreversible.	Sla op in een bestand en sluit het tabblad. Verwerpen is definitief.
+choosing.a.rule.set.from.the.arrow	Choosing a rule set from the arrow validates right away; saving always checks with the Auto rules.	La flèche lance la validation dès le choix. L’enregistrement utilise toujours les règles automatiques.	Die Auswahl startet sofort die Validierung. Beim Speichern gelten immer die automatischen Regeln.	Al elegir se valida al instante. Al guardar se usan siempre las reglas automáticas.	Een regelset kiezen via de pijl start direct de validatie. Opslaan gebruikt altijd de automatische regels.
 christmas	Christmas	Noël	Weihnachten	Navidad	Kerstmis
 cii.to.ubl	CII to UBL	CII vers UBL	CII in UBL	CII a UBL	CII naar UBL
 cii.to.ubl.failed	CII to UBL failed	Échec de conversion CII vers UBL	Konvertierung CII in UBL fehlgeschlagen	Error al convertir CII a UBL	Conversie CII naar UBL mislukt
@@ -194,6 +196,7 @@ find	Find	Rechercher	Suchen	Buscar	Zoeken
 find.in.xml	Find in XML	Rechercher dans le XML	In XML suchen	Buscar en XML	Zoeken in XML
 finding.accessible	{0} {1}, {2}, finding {3} of {4}. {5}	{0} {1}, {2}, anomalie {3} sur {4}. {5}	{0} {1}, {2}, Meldung {3} von {4}. {5}	{0} {1}, {2}, incidencia {3} de {4}. {5}	{0} {1}, {2}, melding {3} van {4}. {5}
 finding.info	Information	Information	Information	Información	Informatie
+hide.validation	Hide validation	Masquer la validation	Validierung ausblenden	Ocultar validación	Validatie verbergen
 high.contrast.is.on.in.windows	High Contrast is on in Windows	Contraste élevé activé dans Windows	Hoher Kontrast in Windows aktiv	Contraste alto activo en Windows	Hoog contrast actief in Windows
 identifier	Identifier	Identifiant	Kennung	Identificador	Identificatie
 in.a.moment	in a moment	dans un instant	in Kürze	en breve	over een ogenblik
@@ -240,6 +243,7 @@ language.sv	Swedish	suédois	Schwedisch	sueco	Zweeds
 language.tr	Turkish	turc	Türkisch	turco	Turks
 language.uk	Ukrainian	ukrainien	Ukrainisch	ucraniano	Oekraïens
 language.zh	Chinese	chinois	Chinesisch	chino	Chinees
+latest.version	latest version	la dernière version	neueste Version	la última versión	de nieuwste versie
 layer.engine	Layer / engine	Couche / moteur	Ebene / Engine	Capa / motor	Laag / module
 libraries.filtered	{0} of {1}	{0} sur {1}	{0} von {1}	{0} de {1}	{0} van {1}
 light	Light	Clair	Hell	Claro	Licht
@@ -297,8 +301,11 @@ opening.another.invoice	Save changes before opening another invoice?	Enregistrer
 opening.the.pdf	Opening the PDF…	Ouverture du PDF…	PDF wird geöffnet…	Abriendo PDF…	Pdf openen…
 operation.failed	{0} failed	Échec de {0}	{0} fehlgeschlagen	Error de {0}	{0} mislukt
 operation.in.progress	Operation in progress	Opération en cours	Laufender Vorgang	Operación en curso	Bewerking bezig
+or.shortcuts	{0} or {1}	{0} ou {1}	{0} oder {1}	{0} o {1}	{0} of {1}
 out.of.date.the.element.may.have.format	{0} · out of date, the element may have moved	{0} · périmé, emplacement incertain	{0} · veraltet, Position unsicher	{0} · obsoleto, posición incierta	{0} · verouderd, positie onzeker
 page	Page\s	Page\s	Seite\s	Página\s	Pagina\s
+passed	Passed	Réussi	Bestanden	Superada	Geslaagd
+passed.with.format	passed with {0}	réussi avec {0}	bestanden mit {0}	superada con {0}	geslaagd met {0}
 paste	Paste	Coller	Einfügen	Pegar	Plakken
 peppol.code.lists	Peppol code lists	Listes de codes Peppol	Peppol-Codelisten	Listas de códigos Peppol	Peppol-codelijsten
 peppol.code.lists.are.open.esc.closes	Peppol code lists are open. Esc closes them.	Listes ouvertes. Échap pour fermer.	Codelisten geöffnet. Esc zum Schließen.	Listas de códigos Peppol abiertas. Esc para cerrar.	Codelijsten geopend. Esc om te sluiten.
@@ -328,6 +335,7 @@ registered	Registered	Inscrit	Registriert	Registrado	Geregistreerd
 registered.in.neither.network.under.this.identifier	Registered in neither network under this identifier.	Cet identifiant n’est inscrit sur aucun des deux réseaux.	ID in keinem Netz registriert.	ID no registrado en ninguna red.	ID in geen van beide netwerken geregistreerd.
 registration	Registration	Inscription	Registrierung	Registro	Registratie
 registration.date	Registration date	Date d’inscription	Registrierungsdatum	Fecha de registro	Registratiedatum
+release.number	, release {0}	, version {0}	, Version {0}	, versión {0}	, versie {0}
 repair.pdf.container	Repair PDF container	Réparer le conteneur PDF	PDF-Container reparieren	Reparar contenedor PDF	Pdf-container herstellen
 replace	Replace	Remplacer	Ersetzen	Reemplazar	Vervangen
 replace.in.xml	Replace in XML	Remplacer dans le XML	In XML ersetzen	Reemplazar en XML	Vervangen in XML
@@ -335,15 +343,21 @@ replace.the.original.invoice	Replace the original invoice?	Remplacer la facture 
 requested.process	Requested process	Processus demandé	Angeforderter Prozess	Proceso solicitado	Aangevraagd proces
 reset.zoom	Reset zoom	Réinitialiser le zoom	Zoom zurücksetzen	Restablecer zoom	Zoom herstellen
 result	Result	Résultat	Ergebnis	Resultado	Resultaat
+result.failed	failed ({0})	échoué ({0})	nicht bestanden ({0})	no superada ({0})	mislukt ({0})
+result.failed.skipped	failed ({0}, rules not run)	échoué ({0}, règles non exécutées)	nicht bestanden ({0}, Regeln nicht ausgeführt)	no superada ({0}, reglas no ejecutadas)	mislukt ({0}, regels niet uitgevoerd)
+result.pass	passed	réussi	bestanden	superada	geslaagd
 review.findings	Review findings	Examiner les anomalies	Meldungen prüfen	Revisar incidencias	Meldingen bekijken
 review.the.technical.details.if.you.need	Review the technical details if you need them, then try again.	Consultez les détails techniques, puis réessayez.	Technische Details prüfen und erneut versuchen.	Revise los detalles técnicos y vuelva a intentarlo.	Bekijk de technische details en probeer opnieuw.
 rows	{0} rows	{0} lignes	{0} Zeilen	{0} filas	{0} rijen
 rows.filtered	{0} of {1} rows	{0} lignes sur {1}	{0} von {1} Zeilen	{0} de {1} filas	{0} van {1} rijen
 rule.set	Rule set	Jeu de règles	Regelwerk	Conjunto de reglas	Regelset
+rule.set.clean	Rule set: {0}. No validation set reported findings	Jeu de règles : {0}. Aucune anomalie signalée	Regelwerk: {0}. Keine Meldungen	Conjunto de reglas: {0}. Sin incidencias	Regelset: {0}. Geen meldingen
 rule.set.newer	Rule set (newer)	Jeu de règles (récent)	Regelwerk (neuer)	Conjunto de reglas (posterior)	Regelset (nieuwer)
 rule.set.older	Rule set (older)	Jeu de règles (ancien)	Regelwerk (älter)	Conjunto de reglas (anterior)	Regelset (ouder)
 rules.not.run.business	The business rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.	Les règles métier n’ont pas été exécutées, car le XML n’est pas conforme au schéma. Corrigez les erreurs XSD et validez à nouveau.	Die Geschäftsregeln wurden nicht ausgeführt, weil das XML nicht dem Schema entspricht. XSD-Fehler beheben und erneut validieren.	Las reglas de negocio no se han ejecutado porque el XML no cumple el esquema. Corrija los errores XSD y vuelva a validar.	De bedrijfsregels zijn niet uitgevoerd omdat de XML niet aan het schema voldoet. Corrigeer de XSD-fouten en valideer opnieuw.
 rules.not.run.ctc	The France CTC rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.	Les règles France CTC n’ont pas été exécutées, car le XML n’est pas conforme au schéma. Corrigez les erreurs XSD et validez à nouveau.	Die France-CTC-Regeln wurden nicht ausgeführt, weil das XML nicht dem Schema entspricht. XSD-Fehler beheben und erneut validieren.	Las reglas France CTC no se han ejecutado porque el XML no cumple el esquema. Corrija los errores XSD y vuelva a validar.	De France CTC-regels zijn niet uitgevoerd omdat de XML niet aan het schema voldoet. Corrigeer de XSD-fouten en valideer opnieuw.
+rules.skipped	rules not run	règles non exécutées	Regeln nicht ausgeführt	reglas no ejecutadas	regels niet uitgevoerd
+run.sets	Rule set: {0}. Ran {1}	Jeu de règles : {0}. Domaines vérifiés : {1}	Regelwerk: {0}. Ausgeführt: {1}	Conjunto de reglas: {0}. Ejecutados: {1}	Regelset: {0}. Uitgevoerd: {1}
 save	Save	Enregistrer	Speichern	Guardar	Opslaan
 save.anonymized.copy	Save anonymized copy	Enregistrer une copie anonymisée	Anonymisierte Kopie speichern	Guardar copia anonimizada	Geanonimiseerde kopie opslaan
 save.anonymized.copy.failed	Save anonymized copy failed	Échec de la copie anonymisée	Anonymisierte Kopie nicht gespeichert	Error de copia anonimizada	Geanonimiseerde kopie mislukt
@@ -384,6 +398,7 @@ show.format	Show {0} more	Afficher {0} de plus	{0} weitere anzeigen	Mostrar {0} 
 show.list	Show in {0}	Afficher dans {0}	In {0} anzeigen	Mostrar en {0}	Tonen in {0}
 show.the.original.pdf	Show the original PDF	Afficher le PDF d’origine	Original-PDF anzeigen	Mostrar PDF original	Originele pdf tonen
 show.the.xml	Show the XML	Afficher le XML	XML anzeigen	Mostrar XML	XML tonen
+show.validation	Show validation	Afficher la validation	Validierung anzeigen	Mostrar validación	Validatie tonen
 showing.format	Showing {0} of {1}	Affichage : {0} sur {1}	{0} / {1}	Mostrando {0} de {1}	Getoond: {0} van {1}
 showing.where.format	Showing where {0} would go in the XML editor. {1}.	Emplacement prévu pour {0} dans l’éditeur XML. {1}.	Vorgesehene Position für {0} im XML-Editor. {1}.	Posición prevista de {0} en el editor XML. {1}.	Verwachte positie van {0} in de XML-editor. {1}.
 signature.algorithm	Signature algorithm	Algorithme de signature	Signaturalgorithmus	Algoritmo de firma	Algoritme voor ondertekening
@@ -392,6 +407,7 @@ sml.smp.metadata.returned	SML/SMP metadata returned.	Métadonnées SML/SMP reçu
 smp.signing.certificate	SMP signing certificate	Certificat de signature SMP	SMP-Signaturzertifikat	Certificado de firma SMP	SMP-ondertekeningscertificaat
 smp.signing.certificate.details.unavailable	SMP signing certificate details unavailable.	Détails du certificat SMP indisponibles.	SMP-Zertifikatsdetails nicht verfügbar.	Detalles del certificado SMP no disponibles.	SMP-certificaatdetails niet beschikbaar.
 smp.url	SMP URL	URL du SMP	SMP-URL	URL del SMP	SMP-URL
+stale.summary	Out of date: {0}. {1}	Périmé : {0}. {1}	Veraltet: {0}. {1}	Obsoleto: {0}. {1}	Verouderd: {0}. {1}
 status	Status	État	Status	Estado	Status
 status.checked	checked {0} in Production and Test	vérifié à {0} en production et en test	um {0} in Produktion und Test geprüft	comprobado a las {0} en producción y pruebas	om {0} gecontroleerd in productie en test
 status.checking	searching…	recherche…	Suche läuft…	buscando…	zoeken…
@@ -432,11 +448,17 @@ valid	Valid	Valide	Gültig	Válido	Geldig
 validate	Validate ·\s	Valider ·\s	Validieren ·\s	Validar ·\s	Valideren ·\s
 validate.an.invoice.with.several.rule.versions	Validate an invoice with several rule versions available	Validez une facture avec plusieurs versions des règles	Rechnung mit mehreren Regelversionen validieren	Valide una factura con varias versiones de reglas	Valideer een factuur met meerdere regelversies
 validate.format	Validate · {0}	Valider · {0}	Validieren · {0}	Validar · {0}	Valideren · {0}
+validate.the.current.xml.with.the.format	Validate the current XML with the {0} rules	Valider le XML actuel avec {0}	Aktuelles XML mit den Regeln von {0} validieren	Validar el XML actual con {0}	Huidige XML valideren met {0}
+validation.failed.count	Failed, {0}	Échec, {0}	Fehlgeschlagen, {0}	No superada, {0}	Mislukt, {0}
 validation.failure	Validation could not run: {0}	Validation impossible : {0}	Validierung nicht möglich: {0}	No se pudo validar: {0}	Validatie niet mogelijk: {0}
 validation.finished.format	{0} validation finished: {1}.	Validation {0} terminée : {1}.	Validierung ({0}) abgeschlossen: {1}.	Validación {0} finalizada: {1}.	Validatie ({0}) voltooid: {1}.
 validation.found.format	Validation found {0}.	Résultat de validation : {0}.	Validierung ergab {0}.	Validación: {0}.	Validatieresultaat: {0}.
+validation.passed.with	Passed with {0}	Réussi avec {0}	Bestanden mit {0}	Superada con {0}	Geslaagd met {0}
 validation.profile.changed	validation profile changed	profil de validation modifié	Validierungsprofil geändert	perfil de validación modificado	validatieprofiel gewijzigd
+validation.version	Validate the current XML with the {0} of the rules for its detected syntax and profile	Valider le XML avec les règles du profil et de la syntaxe détectés ({0})	Aktuelles XML mit den Regeln für erkannte Syntax und Profil validieren ({0})	Validar el XML con las reglas de la sintaxis y perfil detectados ({0})	Huidige XML valideren met de regels voor herkende syntaxis en profiel ({0})
+version.number	version {0}	version {0}	Version {0}	versión {0}	versie {0}
 visualize.from.xml	Visualize from XML	Visualiser depuis le XML	XML-Darstellung	Visualizar desde XML	Visualiseren vanuit XML
+was.format	Was: {0}	Avant : {0}	Zuvor: {0}	Antes: {0}	Eerder: {0}
 xml.changed	XML changed	XML modifié	XML geändert	XML modificado	XML gewijzigd
 xml.copied.to.the.clipboard	XML copied to the clipboard.	XML copié dans le presse-papiers.	XML in die Zwischenablage kopiert.	XML copiado al portapapeles.	XML naar het klembord gekopieerd.
 xml.invoice.xml	XML invoice (*.xml)	Facture XML (*.xml)	XML-Rechnung (*.xml)	Factura XML (*.xml)	XML-factuur (*.xml)

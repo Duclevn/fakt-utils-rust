@@ -8,6 +8,7 @@
 
 pub mod cii;
 pub mod data;
+pub mod decimal;
 pub mod format;
 mod i18n;
 pub mod jx;

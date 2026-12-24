@@ -62,6 +62,8 @@ export component FindingsDrawer inherits Rectangle {
     in property <[string]> sets;
     in property <int> set;
     in property <bool> rules-not-run;
+    // What was run, and when.
+    in property <string> tip;
     in property <string> failure;
     in property <string> failure-details;
     in property <int> selected: -1;
@@ -276,6 +278,7 @@ export component FindingsDrawer inherits Rectangle {
                         BarButton {
                             icon: root.open ? Icons.down : Icons.up;
                             label: root.open ? @tr("Hide the validation results") : @tr("Show the validation results");
+                            tip: root.tip == "" ? self.label : self.label + "\n" + root.tip;
                             clicked => { root.open = !root.open; }
                         }
                     }

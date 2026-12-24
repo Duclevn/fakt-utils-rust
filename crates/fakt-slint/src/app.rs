@@ -14,7 +14,7 @@ use crate::{
 };
 use crate::glide::{Glide, View};
 use crate::look::{self, Look};
-use crate::{Christmas, Pointer};
+use crate::{Christmas, Pointer, Tips};
 use crate::{christmas, codelists, findings, lookup, overview, palette, testinvoice};
 use fakt_app::peppol::{Answer, Live};
 use fakt_app::{Arrived, Check, Document, DocumentId, Lookups, OnDisk, Rules, Session, Settings, Showing, Ticket, settings};
@@ -413,11 +413,10 @@ impl App {
                 self.soon(App::decorate);
             }
             W::CursorMoved { position, .. } => {
-                let (at, scale) = (self.ui.global::<Pointer>(), window.scale_factor());
-                at.set_x(position.x as f32 / scale);
-                at.set_y(position.y as f32 / scale);
+                let scale = window.scale_factor();
+                self.point_at(position.x as f32 / scale, position.y as f32 / scale);
             }
-            W::MouseInput { state: ElementState::Pressed, .. } | W::Touch(_) => self.ui.global::<Focus>().set_ring(false),
+            W::MouseInput { state: ElementState::Pressed, .. } | W::Touch(_) => self.pressed(),
             W::CursorLeft { .. } => self.ui.global::<Pointer>().set_x(-1.),
             W::DroppedFile(path) => self.do_open(path),
             // Slint takes the display's own scale now.
@@ -438,6 +437,19 @@ impl App {
             _ => {}
         }
         Hook::Propagate
+    }
+
+    /// The pointer is there now.
+    pub fn point_at(&self, x: f32, y: f32) {
+        let at = self.ui.global::<Pointer>();
+        at.set_x(x);
+        at.set_y(y);
+    }
+
+    /// The user goes by the pointer, and has read the tip of what is pressed.
+    pub fn pressed(&self) {
+        self.ui.global::<Focus>().set_ring(false);
+        self.ui.global::<Tips>().invoke_hush();
     }
 
     /// Does something once Slint has taken the event.
@@ -582,6 +594,7 @@ impl App {
             self.forget_validation();
             ui.set_finding(FindingView::default());
             ui.set_find_status(SharedString::default());
+            ui.set_find_any(false);
             ui.set_notice(SharedString::default());
             ui.set_find_shown(false);
             self.show_findings();
@@ -642,6 +655,7 @@ impl App {
         ui.set_failure(short.into());
         ui.set_failure_details(details.into());
         ui.set_rules_chosen(rules_name(d.rules().profile).into());
+        ui.set_validate_tip(words::validate_tip(self.language(), d).into());
         ui.set_finding_row(if state.card { findings::row_of_card(self.language(), d) } else { -1 });
         ui.set_selected_finding(d.selected().map_or(-1, |i| i as i32));
 

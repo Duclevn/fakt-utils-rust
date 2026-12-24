@@ -140,6 +140,12 @@ fn tells_invoice_numbers_codes_and_schemes_apart() {
         assert!(refused.contains("several earlier invoices"), "{refused}");
     }
     assert!(has(&lost_in_cii(&ubl.replace("<cbc:ID>item-seller", "<cbc:ID schemeID=\"ZZ9\">item-seller")), "SellersItemIdentification/ID schemeID: ZZ9"));
+    // The scheme of another identifier, even of one with the same text, does not stand in for it.
+    for number in ["item-seller", "item-std"] {
+        let lost = lost_in_cii(&ubl.replace("<cbc:ID>item-seller", &format!("<cbc:ID schemeID=\"0160\">{number}")));
+        assert!(has(&lost, "SellersItemIdentification/ID schemeID: 0160") || has(&lost, "StandardItemIdentification/ID schemeID: 0160"), "{number}: {lost:?}");
+    }
+    assert!(has(&lost_in_cii(&ubl.replace("<cbc:ID>item-buyer", "<cbc:ID schemeID=\"0160\">item-buyer")), "BuyersItemIdentification/ID schemeID: 0160"));
     assert!(has(
         &lost_in_cii(&ubl.replace("<cbc:IssueDate>2026-01-02", "<cbc:CopyIndicator>true</cbc:CopyIndicator><cbc:IssueDate>2026-01-02")),
         "CopyIndicator: true"

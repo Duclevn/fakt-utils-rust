@@ -341,6 +341,8 @@ fn run(app: &Rc<App>, line: &str) {
             let button = if command == "tap" { slint::platform::PointerEventButton::Left } else { slint::platform::PointerEventButton::Right };
             let (at, size) = (e.absolute_position(), e.size());
             let position = slint::LogicalPosition::new(at.x + size.width / 2., at.y + size.height / 2.);
+            app.point_at(position.x, position.y);
+            app.pressed();
             ui.window().dispatch_event(WindowEvent::PointerMoved { position });
             ui.window().dispatch_event(WindowEvent::PointerPressed { position, button });
             ui.window().dispatch_event(WindowEvent::PointerReleased { position, button });
@@ -431,6 +433,8 @@ fn run(app: &Rc<App>, line: &str) {
         "click" => {
             let n = numbers();
             let (position, button) = (slint::LogicalPosition::new(n[0], n[1]), slint::platform::PointerEventButton::Left);
+            app.point_at(position.x, position.y);
+            app.pressed();
             ui.window().dispatch_event(WindowEvent::PointerMoved { position });
             ui.window().dispatch_event(WindowEvent::PointerPressed { position, button });
             ui.window().dispatch_event(WindowEvent::PointerReleased { position, button });
@@ -438,6 +442,7 @@ fn run(app: &Rc<App>, line: &str) {
         // Moves the pointer, and tells what a row of the text then says beside its number.
         "hover" => {
             let n = numbers();
+            app.point_at(n[0], n[1]);
             ui.window().dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(n[0], n[1]) });
         }
         "tip" => return say(&format!("tip {:?}", ui.get_gutter_tip().as_str())),

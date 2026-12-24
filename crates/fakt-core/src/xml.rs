@@ -4,12 +4,15 @@
 
 use crate::{FaktError, Result};
 
+mod strict;
+
 /// The most XML the app reads or writes.
 pub const MAX_XML_BYTES: usize = 10 * 1024 * 1024;
 /// The largest invoice file the app opens.
 pub const MAX_SOURCE_FILE_BYTES: u64 = 100 * 1024 * 1024;
 
-/// Decodes XML bytes to text by their byte order mark or encoding declaration.
+/// Decodes XML bytes to text by their byte order mark or encoding declaration. It also reads what
+/// [`XmlDocument::parse`] refuses, such as UTF-8 that declares "utf-16": the editor is where that gets repaired.
 pub fn decode(bytes: &[u8]) -> std::result::Result<String, String> {
     if let Some(rest) = bytes.strip_prefix(b"\xEF\xBB\xBF") {
         return String::from_utf8(rest.to_vec()).map_err(|e| format!("Invalid byte {} of {}-byte UTF-8 sequence.", e.utf8_error().valid_up_to() + 1, 1));
@@ -22,15 +25,14 @@ pub fn decode(bytes: &[u8]) -> std::result::Result<String, String> {
             .collect();
         return String::from_utf16(&units).map_err(|e| e.to_string());
     }
-    let head = &bytes[..bytes.len().min(200)];
-    let head = String::from_utf8_lossy(head).to_ascii_lowercase();
+    let head = String::from_utf8_lossy(&bytes[..head_length(bytes)]).to_ascii_lowercase();
     if !declared_encoding_is_legal(&head) {
         let name = head.split("encoding").nth(1).and_then(|e| e.split(['"', '\'']).nth(1)).unwrap_or("");
         return Err(format!("Invalid encoding name \"{}\".", name.to_uppercase()));
     }
     let encoding = declared_encoding(&head).unwrap_or("utf-8");
     match encoding {
-        "iso-8859-1" | "latin1" | "iso8859-1" | "us-ascii" | "ascii" => Ok(bytes.iter().map(|&b| b as char).collect()),
+        "iso-8859-1" | "latin1" | "iso8859-1" | "iso_8859-1" | "iso8859_1" | "iso_8859_1" | "l1" | "iso-ir-100" | "ibm819" | "ibm-819" | "cp819" | "csisolatin1" | "us-ascii" | "ascii" => Ok(bytes.iter().map(|&b| b as char).collect()),
         "windows-1252" | "cp1252" => Ok(bytes.iter().map(|&b| cp1252(b)).collect()),
         e if other_encoding(e).is_some() => other_encoding(e)
             .and_then(|known| known.decode_without_bom_handling_and_without_replacement(bytes))
@@ -61,11 +63,17 @@ fn declared_encoding(head: &str) -> Option<&str> {
 
 /// The start of `text` that an XML declaration can be in, in lower case.
 fn head(text: &str) -> String {
-    let mut end = text.len().min(200);
+    let mut end = head_length(text.as_bytes());
     while !text.is_char_boundary(end) {
         end -= 1;
     }
     text[..end].to_ascii_lowercase()
+}
+
+/// How many bytes hold the XML declaration: up to its "?>", however far that is.
+fn head_length(bytes: &[u8]) -> usize {
+    let end = bytes.starts_with(b"<?xml").then(|| bytes.windows(2).position(|w| w == b"?>")).flatten();
+    end.map_or(bytes.len().min(200), |at| at + 2)
 }
 
 /// The name of the encoding [`encode`] writes `text` in.
@@ -136,7 +144,7 @@ pub fn encode(text: &str, mark: ByteOrderMark) -> std::result::Result<Vec<u8>, E
                     .collect()
             };
             match encoding {
-                "iso-8859-1" | "latin1" | "iso8859-1" => single(|c| u8::try_from(c as u32).ok())?,
+                "iso-8859-1" | "latin1" | "iso8859-1" | "iso_8859-1" | "iso8859_1" | "iso_8859_1" | "l1" | "iso-ir-100" | "ibm819" | "ibm-819" | "cp819" | "csisolatin1" => single(|c| u8::try_from(c as u32).ok())?,
                 "us-ascii" | "ascii" => single(|c| u8::try_from(c as u32).ok().filter(u8::is_ascii))?,
                 "windows-1252" | "cp1252" => single(cp1252_byte)?,
                 // `decode` reads these as UTF-8: .NET writes "utf-16" into files that are not.
@@ -230,13 +238,20 @@ impl XmlDocument {
     }
 
     pub(crate) fn parse_any_depth(bytes: &[u8]) -> Result<XmlDocument> {
-        let text = decode(bytes).map_err(|e| facturx!(MALFORMED_XML, "XML is not well-formed: {}", e))?;
+        let malformed = |e: String| facturx!(MALFORMED_XML, "XML is not well-formed: {}", e);
+        let mut text = decode(bytes).map_err(malformed)?;
+        strict::check_source(bytes, &text).map_err(malformed)?;
+        // roxmltree knows only a space there. The length stays, and with it every place in the text.
+        if text.starts_with("<?xml") && matches!(text.as_bytes().get(5), Some(b'\t' | b'\r' | b'\n')) {
+            text.replace_range(5..6, " ");
+        }
         let text: Box<str> = text.into_boxed_str();
         // SAFETY: `doc` borrows the heap buffer of `text`, which never moves or changes while
         // this struct lives, and `doc` is dropped no later than `text`.
         let static_text: &'static str = unsafe { &*(text.as_ref() as *const str) };
         let doc = roxmltree::Document::parse_with_options(static_text, roxmltree::ParsingOptions { allow_dtd: false, nodes_limit: u32::MAX, ..Default::default() })
-            .map_err(|e| facturx!(MALFORMED_XML, "XML is not well-formed: {}", parse_message(&e)))?;
+            .map_err(|e| malformed(parse_message(&e)))?;
+        strict::check_parsed(&doc, static_text).map_err(malformed)?;
         Ok(XmlDocument { doc, _text: text })
     }
 

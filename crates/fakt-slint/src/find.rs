@@ -53,6 +53,7 @@ impl App {
     }
 
     fn show_found(&self, what: &str, found: Found) {
+        self.ui.set_find_any(found.count > 0);
         self.ui.set_find_status(match found {
             _ if what.is_empty() => SharedString::default(),
             Found { count: 0, .. } => self.language().text("no.matches").into(),

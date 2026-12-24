@@ -45,3 +45,4 @@ pub mod validation;
 pub mod versions;
 
 pub use i18n::Language;
+pub use test_invoice_view::time_of_day;

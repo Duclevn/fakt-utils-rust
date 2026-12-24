@@ -3,6 +3,7 @@
 
 use std::borrow::Cow;
 
+use crate::decimal::Decimal;
 use crate::model::{Kind, Obj, Value};
 
 enum G {
@@ -490,11 +491,8 @@ fn join_classifications(item: &Obj, prefix: &str, field: &str) -> Option<Value> 
 
 fn base_quantity_if_not_one(price: &Obj) -> Option<Value> {
     let q = price.dec("baseQuantity")?;
-    if q.cmp(&java_compat::Decimal::new(1, 0)) == std::cmp::Ordering::Equal {
-        None
-    } else {
-        Some(Value::Dec(*q))
-    }
+    let is_one = Decimal::parse("1").is_some_and(|one| q.compare(&one).is_eq());
+    (!is_one).then(|| Value::Dec(q.clone()))
 }
 
 /// `formatAddress`: the street lines, then post code, city and subdivision on one line.

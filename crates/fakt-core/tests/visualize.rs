@@ -55,6 +55,24 @@ fn visualizes_xml_into_pdf() {
     assert!(text.contains("Sample Seller"), "{text}");
 }
 
+/// XML and conversion keep every digit; a number left out of the picture would show another invoice.
+#[test]
+fn draws_amounts_of_any_length() {
+    let precise = include_str!("../../../tools/feature-parity/precise-cii.xml");
+    let zeros = "0".repeat(40);
+    let long = precise
+        .replace(">308.08</ram:DuePayableAmount>", ">123456789012345678901234567890123456789012.34</ram:DuePayableAmount>")
+        .replace(">520.2</ram:ChargeAmount>", &format!(">{zeros}520.2{zeros}</ram:ChargeAmount>"));
+    // An amount wider than its column is broken where the line is full.
+    let packed = |xml: &str| text_of(&visualize_xml_into_pdf(xml.as_bytes()).unwrap()).split_whitespace().collect::<String>();
+    let (shown, shown_long) = (packed(precise), packed(&long));
+    assert!(shown.contains("99,999,999,999,999,999,999.1234567890123456789"), "{shown}");
+    assert!(shown.contains("308.08"), "{shown}");
+    assert!(shown_long.contains("123,456,789,012,345,678,901,234,567,890,123,456,789,012.34"), "{shown_long}");
+    assert_eq!(shown.matches("520.20").count(), shown_long.matches("520.20").count());
+    assert!(shown.contains("520.20"), "{shown}");
+}
+
 #[test]
 fn visualizes_supporting_document_references_even_when_the_link_scheme_is_blocked() {
     let xml = include_str!("data/complete-ubl-invoice.xml").replace("http://uri-2.example", "ftp://uri-2.example");

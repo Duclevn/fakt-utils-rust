@@ -274,6 +274,9 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
     let mut currencies = HashSet::new();
     let mut tax_currencies = HashSet::new();
     let mut agencies = HashSet::new();
+    // Each identifier with its scheme: the same scheme on another one says nothing about this one.
+    let mut schemes: HashMap<(String, String), i64> = HashMap::new();
+    let mut texts = HashSet::new();
     if let Some(root) = converted.root() {
         walk(root, &mut |ctx| {
             let e = ctx.element;
@@ -296,6 +299,10 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
                 *kept.entry(collapsed(&a.value)).or_default() += 1;
             }
             if is_leaf(e) {
+                texts.insert(text(e));
+                if let Some(scheme) = e.attribute("schemeID") {
+                    *schemes.entry((text(e), collapsed(scheme))).or_default() += 1;
+                }
                 for v in values(e) {
                     *kept.entry(v).or_default() += 1;
                 }
@@ -339,7 +346,12 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
             let scheme = e.attribute("schemeID").unwrap_or("");
             // SEPA marks the creditor identifier (BT-90), which has an element of its own in CII; VA and
             // FC mark the tax registrations (BT-31, BT-32), which UBL tells apart by their tax scheme.
-            if !is_blank(scheme) && scheme != "SEPA" && name != "SpecifiedTaxRegistration/ID" && !kept.contains_key(&collapsed(scheme)) {
+            // The type of a referenced document (BT-18-1) is an element in CII and a scheme in UBL.
+            let mut is_kept = || {
+                let left = schemes.get_mut(&(text(e), collapsed(scheme))).filter(|n| **n > 0);
+                left.map(|n| *n -= 1).is_some() || texts.contains(&collapsed(scheme))
+            };
+            if !is_blank(scheme) && scheme != "SEPA" && name != "SpecifiedTaxRegistration/ID" && !is_kept() {
                 put(format!("{name} schemeID: {scheme}"), format!("{name} schemeID: {}", shown(scheme)), &mut lost);
             }
             if is_leaf(e) {

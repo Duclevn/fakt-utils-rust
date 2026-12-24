@@ -2,6 +2,7 @@
 //! those that never change in the `.slint` files.
 
 use crate::Weight;
+use crate::app::rules_name;
 use crate::files::After;
 use fakt_app::why::Why;
 use fakt_app::{Document, NotSaved, Task};
@@ -41,20 +42,37 @@ pub fn told(title: String, message: String) -> Ask {
     Ask { title, message, yes: "OK".into(), ..Ask::default() }
 }
 
-/// One question for all that would be lost. `has_file`: Save writes to the file that is there, and asks for none.
-pub fn save_first(lang: Language, after: &After, names: &[String], has_file: bool) -> Ask {
+/// What the button that validates does, and by which rules.
+pub fn validate_tip(lang: Language, d: &Document) -> String {
+    let rules = d.rules();
+    let what = match (rules.profile, rules.version.as_str()) {
+        (ValidationProfile::Default, "") => lang.format("validation.version", &[lang.text("latest.version")]),
+        (ValidationProfile::Default, version) => lang.format("validation.version", &[&lang.format("version.number", &[version])]),
+        (profile, version) => {
+            let release = if version.is_empty() { String::new() } else { lang.format("release.number", &[version]) };
+            lang.format("validate.the.current.xml.with.the.format", &[rules_name(profile)]) + &release
+        }
+    };
+    let more = lang.text(if d.facts().is_cdar() { "a.cdar.message.is.validated.only.by" } else { "choosing.a.rule.set.from.the.arrow" });
+    format!("{what} ({}). {more}", lang.format("or.shortcuts", &["F5", &lang.keys("Ctrl+Enter")]))
+}
+
+/// One question for all that would be lost. `replaced`: the file that Save writes over first, without asking again.
+pub fn save_first(lang: Language, after: &After, names: &[String], replaced: Option<&str>) -> Ask {
     let title = match after {
         After::CloseOne(_) => "close.this.generated.xml.without.saving",
         After::Close => "closing.the.invoice",
         After::Open(_) | After::Show(_) => "opening.another.invoice",
         After::Quit => "closing.format",
     };
-    let message = match (after, names) {
-        (After::CloseOne(_), [name]) if has_file => format!("{} {}", lang.format("unsaved.single", &[name]), lang.format("app.saving.replaces", &[name])),
-        (After::CloseOne(_), _) => lang.text("choose.save.to.select.an.output.file").into(),
+    let mut message = match (after, names) {
+        (After::CloseOne(_), _) if replaced.is_none() => lang.text("choose.save.to.select.an.output.file").into(),
         (_, [name]) => lang.format("unsaved.single", &[name]),
         _ => lang.format("unsaved.several", &[&names.join(", ")]),
     };
+    if let Some(name) = replaced {
+        message += &format!(" {}", lang.format("app.saving.replaces", &[name]));
+    }
     Ask {
         title: lang.format(title, &["Fakt-utils"]),
         message,
@@ -264,11 +282,22 @@ mod tests {
         let told = validated(&mut session, &arriving);
         assert!(told.starts_with("Validation could not run: Line ") && told.contains("US-ASCII"), "{told}");
 
-        // What Save does to a converted invoice that was saved before is said by the name of its file.
+        let tip = validate_tip(Language::En, session.document().unwrap());
+        assert!(tip.starts_with("Validate the current XML with the latest version of the rules for its detected syntax and profile (F5 or Ctrl+Enter). Choosing "), "{tip}");
+
+        // What Save does to a converted invoice that was saved before is said by the name of its file, whatever
+        // makes the user leave it.
+        let one = ["first.xml".to_string()];
+        let two = [one[0].clone(), "second.xml".to_string()];
         let close = After::CloseOne(session.document().unwrap().id());
-        let names = ["first.xml".to_string()];
-        assert!(save_first(Language::En, &close, &names, true).message.ends_with("Saving replaces first.xml."));
-        assert!(save_first(Language::En, &close, &names, false).message.starts_with("Choose Save to select an output file"));
+        for after in [&close, &After::Close, &After::Open(None), &After::Quit] {
+            for names in [&one[..], &two] {
+                let message = |replaced| save_first(Language::En, after, names, replaced).message;
+                assert!(message(Some("first.xml")).contains("first.xml") && message(Some("first.xml")).ends_with(" Saving replaces first.xml."));
+                assert!(!message(None).contains("replaces"));
+            }
+        }
+        assert!(save_first(Language::En, &close, &one, None).message.starts_with("Choose Save to select an output file"));
     }
 
     /// A key without a text would show "?".

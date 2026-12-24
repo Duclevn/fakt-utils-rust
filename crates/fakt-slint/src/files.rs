@@ -89,13 +89,14 @@ impl App {
         let Some((first, _)) = asked.first() else { return self.go_on(after) };
         // The user sees what the question is about.
         self.close_page();
+        // Save begins with the one on screen, and writes a converted invoice over its file without another question.
         let is_shown = self.with_document(|d| asked.iter().any(|(t, _)| t.document() == d.id())) == Some(true);
         if !is_shown {
             self.switch(first.document());
         }
         let (tickets, names): (Vec<_>, Vec<_>) = asked.into_iter().unzip();
-        let has_file = self.state.borrow().session.documents().iter().any(|d| d.id() == tickets[0].document() && d.path().is_some());
-        let words = words::save_first(self.language(), &after, &names, has_file);
+        let replaced = self.with_document(|d| (d.made().is_some() && d.path().is_some()).then(|| d.name())).flatten();
+        let words = words::save_first(self.language(), &after, &names, replaced.as_deref());
         self.ask(Question::Leave(after, tickets), words);
     }
 

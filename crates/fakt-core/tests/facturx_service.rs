@@ -11,6 +11,13 @@ use fakt_core::peppol::Party;
 use fakt_core::{validate_xml, ValidationLayer, ValidationProfile};
 use std::path::Path;
 
+/// The rules of Factur-X change on 2027-01-04. The tests that name a version go by a day before it.
+fn before_the_next_rules() {
+    static DAY: std::sync::Once = std::sync::Once::new();
+    // SAFETY: it is set once, and the tests that do not call this do not depend on the day.
+    DAY.call_once(|| unsafe { std::env::set_var(fakt_core::registry::REFERENCE_DATE_ENV, "2026-12-24") });
+}
+
 #[test]
 fn validates_malformed_xml_as_fatal() {
     let report = validate_xml(b"<broken>", "broken.xml", ValidationProfile::Default, "");
@@ -464,6 +471,7 @@ fn has(report: &fakt_core::ValidationReport, f: impl Fn(&fakt_core::ValidationIs
 
 #[test]
 fn detects_facturx_hybrid_pdf_and_selects_facturx_validation_rules() {
+    before_the_next_rules();
     let dir = temp_dir("hybrid-rules");
     let xml = mustang_invoice_xml("INV-HYBRID");
     let pdf = non_compliant_facturx_pdf(&dir, &xml);
@@ -486,6 +494,7 @@ fn detects_facturx_hybrid_pdf_and_selects_facturx_validation_rules() {
 
 #[test]
 fn validates_cii_with_france_ctc_profile() {
+    before_the_next_rules();
     let report = validate_xml(valid_invoice_xml("FR-CTC-1").as_bytes(), "fr-ctc.xml", ValidationProfile::FranceCtc, "");
     assert_eq!(1, report.issues().iter().filter(|i| i.layer == ValidationLayer::Ddd).count());
     assert!(has(&report, |i| i.layer == ValidationLayer::Ddd && (i.code == "VESID" || i.code == "DOCUMENT-DETAILS")));
@@ -523,6 +532,7 @@ fn reports_pdf_a3_conformance_failures_from_kaltblut() {
 
 #[test]
 fn reports_missing_facturx_xmp_metadata() {
+    before_the_next_rules();
     let dir = temp_dir("no-xmp");
     let pdf = non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-XMP"));
     let without = dir.join("invoice-without-xmp.pdf");
@@ -787,6 +797,34 @@ fn validator_backed_xml_save_writes_exactly_the_bytes_it_validated() {
     assert_eq!(edited, std::fs::read(&xml).unwrap());
     overwrite_xml_with(&xml, &next, SaveOptions::ALLOW_INVALID_XML, Some(|_: &[u8], _: &str| Some(blocking()))).unwrap();
     assert_eq!(next, std::fs::read(&xml).unwrap());
+}
+
+/// XML that Java's parser refuses for its declaration goes nowhere, though the editor can read it.
+#[test]
+fn a_wrong_declaration_stops_validating_saving_converting_and_drawing() {
+    use fakt_core::{anonymize, convert, facturx_pdf, visualize};
+    let dir = temp_dir("wrong-declaration");
+    let xml = dir.join("invoice.xml");
+    let ubl = include_str!("data/anonymize-ubl.xml").replace("\r\n", "\n");
+    let cii = include_str!("data/anonymize-cii.xml").replace("\r\n", "\n");
+    std::fs::write(&xml, &ubl).unwrap();
+    let document = open(&xml, false).unwrap();
+    let malformed = |what: &str, message: String| assert!(message.contains("not well-formed"), "{what}: {message}");
+    for declaration in ["version=\"1.0\" encoding=\"utf-16\"", "version=\"1.0\" encoding=\"ANSI\"", "version=\"1.0\" standalone=\"true\"", "version=\"2.0\""] {
+        let with = |text: &str| format!("<?xml {declaration}{}", &text[text.find("?>").unwrap()..]).into_bytes();
+        let (ubl, cii) = (with(&ubl), with(&cii));
+        assert!(fakt_core::xml::decode(&ubl).unwrap().contains(declaration));
+        assert!(fakt_core::validate::validate_xml(&ubl, "x.xml", Default::default(), "").issues().iter().any(|i| i.code == "XML-MALFORMED" && i.blocking()));
+        assert!(fakt_core::document::save_invoice(&document, &ubl).is_err());
+        assert_eq!(std::fs::read_to_string(&xml).unwrap(), include_str!("data/anonymize-ubl.xml").replace("\r\n", "\n"));
+        malformed("open", open(&xml, false).and_then(|_| fakt_core::document::summarize(&ubl, &Default::default())).map(|_| ()).unwrap_err().to_string());
+        malformed("UBL to CII", convert::convert_ubl_to_cii_content(&xml, &ubl).map(|_| ()).unwrap_err().to_string());
+        malformed("CII to UBL", convert::convert_cii_to_ubl_content(&xml, &cii).map(|_| ()).unwrap_err().to_string());
+        malformed("picture", visualize::visualize_xml_into_pdf(&cii).map(|_| ()).unwrap_err().to_string());
+        malformed("Factur-X", facturx_pdf::convert_to_facturx(&cii).map(|_| ()).unwrap_err().to_string());
+        malformed("XRechnung", facturx_pdf::convert_to_zugferd_xrechnung(&cii).map(|_| ()).unwrap_err().to_string());
+        malformed("anonymize", anonymize::anonymize_xml(&ubl).map(|_| ()).unwrap_err().to_string());
+    }
 }
 
 #[test]

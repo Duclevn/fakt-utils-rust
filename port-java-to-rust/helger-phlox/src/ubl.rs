@@ -1,7 +1,8 @@
 //! `Ubl21InvoiceReader` (and, for EN 16931:2026, `Ubl25InvoiceReader`): a UBL `Invoice` or
 //! `CreditNote` into the model.
 
-use java_compat::{Date, Decimal};
+use crate::decimal::Decimal;
+use java_compat::Date;
 use roxmltree::Node;
 
 use crate::cii::{add_creditor_ids, document_kind, is_vat_accounting_amount};

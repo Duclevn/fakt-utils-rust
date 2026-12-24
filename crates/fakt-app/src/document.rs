@@ -7,6 +7,7 @@ use crate::findings::Findings;
 use crate::session::Ticket;
 use crate::why::Why;
 use fakt_core::pdf::LoadedPdf;
+use fakt_core::registry::rules_in_force;
 use fakt_core::xml::ByteOrderMark;
 use fakt_editor::{LineEnd, Revision, View};
 use fakt_views::Language;
@@ -114,6 +115,8 @@ pub struct Document {
     /// The user asked for a validation, so later texts are checked too.
     pub(crate) follow: bool,
     checked: Option<About<Arc<Findings>>>,
+    /// The time of day of that, such as "14:05".
+    checked_at: String,
     /// Why the last validation gave no findings.
     failure: Option<About<Why>>,
     /// Whether the editor's marks are at the places the findings were made with.
@@ -176,6 +179,7 @@ impl Document {
             view,
             follow: false,
             checked: None,
+            checked_at: String::new(),
             failure: None,
             marks_moved: false,
             selected: None,
@@ -288,7 +292,7 @@ impl Document {
 
     /// The state the document is in now.
     pub fn ticket(&self) -> Ticket {
-        Ticket { document: self.id, revision: self.view.buffer.revision(), container: self.container, rules: self.rules.clone() }
+        Ticket { document: self.id, revision: self.view.buffer.revision(), container: self.container, rules: self.rules.clone(), in_force: rules_in_force() }
     }
 
     pub(crate) fn snapshot(&mut self, language: Language) -> Snapshot {
@@ -383,6 +387,10 @@ impl Document {
     pub fn findings(&self) -> Option<&Arc<Findings>> {
         self.checked.as_ref().map(|c| &c.what)
     }
+    /// The findings with the rules they were found by, and the time of day.
+    pub fn last_run(&self) -> Option<(&Findings, &Rules, &str)> {
+        self.checked.as_ref().map(|c| (&*c.what, &c.ticket.rules, self.checked_at.as_str()))
+    }
     /// Why the text as it is now could not be validated.
     pub fn failure(&self) -> Option<&Why> {
         self.failure.as_ref().filter(|f| f.ticket == self.ticket()).map(|f| &f.what)
@@ -405,6 +413,7 @@ impl Document {
         self.view.set_ghosts(findings.ghosts.clone());
         self.filter = self.filter.filter(|set| findings.sets.iter().any(|s| s.group.set == *set));
         self.checked = Some(About { ticket: self.ticket(), what: Arc::new(findings) });
+        self.checked_at = fakt_views::time_of_day();
         self.selected = before.and_then(|(code, place)| {
             let findings = self.findings()?;
             self.listed().find(|i| findings.issue(*i).code == code && self.place_of(*i) == place)

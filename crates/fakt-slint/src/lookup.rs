@@ -34,6 +34,15 @@ pub struct State {
     before: SharedString,
 }
 
+impl State {
+    /// `message` is not true any more, so it does not come back when the panel closes.
+    pub fn forget(&mut self, message: &str) {
+        if self.before == message {
+            self.before = SharedString::default();
+        }
+    }
+}
+
 const ACCESS_POINT: &str = "access-point";
 const CERTIFICATE: &str = "certificate";
 
@@ -158,6 +167,8 @@ impl App {
         let text = self.ui.global::<Panel>().get_text();
         self.open_lookup();
         self.ask_for(&text, false);
+        // Marked, so that the next one can be typed over it.
+        self.ui.invoke_focus_lookup();
     }
 
     /// Puts `text` in the field and asks for it.
@@ -804,11 +815,6 @@ fn tone(status: Lifecycle) -> Tone {
     }
 }
 
-/// The ID of a document type for a tooltip: it breaks before its "##" or where the line is full, and not at every hyphen.
-fn in_lines(id: &str) -> String {
-    id.replace('-', "-\u{2060}").replace("##", "\u{200b}##")
-}
-
 fn document_lines(lang: Language, documents: &[DocumentView], turned: &HashSet<String>) -> Vec<LookupLine> {
     if documents.is_empty() {
         return vec![fact("", lang.text("no.document.type.details.returned"))];
@@ -829,7 +835,7 @@ fn document_lines(lang: Language, documents: &[DocumentView], turned: &HashSet<S
             key: (&*key).into(),
             open: is_open,
             what: (&*d.accessible_text).into(),
-            tip: format!("{}\n{}", d.name, in_lines(&d.document_type)).into(),
+            tip: format!("{}\n{}", d.name, d.document_type).into(),
             ..LookupLine::default()
         });
         if !is_open {
@@ -1062,8 +1068,12 @@ mod tests {
     }
 
     #[test]
-    fn the_id_of_a_document_type_breaks_before_its_customization() {
-        assert_eq!(in_lines("busdox-docid::a##b::1"), "busdox-\u{2060}docid::a\u{200b}##b::1");
+    fn what_a_new_document_makes_untrue_does_not_come_back() {
+        let mut panel = State { before: "Auto validation finished: passed".into(), ..State::default() };
+        panel.forget("Saved");
+        assert_eq!(panel.before, "Auto validation finished: passed");
+        panel.forget("Auto validation finished: passed");
+        assert_eq!(panel.before, "");
     }
 
     #[test]

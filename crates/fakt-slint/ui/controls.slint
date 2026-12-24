@@ -147,8 +147,22 @@ export component Turning inherits Rectangle {
     }
 }
 
+// Where a button was pressed, or a menu or a dialog opened, no tip comes back before the pointer has left what is there.
+export global Tips {
+    in-out property <bool> hushed;
+    in-out property <Point> at;
+    // The window's.
+    in-out property <length> width;
+    in-out property <length> height;
+    public function hush() {
+        self.at = { x: Pointer.x, y: Pointer.y };
+        self.hushed = true;
+    }
+}
+
 component TipBox inherits Rectangle {
     in property <string> text;
+    in property <bool> by-letter;
     width: min(words.preferred-width + 18px, 360px);
     height: rows.preferred-height;
     background: Theme.tip;
@@ -160,25 +174,40 @@ component TipBox inherits Rectangle {
         padding: 7px;
         padding-left: 9px;
         padding-right: 9px;
-        words := Text { text: root.text; color: Theme.tip-text; font-size: Theme.tip-font; wrap: word-wrap; }
+        words := Text { text: root.text; color: Theme.tip-text; font-size: Theme.tip-font; wrap: root.by-letter ? char-wrap : word-wrap; }
     }
 }
 
 // Explains what the pointer rests on. For the whole of what it is put into.
-// Slint draws a light box with an edge of its own under a tooltip, as large as what is in it wants to be. That box is
-// kept a little smaller than the tip, which hides it.
+// Slint draws a light box of its own under a tooltip, below the pointer and inside the window. It is as small as can be
+// here, 18px by 12px, and the tip lies over it: 8px from the window's edges, and nearer only where the box is.
 export component Hint inherits Rectangle {
     in property <string> text;
+    // A path or an ID, which fills its lines: it has no spaces, or has them anywhere.
+    in property <bool> by-letter;
+    pure function holds(x: length, y: length) -> bool {
+        return x >= root.absolute-position.x && x < root.absolute-position.x + root.width && y >= root.absolute-position.y && y < root.absolute-position.y + root.height;
+    }
+    property <bool> hushed: Tips.hushed && root.holds(Tips.at.x, Tips.at.y);
+    property <bool> left: root.hushed && !root.holds(Pointer.x, Pointer.y);
+    changed left => { if root.left { Tips.hushed = false; } }
     x: 0;
     y: 0;
     width: 100%;
     height: 100%;
-    if root.text != "" : Rectangle {
+    if root.text != "" && !root.hushed : Rectangle {
         Tooltip {
             Rectangle {
-                preferred-width: tip.width - 4px;
-                preferred-height: tip.height - 4px;
-                tip := TipBox { x: -2px; y: -2px; text: root.text; }
+                max-width: 0px;
+                max-height: 0px;
+                property <length> box-x: min(Pointer.x, Tips.width - 18px);
+                property <length> box-y: min(Pointer.y + 8px, Tips.height - 12px);
+                tip := TipBox {
+                    x: max(8px - parent.box-x, 18px - self.width, min(-2px, Tips.width - 8px - self.width - parent.box-x));
+                    y: max(12px - self.height, min(-2px, Tips.height - 8px - self.height - parent.box-y));
+                    text: root.text;
+                    by-letter: root.by-letter;
+                }
             }
         }
     }
@@ -193,6 +222,7 @@ export component FlatButton inherits Rectangle {
     in property <string> label: root.text;
     // Shown when the pointer rests on it. An icon needs one.
     in property <string> tip: root.text == "" ? root.label : "";
+    in property <bool> tip-by-letter;
     in property <bool> enabled: true;
     // It opens a menu.
     in property <bool> opens;
@@ -269,7 +299,7 @@ export component FlatButton inherits Rectangle {
         enabled: root.enabled;
         clicked => { root.clicked(); }
     }
-    Hint { text: root.tip; }
+    Hint { text: root.tip; by-letter: root.tip-by-letter; }
 }
 
 // White, with an outline.
@@ -496,6 +526,7 @@ export component SlateField inherits Rectangle {
 export component Field inherits Rectangle {
     in property <string> placeholder;
     in property <string> label: root.placeholder;
+    in property <string> tip;
     in-out property <string> text <=> input.text;
     in property <bool> enabled: true;
     in property <bool> round;
@@ -569,6 +600,7 @@ export component Field inherits Rectangle {
         key-pressed(event) => { return root.key(event); }
         changed has-focus => { if self.has-focus { Focus.tell(root.absolute-position, root.height); } }
     }
+    Hint { text: root.tip; }
 }
 
 // Asks the program: the place of the next entry that starts with a text, or -1.
@@ -1139,6 +1171,7 @@ export component MenuLayer inherits Rectangle {
 // What a page is called, and the way back.
 export component PageHeader inherits HorizontalLayout {
     in property <string> title;
+    in property <string> close-tip;
     callback closed;
     height: Theme.field;
     spacing: 12px;
@@ -1146,7 +1179,7 @@ export component PageHeader inherits HorizontalLayout {
     @children
     Rectangle { horizontal-stretch: 1; }
     Text { text: @tr("Esc"); color: Theme.text-soft; vertical-alignment: center; }
-    CloseButton { text: @tr("Close"); clicked => { root.closed(); } }
+    CloseButton { text: @tr("Close"); tip: root.close-tip; clicked => { root.closed(); } }
 }
 
 // One of several parts of a page or panel, with a line under the chosen one.

@@ -4,7 +4,8 @@
 //! type (`token` collapses white space, `normalizedString` turns line breaks into spaces) and a
 //! number or date that does not parse is `null`.
 
-use java_compat::{Date, Decimal};
+use crate::decimal::Decimal;
+use java_compat::Date;
 use roxmltree::Node;
 
 /// An element of the source, or nothing (`null`).
@@ -113,10 +114,7 @@ impl<'a, 'i> J<'a, 'i> {
 /// JAXB's `_parseDecimal`: trimmed, an optional leading `+`.
 pub fn parse_decimal(s: &str) -> Option<Decimal> {
     let s = s.trim_matches(is_xml_space);
-    if s.is_empty() || s.contains(['e', 'E']) {
-        return None;
-    }
-    s.parse().ok()
+    Decimal::parse(s)
 }
 
 /// An `xsd:date` lexical value (`2026-12-08`, with an optional zone), as the local date.

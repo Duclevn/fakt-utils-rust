@@ -1,6 +1,6 @@
 import "../fonts/CascadiaMono-Regular.ttf";
 import { Theme, Look, Icons, Icon, CardEdge } from "theme.slint";
-import { Pointer, Action, Menu, MenuEntry, MenuLayer, FlatButton, Focus, Lists, Hint, Entering } from "controls.slint";
+import { Pointer, Tips, Action, Menu, MenuEntry, MenuLayer, FlatButton, Focus, Lists, Hint, Entering } from "controls.slint";
 import { TopBar } from "bar.slint";
 import { Christmas, Flake, Lamp, Lights } from "christmas.slint";
 import { FindingView, FindingFact } from "finding.slint";
@@ -17,7 +17,7 @@ import { About, AboutFact, ReleaseView, LibraryRow, AboutPage } from "about.slin
 import { CodeLists, CodeColumn, CodeRow, CodeDetail, CodeListsPage } from "codelists.slint";
 import { TestInvoice, FormField, LineRow, LineState, AdjustmentRow, AdjustmentState, TotalRow, TestInvoicePage } from "testinvoice.slint";
 
-export { Christmas, Flake, Lamp, Action, Menu, Theme, Look, Focus, Pointer, Lists, MenuEntry }
+export { Christmas, Flake, Lamp, Action, Menu, Theme, Look, Focus, Pointer, Tips, Lists, MenuEntry }
 export { EditorRow, RowPart, RowFold, FindingView, FindingFact, FindingRow, CheckState, Answer, Weight, Pages, Sheet, Tile, Showing, DocumentTab }
 export { Overview, OverviewRow, PartyCard, Start, RecentFile, Palette, PaletteRow }
 export { Lookup, LookupLine, LineKind, LookupShown, NetworkTile, Tone, DirectoryRow }
@@ -73,6 +73,8 @@ export component AppWindow inherits Window {
     in property <string> why-not-visualize;
     in property <string> origin;
     in property <string> origin-tip;
+    in property <string> validate-tip;
+    in property <string> results-tip;
     // All that is open, and which of it is shown.
     in property <[DocumentTab]> tabs;
     in property <int> tab;
@@ -171,6 +173,7 @@ export component AppWindow inherits Window {
     in-out property <string> find-what <=> editor.find-what;
     in-out property <string> find-with <=> editor.find-with;
     in property <string> find-status <=> editor.find-status;
+    in property <bool> find-any <=> editor.find-any;
     in property <string> probe <=> editor.probe;
     out property <length> probe-width: editor.probe-width;
     out property <length> text-width: editor.text-width;
@@ -219,12 +222,32 @@ export component AppWindow inherits Window {
     callback find-replace <=> editor.find-replace;
     callback find-left <=> editor.find-left;
 
-    // The results give way to the find bar, which would else open out of sight.
+    // What opens over the tip of a button, or takes the button's place, ends the tip.
+    property <bool> is-asking: root.dialog != Dialog.none;
+    changed width => { Tips.width = root.width; }
+    changed height => { Tips.height = root.height; }
+    changed palette-open => { Tips.hush(); }
+    changed menu => { Tips.hush(); }
+    changed is-asking => { Tips.hush(); }
+    changed page => { Tips.hush(); }
+    // Without room for both the find bar and the results, the one asked for last stays.
+    property <bool> are-results-last;
+    property <bool> is-drawer-open: root.drawer-open;
+    changed find-shown => { if root.find-shown { root.are-results-last = false; } }
+    changed is-drawer-open => { if root.is-drawer-open { root.are-results-last = true; } }
+    changed results-maximized => { if root.results-maximized { root.are-results-last = true; } }
     property <bool> is-find-cramped: root.find-shown && root.drawer-open && root.showing == Showing.xml && root.page == Page.none && editor.text-height < editor.find-room;
-    changed is-find-cramped => {
-        if root.is-find-cramped {
-            root.drawer-open = false;
-            root.results-maximized = false;
+    // After the changes above, whichever of them made it so.
+    Timer {
+        interval: 1ms;
+        running: root.is-find-cramped;
+        triggered => {
+            if root.are-results-last {
+                root.find-left();
+            } else {
+                root.drawer-open = false;
+                root.results-maximized = false;
+            }
         }
     }
     // Maximized results leave no room to the document. What has no height gets no keys, and then no shortcut works
@@ -324,7 +347,7 @@ export component AppWindow inherits Window {
                 clip: true;
                 property <bool> has-invoice: root.document != "";
                 property <length> gap: 8px;
-                property <length> row-height: self.has-invoice ? 47px : 0px;
+                property <length> row-height: self.has-invoice ? 17px + document-row.height : 0px;
                 property <length> left-width: !self.has-invoice ? 0px : max(240px, self.width * (root.lookup-open ? 18.75% : 22%));
                 // Without room for three, the lookup takes the document's place.
                 property <bool> covers: root.lookup-open && self.width < (self.has-invoice ? 240px + 440px + 348px + 4 * self.gap : 380px + 348px + 3 * self.gap);
@@ -354,14 +377,12 @@ export component AppWindow inherits Window {
                     x: 0;
                     y: 4px;
                     width: work.width;
-                    padding-left: 4px;
-                    padding-right: 12px;
                     tabs: root.tabs;
                     tab: root.tab;
                     profile: root.profile;
                     changed-text: root.changed-text;
                     check: root.check;
-                    narrow: root.width < 900px;
+                    validate-tip: root.validate-tip;
                     menu: root.menu;
                     rules: root.rules-chosen;
                     run(action) => { root.run(action); }
@@ -451,6 +472,7 @@ export component AppWindow inherits Window {
                             sets: root.sets;
                             set: root.set;
                             rules-not-run: root.rules-not-run;
+                            tip: root.results-tip;
                             failure: root.failure;
                             failure-details: root.failure-details;
                             selected: root.selected-finding;

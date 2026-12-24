@@ -1,5 +1,5 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { ListView, LightScrollBar, PageHeader, PartTab, Field, Choice, Scroll, Value, PageLink, CopyButton, FlatButton, Focus } from "controls.slint";
+import { ListView, Hint, LightScrollBar, PageHeader, PartTab, Field, Choice, Scroll, Value, PageLink, CopyButton, FlatButton, Focus } from "controls.slint";
 
 export struct CodeColumn { header: string, width: float, mono: bool }
 export struct CodeRow { cells: [string], code: string, state: string, state-tone: int, label: string }
@@ -193,7 +193,7 @@ component Table inherits Card {
                     size: list.height / (CodeLists.rows.length * 30px);
                     go-to(at) => { list.content-y = -self.over * max(0, min(1, at)); }
                 }
-                if CodeLists.rows.length == 0 : Text { y: 30px; text: CodeLists.failure != "" ? CodeLists.failure : @tr("No row matches the search and filters."); color: Theme.text-soft; horizontal-alignment: center; wrap: word-wrap; }
+                if CodeLists.rows.length == 0 : Text { x: 12px; width: parent.width - 24px; vertical-alignment: center; text: CodeLists.failure != "" ? CodeLists.failure : @tr("No row matches the search and filters."); color: Theme.text-soft; horizontal-alignment: center; wrap: word-wrap; }
             }
         }
     }
@@ -299,6 +299,8 @@ component Filter inherits Choice {
     shown: root.concise && root.chosen == 0 ? root.label : root.chosen >= 0 && root.chosen < root.entries.length ? root.entries[root.chosen] : "";
     chosen: CodeLists.chosen[root.number];
     choose(v) => { CodeLists.choose-filter(root.number, v); }
+    // In a narrow window it shows only the start of its value.
+    Hint { text: root.label + ": " + root.accessible-value; }
 }
 
 export component CodeListsPage inherits Rectangle {
@@ -317,6 +319,7 @@ export component CodeListsPage inherits Rectangle {
         spacing: 10px;
         PageHeader {
             title: @tr("Peppol code lists");
+            close-tip: @tr("Close Peppol code lists (Esc)");
             closed => { root.closed(); }
             Text { text: CodeLists.release; color: Theme.text-soft; vertical-alignment: center; overflow: elide; min-width: 0px; }
             VerticalLayout {
@@ -324,17 +327,34 @@ export component CodeListsPage inherits Rectangle {
                 PageLink { text: "docs.peppol.eu"; tip: CodeLists.source; clicked => { CodeLists.open-source(); } }
             }
         }
-        Rectangle {
+        HorizontalLayout {
             height: 27px;
-            clip: true;
-            accessible-role: tab-list;
-            accessible-label: @tr("Peppol code lists");
-            HorizontalLayout {
-                x: 0;
-                alignment: start;
-                spacing: 22px;
-                for title[i] in CodeLists.titles : PartTab { page: true; text: title; selected: CodeLists.list == i; chosen => { CodeLists.choose-list(i); } }
+            spacing: 6px;
+            strip := Rectangle {
+                clip: true;
+                horizontal-stretch: 1;
+                accessible-role: tab-list;
+                accessible-label: @tr("Peppol code lists");
+                property <bool> is-full: names.preferred-width > root.room;
+                property <length> at;
+                function reveal(from: length, width: length) { self.at = max(from + width - self.width, min(self.at, from)); }
+                names := HorizontalLayout {
+                    x: strip.is-full ? -strip.at : 0px;
+                    width: self.preferred-width;
+                    spacing: 22px;
+                    for title[i] in CodeLists.titles : part := PartTab {
+                        page: true;
+                        text: title;
+                        selected: CodeLists.list == i;
+                        chosen => { CodeLists.choose-list(i); }
+                        // The chosen one is seen whole, also when it was chosen in the list beside.
+                        property <length> seen-in: self.selected ? strip.width + self.x * 0 : -1px;
+                        changed seen-in => { if self.selected { strip.reveal(self.x, self.width); } }
+                    }
+                }
             }
+            // The ones there is no room for.
+            if strip.is-full : VerticalLayout { alignment: center; Choice { quiet: true; min-width: 24px; max-width: 24px; list-width: 260px; label: @tr("Peppol code lists"); shown: ""; entries: CodeLists.titles; chosen: CodeLists.list; choose(i) => { CodeLists.choose-list(i); } } }
         }
         VerticalLayout {
             padding-top: 4px;
@@ -349,6 +369,7 @@ export component CodeListsPage inherits Rectangle {
                     round: true;
                     icon: Icons.search;
                     placeholder: @tr("Search {}…", CodeLists.name-of-list);
+                    tip: @tr("Every word must appear in a column or a detail. Esc clears.");
                     text <=> CodeLists.search;
                     init => { self.take-focus(); }
                     property <int> asked: Focus.page;
@@ -384,7 +405,7 @@ export component CodeListsPage inherits Rectangle {
             Text { text: CodeLists.description; color: Theme.text-soft; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
             if CodeLists.is-filtered : VerticalLayout {
                 alignment: center;
-                FlatButton { height: 22px; icon: Icons.close; icon-size: 13px; text: @tr("Clear"); label: @tr("Clear the search and filters"); clicked => { CodeLists.clear(); } }
+                FlatButton { height: 22px; icon: Icons.close; icon-size: 13px; ink: Theme.text-soft; text: @tr("Clear"); label: @tr("Clear the search and filters"); clicked => { CodeLists.clear(); } }
             }
             Text { text: CodeLists.count; color: Theme.text-soft; vertical-alignment: center; accessible-live-region: polite; }
         }

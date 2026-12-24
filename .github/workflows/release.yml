@@ -37,6 +37,15 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      # The installers and the app take their version from fakt-core.
+      - name: The tag is the version
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          version=$(cargo pkgid -p fakt-core | sed 's/.*[#@]//')
+          test "$TAG" = "R$version" || { echo "The tag is $TAG, the version R$version."; exit 1; }
+
       - uses: swatinem/rust-cache@v2
 
       - uses: actions/setup-node@v4

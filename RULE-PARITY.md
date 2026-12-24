@@ -1,12 +1,13 @@
 # Đối chiếu luật xác thực XML với Java CLI v2.4.9
 
-Ngày kiểm tra 24/12/2026. **Rust khớp Java CLI trên cả 262 ca XML** về kết luận, tuyến nhận dạng, phiên bản, tập mã lỗi và cảnh báo theo tầng và mức. Trong đó, Java bác 202 ca và chấp nhận 60 ca. **Không còn ca Rust cho qua khi Java bác** trong tập này. Đối chiếu riêng 22 ca phong bì SBDH cũng khớp kết luận và mã từng bước. Một bước trung gian khác trạng thái khi có hai hóa đơn trong cùng phong bì.
+Ngày kiểm tra 24/12/2026. **Rust khớp Java CLI trên cả 292 ca XML** về kết luận, tuyến nhận dạng, phiên bản, tập mã lỗi và cảnh báo theo tầng và mức. Trong đó, Java bác 220 ca và chấp nhận 72 ca. **Không còn ca Rust cho qua khi Java bác** trong tập này. Đối chiếu riêng 22 ca phong bì SBDH cũng khớp kết luận và mã từng bước. Một bước trung gian khác trạng thái khi có hai hóa đơn trong cùng phong bì.
 
 | Phép so với Java CLI | Số ca | Rust cho qua sai | Rust bác sai | Cùng kết luận nhưng khác mã, mức hoặc tuyến |
 |---|---:|---:|---:|---:|
 | Trước khi sửa | 159 | 7 | 0 | 4 |
 | Chạy lại 159 ca ban đầu | 159 | 0 | 0 | 0 |
 | Ca XML bổ sung | 103 | 0 | 0 | 0 |
+| Ca về khai báo XML (thêm sau RC1) | 30 | 0 | 0 | 0 |
 | Chạy trực tiếp các bộ luật SBDH | 22 | 0 | 0 | 0 |
 
 Các ca XML gồm 213 nội dung khác nhau theo SHA-256. Một nội dung có thể được thử với nhiều hồ sơ, ngày hoặc phiên bản. Tập thử được chọn để tìm sai lệch. Các số liệu không ước lượng tần suất lỗi trong thực tế.
@@ -17,6 +18,8 @@ Các ca XML gồm 213 nội dung khác nhau theo SHA-256. Một nội dung có t
 - [Bộ thử Rust](crates/fakt-core/tests/rule_parity_java.rs) và [các biến thể bổ sung](tools/rule-parity/extra.rs) tạo đầu vào. [Probe.java](tools/rule-parity/Probe.java) chạy trên JDK 25, gọi `FacturxService.validateXml` của Java để tạo [java.tsv](tools/rule-parity/java.tsv). Rust chạy `fakt_core::validate_xml`. Kỳ vọng lấy từ Java. Cả hai bên nhận cùng byte XML, hồ sơ, ngày tham chiếu và yêu cầu phiên bản.
 - So từng ca theo việc có lỗi chặn, VESID, phiên bản thực dùng, mặc định khi khác bản đã chọn, các tuyến France CTC và tập `tầng:mức:mã`. Tính cả `RULES-NOT-RUN`. Lỗi kỹ thuật cũng chặn nhưng không được thay thế phát hiện nghiệp vụ. Không so thứ tự, số lần lặp cùng mã, văn bản tiếng Anh, vị trí hoặc toàn bộ INFO.
 - [desktop.tsv](tools/rule-parity/desktop.tsv) và [differences.tsv](tools/rule-parity/differences.tsv) vẫn ghi kết quả desktop để kiểm toán. Desktop thiếu phiên bản ở `en-retired-clean`, `en-retired-endpoint`, `en-retired`, `fx-retired`, `fr-old` nên trả `RULE-SET-VERSION-UNAVAILABLE`. Chỉ `en-retired-clean` đổi kết luận. Rust tiếp tục chạy các phiên bản cũ giống CLI. Không lấy các khác biệt đóng gói này làm điều kiện bác Rust.
+
+- [Parsing.java](tools/rule-parity/Parsing.java) ghi lại những gì bộ đọc XML của Java nhận và từ chối: 556 tài liệu nhỏ trong [parsing.tsv](tools/rule-parity/parsing.tsv) và 1.024 tên bảng mã trong [encodings.tsv](tools/rule-parity/encodings.tsv). [xml_parity.rs](crates/fakt-core/tests/xml_parity.rs) giữ Rust theo đó. 11 tài liệu khác có chủ ý, liệt kê kèm lý do trong bài thử. Không ca nào Rust nhận khi Java từ chối.
 
 ## Những lỗi đã sửa
 

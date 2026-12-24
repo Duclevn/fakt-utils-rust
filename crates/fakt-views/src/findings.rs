@@ -1,5 +1,6 @@
 //! Grouped validation rows and clipboard text. Indices always refer to the original report.
 use crate::{Language, core_messages, validation};
+use fakt_core::report::RULES_NOT_RUN_CODE;
 use fakt_core::{ValidationLayer, ValidationReport};
 use std::collections::BTreeMap;
 
@@ -135,6 +136,40 @@ impl Groups {
     }
 }
 
+/// What a run checked, set by set: only the sets that reported something can be told.
+pub fn run_summary(lang: Language, rules: &str, report: &ValidationReport) -> String {
+    let mut sets: BTreeMap<ValidationSet, (usize, usize, bool)> = BTreeMap::new();
+    for issue in report.issues() {
+        let (errors, warnings, not_run) = sets.entry(issue.layer.into()).or_default();
+        if issue.blocking() {
+            *errors += 1;
+        } else if issue.warning() {
+            *warnings += 1;
+        } else if issue.code == RULES_NOT_RUN_CODE {
+            *not_run = true;
+        }
+    }
+    if sets.is_empty() {
+        return lang.format("rule.set.clean", &[rules]);
+    }
+    let told = sets.into_iter().map(|(set, (errors, warnings, not_run))| {
+        let warned = lang.count("count.warnings", warnings);
+        let outcome = match (errors, warnings) {
+            (0, _) if not_run => lang.text("rules.skipped").into(),
+            (0, 0) => lang.text("result.pass").into(),
+            (0, _) => lang.format("passed.with.format", &[&warned]),
+            _ => {
+                let failed = lang.count("count.errors", errors);
+                let failed = if warnings > 0 { format!("{failed}, {warned}") } else { failed };
+                let key = if not_run { "result.failed.skipped" } else { "result.failed" };
+                lang.format(key, &[&failed])
+            }
+        };
+        lang.format("label.value", &[set.label(lang), &outcome])
+    });
+    lang.format("run.sets", &[rules, &told.collect::<Vec<_>>().join("; ")])
+}
+
 /// Copy the full run, including informational entries, independent of sorting and filtering.
 pub fn copy_report(
     lang: Language,
@@ -204,6 +239,18 @@ mod tests {
         assert_eq!(group.header(Language::En), "FR CTC · 1 error, 1 warning");
         assert_eq!(group.indices, [4, 2]);
         assert!(!Groups::new(&ValidationReport::new()).grouped());
+    }
+    #[test]
+    fn says_what_a_run_checked() {
+        let summary = |report: &ValidationReport| run_summary(Language::En, "Auto", report);
+        assert_eq!(summary(&ValidationReport::new()), "Rule set: Auto. No validation set reported findings");
+        let said = summary(&report());
+        assert!(said.starts_with("Rule set: Auto. Ran ") && said.contains(": passed with 1 warning; "), "{said}");
+        assert!(said.contains("FR CTC: failed (1 error, 1 warning); ") && said.ends_with(": passed"), "{said}");
+        let mut broken = ValidationReport::new();
+        broken.add(Error, Xml, "XSD", "", "");
+        broken.add(Info, Xml, RULES_NOT_RUN_CODE, "", "");
+        assert!(summary(&broken).ends_with(": failed (1 error, rules not run)"), "{}", summary(&broken));
     }
     #[test]
     fn clipboard_keeps_info_order_and_raw_message() {

@@ -5,6 +5,7 @@
 use std::borrow::Cow;
 
 use crate::format::{self, DateStyle, Locale};
+use crate::decimal::Decimal;
 use crate::model::{Kind, Obj, Value};
 use crate::mustache::{Fetched, Resolver, Template};
 use crate::registry;
@@ -797,12 +798,12 @@ pub fn epc_payload(inv: &Obj) -> Option<String> {
     }
     let amount = {
         let a = inv.obj("documentTotals")?.dec("payableAmount")?;
-        let min = java_compat::Decimal::new(1, 2);
-        let max = java_compat::Decimal::new(99_999_999_999, 2);
-        if a.cmp(&min).is_lt() || a.cmp(&max).is_gt() || a.stripped_scale() > 2 {
+        let (min, max) = (Decimal::parse("0.01")?, Decimal::parse("999999999.99")?);
+        if a.compare(&min).is_lt() || a.compare(&max).is_gt() || a.needed_scale() > 2 {
             return None;
         }
-        format!("EUR{}", a.set_scale_half_up(2).to_plain_string())
+        let (whole, cents) = a.digits(2);
+        format!("EUR{whole}.{cents}")
     };
     let mut name = single_line(account.str("accountName"));
     if name.is_empty()

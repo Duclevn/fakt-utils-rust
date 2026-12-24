@@ -3,7 +3,8 @@
 //! buyer references, notes' subject codes, preceding invoices, accounts, the goods or services
 //! codes).
 
-use java_compat::{Date, Decimal};
+use crate::decimal::Decimal;
+use java_compat::Date;
 use roxmltree::Node;
 
 use crate::format;
@@ -631,14 +632,14 @@ impl CiiReader {
             }
             let gq = gross.c("BasisQuantity");
             if gq.is_some() {
-                match o.dec("baseQuantity").copied() {
+                match o.dec("baseQuantity").cloned() {
                     None => {
                         o.set_opt("baseQuantity", gq.dec());
                         o.set_opt("baseQuantityUnit", gq.attr("unitCode"));
                     }
                     Some(bq) => {
                         if let Some(gv) = gq.dec()
-                            && (bq.cmp(&gv) != std::cmp::Ordering::Equal
+                            && (bq.compare(&gv) != std::cmp::Ordering::Equal
                                 || o.str("baseQuantityUnit").map(str::to_string) != gq.attr("unitCode"))
                         {
                             line_terms.push(

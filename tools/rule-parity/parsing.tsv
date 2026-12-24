@@ -1,0 +1,556 @@
+version-1.0	<?xml version="1.0"?><a>x</a>	ok	x
+version-1.1	<?xml version="1.1"?><a>x</a>	ok	x
+version-1.2	<?xml version="1.2"?><a>x</a>	refused	-
+version-1.00	<?xml version="1.00"?><a>x</a>	refused	-
+version-1	<?xml version="1"?><a>x</a>	refused	-
+version-2.0	<?xml version="2.0"?><a>x</a>	refused	-
+version-	<?xml version=""?><a>x</a>	refused	-
+version-~1.0	<?xml version=" 1.0"?><a>x</a>	refused	-
+version-1.0~	<?xml version="1.0 "?><a>x</a>	refused	-
+version-1,0	<?xml version="1,0"?><a>x</a>	refused	-
+standalone-yes	<?xml version="1.0" encoding="UTF-8" standalone="yes"?><a>x</a>	ok	x
+standalone-no	<?xml version="1.0" encoding="UTF-8" standalone="no"?><a>x</a>	ok	x
+standalone-true	<?xml version="1.0" encoding="UTF-8" standalone="true"?><a>x</a>	refused	-
+standalone-false	<?xml version="1.0" encoding="UTF-8" standalone="false"?><a>x</a>	refused	-
+standalone-maybe	<?xml version="1.0" encoding="UTF-8" standalone="maybe"?><a>x</a>	refused	-
+standalone-YES	<?xml version="1.0" encoding="UTF-8" standalone="YES"?><a>x</a>	refused	-
+standalone-	<?xml version="1.0" encoding="UTF-8" standalone=""?><a>x</a>	refused	-
+standalone-~yes	<?xml version="1.0" encoding="UTF-8" standalone=" yes"?><a>x</a>	refused	-
+declaration-1	<a>x</a>	ok	x
+declaration-2	\0A<a>x</a>	ok	x
+declaration-3	\0A<?xml version="1.0"?><a>x</a>	refused	-
+declaration-4	 <?xml version="1.0"?><a>x</a>	refused	-
+declaration-5	<!-- c --><?xml version="1.0"?><a>x</a>	refused	-
+declaration-6	<?xml version='1.0' encoding='UTF-8'?><a>x</a>	ok	x
+declaration-7	<?xml version='1.0' encoding="UTF-8" standalone='no'?><a>x</a>	ok	x
+declaration-8	<?xml version="1.0' encoding="UTF-8"?><a>x</a>	refused	-
+declaration-9	<?xml version="1.0" encoding="UTF-8'?><a>x</a>	refused	-
+declaration-10	<?xml version = "1.0" encoding = "UTF-8" standalone = "yes" ?><a>x</a>	ok	x
+declaration-11	<?xml\09version="1.0"\09encoding="UTF-8"\09?><a>x</a>	ok	x
+declaration-12	<?xml\0D\0A version="1.0"\0D\0A encoding="UTF-8"\0D\0A?>\0D\0A<a>x</a>	ok	x
+declaration-13	<?xml\0Aversion\0A=\0A"1.0"\0Aencoding\0A=\0A"UTF-8"\0A?>\0A<a>x</a>	ok	x
+declaration-14	<?xml version="1.0"encoding="UTF-8"?><a>x</a>	refused	-
+declaration-15	<?xml version="1.0" encoding="UTF-8"standalone="yes"?><a>x</a>	refused	-
+declaration-16	<?xml\C2\A0version="1.0"?><a>x</a>	refused	-
+declaration-17	<?xml version="1.0"\C2\A0encoding="UTF-8"?><a>x</a>	refused	-
+declaration-18	<?xml encoding="UTF-8"?><a>x</a>	refused	-
+declaration-19	<?xml encoding="UTF-8" version="1.0"?><a>x</a>	refused	-
+declaration-20	<?xml version="1.0" standalone="yes" encoding="UTF-8"?><a>x</a>	refused	-
+declaration-21	<?xml standalone="yes"?><a>x</a>	refused	-
+declaration-22	<?xml version="1.0" standalone="yes"?><a>x</a>	ok	x
+declaration-23	<?xml?><a>x</a>	refused	-
+declaration-24	<?xml ?><a>x</a>	refused	-
+declaration-25	<?xml   ?><a>x</a>	refused	-
+declaration-26	<?xml version="1.0" version="1.0"?><a>x</a>	refused	-
+declaration-27	<?xml version="1.0" encoding="UTF-8" encoding="UTF-8"?><a>x</a>	refused	-
+declaration-28	<?xml version="1.0" standalone="no" standalone="no"?><a>x</a>	refused	-
+declaration-29	<?xml version="1.0" other="1"?><a>x</a>	refused	-
+declaration-30	<?xml version="1.0" encoding="UTF-8" standalone="no" other="1"?><a>x</a>	refused	-
+declaration-31	<?xml Version="1.0"?><a>x</a>	refused	-
+declaration-32	<?xml version="1.0" Encoding="UTF-8"?><a>x</a>	refused	-
+declaration-33	<?XML version="1.0"?><a>x</a>	refused	-
+declaration-34	<?Xml version="1.0"?><a>x</a>	refused	-
+declaration-35	<?xml version=1.0?><a>x</a>	refused	-
+declaration-36	<?xml version="1.0" encoding=UTF-8?><a>x</a>	refused	-
+declaration-37	<?xml version="1.0" encoding=?><a>x</a>	refused	-
+declaration-38	<?xml version="1.0" encoding?><a>x</a>	refused	-
+declaration-39	<?xml version?><a>x</a>	refused	-
+declaration-40	<?xml version="1.0"><a>x</a>	refused	-
+declaration-41	<?xml version="1.0"? ><a>x</a>	refused	-
+declaration-42	<?xml version="1.0" ??><a>x</a>	refused	-
+declaration-43	<?xml version="1.0"	refused	-
+declaration-44	<?xml version="1.0"?>	refused	-
+declaration-45	<?xml version="1.0"?><?xml version="1.0"?><a>x</a>	refused	-
+declaration-46	<?xml version="1.0"?><a>x</a><?xml version="1.0"?>	refused	-
+declaration-47	<?xml version="1.0"?><?xml-stylesheet href="a.xsl"?><a>x</a>	ok	x
+declaration-48	<?xml-stylesheet href="a.xsl"?><a>x</a>	ok	x
+declaration-49	<?xml-stylesheet encoding="nowhere"?><a>x</a>	ok	x
+declaration-50	<?xmlish encoding="nowhere"?><a>x</a>	ok	x
+declaration-51	<a>x<!-- <?xml version="1.0" encoding="nowhere"?> --></a>	ok	x
+declaration-52	<?xml version="1.0" encoding="UTF-8" ?><!-- encoding="nowhere" --><a>x</a>	ok	x
+declaration-53	<?xml version="&#49;.0"?><a>x</a>	refused	-
+declaration-54	<?xml version="1.0" encoding="&#85;TF-8"?><a>x</a>	refused	-
+declaration-55	<?xml version="1.0"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    encoding="nowhere"?><a>x</a>	refused	-
+declaration-56	<?xml version="1.0"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    encoding="UTF-8"?><a>x</a>	ok	x
+declaration-57		refused	-
+declaration-58	 	refused	-
+declaration-59	x	refused	-
+declaration-60	<	refused	-
+declaration-61	<a	refused	-
+declaration-62	<a>	refused	-
+declaration-63	</a>	refused	-
+plain-none	<?xml version="1.0"?><a>x</a>	ok	x
+mark8-none	\EF\BB\BF<?xml version="1.0"?><a>x</a>	ok	x
+mark8-wide-none	\EF\BB\BF<?xml version="1.0"?><a>\C3\A9\E2\82\AC</a>	ok	\C3\A9\E2\82\AC
+le-mark-none	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	ok	x
+be-mark-none	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-none	\FF\FE<?xml version="1.0"?><a>x</a>	refused	-
+plain-UTF-8	<?xml version="1.0" encoding="UTF-8"?><a>x</a>	ok	x
+mark8-UTF-8	\EF\BB\BF<?xml version="1.0" encoding="UTF-8"?><a>x</a>	ok	x
+mark8-wide-UTF-8	\EF\BB\BF<?xml version="1.0" encoding="UTF-8"?><a>\C3\A9\E2\82\AC</a>	ok	\C3\A9\E2\82\AC
+le-mark-UTF-8	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\008\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF-8	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\008\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF-8	\FF\FE<?xml version="1.0" encoding="UTF-8"?><a>x</a>	refused	-
+plain-utf-8	<?xml version="1.0" encoding="utf-8"?><a>x</a>	ok	x
+mark8-utf-8	\EF\BB\BF<?xml version="1.0" encoding="utf-8"?><a>x</a>	ok	x
+mark8-wide-utf-8	\EF\BB\BF<?xml version="1.0" encoding="utf-8"?><a>\C3\A9\E2\82\AC</a>	ok	\C3\A9\E2\82\AC
+le-mark-utf-8	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00t\00f\00-\008\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-utf-8	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00t\00f\00-\008\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-utf-8	\FF\FE<?xml version="1.0" encoding="utf-8"?><a>x</a>	refused	-
+plain-UTF-16	<?xml version="1.0" encoding="UTF-16"?><a>x</a>	refused	-
+mark8-UTF-16	\EF\BB\BF<?xml version="1.0" encoding="UTF-16"?><a>x</a>	refused	-
+mark8-wide-UTF-16	\EF\BB\BF<?xml version="1.0" encoding="UTF-16"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF-16	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	ok	x
+be-mark-UTF-16	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-UTF-16	\FF\FE<?xml version="1.0" encoding="UTF-16"?><a>x</a>	refused	-
+plain-utf-16	<?xml version="1.0" encoding="utf-16"?><a>x</a>	refused	-
+mark8-utf-16	\EF\BB\BF<?xml version="1.0" encoding="utf-16"?><a>x</a>	refused	-
+mark8-wide-utf-16	\EF\BB\BF<?xml version="1.0" encoding="utf-16"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-utf-16	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00t\00f\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	ok	x
+be-mark-utf-16	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00t\00f\00-\001\006\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-utf-16	\FF\FE<?xml version="1.0" encoding="utf-16"?><a>x</a>	refused	-
+plain-Utf-16	<?xml version="1.0" encoding="Utf-16"?><a>x</a>	refused	-
+mark8-Utf-16	\EF\BB\BF<?xml version="1.0" encoding="Utf-16"?><a>x</a>	refused	-
+mark8-wide-Utf-16	\EF\BB\BF<?xml version="1.0" encoding="Utf-16"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-Utf-16	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00t\00f\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	ok	x
+be-mark-Utf-16	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00t\00f\00-\001\006\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-Utf-16	\FF\FE<?xml version="1.0" encoding="Utf-16"?><a>x</a>	refused	-
+plain-UTF-16LE	<?xml version="1.0" encoding="UTF-16LE"?><a>x</a>	refused	-
+mark8-UTF-16LE	\EF\BB\BF<?xml version="1.0" encoding="UTF-16LE"?><a>x</a>	refused	-
+mark8-wide-UTF-16LE	\EF\BB\BF<?xml version="1.0" encoding="UTF-16LE"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF-16LE	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00L\00E\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	ok	x
+be-mark-UTF-16LE	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00L\00E\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF-16LE	\FF\FE<?xml version="1.0" encoding="UTF-16LE"?><a>x</a>	refused	-
+plain-utf-16le	<?xml version="1.0" encoding="utf-16le"?><a>x</a>	refused	-
+mark8-utf-16le	\EF\BB\BF<?xml version="1.0" encoding="utf-16le"?><a>x</a>	refused	-
+mark8-wide-utf-16le	\EF\BB\BF<?xml version="1.0" encoding="utf-16le"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-utf-16le	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00t\00f\00-\001\006\00l\00e\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	ok	x
+be-mark-utf-16le	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00t\00f\00-\001\006\00l\00e\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-utf-16le	\FF\FE<?xml version="1.0" encoding="utf-16le"?><a>x</a>	refused	-
+plain-UTF-16BE	<?xml version="1.0" encoding="UTF-16BE"?><a>x</a>	refused	-
+mark8-UTF-16BE	\EF\BB\BF<?xml version="1.0" encoding="UTF-16BE"?><a>x</a>	refused	-
+mark8-wide-UTF-16BE	\EF\BB\BF<?xml version="1.0" encoding="UTF-16BE"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF-16BE	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00B\00E\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF-16BE	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00B\00E\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-UTF-16BE	\FF\FE<?xml version="1.0" encoding="UTF-16BE"?><a>x</a>	refused	-
+plain-ISO-10646-UCS-2	<?xml version="1.0" encoding="ISO-10646-UCS-2"?><a>x</a>	refused	-
+mark8-ISO-10646-UCS-2	\EF\BB\BF<?xml version="1.0" encoding="ISO-10646-UCS-2"?><a>x</a>	refused	-
+mark8-wide-ISO-10646-UCS-2	\EF\BB\BF<?xml version="1.0" encoding="ISO-10646-UCS-2"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-ISO-10646-UCS-2	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00S\00O\00-\001\000\006\004\006\00-\00U\00C\00S\00-\002\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	ok	x
+be-mark-ISO-10646-UCS-2	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00S\00O\00-\001\000\006\004\006\00-\00U\00C\00S\00-\002\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-ISO-10646-UCS-2	\FF\FE<?xml version="1.0" encoding="ISO-10646-UCS-2"?><a>x</a>	refused	-
+plain-ISO-10646-UCS-4	<?xml version="1.0" encoding="ISO-10646-UCS-4"?><a>x</a>	refused	-
+mark8-ISO-10646-UCS-4	\EF\BB\BF<?xml version="1.0" encoding="ISO-10646-UCS-4"?><a>x</a>	refused	-
+mark8-wide-ISO-10646-UCS-4	\EF\BB\BF<?xml version="1.0" encoding="ISO-10646-UCS-4"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-ISO-10646-UCS-4	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00S\00O\00-\001\000\006\004\006\00-\00U\00C\00S\00-\004\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-ISO-10646-UCS-4	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00S\00O\00-\001\000\006\004\006\00-\00U\00C\00S\00-\004\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-ISO-10646-UCS-4	\FF\FE<?xml version="1.0" encoding="ISO-10646-UCS-4"?><a>x</a>	refused	-
+plain-UTF-32	<?xml version="1.0" encoding="UTF-32"?><a>x</a>	refused	-
+mark8-UTF-32	\EF\BB\BF<?xml version="1.0" encoding="UTF-32"?><a>x</a>	refused	-
+mark8-wide-UTF-32	\EF\BB\BF<?xml version="1.0" encoding="UTF-32"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF-32	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\003\002\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF-32	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\003\002\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF-32	\FF\FE<?xml version="1.0" encoding="UTF-32"?><a>x</a>	refused	-
+plain-UTF-7	<?xml version="1.0" encoding="UTF-7"?><a>x</a>	refused	-
+mark8-UTF-7	\EF\BB\BF<?xml version="1.0" encoding="UTF-7"?><a>x</a>	refused	-
+mark8-wide-UTF-7	\EF\BB\BF<?xml version="1.0" encoding="UTF-7"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF-7	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\007\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF-7	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\007\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF-7	\FF\FE<?xml version="1.0" encoding="UTF-7"?><a>x</a>	refused	-
+plain-UTF8	<?xml version="1.0" encoding="UTF8"?><a>x</a>	ok	x
+mark8-UTF8	\EF\BB\BF<?xml version="1.0" encoding="UTF8"?><a>x</a>	ok	x
+mark8-wide-UTF8	\EF\BB\BF<?xml version="1.0" encoding="UTF8"?><a>\C3\A9\E2\82\AC</a>	ok	\C3\A9\E2\82\AC
+le-mark-UTF8	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\008\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF8	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\008\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF8	\FF\FE<?xml version="1.0" encoding="UTF8"?><a>x</a>	refused	-
+plain-UTF16	<?xml version="1.0" encoding="UTF16"?><a>x</a>	refused	-
+mark8-UTF16	\EF\BB\BF<?xml version="1.0" encoding="UTF16"?><a>x</a>	refused	-
+mark8-wide-UTF16	\EF\BB\BF<?xml version="1.0" encoding="UTF16"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF16	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF16	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\001\006\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-UTF16	\FF\FE<?xml version="1.0" encoding="UTF16"?><a>x</a>	refused	-
+plain-unicode	<?xml version="1.0" encoding="unicode"?><a>x</a>	refused	-
+mark8-unicode	\EF\BB\BF<?xml version="1.0" encoding="unicode"?><a>x</a>	refused	-
+mark8-wide-unicode	\EF\BB\BF<?xml version="1.0" encoding="unicode"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-unicode	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00n\00i\00c\00o\00d\00e\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-unicode	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00u\00n\00i\00c\00o\00d\00e\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	ok	\C3\A9\E2\82\AC
+le-mark-8bit-unicode	\FF\FE<?xml version="1.0" encoding="unicode"?><a>x</a>	refused	-
+plain-ISO-8859-1	<?xml version="1.0" encoding="ISO-8859-1"?><a>x</a>	ok	x
+mark8-ISO-8859-1	\EF\BB\BF<?xml version="1.0" encoding="ISO-8859-1"?><a>x</a>	ok	x
+mark8-wide-ISO-8859-1	\EF\BB\BF<?xml version="1.0" encoding="ISO-8859-1"?><a>\C3\A9\E2\82\AC</a>	ok	\C3\83\C2\A9\C3\A2\C2\82\C2\AC
+le-mark-ISO-8859-1	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00S\00O\00-\008\008\005\009\00-\001\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-ISO-8859-1	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00S\00O\00-\008\008\005\009\00-\001\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-ISO-8859-1	\FF\FE<?xml version="1.0" encoding="ISO-8859-1"?><a>x</a>	refused	-
+plain-US-ASCII	<?xml version="1.0" encoding="US-ASCII"?><a>x</a>	ok	x
+mark8-US-ASCII	\EF\BB\BF<?xml version="1.0" encoding="US-ASCII"?><a>x</a>	ok	x
+mark8-wide-US-ASCII	\EF\BB\BF<?xml version="1.0" encoding="US-ASCII"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-US-ASCII	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00S\00-\00A\00S\00C\00I\00I\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-US-ASCII	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00S\00-\00A\00S\00C\00I\00I\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-US-ASCII	\FF\FE<?xml version="1.0" encoding="US-ASCII"?><a>x</a>	refused	-
+plain-ANSI	<?xml version="1.0" encoding="ANSI"?><a>x</a>	refused	-
+mark8-ANSI	\EF\BB\BF<?xml version="1.0" encoding="ANSI"?><a>x</a>	refused	-
+mark8-wide-ANSI	\EF\BB\BF<?xml version="1.0" encoding="ANSI"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-ANSI	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00A\00N\00S\00I\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-ANSI	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00A\00N\00S\00I\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-ANSI	\FF\FE<?xml version="1.0" encoding="ANSI"?><a>x</a>	refused	-
+plain-windows-1252	<?xml version="1.0" encoding="windows-1252"?><a>x</a>	ok	x
+mark8-windows-1252	\EF\BB\BF<?xml version="1.0" encoding="windows-1252"?><a>x</a>	ok	x
+mark8-wide-windows-1252	\EF\BB\BF<?xml version="1.0" encoding="windows-1252"?><a>\C3\A9\E2\82\AC</a>	ok	\C3\83\C2\A9\C3\A2\E2\80\9A\C2\AC
+le-mark-windows-1252	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00w\00i\00n\00d\00o\00w\00s\00-\001\002\005\002\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-windows-1252	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00w\00i\00n\00d\00o\00w\00s\00-\001\002\005\002\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-windows-1252	\FF\FE<?xml version="1.0" encoding="windows-1252"?><a>x</a>	refused	-
+plain-IBM037	<?xml version="1.0" encoding="IBM037"?><a>x</a>	refused	-
+mark8-IBM037	\EF\BB\BF<?xml version="1.0" encoding="IBM037"?><a>x</a>	refused	-
+mark8-wide-IBM037	\EF\BB\BF<?xml version="1.0" encoding="IBM037"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-IBM037	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00B\00M\000\003\007\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-IBM037	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00I\00B\00M\000\003\007\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-IBM037	\FF\FE<?xml version="1.0" encoding="IBM037"?><a>x</a>	refused	-
+plain-nowhere	<?xml version="1.0" encoding="nowhere"?><a>x</a>	refused	-
+mark8-nowhere	\EF\BB\BF<?xml version="1.0" encoding="nowhere"?><a>x</a>	refused	-
+mark8-wide-nowhere	\EF\BB\BF<?xml version="1.0" encoding="nowhere"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-nowhere	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00n\00o\00w\00h\00e\00r\00e\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-nowhere	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00n\00o\00w\00h\00e\00r\00e\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-nowhere	\FF\FE<?xml version="1.0" encoding="nowhere"?><a>x</a>	refused	-
+plain-empty	<?xml version="1.0" encoding=""?><a>x</a>	refused	-
+mark8-empty	\EF\BB\BF<?xml version="1.0" encoding=""?><a>x</a>	refused	-
+mark8-wide-empty	\EF\BB\BF<?xml version="1.0" encoding=""?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-empty	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-empty	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-empty	\FF\FE<?xml version="1.0" encoding=""?><a>x</a>	refused	-
+plain-~UTF-8	<?xml version="1.0" encoding=" UTF-8"?><a>x</a>	refused	-
+mark8-~UTF-8	\EF\BB\BF<?xml version="1.0" encoding=" UTF-8"?><a>x</a>	refused	-
+mark8-wide-~UTF-8	\EF\BB\BF<?xml version="1.0" encoding=" UTF-8"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-~UTF-8	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00 \00U\00T\00F\00-\008\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-~UTF-8	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00 \00U\00T\00F\00-\008\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-~UTF-8	\FF\FE<?xml version="1.0" encoding=" UTF-8"?><a>x</a>	refused	-
+plain-UTF-8~	<?xml version="1.0" encoding="UTF-8 "?><a>x</a>	refused	-
+mark8-UTF-8~	\EF\BB\BF<?xml version="1.0" encoding="UTF-8 "?><a>x</a>	refused	-
+mark8-wide-UTF-8~	\EF\BB\BF<?xml version="1.0" encoding="UTF-8 "?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF-8~	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\008\00 \00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF-8~	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\008\00 \00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF-8~	\FF\FE<?xml version="1.0" encoding="UTF-8 "?><a>x</a>	refused	-
+plain-8859-1	<?xml version="1.0" encoding="8859-1"?><a>x</a>	refused	-
+mark8-8859-1	\EF\BB\BF<?xml version="1.0" encoding="8859-1"?><a>x</a>	refused	-
+mark8-wide-8859-1	\EF\BB\BF<?xml version="1.0" encoding="8859-1"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-8859-1	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\008\008\005\009\00-\001\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-8859-1	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\008\008\005\009\00-\001\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-8859-1	\FF\FE<?xml version="1.0" encoding="8859-1"?><a>x</a>	refused	-
+plain-UTF_8	<?xml version="1.0" encoding="UTF_8"?><a>x</a>	refused	-
+mark8-UTF_8	\EF\BB\BF<?xml version="1.0" encoding="UTF_8"?><a>x</a>	refused	-
+mark8-wide-UTF_8	\EF\BB\BF<?xml version="1.0" encoding="UTF_8"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF_8	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00_\008\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF_8	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00_\008\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF_8	\FF\FE<?xml version="1.0" encoding="UTF_8"?><a>x</a>	refused	-
+plain-UTF~8	<?xml version="1.0" encoding="UTF 8"?><a>x</a>	refused	-
+mark8-UTF~8	\EF\BB\BF<?xml version="1.0" encoding="UTF 8"?><a>x</a>	refused	-
+mark8-wide-UTF~8	\EF\BB\BF<?xml version="1.0" encoding="UTF 8"?><a>\C3\A9\E2\82\AC</a>	refused	-
+le-mark-UTF~8	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00 \008\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+be-mark-UTF~8	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00 \008\00"\00?\00>\00<\00a\00>\00\E9 \AC\00<\00/\00a\00>	refused	-
+le-mark-8bit-UTF~8	\FF\FE<?xml version="1.0" encoding="UTF 8"?><a>x</a>	refused	-
+marks-8-8	\EF\BB\BF\EF\BB\BF<a>x</a>	refused	-
+marks-8-8-declared	\EF\BB\BF\EF\BB\BF<?xml version="1.0" encoding="UTF-8"?><a>x</a>	refused	-
+marks-le-le	\FF\FE\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+marks-be-be	\FE\FF\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>	refused	-
+marks-le-be	\FF\FE\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>	refused	-
+mark-in-text	<a>\EF\BB\BFx</a>	ok	\EF\BB\BFx
+mark-after-root	<a>x</a>\EF\BB\BF	refused	-
+mark-only	\EF\BB\BF	refused	-
+odd-le	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00 	refused	-
+odd-le-newline	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00\0A	refused	-
+odd-le-zero	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00\00	refused	-
+odd-be	\FE\FF\00<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00	refused	-
+cut-le	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>	refused	-
+space-le	\FF\FE<\00?\00x\00m\00l\00 \00v\00e\00r\00s\00i\00o\00n\00=\00"\001\00.\000\00"\00 \00e\00n\00c\00o\00d\00i\00n\00g\00=\00"\00U\00T\00F\00-\001\006\00"\00?\00>\00<\00a\00>\00x\00<\00/\00a\00>\00 \00	ok	x
+half-pair-le	\FF\FE<\00a\00>\00=\D8<\00/\00a\00>\00	refused	-
+low-first-le	\FF\FE<\00a\00>\00\00\DE<\00/\00a\00>\00	refused	-
+pair-le	\FF\FE<\00a\00>\00=\D8\00\DE<\00/\00a\00>\00	ok	\F0\9F\98\80
+bytes-none-E9	<a>\E9</a>	refused	-
+bytes-none-C3	<a>\C3</a>	refused	-
+bytes-none-C328	<a>\C3(</a>	refused	-
+bytes-none-C080	<a>\C0\80</a>	refused	-
+bytes-none-EDA080	<a>\ED\A0\80</a>	refused	-
+bytes-none-F4908080	<a>\F4\90\80\80</a>	refused	-
+bytes-none-F09F9880	<a>\F0\9F\98\80</a>	ok	\F0\9F\98\80
+bytes-none-EFBFBE	<a>\EF\BF\BE</a>	refused	-
+bytes-none-EFBFBF	<a>\EF\BF\BF</a>	refused	-
+bytes-none-C285	<a>\C2\85</a>	ok	\C2\85
+bytes-none-7F	<a>\7F</a>	ok	\7F
+bytes-none-C280	<a>\C2\80</a>	ok	\C2\80
+bytes-none-81	<a>\81</a>	refused	-
+bytes-none-80	<a>\80</a>	refused	-
+bytes-none-FF	<a>\FF</a>	refused	-
+bytes-UTF-8-E9	<?xml version="1.0" encoding="UTF-8"?><a>\E9</a>	refused	-
+bytes-UTF-8-C3	<?xml version="1.0" encoding="UTF-8"?><a>\C3</a>	refused	-
+bytes-UTF-8-C328	<?xml version="1.0" encoding="UTF-8"?><a>\C3(</a>	refused	-
+bytes-UTF-8-C080	<?xml version="1.0" encoding="UTF-8"?><a>\C0\80</a>	refused	-
+bytes-UTF-8-EDA080	<?xml version="1.0" encoding="UTF-8"?><a>\ED\A0\80</a>	refused	-
+bytes-UTF-8-F4908080	<?xml version="1.0" encoding="UTF-8"?><a>\F4\90\80\80</a>	refused	-
+bytes-UTF-8-F09F9880	<?xml version="1.0" encoding="UTF-8"?><a>\F0\9F\98\80</a>	ok	\F0\9F\98\80
+bytes-UTF-8-EFBFBE	<?xml version="1.0" encoding="UTF-8"?><a>\EF\BF\BE</a>	refused	-
+bytes-UTF-8-EFBFBF	<?xml version="1.0" encoding="UTF-8"?><a>\EF\BF\BF</a>	refused	-
+bytes-UTF-8-C285	<?xml version="1.0" encoding="UTF-8"?><a>\C2\85</a>	ok	\C2\85
+bytes-UTF-8-7F	<?xml version="1.0" encoding="UTF-8"?><a>\7F</a>	ok	\7F
+bytes-UTF-8-C280	<?xml version="1.0" encoding="UTF-8"?><a>\C2\80</a>	ok	\C2\80
+bytes-UTF-8-81	<?xml version="1.0" encoding="UTF-8"?><a>\81</a>	refused	-
+bytes-UTF-8-80	<?xml version="1.0" encoding="UTF-8"?><a>\80</a>	refused	-
+bytes-UTF-8-FF	<?xml version="1.0" encoding="UTF-8"?><a>\FF</a>	refused	-
+bytes-US-ASCII-E9	<?xml version="1.0" encoding="US-ASCII"?><a>\E9</a>	refused	-
+bytes-US-ASCII-C3	<?xml version="1.0" encoding="US-ASCII"?><a>\C3</a>	refused	-
+bytes-US-ASCII-C328	<?xml version="1.0" encoding="US-ASCII"?><a>\C3(</a>	refused	-
+bytes-US-ASCII-C080	<?xml version="1.0" encoding="US-ASCII"?><a>\C0\80</a>	refused	-
+bytes-US-ASCII-EDA080	<?xml version="1.0" encoding="US-ASCII"?><a>\ED\A0\80</a>	refused	-
+bytes-US-ASCII-F4908080	<?xml version="1.0" encoding="US-ASCII"?><a>\F4\90\80\80</a>	refused	-
+bytes-US-ASCII-F09F9880	<?xml version="1.0" encoding="US-ASCII"?><a>\F0\9F\98\80</a>	refused	-
+bytes-US-ASCII-EFBFBE	<?xml version="1.0" encoding="US-ASCII"?><a>\EF\BF\BE</a>	refused	-
+bytes-US-ASCII-EFBFBF	<?xml version="1.0" encoding="US-ASCII"?><a>\EF\BF\BF</a>	refused	-
+bytes-US-ASCII-C285	<?xml version="1.0" encoding="US-ASCII"?><a>\C2\85</a>	refused	-
+bytes-US-ASCII-7F	<?xml version="1.0" encoding="US-ASCII"?><a>\7F</a>	ok	\7F
+bytes-US-ASCII-C280	<?xml version="1.0" encoding="US-ASCII"?><a>\C2\80</a>	refused	-
+bytes-US-ASCII-81	<?xml version="1.0" encoding="US-ASCII"?><a>\81</a>	refused	-
+bytes-US-ASCII-80	<?xml version="1.0" encoding="US-ASCII"?><a>\80</a>	refused	-
+bytes-US-ASCII-FF	<?xml version="1.0" encoding="US-ASCII"?><a>\FF</a>	refused	-
+bytes-ASCII-E9	<?xml version="1.0" encoding="ASCII"?><a>\E9</a>	refused	-
+bytes-ASCII-C3	<?xml version="1.0" encoding="ASCII"?><a>\C3</a>	refused	-
+bytes-ASCII-C328	<?xml version="1.0" encoding="ASCII"?><a>\C3(</a>	refused	-
+bytes-ASCII-C080	<?xml version="1.0" encoding="ASCII"?><a>\C0\80</a>	refused	-
+bytes-ASCII-EDA080	<?xml version="1.0" encoding="ASCII"?><a>\ED\A0\80</a>	refused	-
+bytes-ASCII-F4908080	<?xml version="1.0" encoding="ASCII"?><a>\F4\90\80\80</a>	refused	-
+bytes-ASCII-F09F9880	<?xml version="1.0" encoding="ASCII"?><a>\F0\9F\98\80</a>	refused	-
+bytes-ASCII-EFBFBE	<?xml version="1.0" encoding="ASCII"?><a>\EF\BF\BE</a>	refused	-
+bytes-ASCII-EFBFBF	<?xml version="1.0" encoding="ASCII"?><a>\EF\BF\BF</a>	refused	-
+bytes-ASCII-C285	<?xml version="1.0" encoding="ASCII"?><a>\C2\85</a>	refused	-
+bytes-ASCII-7F	<?xml version="1.0" encoding="ASCII"?><a>\7F</a>	ok	\7F
+bytes-ASCII-C280	<?xml version="1.0" encoding="ASCII"?><a>\C2\80</a>	refused	-
+bytes-ASCII-81	<?xml version="1.0" encoding="ASCII"?><a>\81</a>	refused	-
+bytes-ASCII-80	<?xml version="1.0" encoding="ASCII"?><a>\80</a>	refused	-
+bytes-ASCII-FF	<?xml version="1.0" encoding="ASCII"?><a>\FF</a>	refused	-
+bytes-ISO-8859-1-E9	<?xml version="1.0" encoding="ISO-8859-1"?><a>\E9</a>	ok	\C3\A9
+bytes-ISO-8859-1-C3	<?xml version="1.0" encoding="ISO-8859-1"?><a>\C3</a>	ok	\C3\83
+bytes-ISO-8859-1-C328	<?xml version="1.0" encoding="ISO-8859-1"?><a>\C3(</a>	ok	\C3\83(
+bytes-ISO-8859-1-C080	<?xml version="1.0" encoding="ISO-8859-1"?><a>\C0\80</a>	ok	\C3\80\C2\80
+bytes-ISO-8859-1-EDA080	<?xml version="1.0" encoding="ISO-8859-1"?><a>\ED\A0\80</a>	ok	\C3\AD\C2\A0\C2\80
+bytes-ISO-8859-1-F4908080	<?xml version="1.0" encoding="ISO-8859-1"?><a>\F4\90\80\80</a>	ok	\C3\B4\C2\90\C2\80\C2\80
+bytes-ISO-8859-1-F09F9880	<?xml version="1.0" encoding="ISO-8859-1"?><a>\F0\9F\98\80</a>	ok	\C3\B0\C2\9F\C2\98\C2\80
+bytes-ISO-8859-1-EFBFBE	<?xml version="1.0" encoding="ISO-8859-1"?><a>\EF\BF\BE</a>	ok	\C3\AF\C2\BF\C2\BE
+bytes-ISO-8859-1-EFBFBF	<?xml version="1.0" encoding="ISO-8859-1"?><a>\EF\BF\BF</a>	ok	\C3\AF\C2\BF\C2\BF
+bytes-ISO-8859-1-C285	<?xml version="1.0" encoding="ISO-8859-1"?><a>\C2\85</a>	ok	\C3\82\C2\85
+bytes-ISO-8859-1-7F	<?xml version="1.0" encoding="ISO-8859-1"?><a>\7F</a>	ok	\7F
+bytes-ISO-8859-1-C280	<?xml version="1.0" encoding="ISO-8859-1"?><a>\C2\80</a>	ok	\C3\82\C2\80
+bytes-ISO-8859-1-81	<?xml version="1.0" encoding="ISO-8859-1"?><a>\81</a>	ok	\C2\81
+bytes-ISO-8859-1-80	<?xml version="1.0" encoding="ISO-8859-1"?><a>\80</a>	ok	\C2\80
+bytes-ISO-8859-1-FF	<?xml version="1.0" encoding="ISO-8859-1"?><a>\FF</a>	ok	\C3\BF
+bytes-windows-1252-E9	<?xml version="1.0" encoding="windows-1252"?><a>\E9</a>	ok	\C3\A9
+bytes-windows-1252-C3	<?xml version="1.0" encoding="windows-1252"?><a>\C3</a>	ok	\C3\83
+bytes-windows-1252-C328	<?xml version="1.0" encoding="windows-1252"?><a>\C3(</a>	ok	\C3\83(
+bytes-windows-1252-C080	<?xml version="1.0" encoding="windows-1252"?><a>\C0\80</a>	ok	\C3\80\E2\82\AC
+bytes-windows-1252-EDA080	<?xml version="1.0" encoding="windows-1252"?><a>\ED\A0\80</a>	ok	\C3\AD\C2\A0\E2\82\AC
+bytes-windows-1252-F4908080	<?xml version="1.0" encoding="windows-1252"?><a>\F4\90\80\80</a>	ok	\C3\B4\EF\BF\BD\E2\82\AC\E2\82\AC
+bytes-windows-1252-F09F9880	<?xml version="1.0" encoding="windows-1252"?><a>\F0\9F\98\80</a>	ok	\C3\B0\C5\B8\CB\9C\E2\82\AC
+bytes-windows-1252-EFBFBE	<?xml version="1.0" encoding="windows-1252"?><a>\EF\BF\BE</a>	ok	\C3\AF\C2\BF\C2\BE
+bytes-windows-1252-EFBFBF	<?xml version="1.0" encoding="windows-1252"?><a>\EF\BF\BF</a>	ok	\C3\AF\C2\BF\C2\BF
+bytes-windows-1252-C285	<?xml version="1.0" encoding="windows-1252"?><a>\C2\85</a>	ok	\C3\82\E2\80\A6
+bytes-windows-1252-7F	<?xml version="1.0" encoding="windows-1252"?><a>\7F</a>	ok	\7F
+bytes-windows-1252-C280	<?xml version="1.0" encoding="windows-1252"?><a>\C2\80</a>	ok	\C3\82\E2\82\AC
+bytes-windows-1252-81	<?xml version="1.0" encoding="windows-1252"?><a>\81</a>	ok	\EF\BF\BD
+bytes-windows-1252-80	<?xml version="1.0" encoding="windows-1252"?><a>\80</a>	ok	\E2\82\AC
+bytes-windows-1252-FF	<?xml version="1.0" encoding="windows-1252"?><a>\FF</a>	ok	\C3\BF
+namespace-1	<a xmlns:p=""/>	refused	-
+namespace-2	<p:a xmlns:p=""/>	refused	-
+namespace-3	<a xmlns=""/>	ok	
+namespace-4	<a xmlns:p="u"><b xmlns:p=""/></a>	refused	-
+namespace-5	<a xmlns:p=''/>	refused	-
+namespace-6	<a xmlns:p=" "/>	ok	
+namespace-7	<a><b><c xmlns:p = ""/></b></a>	refused	-
+namespace-8	<?xml version="1.1"?><a xmlns:p=""/>	ok	
+namespace-9	<?xml version="1.1"?><p:a xmlns:p=""/>	refused	-
+namespace-10	<?xml version="1.1"?><p:a xmlns:p="u"><b xmlns:p=""/></p:a>	ok	
+namespace-11	<?xml version="1.1"?><p:a xmlns:p="u"><p:b xmlns:p=""/></p:a>	refused	-
+namespace-12	<a xmlns:xmlns="u"/>	refused	-
+namespace-13	<a xmlns:xmlns="http://www.w3.org/2000/xmlns/"/>	refused	-
+namespace-14	<a xmlns:p="http://www.w3.org/2000/xmlns/"/>	refused	-
+namespace-15	<a xmlns="http://www.w3.org/2000/xmlns/"/>	refused	-
+namespace-16	<a xmlns:xml="u"/>	refused	-
+namespace-17	<a xmlns:xml="http://www.w3.org/XML/1998/namespace"/>	ok	
+namespace-18	<a xmlns:p="http://www.w3.org/XML/1998/namespace"/>	refused	-
+namespace-19	<a xmlns="http://www.w3.org/XML/1998/namespace"/>	refused	-
+namespace-20	<p:a/>	refused	-
+namespace-21	<a p:b="1"/>	refused	-
+namespace-22	<xml:a/>	ok	
+namespace-23	<xmlns:a/>	refused	-
+namespace-24	<xmlns/>	ok	
+namespace-25	<a xmlns:p="u" xmlns:p="u"/>	refused	-
+namespace-26	<a xmlns="u" xmlns="u"/>	refused	-
+namespace-27	<a xmlns:p="u" xmlns:q="u" p:b="1" q:b="2"/>	refused	-
+namespace-28	<a xmlns:p="u" p:b="1" b="2"/>	ok	
+namespace-29	<a b="1" b="1"/>	refused	-
+namespace-30	<a xmlns:p="u v"/>	ok	
+namespace-31	<a xmlns:p="%zz"/>	ok	
+namespace-32	<a xmlns:xmlfoo="u"/>	ok	
+namespace-33	<a xmlns:XML="u"/>	ok	
+namespace-34	<a xmlns:="u"/>	refused	-
+namespace-35	<a:b:c xmlns:a="u"/>	refused	-
+namespace-36	<:a/>	ok	
+namespace-37	<a:/>	refused	-
+namespace-38	<a xmlns:p="u" p:q:r="1"/>	refused	-
+namespace-39	<a :b="1"/>	ok	
+namespace-40	<a b:="1"/>	refused	-
+namespace-41	<a xmlns:p="u"><p:b></p:b></a>	ok	
+namespace-42	<a xmlns:p="u" xmlns:q="u"><p:b></q:b></a>	refused	-
+namespace-43	<a xmlns:p="u"><b xmlns:p="v"/><p:c/></a>	ok	
+namespace-44	<a><b xmlns:p="v"/><p:c/></a>	refused	-
+namespace-45	<a><!-- xmlns:p="" --></a>	ok	
+namespace-46	<a><![CDATA[<b xmlns:p=""/>]]></a>	ok	<b xmlns:p=""/>
+namespace-47	<a b=" xmlns:p=''"/>	ok	
+namespace-48	<a>xmlns:p=""</a>	ok	xmlns:p=""
+markup-1	<a>]]></a>	refused	-
+markup-2	<a>]]&gt;</a>	ok	]]>
+markup-3	<a b="]]>"/>	ok	
+markup-4	<a><![CDATA[x]]]]></a>	ok	x]]
+markup-5	<a><![CDATA[x</a>	refused	-
+markup-6	<a><![cdata[x]]></a>	refused	-
+markup-7	<![CDATA[x]]><a/>	refused	-
+markup-8	<a/><![CDATA[x]]>	refused	-
+markup-9	<a><!-- a -- b --></a>	refused	-
+markup-10	<a><!-- a ---></a>	refused	-
+markup-11	<a><!----></a>	ok	
+markup-12	<a><!-- a </a>	refused	-
+markup-13	<a><!--->--></a>	ok	
+markup-14	<a/><!-- c -->	ok	
+markup-15	<a/><!-- c --> \0A<?p?>\0A	ok	
+markup-16	<a><?p?></a>	ok	
+markup-17	<a><?p x?></a>	ok	
+markup-18	<a><? p?></a>	refused	-
+markup-19	<a><?xml x?></a>	refused	-
+markup-20	<a><?XmL x?></a>	refused	-
+markup-21	<a><?p:q x?></a>	ok	
+markup-22	<a><?p x></a>	refused	-
+markup-23	<a><?1?></a>	refused	-
+markup-24	<a><??></a>	refused	-
+markup-25	<a><?p+?></a>	refused	-
+markup-26	<a b=1/>	refused	-
+markup-27	<a b/>	refused	-
+markup-28	<a b="<"/>	refused	-
+markup-29	<a b="&lt;"/>	ok	
+markup-30	<a b="1"c="2"/>	refused	-
+markup-31	<a b="1'/>	refused	-
+markup-32	<a b = "1"/>	ok	
+markup-33	<a b='"'/>	ok	
+markup-34	<a b=">"/>	ok	
+markup-35	<a / >	refused	-
+markup-36	< a/>	refused	-
+markup-37	<a></a >	ok	
+markup-38	<a></ a>	refused	-
+markup-39	<a></a b="1">	refused	-
+markup-40	<a></b>	refused	-
+markup-41	<a><b></a></b>	refused	-
+markup-42	<A></a>	refused	-
+markup-43	<a/>x	refused	-
+markup-44	x<a/>	refused	-
+markup-45	<a/><b/>	refused	-
+markup-46	<a/>&#32;	refused	-
+markup-47	<a/>\C2\A0	refused	-
+markup-48	\C2\A0<a/>	refused	-
+markup-49	<a/>\0A\09 \0D\0A	ok	
+markup-50	<a>&amp;&lt;&gt;&quot;&apos;</a>	ok	&<>"'
+markup-51	<a>&nbsp;</a>	refused	-
+markup-52	<a>&foo;</a>	refused	-
+markup-53	<a>&</a>	refused	-
+markup-54	<a>& </a>	refused	-
+markup-55	<a>&amp</a>	refused	-
+markup-56	<a b="&"/>	refused	-
+markup-57	<a b="&foo;"/>	refused	-
+markup-58	<a>&#65;&#x41;</a>	ok	AA
+markup-59	<a>&#X41;</a>	refused	-
+markup-60	<a>&#0;</a>	refused	-
+markup-61	<a>&#1;</a>	refused	-
+markup-62	<a>&#9;&#10;&#13;</a>	ok	\09\0A\0D
+markup-63	<a>&#x1F;</a>	refused	-
+markup-64	<a>&#x7F;&#x85;</a>	ok	\7F\C2\85
+markup-65	<a>&#xD800;</a>	refused	-
+markup-66	<a>&#xFFFE;</a>	refused	-
+markup-67	<a>&#xFFFF;</a>	refused	-
+markup-68	<a>&#x10FFFF;</a>	ok	\F4\8F\BF\BF
+markup-69	<a>&#x110000;</a>	refused	-
+markup-70	<a>&#x100000041;</a>	refused	-
+markup-71	<a>&#4294967361;</a>	refused	-
+markup-72	<a>&#;</a>	refused	-
+markup-73	<a>&#x;</a>	refused	-
+markup-74	<a>&# 65;</a>	refused	-
+markup-75	<a>&#65 </a>	refused	-
+markup-76	<a>&#00065;</a>	ok	A
+markup-77	<a b="&#1;"/>	refused	-
+markup-78	<a b="&#xFFFE;"/>	refused	-
+markup-79	<a>\01</a>	refused	-
+markup-80	<a>\00</a>	refused	-
+markup-81	<a>\1F</a>	refused	-
+markup-82	<a>\7F</a>	ok	\7F
+markup-83	<a>\C2\85</a>	ok	\C2\85
+markup-84	<a>\E2\80\A8</a>	ok	\E2\80\A8
+markup-85	<a>\EF\BF\BE</a>	refused	-
+markup-86	<a>\EF\BF\BF</a>	refused	-
+markup-87	<a>\EF\BF\BD</a>	ok	\EF\BF\BD
+markup-88	<a b="\01"/>	refused	-
+markup-89	<a b="\EF\BF\BE"/>	refused	-
+markup-90	<a><!-- \01 --></a>	refused	-
+markup-91	<a><!-- \EF\BF\BE --></a>	refused	-
+markup-92	<a><?p \01?></a>	refused	-
+markup-93	<a><![CDATA[\01]]></a>	refused	-
+markup-94	<a><![CDATA[\EF\BF\BE]]></a>	refused	-
+markup-95	<a\0B/>	refused	-
+markup-96	<a\C2\A0b="1"/>	refused	-
+markup-97	<a>x\0D\0Ay\0Dz</a>	ok	x\0Ay\0Az
+markup-98	<!DOCTYPE a><a/>	refused	-
+markup-99	<!DOCTYPE a [<!ENTITY e "x">]><a>&e;</a>	refused	-
+markup-100	<!doctype a><a/>	refused	-
+markup-101	<a><!DOCTYPE a></a>	refused	-
+markup-102	<!ELEMENT a ANY><a/>	refused	-
+markup-103	<a xml:space="bad"/>	ok	
+markup-104	<a xml:space="preserve"/>	ok	
+markup-105	<a xml:lang=""/>	ok	
+markup-106	<a xml:lang="??"/>	ok	
+markup-107	<a xml:id="1"/>	ok	
+markup-108	<a xml:other="1"/>	ok	
+markup-109	<1a/>	refused	-
+markup-110	<-a/>	refused	-
+markup-111	<.a/>	refused	-
+markup-112	<_a/>	ok	
+markup-113	<a.b-c_1/>	ok	
+markup-114	<a+/>	refused	-
+markup-115	<\C3\A9/>	ok	
+markup-116	<a\C2\B7/>	ok	
+markup-117	<\C2\B7a/>	refused	-
+markup-118	<a\C3\97/>	refused	-
+markup-119	<\E4\B8\AD/>	ok	
+markup-120	<a\CC\80/>	ok	
+markup-121	<\CC\80a/>	refused	-
+markup-122	<a\E2\81\B0/>	refused	-
+markup-123	<\F0\90\80\80/>	refused	-
+markup-124	<a\F0\9F\98\80/>	refused	-
+markup-125	<a \C3\A9="1"/>	ok	
+one-one-1	<?xml version="1.1"?><a>\C2\80</a>	refused	-
+one-one-2	<?xml version="1.1"?><a>\7F</a>	refused	-
+one-one-3	<?xml version="1.1"?><a>\C2\85</a>	ok	\0A
+one-one-4	<?xml version="1.1"?><a>\C2\9F</a>	refused	-
+one-one-5	<?xml version="1.1"?><a>\C2\A0</a>	ok	\C2\A0
+one-one-6	<?xml version="1.1"?><a b="\C2\86"/>	refused	-
+one-one-7	<?xml version="1.1"?><a><!-- \C2\86 --></a>	refused	-
+one-one-8	<?xml version="1.1"?><a><![CDATA[\C2\86]]></a>	refused	-
+one-one-9	<?xml version="1.1"?><a><?p \C2\86?></a>	refused	-
+one-one-10	<?xml version="1.1"?><a>&#1;</a>	ok	\01
+one-one-11	<?xml version="1.1"?><a>&#x86;</a>	ok	\C2\86
+one-one-12	<?xml version="1.1"?><a>&#0;</a>	refused	-
+one-one-13	<?xml version="1.1"?><a>\01</a>	refused	-
+one-one-14	<?xml version="1.1"?><a>\E2\80\A8</a>	ok	\0A
+one-one-15	<?xml version="1.1"?>\C2\85<a>x</a>	ok	x
+one-one-16	<?xml version="1.1"?>\E2\80\A8<a\C2\85b="1">x</a>	ok	x
+one-one-17	<?xml version="1.1"\C2\85?><a>x</a>	ok	x
+one-one-18	<?xml version="1.1" encoding="UTF-8"?><a>\C3\A9</a>	ok	\C3\A9
+one-one-19	<?xml version='1.1'?><a>x</a>	ok	x
+one-one-20	<?xml version = "1.1" ?><a>x</a>	ok	x
+one-one-21	<?xml  version="1.1"?><a>x</a>	ok	x
+one-one-22	<?xml version="1.1"?>\0D\0A<a>x\0D\0Ay</a>	ok	x\0Ay
+one-one-23	<?xml version="1.1"?><a\C3\97/>	refused	-
+one-one-24	<?xml version="1.1"?><a\E2\81\B0/>	ok	
+one-one-25	<?xml version="1.1"?><\F0\90\80\80/>	ok	
+one-one-latin1	<?xml version="1.1" encoding="ISO-8859-1"?><a>\86</a>	refused	-
+one-one-cp1252	<?xml version="1.1" encoding="windows-1252"?><a>\86</a>	ok	\E2\80\A0

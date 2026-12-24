@@ -8,6 +8,7 @@ use crate::files::{self, Embed, NotSaved, OnDisk, Target};
 use crate::findings::Findings;
 use crate::why::Why;
 use fakt_core::pdf::LoadedPdf;
+use fakt_core::registry::RulesInForce;
 use fakt_core::update_check::UpdateNotice;
 use fakt_editor::Revision;
 use fakt_views::actions::{self, AnonymizedCopy, PdfCopy, Syntax};
@@ -17,14 +18,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
-/// Names the state of a document that work is about: its text, the PDF around it, and the rules chosen. No
-/// other text of any document has the same one.
+/// Names the state of a document that work is about: its text, the PDF around it, the rules chosen, and those
+/// that apply by the date. No other text of any document has the same one.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Ticket {
     pub(crate) document: DocumentId,
     pub(crate) revision: Revision,
     pub(crate) container: u32,
     pub(crate) rules: Rules,
+    pub(crate) in_force: RulesInForce,
 }
 
 impl Ticket {
@@ -515,7 +517,11 @@ impl Session {
     /// is not what was checked any more, or not all was asked.
     pub fn save(&mut self, save: Save) -> bool {
         let is_ready = save.replaces.is_none() && (save.errors == 0 || save.allow_invalid);
-        let is_same = |d: &&mut Document| d.ticket().is_text_of(&save.ticket) && d.ticket().container == save.ticket.container;
+        // A question can stay open until other rules apply.
+        let is_same = |d: &&mut Document| {
+            let now = d.ticket();
+            now.is_text_of(&save.ticket) && now.container == save.ticket.container && now.in_force == save.ticket.in_force
+        };
         let language = self.language;
         let Some(document) = self.get(save.ticket.document).filter(is_same).filter(|_| is_ready) else { return false };
         let job = document.snapshot(language);
@@ -632,7 +638,13 @@ impl Session {
                         document.set_words(language);
                         News::Validated(ticket.document)
                     }
-                    None => News::Nothing,
+                    None => {
+                        // Other rules apply since it began. The user still waits for the findings.
+                        if self.document().map(Document::ticket).is_some_and(|now| now.in_force != ticket.in_force && Ticket { in_force: now.in_force, ..ticket } == now) {
+                            self.validate();
+                        }
+                        News::Nothing
+                    }
                 }
             }
             Work::Visual(ticket, language, result) if language == self.language => {
@@ -672,6 +684,7 @@ impl Session {
                 let Some(document) = self.get(id).filter(|d| d.ticket().is_text_of(&save.ticket)) else { return News::Nothing };
                 // Of a PDF nobody edited they are only a part: they say nothing about the PDF.
                 if document.rules == Rules::default()
+                    && document.ticket().in_force == save.ticket.in_force
                     && document.is_checked_by_text()
                     && let Some(findings) = findings
                 {

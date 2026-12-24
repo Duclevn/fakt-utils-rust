@@ -206,7 +206,6 @@ VAT rate	Taux de TVA	USt-Satz	Tipo de IVA	Btw-tarief
 Validate	Valider	Validieren	Validar	Valideren
 Validate again	Revalider	Erneut validieren	Volver a validar	Opnieuw valideren
 Validate checks this invoice with the selected rule set	Valider avec le jeu de règles choisi	Mit gewähltem Regelwerk validieren	Validar con las reglas elegidas	Valideren met gekozen regelset
-Validate the current XML with the {} rules (F5)	Valider le XML actuel avec les règles {} (F5)	Aktuelles XML mit den Regeln „{}“ validieren (F5)	Validar el XML actual con las reglas {} (F5)	Huidige XML valideren met de regels {} (F5)
 Validate your invoice	Valider la facture	Rechnung validieren	Validar factura	Factuur valideren
 Validate · {}	Valider · {}	Validieren · {}	Validar · {}	Valideren · {}
 Validating…	Validation…	Validierung…	Validando…	Valideren…
@@ -241,3 +240,11 @@ verb => Edit	Modifier	Bearbeiten	Editar	Bewerken
 {}, unsaved	{}, non enregistré	{}, ungespeichert	{}, sin guardar	{}, niet opgeslagen
 ↑↓ choose    Enter run    Esc close	↑↓ choisir    Entrée exécuter    Échap fermer	↑↓ wählen    Eingabe ausführen    Esc schließen	↑↓ elegir    Intro ejecutar    Esc cerrar	↑↓ kiezen    Enter uitvoeren    Esc sluiten
 Views of the invoice	Vues de la facture	Ansichten der Rechnung	Vistas de la factura	Weergaven van de factuur
+Search Peppol: a name, a VAT number or a participant ID (Ctrl+L)	Recherche Peppol par nom, TVA ou identifiant (Ctrl+L)	Peppol-Suche nach Name, USt-IdNr. oder ID (Strg+L)	Buscar en Peppol por nombre, NIF-IVA o ID (Ctrl+L)	Peppol doorzoeken op naam, btw-id of deelnemers-ID (Ctrl+L)
+Close Peppol code lists (Esc)	Fermer les listes de codes Peppol (Échap)	Peppol-Codelisten schließen (Esc)	Cerrar listas de códigos Peppol (Esc)	Peppol-codelijsten sluiten (Esc)
+Close About (Esc)	Fermer À propos (Échap)	Info schließen (Esc)	Cerrar Acerca de (Esc)	Over sluiten (Esc)
+Close New test invoice (Esc)	Fermer la nouvelle facture de test (Échap)	Neue Testrechnung schließen (Esc)	Cerrar nueva factura de prueba (Esc)	Nieuwe testfactuur sluiten (Esc)
+Every word must appear in a column or a detail. Esc clears.	Chaque mot doit figurer dans une colonne ou un détail. Échap pour effacer.	Jedes Wort muss in einer Spalte oder einem Detail stehen. Esc löscht die Suche.	Cada palabra debe aparecer en una columna o detalle. Esc para borrar.	Elk woord moet in een kolom of detail staan. Esc wist de invoer.
+Show the invoice rendered from its XML	Afficher la facture à partir du XML	Rechnung aus XML anzeigen	Ver factura desde XML	Factuur uit XML tonen
+Show the Factur-X PDF as it is	Afficher le PDF Factur-X tel quel	Factur-X-PDF unverändert anzeigen	Mostrar PDF Factur-X sin cambios	Factur-X-pdf ongewijzigd tonen
+Show and edit the XML	Afficher et modifier le XML	XML anzeigen und bearbeiten	Ver y editar XML	XML bekijken en bewerken

@@ -303,6 +303,30 @@ pub(super) fn extend(
         check(&format!("bis-{id}"), xml.clone());
         check(&format!("xr-{id}"), xml.replace(PEPPOL, XR));
     }
+    // The declaration alone decides whether the invoice is valid.
+    for (id, xml) in [("ubl", u), ("cii", c)] {
+        let (_, body) = xml.split_once("?>").unwrap();
+        for (name, declaration) in [
+            ("utf8", "version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\""),
+            ("latin1", "version=\"1.0\" encoding=\"ISO-8859-1\""),
+            ("cp1252", "version='1.0' encoding='windows-1252'"),
+            ("ibm850", "version=\"1.0\" encoding=\"IBM850\""),
+            ("version-1.1", "version=\"1.1\" encoding=\"UTF-8\""),
+            ("utf16", "version=\"1.0\" encoding=\"utf-16\""),
+            ("ansi", "version=\"1.0\" encoding=\"ANSI\""),
+            ("ascii", "version=\"1.0\" encoding=\"US-ASCII\""),
+            ("standalone", "version=\"1.0\" standalone=\"true\""),
+            ("version-2.0", "version=\"2.0\""),
+            ("no-version", "encoding=\"UTF-8\""),
+        ] {
+            let body = body.replacen("</", "é</", usize::from(name == "ascii"));
+            check(&format!("{id}-declares-{name}"), format!("<?xml {declaration}?>{body}"));
+        }
+        check(&format!("{id}-tab-declaration"), xml.replacen("<?xml ", "<?xml\t", 1));
+        check(&format!("{id}-empty-prefix"), xml.replacen("xmlns:", "xmlns:p=\"\" xmlns:", 1));
+        check(&format!("{id}-prefix-xmlns"), xml.replacen("xmlns:", "xmlns:xmlns=\"urn:x\" xmlns:", 1));
+        check(&format!("{id}-two-marks"), format!("\u{feff}\u{feff}{xml}"));
+    }
     let fx = c.replace(
         super::EN,
         "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",

@@ -3,7 +3,8 @@
 //! Amounts and percentages follow `NumberFormat.getCurrencyInstance` and `getPercentInstance` of the
 //! locale (en-GB: grouping with `,`, the currency symbol before the number), dates its styles.
 
-use java_compat::{Date, Decimal};
+use crate::decimal::Decimal;
+use java_compat::Date;
 
 use crate::{data, i18n};
 
@@ -152,21 +153,11 @@ pub fn date(date: &Date, style: DateStyle, locale: Locale) -> String {
     }
 }
 
-/// The digits of `d` with at least `min` and at most `max` fraction digits, grouped by three.
-fn number(d: &Decimal, min: u32, max: u32, locale: Locale) -> (bool, String) {
+/// The digits of `d` with at least `min` fraction digits, grouped by three. The callers of the Java code let
+/// `NumberFormat` write as many as there are.
+fn number(d: &Decimal, min: u32, locale: Locale) -> (bool, String) {
     let (group, point) = locale.separators();
-    let stripped = d.stripped_scale().max(0) as u32;
-    let scale = stripped.clamp(min, max.max(min));
-    let v = d.set_scale_half_even(scale);
-    let plain = v.to_plain_string();
-    let (neg, plain) = match plain.strip_prefix('-') {
-        Some(p) => (true, p.to_string()),
-        None => (false, plain),
-    };
-    let (int, frac) = match plain.split_once('.') {
-        Some((i, f)) => (i.to_string(), Some(f.to_string())),
-        None => (plain, None),
-    };
+    let (int, frac) = d.digits(min as usize);
     let mut grouped = String::new();
     let digits: Vec<char> = int.chars().collect();
     for (i, c) in digits.iter().enumerate() {
@@ -175,11 +166,11 @@ fn number(d: &Decimal, min: u32, max: u32, locale: Locale) -> (bool, String) {
         }
         grouped.push(*c);
     }
-    if let Some(f) = frac {
+    if !frac.is_empty() {
         grouped.push(point);
-        grouped.push_str(&f);
+        grouped.push_str(&frac);
     }
-    (neg && v.signum() != 0, grouped)
+    (d.is_negative(), grouped)
 }
 
 fn is_currency_symbol(c: char) -> bool {
@@ -263,12 +254,7 @@ fn currency(code: Option<&str>, locale: Locale) -> (&'static str, Option<u32>) {
 /// `PhloxFormat.amount`.
 pub fn amount(a: &Decimal, currency_code: Option<&str>, locale: Locale) -> String {
     let (symbol, digits) = currency(currency_code, locale);
-    let (min, max) = match digits {
-        Some(d) => (d, d),
-        None => (2, 2),
-    };
-    let max = max.max(a.stripped_scale().max(0) as u32);
-    let (neg, n) = number(a, min, max, locale);
+    let (neg, n) = number(a, digits.unwrap_or(2), locale);
     let minus = if neg { "-" } else { "" };
     let text = match locale {
         Locale::EnGb => format!("{minus}{symbol}{n}"),
@@ -280,8 +266,7 @@ pub fn amount(a: &Decimal, currency_code: Option<&str>, locale: Locale) -> Strin
 
 /// `PhloxFormat.percent`.
 pub fn percent(rate: &Decimal, locale: Locale) -> String {
-    let max = 2u32.max(rate.stripped_scale().max(0) as u32);
-    let (neg, n) = number(rate, 2, max, locale);
+    let (neg, n) = number(rate, 2, locale);
     let space = if matches!(locale, Locale::EnGb | Locale::Nl) { "" } else { " " };
     keep_together(&format!("{}{n}{space}%", if neg { "-" } else { "" }))
 }
@@ -363,7 +348,7 @@ mod tests {
     use super::*;
 
     fn d(s: &str) -> Decimal {
-        s.parse().unwrap()
+        Decimal::parse(s).unwrap()
     }
 
     #[test]
@@ -374,6 +359,7 @@ mod tests {
         assert_eq!(amount(&d("12.3400"), Some("USD"), Locale::EnGb), "US$\u{a0}12.34");
         assert_eq!(amount(&d("12"), Some("XYZ"), Locale::EnGb), "£\u{a0}12.00");
         assert_eq!(amount(&d("12.5"), Some("JPY"), Locale::EnGb), "JP¥\u{a0}12.5");
+        assert_eq!(amount(&d("99999999999999999999.12345678901234567890"), Some("EUR"), Locale::EnGb), "€\u{a0}99,999,999,999,999,999,999.1234567890123456789");
         assert_eq!(amount(&d("1234567"), None, Locale::EnGb), "£\u{a0}1,234,567.00");
     }
 

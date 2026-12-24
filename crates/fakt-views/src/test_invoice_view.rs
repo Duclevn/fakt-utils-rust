@@ -707,6 +707,14 @@ pub fn new_number() -> String {
     )
 }
 
+/// The time of day here, such as "14:05".
+pub fn time_of_day() -> String {
+    let now = std::time::SystemTime::now();
+    let since = now.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
+    let minutes = (since + java_compat::date::local_offset_seconds(now)).div_euclid(60);
+    format!("{:02}:{:02}", minutes.div_euclid(60).rem_euclid(24), minutes.rem_euclid(60))
+}
+
 /// Today and thirty days before it, in local time, for the issue date and the preceding invoice's date.
 pub fn today_and_month_before() -> (String, String) {
     let now = std::time::SystemTime::now();

@@ -217,7 +217,7 @@ export component AboutPage inherits Rectangle {
             padding: 16px;
             padding-top: 12px;
             spacing: 10px;
-            PageHeader { title: @tr("About Fakt-utils"); closed => { root.closed(); } }
+            PageHeader { title: @tr("About Fakt-utils"); close-tip: @tr("Close About (Esc)"); closed => { root.closed(); } }
             HorizontalLayout {
                 spacing: 16px;
                 vertical-stretch: 1;

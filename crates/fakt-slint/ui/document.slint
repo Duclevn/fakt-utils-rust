@@ -73,36 +73,46 @@ component FileTab inherits Rectangle {
     }
     if root.selected && !root.alone : Rectangle { y: parent.height; height: 2px; background: Theme.underline; }
     if keys.has-focus && Focus.ring : Rectangle { border-radius: 5px; border-width: 2px; border-color: Theme.focus; }
-    Hint { text: root.tab.tip; }
+    Hint { text: root.tab.tip; by-letter: true; }
 }
 
 // The row over the card: what is open, and what to do with it.
-export component DocumentRow inherits HorizontalLayout {
+// The buttons go to a row of their own where the first has no room for them.
+export component DocumentRow inherits Rectangle {
     in property <[DocumentTab]> tabs;
     in property <int> tab;
     // "EN 16931 (Comfort)"
     in property <string> profile;
     in property <bool> changed-text;
     in property <CheckState> check;
-    // There is no room for words on all of it.
-    in property <bool> narrow;
     // The menu that is open.
     in property <Menu> menu;
     // "Auto" or "France CTC"
     in property <string> rules;
+    in property <string> validate-tip;
+    // A name longer than this is cut before the buttons move.
+    property <length> tabs-need: root.tabs.length > 1 ? 240px : min(240px, name-words.preferred-width + 40px);
+    name-words := Text { visible: false; text: root.tabs.length > 0 ? root.tabs[0].title : ""; accessible-role: none; }
+    property <length> facts-need: 8px + (badge.visible ? badge.width + 16px : 0px) + state.preferred-width;
+    property <length> room: root.width - 16px;
+    // As wide as the buttons are at rest, so that nothing moves while a validation runs.
+    property <length> buttons-need: 2 * max(convert.own-width, rest-words.preferred-width + 75px) + 8px;
+    rest-words := Text { visible: false; text: @tr("Validate · {}", root.rules); accessible-role: none; }
+    out property <bool> two-rows: root.tabs-need + root.facts-need + 12px + root.buttons-need > root.room;
     callback run(Action);
     callback choose(int);
     callback close(int);
     callback open-menu(Menu, length, length);
 
-    height: 30px;
-    spacing: 8px;
+    height: root.two-rows ? 64px : 30px;
     // The two buttons are alike in width.
     property <length> button-width: max(split.own-width, convert.own-width);
     Rectangle {
         clip: true;
-        horizontal-stretch: 1;
-        min-width: 120px;
+        x: 4px;
+        y: 0;
+        height: 30px;
+        width: root.two-rows ? root.room : root.room - 2 * root.button-width - 16px;
         HorizontalLayout {
             x: 0;
             width: 100%;
@@ -159,7 +169,7 @@ export component DocumentRow inherits HorizontalLayout {
                 padding-left: badge.visible ? 8px : 0px;
                 alignment: center;
                 badge := Rectangle {
-                    visible: root.profile != "" && !root.narrow;
+                    visible: root.profile != "";
                     height: 19px;
                     width: self.visible ? badge-row.preferred-width : 0px;
                     border-radius: 10px;
@@ -183,7 +193,8 @@ export component DocumentRow inherits HorizontalLayout {
         }
     }
     convert := SplitButton {
-
+        x: root.width - 12px - 2 * root.button-width - 8px;
+        y: root.two-rows ? 34px : 0px;
         width: root.button-width;
         icon: Icons.convert;
         text: @tr("Convert");
@@ -200,12 +211,13 @@ export component DocumentRow inherits HorizontalLayout {
         open-menu => { root.open-menu(Menu.convert, convert.absolute-position.x, convert.absolute-position.y + convert.height); }
     }
     split := SplitButton {
-
+        x: root.width - 12px - root.button-width;
+        y: root.two-rows ? 34px : 0px;
         width: root.button-width;
         icon: Icons.validate;
-        text: root.check == CheckState.running ? @tr("Validating…") : root.narrow ? @tr("Validate") : @tr("Validate · {}", root.rules);
+        text: root.check == CheckState.running ? @tr("Validating…") : @tr("Validate · {}", root.rules);
         label: @tr("Validate · {}", root.rules);
-        tip: @tr("Validate the current XML with the {} rules (F5)", root.rules);
+        tip: root.validate-tip;
         menu-label: @tr("Rules to validate with");
         enabled: root.check != CheckState.running;
         is-open: root.menu == Menu.validate;
@@ -302,9 +314,9 @@ export component CardHeader inherits HorizontalLayout {
         accessible-role: tab-list;
         accessible-label: @tr("Views of the invoice");
         horizontal-stretch: 0;
-        if root.has-pdf : Tab { text: @tr("Original PDF"); selected: root.showing == Showing.pdf; chosen => { root.run(Action.show-pdf); } }
-        Tab { text: root.changed-text ? "XML •" : "XML"; selected: root.showing == Showing.xml; chosen => { root.run(Action.show-xml); } }
-        Tab { text: root.tight ? @tr("Visualize") : @tr("Visualize from XML"); selected: root.showing == Showing.visual; enabled: root.can-visualize; tip: root.can-visualize ? "" : root.why-not-visualize; chosen => { root.run(Action.show-visual); } }
+        if root.has-pdf : Tab { text: @tr("Original PDF"); tip: @tr("Show the Factur-X PDF as it is"); selected: root.showing == Showing.pdf; chosen => { root.run(Action.show-pdf); } }
+        Tab { text: root.changed-text ? "XML •" : "XML"; tip: @tr("Show and edit the XML"); selected: root.showing == Showing.xml; chosen => { root.run(Action.show-xml); } }
+        Tab { text: root.tight ? @tr("Visualize") : @tr("Visualize from XML"); selected: root.showing == Showing.visual; enabled: root.can-visualize; tip: root.can-visualize ? @tr("Show the invoice rendered from its XML") : root.why-not-visualize; chosen => { root.run(Action.show-visual); } }
     }
     Rectangle { horizontal-stretch: 1; }
     // What the words of the XML's tools need.

@@ -33,6 +33,8 @@ component FindBar inherits Rectangle {
     in-out property <string> what;
     in-out property <string> with;
     in property <string> status;
+    // There is what is looked for.
+    in property <bool> any;
     in-out property <bool> replacing;
     callback edited;
     callback step(bool);
@@ -67,8 +69,8 @@ component FindBar inherits Rectangle {
                 left => { root.left(); }
             }
             Text { min-width: self.preferred-width; horizontal-stretch: 0; text: root.status; color: Theme.card-soft; vertical-alignment: center; horizontal-alignment: right; }
-            SlateButton { width: 34px; icon: Icons.up; icon-size: 18px; label: @tr("Previous match (Shift+Enter)"); clicked => { root.step(false); } }
-            SlateButton { width: 34px; icon: Icons.down; icon-size: 18px; label: @tr("Next match (Enter)"); clicked => { root.step(true); } }
+            SlateButton { width: 34px; icon: Icons.up; icon-size: 18px; label: @tr("Previous match (Shift+Enter)"); enabled: root.any; clicked => { root.step(false); } }
+            SlateButton { width: 34px; icon: Icons.down; icon-size: 18px; label: @tr("Next match (Enter)"); enabled: root.any; clicked => { root.step(true); } }
             SlateButton { width: 34px; icon: Icons.close; icon-size: 18px; label: @tr("Close (Esc)"); clicked => { root.left(); } }
         }
         if root.replacing : HorizontalLayout {
@@ -84,8 +86,8 @@ component FindBar inherits Rectangle {
                 entered(back) => { root.replace(false); }
                 left => { root.left(); }
             }
-            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace"); label: @tr("Replace this match"); clicked => { root.replace(false); } }
-            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace all"); clicked => { root.replace(true); } }
+            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace"); label: @tr("Replace this match"); enabled: root.what != ""; clicked => { root.replace(false); } }
+            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace all"); enabled: root.what != ""; clicked => { root.replace(true); } }
             Rectangle { horizontal-stretch: 1; }
         }
     }
@@ -126,6 +128,7 @@ export component XmlEditor inherits Rectangle {
     in-out property <string> find-what;
     in-out property <string> find-with;
     in property <string> find-status;
+    in property <bool> find-any;
 
     // Rust asks here how wide a text is; it is not on screen.
     in property <string> probe;
@@ -449,6 +452,7 @@ export component XmlEditor inherits Rectangle {
             what <=> root.find-what;
             with <=> root.find-with;
             status: root.find-status;
+            any: root.find-any;
             replacing <=> root.replace-shown;
             edited => { root.find-edited(); }
             step(forward) => { root.find-step(forward); }

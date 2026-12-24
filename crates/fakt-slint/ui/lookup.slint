@@ -242,7 +242,7 @@ component Line inherits VerticalLayout {
                     text: root.line.value;
                     label: root.line.label + ": " + root.line.value;
                     one-word: root.line.one-word;
-                    ink: root.line.tone == Tone.none || root.line.tone == Tone.info ? Theme.text : Lookup.ink(root.line.tone);
+                    ink: root.line.tone == Tone.none ? Theme.text : root.line.tone == Tone.info ? Theme.text-soft : Lookup.ink(root.line.tone);
                 }
             }
             if root.line.more != "" : Value { text: root.line.more; font-size: Theme.small; ink: Theme.text-soft; }
@@ -262,7 +262,7 @@ component Line inherits VerticalLayout {
         Rectangle { y: 6px; height: 1px; background: Theme.line; }
     }
     if root.line.kind == LineKind.section || root.line.kind == LineKind.document : row := Rectangle {
-        height: 30px;
+        height: root.line.kind == LineKind.document ? 33px : 30px;
         border-radius: 10px;
         background: touch.has-hover ? Theme.peppol-row-hover : root.line.open ? Theme.document-open : transparent;
         accessible-role: button;
@@ -306,7 +306,7 @@ component Line inherits VerticalLayout {
         }
         if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.focus; }
         touch := TouchArea { clicked => { Lookup.toggle(root.line.key); } }
-        Hint { text: root.line.tip; }
+        Hint { text: root.line.tip; by-letter: true; }
     }
 }
 
@@ -552,12 +552,13 @@ export component LookupPanel inherits Rectangle {
                             for line in Lookup.lines : Line { line: line; label-width: min(137px, root.width * 34%); }
                         }
                     }
-                    if Lookup.nowhere != "" : VerticalLayout {
-                        Text { text: Lookup.nowhere; color: Theme.text-soft; wrap: word-wrap; }
-                        HorizontalLayout {
-                            alignment: start;
-                            PageLink { text: Lookup.nowhere-link; pad: 0px; clicked => { Lookup.search-nowhere(); } }
-                        }
+                    if Lookup.nowhere != "" : nowhere := Rectangle {
+                        // On one line where both have room.
+                        property <length> room: results.width - 44px;
+                        property <bool> one: why.preferred-width + 4px + instead.min-width <= self.room;
+                        height: self.one ? 17px : why.height + 17px;
+                        why := Text { x: 0; y: nowhere.one ? 1px : 0px; width: nowhere.one ? self.preferred-width + 1px : nowhere.room; height: self.preferred-height; text: Lookup.nowhere; color: Theme.text-soft; wrap: word-wrap; }
+                        instead := PageLink { x: nowhere.one ? why.width + 4px : 0px; y: nowhere.one ? 0px : why.height; width: min(self.min-width, nowhere.room); text: Lookup.nowhere-link; pad: 0px; clicked => { Lookup.search-nowhere(); } }
                     }
                     if Lookup.state != "" : Rectangle {
                         background: Lookup.state-tone == Tone.bad ? Theme.error-ground : Lookup.state-tone == Tone.warning ? Theme.warning-ground : Theme.surface;

@@ -31,6 +31,11 @@ fn today() -> (u16, u8, u8) {
     (d.year() as u16, d.month() as u8, d.day() as u8)
 }
 
+fn today_utc() -> (u16, u8, u8) {
+    let d = chrono::Utc::now();
+    (d.year() as u16, d.month() as u8, d.day() as u8)
+}
+
 fn parse_date(s: &str) -> Option<(u16, u8, u8)> {
     let d = s.parse::<NaiveDate>().ok()?;
     (d.to_string() == s).then_some((d.year().try_into().ok()?, d.month() as u8, d.day() as u8))
@@ -53,6 +58,15 @@ fn civil_from_days(z: i64) -> (u16, u8, u8) {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
     (y as u16, m as u8, d as u8)
+}
+
+/// Another value whenever a rule set starts to apply: what was validated before may be judged otherwise from then on.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct RulesInForce([usize; 3]);
+
+/// Which rule sets validation chooses from now, on each of the clocks it goes by.
+pub fn rules_in_force() -> RulesInForce {
+    RulesInForce([reference_date(), today(), today_utc()].map(|day| rules::all().iter().filter(|v| v.in_force_on(day)).count()))
 }
 
 /// The newest version of `newest_first` in force on `day`; the oldest when none is.
@@ -95,12 +109,7 @@ pub fn find_ves(vesid: &str) -> Option<&'static VesDef> {
             // PHIVE resolves the alias on the real clock before the reference-date fallback.
             // The registered start times are UTC midnight except France CTC
             // (local midnight). VesRegistries.inForce still uses local dates.
-            let day = if g == FRANCE_CTC_GROUP {
-                today()
-            } else {
-                let d = chrono::Utc::now();
-                (d.year() as u16, d.month() as u8, d.day() as u8)
-            };
+            let day = if g == FRANCE_CTC_GROUP { today() } else { today_utc() };
             return rules::versions(g, a).into_iter().find(|x| !x.deprecated && x.in_force_on(day));
         }
         _ => {}

@@ -1,6 +1,6 @@
 //! Validating, and what it found.
 
-use crate::app::App;
+use crate::app::{App, rules_name};
 use crate::rows::fill;
 use crate::words;
 use crate::{FindingFact, FindingRow, FindingView, clipboard};
@@ -182,10 +182,16 @@ impl App {
 
     /// What was said of the outcome is about another text, or another document, than the one there is now.
     pub fn forget_outcome(&self) {
-        let said = std::mem::take(&mut self.state.borrow_mut().validating.said);
-        if !said.is_empty() && self.ui.get_status() == said {
+        let state = &mut *self.state.borrow_mut();
+        let said = std::mem::take(&mut state.validating.said);
+        if said.is_empty() {
+            return;
+        }
+        if self.ui.get_status() == said {
             self.ui.set_status(SharedString::default());
         }
+        // The lookup would bring it back when it closes.
+        state.panel.forget(&said);
     }
 
     /// Shows the document's findings in the list, and by which rules they were found. The card goes on with
@@ -211,6 +217,7 @@ impl App {
         let versions = found.and_then(|f| Versions::from_report(lang, &f.report));
         ui.set_rules_caption(versions.as_ref().map_or("", |v| v.caption).into());
         ui.set_rules(versions.as_ref().map(|v| v.result_label.as_str()).unwrap_or_default().into());
+        ui.set_results_tip(document.map(|d| results_tip(lang, d, versions.as_ref())).unwrap_or_default().into());
         ui.set_version_name(versions.as_ref().map(|v| v.used_name.as_str()).unwrap_or_default().into());
         let several = versions.filter(Versions::show_picker);
         let (at, names) = several.map(|v| (v.selected, v.options.into_iter().map(|o| o.label.into()).collect())).unwrap_or_default();
@@ -368,6 +375,30 @@ impl App {
             self.ui.set_notice(self.language().text("app.not.copied").into());
         }
     }
+}
+
+/// By which rules, when, and what each set found, as Java says it on the button that hides the results.
+fn results_tip(lang: Language, d: &Document, versions: Option<&Versions>) -> String {
+    let Some((found, rules, at)) = d.last_run() else { return String::new() };
+    let is_current = d.check() == Check::Current;
+    let ran = report::run_summary(lang, rules_name(rules.profile), &found.report);
+    let count = |key: &str, n| lang.count(key, n);
+    let was = match (found.errors, found.warnings) {
+        (0, 0) => lang.text("passed").to_string(),
+        (0, n) => lang.format("validation.passed.with", &[&count("count.warnings", n)]),
+        (n, _) => lang.format("validation.failed.count", &[&count("count.errors", n)]),
+    };
+    let stale = |text: String| if is_current { String::new() } else { text };
+    let why = stale(why_out_of_date(lang, d).into());
+    let parts = [
+        stale(lang.format("was.format", &[&was])),
+        rules_name(rules.profile).into(),
+        versions.map(|v| v.result_label.clone()).unwrap_or_default(),
+        at.into(),
+        why.clone(),
+        if is_current { ran } else { lang.format("stale.summary", &[&why, &ran]) },
+    ];
+    parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ")
 }
 
 /// Whether the results have something to read.

@@ -11,3 +11,4 @@ num-bigint.workspace = true
 num-traits.workspace = true
 regex.workspace = true
 thiserror.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock"] }

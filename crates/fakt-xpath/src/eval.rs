@@ -63,6 +63,8 @@ impl<'d> Host<'d> for NoHost {
 pub struct Evaluator<'d, 'h> {
     pub root: XNode<'d>,
     pub vars: Vec<(Rc<str>, Rc<Seq<'d>>)>,
+    /// The variables of `vars` whose value could not be computed, by position. Only reading one is an error.
+    failed_vars: Vec<(usize, XPathError)>,
     /// The item `current()` returns.
     pub current: Option<Item<'d>>,
     pub host: &'h dyn Host<'d>,
@@ -85,6 +87,7 @@ impl<'d, 'h> Evaluator<'d, 'h> {
         Evaluator {
             root: XNode::new(doc.root()),
             vars: Vec::new(),
+            failed_vars: Vec::new(),
             current: None,
             host,
             first_node_as_string: false,
@@ -98,12 +101,25 @@ impl<'d, 'h> Evaluator<'d, 'h> {
     }
 
     pub fn push_var(&mut self, name: Rc<str>, value: Seq<'d>) {
+        let at = self.vars.len();
+        // Positions from here on belonged to variables that are gone.
+        self.failed_vars.retain(|(i, _)| *i < at);
         self.vars.push((name, Rc::new(value)));
     }
 
+    /// A variable whose value raised `error`. An XSLT processor computes a variable when it is first read,
+    /// so one that a rule never reads must not end it.
+    pub fn push_failed_var(&mut self, name: Rc<str>, error: XPathError) {
+        self.push_var(name, Vec::new());
+        self.failed_vars.push((self.vars.len() - 1, error));
+    }
+
     pub fn lookup_var(&mut self, name: &str) -> Result<Rc<Seq<'d>>, XPathError> {
-        if let Some((_, v)) = self.vars.iter().rev().find(|(n, _)| &**n == name) {
-            return Ok(v.clone());
+        if let Some(at) = self.vars.iter().rposition(|(n, _)| &**n == name) {
+            return match self.failed_vars.iter().find(|(i, _)| *i == at) {
+                Some((_, error)) => Err(error.clone()),
+                None => Ok(self.vars[at].1.clone()),
+            };
         }
         match self.host.global(self, name) {
             Some(r) => r,

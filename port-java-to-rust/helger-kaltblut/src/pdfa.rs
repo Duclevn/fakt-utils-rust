@@ -77,9 +77,11 @@ fn undeclared_properties(doc: &HybridDocument) -> Vec<String> {
     let text = d.catalog().ok().and_then(|c| dict_get(d, c, b"Metadata")).and_then(|o| as_stream(d, o)).and_then(|s| decoded(s).ok()).and_then(|b| xml_text(&b));
     let Some(x) = text.as_deref().and_then(|t| roxmltree::Document::parse(t).ok()) else { return Vec::new() };
     let rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+    // A value is an attribute, or an element with a text (comments may cut it) or an rdf:resource.
     let value = |n: roxmltree::Node<'_, '_>, ns: &str, name: &str| -> Option<String> {
         n.attribute((ns, name)).map(str::to_string).or_else(|| {
-            n.children().find(|c| c.has_tag_name((ns, name))).and_then(|c| c.text()).map(str::to_string)
+            let element = n.children().find(|c| c.has_tag_name((ns, name)))?;
+            Some(element.attribute((rdf, "resource")).map_or_else(|| element.children().filter(|t| t.is_text()).filter_map(|t| t.text()).collect(), str::to_string))
         })
     };
     // What the extension schemas describe: (namespace, name).

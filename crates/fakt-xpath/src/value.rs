@@ -90,6 +90,13 @@ impl<'d> XNode<'d> {
     pub fn name(&self) -> String {
         let local = self.local_name();
         let ns = self.namespace_uri();
+        // name() is the name as written. Two prefixes can stand for one namespace, and rules compare it.
+        if self.attribute().is_none() && self.node.is_element() {
+            let source = &self.node.document().input_text()[self.node.range()];
+            if let Some(written) = source.strip_prefix('<').and_then(|s| s.split(|c: char| c.is_ascii_whitespace() || c == '/' || c == '>').next()) {
+                return written.to_string();
+            }
+        }
         if ns.is_empty() {
             return local.to_string();
         }
@@ -118,6 +125,12 @@ impl<'d> XNode<'d> {
             NodeType::PI => self.node.pi().and_then(|p| p.value).unwrap_or("").to_string(),
         }
     }
+}
+
+/// The computer's offset from UTC, in minutes: XPath's implicit timezone, as Saxon takes it for Java.
+pub fn implicit_timezone() -> i16 {
+    static OFFSET: std::sync::OnceLock<i16> = std::sync::OnceLock::new();
+    *OFFSET.get_or_init(|| (chrono::Local::now().offset().local_minus_utc() / 60) as i16)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -178,9 +191,10 @@ impl Date {
         era * 146097 + doe - 719468
     }
 
-    /// Minutes since the epoch at the start of the day, in UTC. A date without a timezone is taken as UTC.
+    /// Minutes since the epoch at the start of the day, in UTC. A date without a timezone is in the
+    /// [`implicit_timezone`].
     pub fn instant(&self) -> i64 {
-        self.days() * 1440 - self.tz.unwrap_or(0) as i64
+        self.days() * 1440 - self.tz.unwrap_or_else(implicit_timezone) as i64
     }
 
     pub fn to_string(&self) -> String {

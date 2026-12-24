@@ -625,10 +625,10 @@ impl<'p, 'd> Run<'p, 'd> {
                 return Err(SchematronError::Stopped);
             }
             match op {
-                Op::Var(name, v) => {
-                    let value = eval_var(ev, v, &focus).map_err(|e| rt(name, e))?;
-                    ev.push_var(name.clone(), value);
-                }
+                Op::Var(name, v) => match eval_var(ev, v, &focus) {
+                    Ok(value) => ev.push_var(name.clone(), value),
+                    Err(error) => ev.push_failed_var(name.clone(), error),
+                },
                 Op::Check(c) => {
                     let id = c.attrs.iter().find(|(k, _)| k == "id")
                         .map(|(_, v)| text_value(ev, v, &focus)).transpose().map_err(|e| rt("id", e))?;

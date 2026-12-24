@@ -40,7 +40,7 @@ export enum Action {
     zoom-reset,
     fold-all,
     unfold-all,
-    // Closes the tab on screen: a converted invoice, or the opened one with all there is.
+    // Closes the tab on screen when it is a converted invoice.
     close-tab,
     new-test-invoice,
     convert-to-cii,
@@ -121,12 +121,41 @@ export component Entering inherits Rectangle {
     @children
 }
 
+// Twelve spots that light up one after the other, on a ring that turns slowly the other way. It turns where the system
+// has its animations off too, as Java's does: it says that work goes on.
+export component Turning inherits Rectangle {
+    in property <length> size: 48px;
+    in property <color> ink: Theme.accent;
+    width: root.size;
+    height: root.size;
+    property <int> at;
+    Timer { interval: 100ms; running: true; triggered => { root.at = Math.mod(root.at + 1, 156); } }
+    // Paths: the edges of a rectangle lie on whole pixels, and a small spot would be a square.
+    for i in 12 : Path {
+        property <angle> turn: i * 30deg - root.at * 360deg / 39;
+        property <float> cx: 26 + 22.5 * Math.cos(self.turn);
+        property <float> cy: 26 + 22.5 * Math.sin(self.turn);
+        width: 100%;
+        height: 100%;
+        viewbox-width: 52;
+        viewbox-height: 52;
+        fill: root.ink.with-alpha(1 - Math.mod(root.at - i + 156, 12) * 0.8 / 11);
+        MoveTo { x: cx - 3.5; y: cy; }
+        ArcTo { x: cx + 3.5; y: cy; radius-x: 3.5; radius-y: 3.5; sweep: true; }
+        ArcTo { x: cx - 3.5; y: cy; radius-x: 3.5; radius-y: 3.5; sweep: true; }
+        Close { }
+    }
+}
+
 component TipBox inherits Rectangle {
     in property <string> text;
-    width: min(words.preferred-width + 18px, 420px);
+    width: min(words.preferred-width + 18px, 360px);
     height: rows.preferred-height;
     background: Theme.tip;
     border-radius: Theme.corner;
+    drop-shadow-blur: 10px;
+    drop-shadow-offset-y: 3px;
+    drop-shadow-color: Theme.contrast ? transparent : #00000080;
     rows := VerticalLayout {
         padding: 7px;
         padding-left: 9px;
@@ -136,13 +165,23 @@ component TipBox inherits Rectangle {
 }
 
 // Explains what the pointer rests on. For the whole of what it is put into.
+// Slint draws a light box with an edge of its own under a tooltip, as large as what is in it wants to be. That box is
+// kept a little smaller than the tip, which hides it.
 export component Hint inherits Rectangle {
     in property <string> text;
     x: 0;
     y: 0;
     width: 100%;
     height: 100%;
-    if root.text != "" : Rectangle { Tooltip { TipBox { text: root.text; } } }
+    if root.text != "" : Rectangle {
+        Tooltip {
+            Rectangle {
+                preferred-width: tip.width - 4px;
+                preferred-height: tip.height - 4px;
+                tip := TipBox { x: -2px; y: -2px; text: root.text; }
+            }
+        }
+    }
 }
 
 // A flat button with a text, an icon or both. It takes the keyboard's focus with Tab.

@@ -2,11 +2,11 @@
 
 use crate::app::App;
 use crate::rows::fill;
+use crate::words;
 use crate::{FindingFact, FindingRow, FindingView, clipboard};
 use fakt_app::findings::Set;
 use fakt_app::{Check, Document, DocumentId, Findings, Rules, Showing};
 use fakt_core::report::{ValidationIssue, ValidationLayer, XSD_CODE};
-use fakt_core::validate::ValidationProfile;
 use fakt_editor::Level;
 use fakt_views::elements::{self, Target};
 use fakt_views::findings::ValidationSet;
@@ -31,6 +31,8 @@ pub struct Validating {
     asked: bool,
     started: Option<Instant>,
     took: Duration,
+    /// What the status line was told of the outcome.
+    said: SharedString,
     pause: slint::Timer,
     glance: slint::Timer,
 }
@@ -168,15 +170,22 @@ impl App {
                 if any {
                     self.ui.set_drawer_open(true);
                 }
-                if let Some((d, f)) = state.session.document().and_then(|d| Some((d, d.findings()?))) {
-                    let name = if d.rules().profile == ValidationProfile::FranceCtc { "France CTC" } else { "Auto" };
-                    let counts = format!("{}, {}", lang.count("count.errors", f.errors), lang.count("count.warnings", f.warnings));
-                    self.ui.set_status(lang.format("validation.finished.format", &[name, &counts]).into());
+                if let Some(outcome) = state.session.document().and_then(|d| words::outcome(lang, d)) {
+                    v.said = outcome.into();
+                    self.ui.set_status(v.said.clone());
                 }
             }
         }
         self.show_findings();
         self.refresh();
+    }
+
+    /// What was said of the outcome is about another text, or another document, than the one there is now.
+    pub fn forget_outcome(&self) {
+        let said = std::mem::take(&mut self.state.borrow_mut().validating.said);
+        if !said.is_empty() && self.ui.get_status() == said {
+            self.ui.set_status(SharedString::default());
+        }
     }
 
     /// Shows the document's findings in the list, and by which rules they were found. The card goes on with

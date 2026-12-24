@@ -94,7 +94,8 @@ impl App {
             self.switch(first.document());
         }
         let (tickets, names): (Vec<_>, Vec<_>) = asked.into_iter().unzip();
-        let words = words::save_first(self.language(), &after, &names);
+        let has_file = self.state.borrow().session.documents().iter().any(|d| d.id() == tickets[0].document() && d.path().is_some());
+        let words = words::save_first(self.language(), &after, &names, has_file);
         self.ask(Question::Leave(after, tickets), words);
     }
 
@@ -124,10 +125,11 @@ impl App {
         }
     }
 
-    /// Ctrl+W: a converted invoice alone, or all that is open.
+    /// Ctrl+W: a converted invoice. As in Java the opened one stays, and all that was made from it.
     pub fn close_tab(self: &Rc<Self>) {
-        let made = self.with_document(|d| d.made().is_some().then(|| d.id())).flatten();
-        self.leave(made.map_or(After::Close, After::CloseOne));
+        if let Some(made) = self.with_document(|d| d.made().is_some().then(|| d.id())).flatten() {
+            self.leave(After::CloseOne(made));
+        }
     }
 
     // Questions.
@@ -423,14 +425,11 @@ impl App {
 
     pub fn news(self: &Rc<Self>, news: News) {
         let lang = self.language();
-        // What the user would have waited for came: there is nothing left to ask about it, and the app can end.
+        // What the user would have waited for came: there is nothing left to ask about it. Nobody said yes to
+        // leaving, so the app stays.
         let is_over = {
             let state = &mut *self.state.borrow_mut();
-            let is_over = state.session.task().is_none() && state.question.take_if(|q| matches!(q, Question::Busy)).is_some();
-            if is_over {
-                state.after = Some(After::Quit);
-            }
-            is_over
+            state.session.task().is_none() && state.question.take_if(|q| matches!(q, Question::Busy)).is_some()
         };
         if is_over {
             self.end_dialog();

@@ -12,6 +12,7 @@ use fakt_editor::{LineEnd, Revision, View};
 use fakt_views::Language;
 use fakt_views::actions::Syntax;
 use fakt_views::findings::ValidationSet;
+use std::hash::{DefaultHasher, Hash, Hasher};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -55,6 +56,27 @@ struct About<T> {
     what: T,
 }
 
+/// Tells one text from another without keeping it: a large invoice is in memory often enough.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Print {
+    bytes: usize,
+    hashes: [u64; 2],
+}
+
+impl Print {
+    fn of(text: &str) -> Print {
+        let hash = |salt: u8| {
+            let mut hasher = DefaultHasher::new();
+            (salt, text).hash(&mut hasher);
+            hasher.finish()
+        };
+        Print { bytes: text.len(), hashes: [hash(0), hash(1)] }
+    }
+    fn is_of(&self, text: &str) -> bool {
+        self.bytes == text.len() && *self == Print::of(text)
+    }
+}
+
 /// An invoice the app converted from another.
 #[derive(Clone, Debug)]
 pub struct Made {
@@ -87,6 +109,8 @@ pub struct Document {
     /// The text they were made from.
     facts_of: Revision,
     saved: Revision,
+    /// Of the text of `saved`, when that is known.
+    saved_print: Option<Print>,
     /// The user asked for a validation, so later texts are checked too.
     pub(crate) follow: bool,
     checked: Option<About<Arc<Findings>>>,
@@ -137,6 +161,7 @@ impl Document {
         Document {
             id: DocumentId::next(),
             saved: view.buffer.revision(),
+            saved_print: Some(Print::of(view.buffer.text())),
             showing: Showing::Xml,
             rules: Rules::default(),
             are_rules_chosen: false,
@@ -333,6 +358,7 @@ impl Document {
         }
         self.ours = true;
         self.pdf = pdf;
+        self.saved_print = (self.view.buffer.revision() == ticket.revision).then(|| Print::of(self.view.buffer.text()));
         self.saved = ticket.revision;
     }
 
@@ -386,8 +412,12 @@ impl Document {
     }
 
     /// To be called after every change of the text. Undoing back to the text that was validated brings its
-    /// findings back in force, at their first places.
+    /// findings back in force, at their first places. Typing back to the saved text is as good as undoing: nothing
+    /// is unsaved then.
     pub(crate) fn text_changed(&mut self) {
+        if self.is_edited() && self.saved_print.is_some_and(|p| p.is_of(self.view.buffer.text())) {
+            self.view.buffer.is_again(self.saved);
+        }
         match (&self.checked, self.check()) {
             (Some(c), Check::Current) if self.marks_moved => {
                 self.view.buffer.set_marks(c.what.marks());

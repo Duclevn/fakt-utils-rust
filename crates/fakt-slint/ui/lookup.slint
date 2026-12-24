@@ -1,5 +1,5 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { FlatButton, PageLink, Field, Choice, CopyButton, Value, Scroll, PartTab, Hint, OutlineButton, Focus } from "controls.slint";
+import { Turning, FlatButton, PageLink, Field, Choice, CopyButton, Value, Scroll, PartTab, Hint, OutlineButton, Focus } from "controls.slint";
 
 // How something stands: by a colour, and by words beside it.
 export enum Tone { none, good, warning, bad, info, busy }
@@ -125,12 +125,20 @@ component RoundButton inherits FlatButton {
     corner: 14.5px;
 }
 
+component TileMark inherits Rectangle {
+    in property <Tone> tone;
+    width: 14px;
+    height: 14px;
+    if root.tone == Tone.busy : Turning { size: 14px; ink: Theme.peppol; }
+    if root.tone != Tone.busy : Icon { size: 14px; commands: Lookup.icon(root.tone); fill: Lookup.ink(root.tone); }
+}
+
 component Tile inherits Rectangle {
     in property <NetworkTile> tile;
     in property <bool> selected;
     // The state stands beside the name, not under it.
     in property <bool> flat;
-    // A mark goes with the state.
+    // A mark goes with the state; while that is asked for, always.
     in property <bool> marked;
     callback chosen;
     horizontal-stretch: 1;
@@ -163,10 +171,11 @@ component Tile inherits Rectangle {
         spacing: 8px;
         Text { text: root.tile.name; color: root.selected ? Theme.peppol-ink : Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
         HorizontalLayout {
+            horizontal-stretch: 0;
             spacing: 4px;
-            if root.marked : VerticalLayout {
+            if root.marked || root.tile.tone == Tone.busy : VerticalLayout {
                 alignment: center;
-                Icon { size: 14px; commands: Lookup.icon(root.tile.tone); fill: Lookup.ink(root.tile.tone); }
+                TileMark { tone: root.tile.tone; }
             }
             Text { text: root.tile.state; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
         }
@@ -182,7 +191,7 @@ component Tile inherits Rectangle {
             spacing: 4px;
             VerticalLayout {
                 alignment: center;
-                Icon { size: 14px; commands: Lookup.icon(root.tile.tone); fill: Lookup.ink(root.tile.tone); }
+                TileMark { tone: root.tile.tone; }
             }
             Text { text: root.tile.state; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
         }

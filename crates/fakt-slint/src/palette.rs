@@ -140,8 +140,8 @@ impl App {
         add(text("save.changes"), "file write", "Ctrl+S", because(!has_changes, "there.are.no.unsaved.changes"), go(Action::Save));
         add(text("save.as"), "file write copy", "Ctrl+Shift+S", invoice(), go(Action::SaveAs));
         add(text("print"), "pdf", "Ctrl+P", self.why_not_print(), go(Action::Print));
-        add(text("close.invoice"), "file", if is_made { "" } else { "Ctrl+W" }, invoice(), go(Action::Close));
-        add(text("close.result.tab"), "converted output", if is_made { "Ctrl+W" } else { "" }, if is_made { String::new() } else { text("no.result.tab.is.selected") }, go(Action::CloseTab));
+        add(text("close.invoice"), "file", "", invoice(), go(Action::Close));
+        add(text("close.result.tab"), "converted output", "Ctrl+W", if is_made { String::new() } else { text("no.result.tab.is.selected") }, go(Action::CloseTab));
         for profile in [ValidationProfile::Default, ValidationProfile::FranceCtc] {
             let name = crate::app::rules_name(profile);
             // F5 goes by the rules chosen last, so it stands beside those. A new invoice starts with the default ones.

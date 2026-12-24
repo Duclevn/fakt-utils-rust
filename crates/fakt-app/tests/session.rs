@@ -638,6 +638,16 @@ fn each_open_document_keeps_its_own_results_and_file() {
     assert_eq!((d.path(), d.is_changed()), (Some(target.as_path()), false));
     app.s.close_one(output);
     assert_eq!(app.d().id(), invoice);
+    // The one before a closed one comes, and not always the invoice.
+    let others = ["x.xml", "y.xml"].map(|name| {
+        app.s.add(Document::generated(made(name), "<a/>".into()));
+        app.d().id()
+    });
+    app.s.close_one(others[1]);
+    assert_eq!(app.d().id(), others[0]);
+    app.s.switch(invoice);
+    app.s.close_one(others[0]);
+    assert_eq!(app.d().id(), invoice);
     app.s.add(Document::generated(made("x.xml"), "<a/>".into()));
     app.s.close_one(invoice);
     assert!(app.s.documents().is_empty());
@@ -726,6 +736,37 @@ fn a_pdf_nobody_edited_is_validated_whole_and_copied_whole() {
     app.write(" ");
     app.validate();
     assert!(!app.codes().iter().any(|c| c.starts_with("VERAPDF-")), "{:?}", app.codes());
+}
+
+#[test]
+fn typing_back_to_the_saved_text_leaves_nothing_unsaved() {
+    let folder = Folder::new("back");
+    let mut app = App::new();
+    app.open(&folder.file("in.pdf", invoice_pdf("BACK"))).unwrap();
+    app.validate();
+    app.write("x");
+    assert!(app.d().is_edited() && app.d().check() == Check::OutOfDate);
+    app.command(Command::Backspace { word: false });
+    let d = app.d();
+    assert!(!d.is_edited() && !d.is_changed(), "the text is the file's again");
+    assert_eq!(d.check(), Check::Current, "and the findings about the whole PDF count again");
+    assert!(!app.s.is_validation_due());
+    // As long as the saved one, and another.
+    app.change("BACK", "BACH");
+    assert!(app.d().is_edited());
+    app.change("BACH", "BACK");
+    assert!(!app.d().is_edited());
+    app.command(Command::Undo);
+    assert!(app.d().is_edited() && app.d().view.buffer.text().contains("BACH"));
+    app.command(Command::Redo);
+    assert!(!app.d().is_edited());
+    // What counts is the text that was saved last.
+    app.change("BACK", "NEXT");
+    app.save(Kind::Invoice, Some(&folder.0.join("out.pdf"))).unwrap();
+    app.change("NEXT", "BACK");
+    assert!(app.d().is_edited());
+    app.change("BACK", "NEXT");
+    assert!(!app.d().is_edited());
 }
 
 #[test]

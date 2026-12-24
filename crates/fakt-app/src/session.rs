@@ -349,10 +349,12 @@ impl Session {
         if self.documents.first().is_some_and(|d| d.id() == id) {
             return self.close();
         }
+        let Some(i) = self.documents.iter().position(|d| d.id() == id) else { return };
         self.stop_for(|t| t.document == id);
-        self.documents.retain(|d| d.id() != id);
+        self.documents.remove(i);
         if self.current == Some(id) {
-            self.current = self.documents.first().map(Document::id);
+            // The one before it; the invoice itself is always there.
+            self.current = Some(self.documents[i - 1].id());
         }
     }
 

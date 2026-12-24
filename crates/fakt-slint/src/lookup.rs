@@ -578,7 +578,7 @@ fn lookup_shown(lang: Language, lookup: &Lookup, d: Option<&Document>, turned: &
     let view = answer.map(|a| peppol_view::lookup_view(lang, a.clone(), Some(fits(a, d, true))));
     let counts = match &view {
         Some(v) => [String::new(), String::new(), v.result.discovery_details.business_entities.len().to_string(), v.documents.len().to_string()],
-        None => Default::default(),
+        None => [String::new(), String::new(), "0".into(), "0".into()],
     };
     let mut to = Shown {
         is: LookupShown::Participant,
@@ -804,6 +804,11 @@ fn tone(status: Lifecycle) -> Tone {
     }
 }
 
+/// The ID of a document type for a tooltip: it breaks before its "##" or where the line is full, and not at every hyphen.
+fn in_lines(id: &str) -> String {
+    id.replace('-', "-\u{2060}").replace("##", "\u{200b}##")
+}
+
 fn document_lines(lang: Language, documents: &[DocumentView], turned: &HashSet<String>) -> Vec<LookupLine> {
     if documents.is_empty() {
         return vec![fact("", lang.text("no.document.type.details.returned"))];
@@ -824,7 +829,7 @@ fn document_lines(lang: Language, documents: &[DocumentView], turned: &HashSet<S
             key: (&*key).into(),
             open: is_open,
             what: (&*d.accessible_text).into(),
-            tip: format!("{}\n{}", d.name, d.document_type).into(),
+            tip: format!("{}\n{}", d.name, in_lines(&d.document_type)).into(),
             ..LookupLine::default()
         });
         if !is_open {
@@ -914,7 +919,7 @@ fn search_shown(lang: Language, search: &Search) -> Shown {
                 DirectoryStatus::Failed => lang.text("search.failed").into(),
             },
         };
-        NetworkTile { name: name(lang, e).into(), label: lang.format("environment.tile", &[name(lang, e), &state]).into(), state: state.into(), tone: Tone::None }
+        NetworkTile { name: name(lang, e).into(), label: lang.format("environment.tile", &[name(lang, e), &state]).into(), state: state.into(), tone: if search.found(e).is_none() { Tone::Busy } else { Tone::None } }
     });
     let mut to = Shown {
         is: LookupShown::Search,
@@ -1054,6 +1059,11 @@ mod tests {
             assert_eq!(text_to_look_up(nothing, "", 0), None);
         }
         assert_eq!(text_to_look_up(&"a".repeat(201), "", 0), None);
+    }
+
+    #[test]
+    fn the_id_of_a_document_type_breaks_before_its_customization() {
+        assert_eq!(in_lines("busdox-docid::a##b::1"), "busdox-\u{2060}docid::a\u{200b}##b::1");
     }
 
     #[test]

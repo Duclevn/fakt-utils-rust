@@ -244,7 +244,7 @@ impl App {
         self.ui.set_language(language.code().to_uppercase().into());
         self.state.borrow_mut().overview.forget();
         self.show_findings();
-        self.translate_find();
+        self.count_again();
         self.translate_lookup();
         self.translate_code_lists();
         self.translate_test_invoice();

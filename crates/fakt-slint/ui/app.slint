@@ -219,8 +219,26 @@ export component AppWindow inherits Window {
     callback find-replace <=> editor.find-replace;
     callback find-left <=> editor.find-left;
 
-    public function focus-text() { editor.focus-text(); }
-    public function focus-pages() { page-view.take-focus(); }
+    // The results give way to the find bar, which would else open out of sight.
+    property <bool> is-find-cramped: root.find-shown && root.drawer-open && root.showing == Showing.xml && root.page == Page.none && editor.text-height < editor.find-room;
+    changed is-find-cramped => {
+        if root.is-find-cramped {
+            root.drawer-open = false;
+            root.results-maximized = false;
+        }
+    }
+    // Maximized results leave no room to the document. What has no height gets no keys, and then no shortcut works
+    // either, so the keyboard goes where the room is: 1 to the list, 2 to the window when nothing is listed.
+    property <int> keys-of-results: !root.results-maximized || !root.drawer-open || root.page != Page.none ? 0 : root.findings.length > 0 && root.check != CheckState.failed ? 1 : 2;
+    changed keys-of-results => {
+        if root.page == Page.none {
+            if root.showing != Showing.xml { root.focus-pages(); } else if root.keys-of-results == 0 && root.find-shown { editor.focus-find(); } else { root.focus-text(); }
+        }
+    }
+    function focus-results() { if root.keys-of-results == 1 { drawer.take-focus(); } else { keys.focus(); } }
+
+    public function focus-text() { if root.keys-of-results > 0 { root.focus-results(); } else { editor.focus-text(); } }
+    public function focus-pages() { if root.keys-of-results > 0 { root.focus-results(); } else { page-view.take-focus(); } }
     public function focus-start() { keys.focus(); }
     public function focus-lookup() { panel.take-focus(); }
     function open-menu-at(menu: Menu, x: length, y: length) {

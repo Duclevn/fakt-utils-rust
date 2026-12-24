@@ -5,6 +5,10 @@ use fakt_editor::search::{Finder, Found};
 use fakt_editor::view::Applied;
 use slint::SharedString;
 use std::rc::Rc;
+use std::time::Duration;
+
+/// What is looked for is counted again this long after the last edit.
+const PAUSE: Duration = Duration::from_millis(200);
 
 impl App {
     pub fn open_find(self: &Rc<Self>, replace: bool) {
@@ -24,8 +28,21 @@ impl App {
         self.focus();
     }
 
-    /// Says how many there are in the language there is now.
-    pub fn translate_find(&self) {
+    /// After an edit there can be more or fewer of what is looked for. The caret stays.
+    pub fn count_soon(self: &Rc<Self>) {
+        if !self.ui.get_find_shown() {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        self.state.borrow().recount.start(slint::TimerMode::SingleShot, PAUSE, move || {
+            if let Some(app) = weak.upgrade().filter(|app| app.ui.get_find_shown()) {
+                app.count_again();
+            }
+        });
+    }
+
+    /// Says how many there are now, and in the language there is now.
+    pub fn count_again(&self) {
         let found = {
             let State { session, finder, .. } = &mut *self.state.borrow_mut();
             session.document().filter(|_| finder.is_active()).map(|d| finder.found(&d.view.buffer))
@@ -39,7 +56,8 @@ impl App {
         self.ui.set_find_status(match found {
             _ if what.is_empty() => SharedString::default(),
             Found { count: 0, .. } => self.language().text("no.matches").into(),
-            Found { current, count } => slint::format!("{current} / {count}"),
+            // As in Java the first one counts while none is selected.
+            Found { current, count } => slint::format!("{} / {count}", current.max(1)),
         });
     }
 

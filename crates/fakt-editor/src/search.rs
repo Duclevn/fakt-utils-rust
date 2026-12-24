@@ -7,40 +7,48 @@ fn lower(c: char) -> impl Iterator<Item = char> {
     c.to_lowercase()
 }
 
-/// The end of a match of `what` (lower case) at the start of `text`.
-fn match_here(text: &str, what: &str) -> Option<usize> {
-    let mut want = what.chars().peekable();
-    for (i, c) in text.char_indices() {
-        if want.peek().is_none() {
-            return Some(i);
-        }
-        for l in lower(c) {
-            if want.next() != Some(l) {
-                return None;
-            }
-        }
-    }
-    want.peek().is_none().then_some(text.len())
-}
-
-/// Every match, in order and apart.
+/// Every match, in order and apart. The time does not depend on what is looked for (Knuth, Morris and Pratt).
 pub fn find_all(text: &str, what: &str) -> Vec<Range<usize>> {
-    let what: String = what.chars().flat_map(lower).collect();
-    let Some(first) = what.chars().next() else { return vec![] };
-    let mut out = vec![];
-    let mut from = 0;
-    if what.is_ascii() {
-        // The same places in both texts, and a search whose time does not depend on what is looked for.
+    let what: Vec<char> = what.chars().flat_map(lower).collect();
+    if what.is_empty() {
+        return vec![];
+    }
+    if what.iter().all(char::is_ascii) {
+        // The same places in both texts.
+        let what: String = what.into_iter().collect();
         return text.to_ascii_lowercase().match_indices(&what).map(|(at, m)| at..at + m.len()).collect();
     }
-    while let Some(k) = text[from..].find(|c: char| lower(c).next() == Some(first)) {
-        let at = from + k;
-        match match_here(&text[at..], &what) {
-            Some(len) => {
-                out.push(at..at + len);
-                from = at + len;
+    // How much of the start of `what` its first letters up to each one end with.
+    let mut shorter = vec![0; what.len()];
+    for i in 1..what.len() {
+        let mut n = shorter[i - 1];
+        while n > 0 && what[i] != what[n] {
+            n = shorter[n - 1];
+        }
+        shorter[i] = n + usize::from(what[i] == what[n]);
+    }
+    let mut out = vec![];
+    // How many letters fit so far, and where each of the last ones stands: nothing inside a letter that is more
+    // than one in lower case, because no match begins there.
+    let (mut fit, mut letters, mut starts) = (0, 0, vec![None; what.len()]);
+    for (at, c) in text.char_indices() {
+        for (i, l) in lower(c).enumerate() {
+            starts[letters % what.len()] = (i == 0).then_some(at);
+            letters += 1;
+            while fit > 0 && l != what[fit] {
+                fit = shorter[fit - 1];
             }
-            None => from = at + text[at..].chars().next().map_or(1, char::len_utf8),
+            fit += usize::from(l == what[fit]);
+            if fit == what.len() {
+                // The oldest of the kept ones is the first of the match, which ends with a whole letter.
+                fit = match starts[letters % what.len()] {
+                    Some(start) if i + 1 == lower(c).count() => {
+                        out.push(start..at + c.len_utf8());
+                        0
+                    }
+                    _ => shorter[fit - 1],
+                };
+            }
         }
     }
     out
@@ -153,6 +161,52 @@ mod tests {
         assert_eq!(find_all("ab", "abc"), []);
         assert_eq!(find_all("é", "éa"), []);
         assert_eq!(find_all("été", "é"), [0..2, 3..5]);
+        // "İ" is two letters in lower case: a match has all of it or nothing.
+        assert_eq!(find_all("aİb", "İ"), [1..3]);
+        assert_eq!(find_all("aİb", "\u{307}b"), []);
+        assert_eq!(find_all("xéxéxéy", "éxéy"), [4..10]);
+    }
+
+    /// Every place, looked at one by one.
+    fn find_slowly(text: &str, what: &str) -> Vec<Range<usize>> {
+        let what: String = what.chars().flat_map(lower).collect();
+        let (mut out, mut from) = (vec![], 0);
+        for (at, _) in text.char_indices() {
+            let ends = text[at..].char_indices().map(|(i, c)| at + i + c.len_utf8());
+            if at >= from
+                && let Some(end) = ends.take(what.len()).find(|end| text[at..*end].chars().flat_map(lower).eq(what.chars()))
+            {
+                out.push(at..end);
+                from = end;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn finds_what_looking_at_every_place_finds() {
+        let mut seed = 11u64;
+        let mut random = move |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        let letters = ["a", "é", "É", "İ", "i", "\u{307}", "漢"];
+        for _ in 0..4000 {
+            let mut some = |n: usize| (0..random(n)).map(|_| letters[random(letters.len())]).collect::<String>();
+            let (text, what) = (some(30), some(5));
+            assert_eq!(find_all(&text, &what), if what.is_empty() { vec![] } else { find_slowly(&text, &what) }, "{what:?} in {text:?}");
+        }
+    }
+
+    #[test]
+    fn a_long_text_that_almost_fits_takes_no_longer() {
+        let (text, what) = ("A".repeat(4 << 20), "A".repeat(4096) + "é");
+        let started = std::time::Instant::now();
+        assert_eq!(find_all(&text, &what), []);
+        // Letter by letter at every place it takes minutes.
+        assert!(started.elapsed().as_secs() < 20, "{:?}", started.elapsed());
     }
 
     #[test]

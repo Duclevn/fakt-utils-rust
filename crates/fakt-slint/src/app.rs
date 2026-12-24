@@ -69,6 +69,8 @@ pub struct State {
     pub choosing: bool,
     pub viewer: Option<Viewer>,
     release: slint::Timer,
+    /// Until what is looked for is counted again.
+    pub recount: slint::Timer,
     pub settings: Settings,
     pub overview: overview::Shown,
     pub lookups: Lookups,
@@ -133,6 +135,7 @@ impl App {
             choosing: false,
             viewer: None,
             release: slint::Timer::default(),
+            recount: slint::Timer::default(),
             settings,
             overview: overview::Shown::default(),
             lookups: Lookups::new(Live, move |answer| send_answer(Message::Peppol(answer))),
@@ -358,7 +361,12 @@ impl App {
                 return EventResult::Accept;
             }
             let Some(action) = keyboard::shortcut(&event.text, mods) else { return EventResult::Reject };
-            app.guarded(|| app.do_action(action));
+            // The code lists have a search of their own, which takes the keyboard with the page.
+            if action == Action::Find && app.ui.get_page() == Page::CodeLists && !app.is_held(&app.state.borrow()) {
+                app.focus();
+            } else {
+                app.guarded(|| app.do_action(action));
+            }
             EventResult::Accept
         });
         let weak = Rc::downgrade(self);
@@ -501,6 +509,8 @@ impl App {
                     state.session.text_changed();
                 }
                 self.ui.set_notice(SharedString::default());
+                self.forget_outcome();
+                self.count_soon();
                 self.validate_soon();
                 self.analyze_soon();
             }
@@ -568,6 +578,7 @@ impl App {
             is_new
         };
         if is_new {
+            self.forget_outcome();
             self.forget_validation();
             ui.set_finding(FindingView::default());
             ui.set_find_status(SharedString::default());

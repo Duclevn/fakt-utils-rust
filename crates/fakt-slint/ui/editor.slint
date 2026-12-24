@@ -134,6 +134,8 @@ export component XmlEditor inherits Rectangle {
     out property <length> text-height: max(0px, pane.height);
     out property <bool> text-focused: input.has-focus;
     out property <length> finding-height: card.height;
+    // What the find bar needs, with a few rows under it.
+    out property <length> find-room: find-bar.height + 60px;
 
     callback key(KeyEvent) -> EventResult;
     callback input-edited(string);

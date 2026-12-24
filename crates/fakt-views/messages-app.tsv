@@ -432,6 +432,7 @@ valid	Valid	Valide	Gültig	Válido	Geldig
 validate	Validate ·\s	Valider ·\s	Validieren ·\s	Validar ·\s	Valideren ·\s
 validate.an.invoice.with.several.rule.versions	Validate an invoice with several rule versions available	Validez une facture avec plusieurs versions des règles	Rechnung mit mehreren Regelversionen validieren	Valide una factura con varias versiones de reglas	Valideer een factuur met meerdere regelversies
 validate.format	Validate · {0}	Valider · {0}	Validieren · {0}	Validar · {0}	Valideren · {0}
+validation.failure	Validation could not run: {0}	Validation impossible : {0}	Validierung nicht möglich: {0}	No se pudo validar: {0}	Validatie niet mogelijk: {0}
 validation.finished.format	{0} validation finished: {1}.	Validation {0} terminée : {1}.	Validierung ({0}) abgeschlossen: {1}.	Validación {0} finalizada: {1}.	Validatie ({0}) voltooid: {1}.
 validation.found.format	Validation found {0}.	Résultat de validation : {0}.	Validierung ergab {0}.	Validación: {0}.	Validatieresultaat: {0}.
 validation.profile.changed	validation profile changed	profil de validation modifié	Validierungsprofil geändert	perfil de validación modificado	validatieprofiel gewijzigd

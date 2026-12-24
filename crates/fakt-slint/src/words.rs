@@ -4,7 +4,8 @@
 use crate::Weight;
 use crate::files::After;
 use fakt_app::why::Why;
-use fakt_app::{NotSaved, Task};
+use fakt_app::{Document, NotSaved, Task};
+use fakt_core::validate::ValidationProfile;
 use fakt_views::Language;
 use fakt_views::actions::Syntax;
 use std::path::Path;
@@ -40,8 +41,8 @@ pub fn told(title: String, message: String) -> Ask {
     Ask { title, message, yes: "OK".into(), ..Ask::default() }
 }
 
-/// One question for all that would be lost.
-pub fn save_first(lang: Language, after: &After, names: &[String]) -> Ask {
+/// One question for all that would be lost. `has_file`: Save writes to the file that is there, and asks for none.
+pub fn save_first(lang: Language, after: &After, names: &[String], has_file: bool) -> Ask {
     let title = match after {
         After::CloseOne(_) => "close.this.generated.xml.without.saving",
         After::Close => "closing.the.invoice",
@@ -49,6 +50,7 @@ pub fn save_first(lang: Language, after: &After, names: &[String]) -> Ask {
         After::Quit => "closing.format",
     };
     let message = match (after, names) {
+        (After::CloseOne(_), [name]) if has_file => format!("{} {}", lang.format("unsaved.single", &[name]), lang.format("app.saving.replaces", &[name])),
         (After::CloseOne(_), _) => lang.text("choose.save.to.select.an.output.file").into(),
         (_, [name]) => lang.format("unsaved.single", &[name]),
         _ => lang.format("unsaved.several", &[&names.join(", ")]),
@@ -63,6 +65,21 @@ pub fn save_first(lang: Language, after: &After, names: &[String]) -> Ask {
         weight: Weight::Warning,
         ..Ask::default()
     }
+}
+
+/// How the validation the user asked for ended. Of a failed one only that: findings from before are not its own.
+/// With several tabs it says which one it is about.
+pub fn outcome(lang: Language, d: &Document) -> Option<String> {
+    let outcome = match d.failure() {
+        Some(why) => lang.format("validation.failure", &[&in_short(lang, why).0]),
+        None => {
+            let f = d.findings()?;
+            let name = if d.rules().profile == ValidationProfile::FranceCtc { "France CTC" } else { "Auto" };
+            let counts = format!("{}, {}", lang.count("count.errors", f.errors), lang.count("count.warnings", f.warnings));
+            lang.format("validation.finished.format", &[name, &counts])
+        }
+    };
+    Some(if d.made().is_some() { lang.format("label.value", &[&d.title(), &outcome]) } else { outcome })
 }
 
 /// The user leaves although something is still under way.
@@ -205,7 +222,54 @@ pub fn saved(lang: Language, path: &Path, found: Option<(usize, usize)>) -> Stri
 
 #[cfg(test)]
 mod tests {
-    use super::Language;
+    use super::*;
+    use fakt_app::{Arrived, News, Session};
+    use fakt_editor::{Command, Measure};
+    use std::sync::mpsc::{Receiver, channel};
+
+    struct Plain;
+    impl Measure for Plain {
+        fn width(&self, shown: &str) -> f32 {
+            shown.len() as f32
+        }
+    }
+
+    fn validated(session: &mut Session, arriving: &Receiver<Arrived>) -> String {
+        session.validate();
+        while !matches!(session.accept(arriving.recv().unwrap()), News::Validated(_)) {}
+        outcome(Language::En, session.document().unwrap()).unwrap()
+    }
+
+    /// With what was found before a failure it would announce no errors in a text that cannot even be saved.
+    #[test]
+    fn a_failed_validation_is_not_told_as_finished() {
+        let folder = std::env::temp_dir().join(format!("fakt-utils-words-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("ascii.xml");
+        std::fs::write(&file, include_str!("../../fakt-core/tests/data/minimal-cii.xml").replacen("UTF-8", "US-ASCII", 1)).unwrap();
+        let (send, arriving) = channel();
+        let mut session = Session::new(move |a| drop(send.send(a)));
+        assert!(session.open(&file));
+        let News::Opened(document) = session.accept(arriving.recv().unwrap()) else { panic!("not opened") };
+        std::fs::remove_dir_all(&folder).unwrap();
+        session.show(*document);
+        let told = validated(&mut session, &arriving);
+        assert!(told.starts_with("Auto validation finished: "), "{told}");
+
+        let view = &mut session.document_mut().unwrap().view;
+        let at = view.buffer.text().find("</ram:ID>").unwrap();
+        view.buffer.set_caret(at, false);
+        view.apply(&Command::Type("é".into()), &Plain);
+        session.text_changed();
+        let told = validated(&mut session, &arriving);
+        assert!(told.starts_with("Validation could not run: Line ") && told.contains("US-ASCII"), "{told}");
+
+        // What Save does to a converted invoice that was saved before is said by the name of its file.
+        let close = After::CloseOne(session.document().unwrap().id());
+        let names = ["first.xml".to_string()];
+        assert!(save_first(Language::En, &close, &names, true).message.ends_with("Saving replaces first.xml."));
+        assert!(save_first(Language::En, &close, &names, false).message.starts_with("Choose Save to select an output file"));
+    }
 
     /// A key without a text would show "?".
     #[test]

@@ -14,15 +14,18 @@ use std::time::Duration;
 pub const RELEASE_PAGE: &str = "https://github.com/Duclevn/fakt-utils-rust/releases/latest";
 pub const STORE_PAGE: &str = "https://apps.microsoft.com/detail/9n5h0wng3qsj";
 const RELEASE_TAG: &str = "https://github.com/Duclevn/fakt-utils-rust/releases/tag/R";
+/// Where GitHub leads when there is no release yet.
+const NO_RELEASE: &str = "https://github.com/Duclevn/fakt-utils-rust/releases";
 const TIMEOUT: Duration = Duration::from_millis(10_000);
 
-/// The newest released version, such as `2.3.0` for release R2.3.0, asked for now.
-pub fn newest_release() -> Result<String, String> {
+/// The newest released version, such as `2.3.0` for release R2.3.0, asked for now. Nothing when none is
+/// published: GitHub does not say whether a page is missing or only not open to the public.
+pub fn newest_release() -> Result<Option<String>, String> {
     newest_release_at(RELEASE_PAGE)
 }
 
 /// [`newest_release`] from `page` (a test server).
-pub fn newest_release_at(page: &str) -> Result<String, String> {
+pub fn newest_release_at(page: &str) -> Result<Option<String>, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .tls_config(crate::peppol_directory::tls_config())
         .max_redirects(0)
@@ -40,7 +43,11 @@ pub fn newest_release_at(page: &str) -> Result<String, String> {
         .map_err(|_| "GitHub could not be reached. Check the internet connection and try again.".to_string())?;
     let status = response.status().as_u16();
     let location = response.headers().get("Location").and_then(|v| v.to_str().ok()).map(str::to_string);
+    if status == 404 || location.as_deref() == Some(NO_RELEASE) {
+        return Ok(None);
+    }
     release_version(status, location.as_deref())
+        .map(Some)
         .ok_or_else(|| format!("GitHub did not name the newest release (HTTP status {status})."))
 }
 

@@ -364,7 +364,7 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
         Some(a) if a.value == "default" => false,
         _ => preserve,
     };
-    let mut copy = Element { children: Vec::new(), ..e.clone() };
+    let mut copy = e.alone();
     if replaces_filename(syntax, e, parent) {
         for a in copy.attributes.iter_mut().filter(|a| a.ns.is_empty() && a.local == "filename") {
             a.value = format!("{LOWER}.bin");
@@ -380,12 +380,8 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
                 copy.children.push(Node::Text(s));
             }
         }
-        Some(Content::Same) => {
-            let s = e.text_content();
-            if !s.is_empty() {
-                copy.children.push(Node::Text(s));
-            }
-        }
+        // Each text stays one of its own for [`kept_texts`]; written out they are one.
+        Some(Content::Same) => own_texts(&e.children, &mut copy.children),
         Some(Content::Nothing) => {}
         None => {
             for n in &e.children {
@@ -400,13 +396,23 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
     copy
 }
 
+fn own_texts(nodes: &[Node], out: &mut Vec<Node>) {
+    for n in nodes {
+        match n {
+            Node::Text(_) => out.push(n.clone()),
+            Node::Element(e) => own_texts(&e.children, out),
+            _ => {}
+        }
+    }
+}
+
 fn anonymized_document(syntax: Syntax, doc: &Document) -> Document {
     let children = doc
         .children
         .iter()
         .filter_map(|n| match n {
             Node::Element(root) => {
-                let mut copy = Element { children: Vec::new(), ..root.clone() };
+                let mut copy = root.alone();
                 // The children of the document element are the ones `/*/cbc:ID` names.
                 let preserve = root.attributes.iter().any(|a| a.ns == XML_NS && a.local == "space" && a.value == "preserve");
                 for c in &root.children {
@@ -521,8 +527,16 @@ fn identity_values(doc: &roxmltree::Document, syntax: Syntax) -> Vec<(String, bo
     values
 }
 
-/// The identity values that are a text of their own in `nodes`. Written out, texts between which a comment
-/// was are one, and a name at the end of the first would no longer be found.
+/// Whether `name` stands in `text` as words of their own.
+fn has_words(text: &str, name: &str) -> bool {
+    text.match_indices(name).any(|(at, _)| {
+        !text[..at].ends_with(char::is_alphanumeric) && !text[at + name.len()..].starts_with(char::is_alphanumeric)
+    })
+}
+
+/// The identity values that are a text of their own in `nodes`, or part of the ID of a line, which stays as it
+/// is. Written out, texts between which a comment was are one, and a name at the end of the first would no
+/// longer be found.
 fn kept_texts(nodes: &[Node], identity: &[(String, bool)], kept: &mut HashSet<String>) {
     for n in nodes {
         match n {
@@ -532,7 +546,14 @@ fn kept_texts(nodes: &[Node], identity: &[(String, bool)], kept: &mut HashSet<St
                     kept.insert(text.to_string());
                 }
             }
-            Node::Element(e) => kept_texts(&e.children, identity, kept),
+            Node::Element(e) => {
+                if e.local == "ID" && e.ns == CBC {
+                    let id: String = e.children.iter().filter_map(|n| if let Node::Text(t) = n { Some(&**t) } else { None }).collect();
+                    let names = identity.iter().filter(|(value, is_identifier)| !is_identifier && has_words(&id, value));
+                    kept.extend(names.map(|(value, _)| value.clone()));
+                }
+                kept_texts(&e.children, identity, kept);
+            }
             _ => {}
         }
     }

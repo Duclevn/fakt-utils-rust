@@ -23,6 +23,8 @@ pub struct Versions {
     pub caption: &'static str,
     /// Name of the version that actually ran, with its relative age.
     pub result_label: String,
+    /// Its name alone.
+    pub used_name: String,
 }
 
 impl Versions {
@@ -53,6 +55,7 @@ impl Versions {
             relative,
             caption: text(lang, caption),
             result_label: rules.used_name() + suffix,
+            used_name: rules.used_name(),
         })
     }
     pub fn show_picker(&self) -> bool {

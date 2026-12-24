@@ -1,5 +1,5 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { Action, AmberButton, SlateButton, FlatButton, Hint } from "controls.slint";
+import { Action, Menu, SplitButton, SlateButton, SlateTool, FlatButton, Hint, Focus } from "controls.slint";
 import { CheckState } from "findings.slint";
 import { Pages } from "pages.slint";
 
@@ -23,8 +23,11 @@ component FileTab inherits Rectangle {
     in property <bool> alone;
     callback chosen;
     callback closed;
-    min-width: 70px;
-    max-width: row.preferred-width;
+    // Its width where there are more tabs than fit, else 0.
+    in property <length> fixed;
+    min-width: root.fixed > 0px ? root.fixed : 70px;
+    max-width: root.fixed > 0px ? root.fixed : row.preferred-width;
+    height: Theme.control;
     background: touch.has-hover && !root.selected ? Theme.hover : transparent;
     border-radius: 5px;
     accessible-role: AccessibleRole.tab;
@@ -34,16 +37,15 @@ component FileTab inherits Rectangle {
     touch := TouchArea {
         clicked => { root.chosen(); }
         row := HorizontalLayout {
-            padding-left: 8px;
-            padding-right: root.tab.made ? 2px : 8px;
-            spacing: 6px;
+            padding-left: 9px;
+            padding-right: root.tab.made ? 4px : 9px;
+            spacing: 4px;
             VerticalLayout {
                 alignment: center;
                 Icon { commands: root.tab.made ? Icons.format : Icons.invoice; fill: root.selected ? Theme.text : Theme.text-soft; }
             }
             Text {
                 text: root.tab.title + (root.tab.changed-text ? " •" : "");
-                font-weight: 600;
                 color: root.selected ? Theme.text : Theme.text-soft;
                 vertical-alignment: center;
                 overflow: elide;
@@ -52,7 +54,7 @@ component FileTab inherits Rectangle {
             }
             if root.tab.made : VerticalLayout {
                 alignment: center;
-                FlatButton { height: 22px; icon: Icons.close; icon-size: 13px; pad: 4px; ink: Theme.text-soft; label: @tr("Close {}", root.tab.title); tip: @tr("Close this output (Ctrl+W)"); clicked => { root.closed(); } }
+                FlatButton { height: 18px; icon: Icons.close; icon-size: 14px; pad: 2px; ink: Theme.text-soft; label: @tr("Close {}", root.tab.title); tip: @tr("Close this output (Ctrl+W)"); clicked => { root.closed(); } }
             }
         }
     }
@@ -67,14 +69,9 @@ component FileTab inherits Rectangle {
             return reject;
         }
     }
-    if root.selected && !root.alone : Rectangle { y: parent.height - 2px; height: 2px; background: Theme.underline; }
-    if keys.has-focus : Rectangle { border-radius: 5px; border-width: 2px; border-color: Theme.accent; }
+    if root.selected && !root.alone : Rectangle { y: parent.height; height: 2px; background: Theme.underline; }
+    if keys.has-focus && Focus.ring : Rectangle { border-radius: 5px; border-width: 2px; border-color: Theme.focus; }
     Hint { text: root.tab.tip; }
-}
-
-component Told-soft inherits Text {
-    font-size: 12px;
-    vertical-alignment: center;
 }
 
 // The row over the card: what is open, and what to do with it.
@@ -87,15 +84,19 @@ export component DocumentRow inherits HorizontalLayout {
     in property <CheckState> check;
     // There is no room for words on all of it.
     in property <bool> narrow;
-    in property <bool> converting;
-    out property <Point> convert-at: { x: convert.absolute-position.x + convert.width, y: convert.absolute-position.y + convert.height + 3px };
+    // The menu that is open.
+    in property <Menu> menu;
+    // "Auto" or "France CTC"
+    in property <string> rules;
     callback run(Action);
     callback choose(int);
     callback close(int);
-    callback convert-menu;
+    callback open-menu(Menu, length, length);
 
-    height: 32px;
-    spacing: 10px;
+    height: 30px;
+    spacing: 8px;
+    // The two buttons are alike in width.
+    property <length> button-width: max(split.own-width, convert.own-width);
     Rectangle {
         clip: true;
         horizontal-stretch: 1;
@@ -103,62 +104,111 @@ export component DocumentRow inherits HorizontalLayout {
         HorizontalLayout {
             x: 0;
             width: 100%;
-            spacing: 10px;
+            spacing: 8px;
             alignment: start;
-            tab-list := HorizontalLayout {
-                max-width: parent.width - (badge.visible ? badge.width + 10px : 0px) - state.preferred-width - 10px;
-                accessible-role: AccessibleRole.tab-list;
-                accessible-label: @tr("Open documents");
-                for tab[i] in root.tabs : FileTab { tab: tab; selected: root.tab == i; alone: root.tabs.length == 1; chosen => { root.choose(i); } closed => { root.close(i); } }
+            // More tabs than fit go past the ends: the one in sight is brought there, the wheel moves them, and
+            // so do the arrows.
+            strip := Rectangle {
+                property <length> room: parent.width - (badge.visible ? badge.width + 16px : 0px) - state.preferred-width - 8px;
+                property <length> step: 120px;
+                property <length> least: root.tabs.length * self.step - 2px;
+                property <bool> is-full: self.least > self.room;
+                property <length> seen: self.room - (self.is-full ? 44px : 0px);
+                property <length> over: max(0px, self.least - self.seen);
+                property <length> at;
+                function to(at: length) { self.at = max(0px, min(self.over, at)); }
+                function reveal() {
+                    if root.tab * self.step < self.at { self.to(root.tab * self.step); }
+                    if (root.tab + 1) * self.step - 2px > self.at + self.seen { self.to((root.tab + 1) * self.step - 2px - self.seen); }
+                }
+                property <int> now: root.tab;
+                changed now => { self.reveal(); }
+                changed over => { self.to(self.at); self.reveal(); }
+                clip: true;
+                width: self.is-full ? self.room : min(self.room, tab-list.preferred-width);
+                TouchArea {
+                    enabled: strip.is-full;
+                    scroll-event(event) => {
+                        strip.to(strip.at - event.delta-y - event.delta-x);
+                        return accept;
+                    }
+                    tab-list := HorizontalLayout {
+                        x: strip.is-full ? -strip.at : 0px;
+                        width: strip.is-full ? strip.least : strip.width;
+                        spacing: 2px;
+                        accessible-role: AccessibleRole.tab-list;
+                        accessible-label: @tr("Open documents");
+                        for tab[i] in root.tabs : FileTab { tab: tab; fixed: strip.is-full ? strip.step - 2px : 0px; selected: root.tab == i; alone: root.tabs.length == 1; chosen => { root.choose(i); } closed => { root.close(i); } }
+                    }
+                }
+                if strip.is-full : HorizontalLayout {
+                    x: parent.width - self.width;
+                    width: 42px;
+                    Rectangle {
+                        background: Theme.canvas;
+                        HorizontalLayout {
+                            FlatButton { width: 21px; icon: Icons.previous; icon-size: 16px; pad: 2px; enabled: strip.at > 0px; label: @tr("Tabs before"); clicked => { strip.to(strip.at - 144px); } }
+                            FlatButton { width: 21px; icon: Icons.next; icon-size: 16px; pad: 2px; enabled: strip.at < strip.over; label: @tr("Tabs after"); clicked => { strip.to(strip.at + 144px); } }
+                        }
+                    }
+                }
             }
             VerticalLayout {
+                padding-left: badge.visible ? 8px : 0px;
                 alignment: center;
                 badge := Rectangle {
                     visible: root.profile != "" && !root.narrow;
-                    height: 20px;
+                    height: 19px;
                     width: self.visible ? badge-row.preferred-width : 0px;
                     border-radius: 10px;
                     background: Theme.badge;
+                    border-width: 1px;
+                    border-color: Theme.badge-edge;
                     accessible-role: text;
                     accessible-label: @tr("Invoice profile: {}", root.profile);
                     badge-row := HorizontalLayout {
                         padding-left: 9px;
                         padding-right: 9px;
-                        Text { text: root.profile; font-size: 12px; font-weight: 600; color: Theme.accent; vertical-alignment: center; overflow: elide; accessible-role: none; }
+                        Text { text: root.profile; color: Theme.accent-ink; vertical-alignment: center; overflow: elide; accessible-role: none; }
                     }
                 }
             }
-            state := Told-soft {
+            state := Text {
+                vertical-alignment: center;
                 text: root.changed-text ? @tr("Unsaved") : @tr("Saved");
                 color: root.changed-text ? Theme.warning : Theme.text-soft;
             }
         }
     }
-    convert := FlatButton {
-        height: 32px;
-        pad: 14px;
+    convert := SplitButton {
+
+        width: root.button-width;
         icon: Icons.convert;
         text: @tr("Convert");
-        font-weight: 600;
-        opens: true;
         tip: @tr("Convert the current XML, including unsaved changes: to the other syntax, which opens in its own tab, or to a Factur-X / ZUGFeRD PDF, which is saved as a file.");
-        ink: #ffffff;
-        ground: root.converting ? Theme.convert-armed : Theme.convert;
+        menu-label: @tr("Convert");
+        ink: Theme.convert-ink;
+        icon-ink: Theme.convert-ink;
+        ground: Theme.convert;
         ground-hover: Theme.convert-hover;
         ground-armed: Theme.convert-armed;
-        accessible-expandable: true;
-        accessible-expanded: root.converting;
-        clicked => { root.convert-menu(); }
+        split: Theme.convert-line;
+        is-open: root.menu == Menu.convert;
+        clicked => { root.open-menu(Menu.convert, convert.absolute-position.x, convert.absolute-position.y + convert.height); }
+        open-menu => { root.open-menu(Menu.convert, convert.absolute-position.x, convert.absolute-position.y + convert.height); }
     }
-    AmberButton {
-        height: 32px;
-        font-weight: 600;
+    split := SplitButton {
+
+        width: root.button-width;
         icon: Icons.validate;
-        text: root.check == CheckState.running ? @tr("Validating…") : @tr("Validate");
-        label: @tr("Validate (F5)");
-        tip: @tr("Validate (F5)");
+        text: root.check == CheckState.running ? @tr("Validating…") : root.narrow ? @tr("Validate") : @tr("Validate · {}", root.rules);
+        label: @tr("Validate · {}", root.rules);
+        tip: @tr("Validate the current XML with the {} rules (F5)", root.rules);
+        menu-label: @tr("Rules to validate with");
         enabled: root.check != CheckState.running;
+        is-open: root.menu == Menu.validate;
         clicked => { root.run(Action.validate); }
+        open-menu => { root.open-menu(Menu.validate, split.absolute-position.x, split.absolute-position.y + split.height); }
     }
 }
 
@@ -169,8 +219,8 @@ component Tab inherits Rectangle {
     in property <string> tip;
     callback chosen;
 
-    width: room.preferred-width + 22px;
-    background: touch.has-hover && root.enabled && !root.selected ? Theme.slate-hover : transparent;
+    min-width: words.preferred-width + 4px;
+    horizontal-stretch: 0;
     accessible-role: tab;
     accessible-label: root.text;
     accessible-item-selected: root.selected;
@@ -187,27 +237,26 @@ component Tab inherits Rectangle {
             return reject;
         }
     }
-    // As wide as it is when selected, so that the others stay where they are.
-    room := Text { visible: false; text: root.text; font-weight: 600; accessible-role: none; }
-    Text {
+    words := Text {
+        y: 0;
+        height: parent.height - 3px;
         text: root.text;
-        color: root.selected ? Theme.cream : Theme.slate-soft;
-        opacity: root.enabled ? 1 : 0.5;
-        font-weight: root.selected ? 600 : 400;
+        color: !root.enabled ? Theme.card-off : root.selected || touch.has-hover ? Theme.card-text : Theme.card-soft;
         horizontal-alignment: center;
         vertical-alignment: center;
         accessible-role: none;
     }
     Rectangle {
         y: parent.height - 3px;
-        height: 3px;
-        background: root.selected ? Theme.amber : transparent;
+        height: 2px;
+        background: root.selected ? Theme.card-underline : transparent;
     }
-    if keys.has-focus : Rectangle { x: 3px; y: 5px; width: parent.width - 6px; height: parent.height - 11px; border-radius: 6px; border-width: 2px; border-color: Theme.amber; }
+    if keys.has-focus && Focus.ring : Rectangle { x: -4px; y: 5px; width: parent.width + 8px; height: parent.height - 11px; border-radius: 4px; border-width: 2px; border-color: Theme.card-focus; }
     touch := TouchArea { enabled: root.enabled; clicked => { root.chosen(); } }
     Hint { text: root.tip; }
 }
 
+// An icon, or an icon and a word.
 component Tool inherits VerticalLayout {
     in property <string> icon;
     in property <string> text;
@@ -215,14 +264,8 @@ component Tool inherits VerticalLayout {
     in property <bool> enabled: true;
     callback clicked;
     alignment: center;
-    SlateButton { icon: root.icon; text: root.text; label: root.label; enabled: root.enabled; clicked => { root.clicked(); } }
-}
-
-component Told inherits Text {
-    font-size: 12px;
-    color: Theme.slate-soft;
-    vertical-alignment: center;
-    horizontal-alignment: center;
+    if root.text != "" : SlateTool { icon: root.icon; text: root.text; label: root.label; tip: root.label; enabled: root.enabled; clicked => { root.clicked(); } }
+    if root.text == "" : SlateButton { icon: root.icon; icon-size: 18px; pad: 8px; label: root.label; enabled: root.enabled; clicked => { root.clicked(); } }
 }
 
 // The card's upper edge: the views of the document, and what the one on screen can do.
@@ -232,7 +275,7 @@ export component CardHeader inherits HorizontalLayout {
     // The size of the XML; pages have their own.
     in property <string> text-zoom;
     // There is no room for words beside the icons.
-    in property <bool> narrow;
+    property <bool> narrow: root.width < 12px + tabs.preferred-width + words.preferred-width + 270px;
     // Nor for all icons: the menu, the keys and the wheel do what the ones left out do.
     in property <bool> tight;
     in property <bool> changed-text;
@@ -243,13 +286,16 @@ export component CardHeader inherits HorizontalLayout {
     // What the XML was converted from, and what that means.
     in property <string> origin;
     in property <string> origin-tip;
+    in property <Menu> menu;
     callback run(Action);
+    callback open-menu(Menu, length, length);
 
-    height: 40px;
-    padding-left: 6px;
-    padding-right: 10px;
+    height: 33px;
+    padding-left: 12px;
+    padding-right: 6px;
     spacing: 4px;
-    HorizontalLayout {
+    tabs := HorizontalLayout {
+        spacing: 18px;
         accessible-role: tab-list;
         horizontal-stretch: 0;
         if root.has-pdf : Tab { text: @tr("Original PDF"); selected: root.showing == Showing.pdf; chosen => { root.run(Action.show-pdf); } }
@@ -265,19 +311,48 @@ export component CardHeader inherits HorizontalLayout {
             width: min(told.preferred-width + 18px, parent.width - 10px);
             height: 21px;
             border-radius: 10.5px;
-            background: Theme.slate-hover;
-            told := Text { x: 9px; width: parent.width - 18px; text: root.origin; font-size: 12px; color: Theme.slate-soft; vertical-alignment: center; overflow: elide; }
+            background: Theme.card-hover;
+            told := Text { x: 9px; width: parent.width - 18px; text: root.origin; font-size: Theme.small; color: Theme.card-soft; vertical-alignment: center; overflow: elide; }
             Hint { text: root.origin-tip; }
         }
     }
+    // What the words of the XML's tools need.
+    words := HorizontalLayout {
+        width: 0px;
+        visible: false;
+        Text { text: @tr("Save"); }
+        Text { text: @tr("Pretty print"); }
+        Text { text: @tr("Copy"); }
+    }
     if root.showing == Showing.xml : Tool { icon: Icons.save; text: root.narrow ? "" : @tr("Save"); label: @tr("Save (Ctrl+S)"); enabled: root.changed-text; clicked => { root.run(Action.save); } }
-    if root.showing == Showing.xml : Tool { icon: Icons.search; text: root.narrow ? "" : @tr("Find"); label: @tr("Find (Ctrl+F)"); clicked => { root.run(Action.find); } }
-    if root.showing == Showing.visual : Tool { icon: Icons.save; text: root.narrow ? "" : @tr("Save PDF as"); label: @tr("Save PDF as"); enabled: root.has-visual; clicked => { root.run(Action.save-visual); } }
+    if root.showing == Showing.xml && !root.tight : Tool { icon: Icons.format; text: root.narrow ? "" : @tr("Pretty print"); label: @tr("Pretty print XML"); clicked => { root.run(Action.pretty-print); } }
+    if root.showing == Showing.xml && !root.tight : Tool { icon: Icons.copy; text: root.narrow ? "" : @tr("Copy"); label: @tr("Copy the whole XML to the clipboard"); clicked => { root.run(Action.copy-xml); } }
+    if root.showing == Showing.xml && !root.tight : Rectangle { width: 17px; Rectangle { width: 1px; height: 16px; background: Theme.card-line; } }
+    if root.showing == Showing.xml : Tool { icon: Icons.search; label: @tr("Find (Ctrl+F)"); clicked => { root.run(Action.find); } }
     if root.showing != Showing.xml : Tool { icon: Icons.print; label: @tr("Print from the PDF viewer (Ctrl+P)"); enabled: Pages.count > 0; clicked => { root.run(Action.print); } }
+    if root.showing != Showing.xml : Text { text: " " + (Pages.count == 0 ? "" : root.tight ? Pages.page + " / " + Pages.count : @tr("Page {} / {}", Pages.page, Pages.count)); color: Theme.card-soft; vertical-alignment: center; }
     if root.showing != Showing.xml && !root.tight : Tool { icon: Icons.previous; label: @tr("Previous page"); enabled: Pages.page > 1; clicked => { root.run(Action.previous-page); } }
-    if root.showing != Showing.xml : Told { min-width: root.tight ? 40px : 74px; text: Pages.count == 0 ? "" : root.tight ? Pages.page + " / " + Pages.count : @tr("Page {} / {}", Pages.page, Pages.count); }
     if root.showing != Showing.xml && !root.tight : Tool { icon: Icons.next; label: @tr("Next page"); enabled: Pages.page < Pages.count; clicked => { root.run(Action.next-page); } }
-    if !root.tight : Tool { icon: Icons.minus; label: @tr("Zoom out"); clicked => { root.run(Action.zoom-out); } }
-    if !root.tight : Told { width: 40px; text: root.showing == Showing.xml ? root.text-zoom : Pages.zoom; }
-    if !root.tight : Tool { icon: Icons.plus; label: @tr("Zoom in"); clicked => { root.run(Action.zoom-in); } }
+    if !root.tight : HorizontalLayout {
+        spacing: 2px;
+        Tool { icon: Icons.minus; label: @tr("Zoom out"); clicked => { root.run(Action.zoom-out); } }
+        Text { width: 37.5px; text: root.showing == Showing.xml ? root.text-zoom : Pages.zoom; font-size: Theme.small; color: Theme.card-soft; vertical-alignment: center; horizontal-alignment: center; }
+        Tool { icon: Icons.plus; label: @tr("Zoom in"); clicked => { root.run(Action.zoom-in); } }
+    }
+    // It holds what there is no room for, and the PDF of what is drawn.
+    if root.narrow || root.tight || root.showing == Showing.visual : VerticalLayout {
+        alignment: center;
+        more := SlateButton {
+            height: 26px;
+            min-width: 48px;
+            icon: Icons.more;
+            icon-size: 24px;
+            ink: Theme.card-soft;
+            label: @tr("More actions");
+            ground: root.menu == Menu.more ? Theme.card-armed : transparent;
+            accessible-expandable: true;
+            accessible-expanded: root.menu == Menu.more;
+            clicked => { root.open-menu(Menu.more, more.absolute-position.x, more.absolute-position.y + more.height); }
+        }
+    }
 }

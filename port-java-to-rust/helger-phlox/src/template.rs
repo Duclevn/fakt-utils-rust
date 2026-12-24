@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use crate::format::{self, DateStyle};
+use crate::format::{self, DateStyle, Locale};
 use crate::model::{Kind, Obj, Value};
 use crate::mustache::{Fetched, Resolver, Template};
 use crate::registry;
@@ -23,19 +23,20 @@ fn sentinel(body: &str) -> String {
 /// A template, preprocessed and compiled.
 pub struct PhloxTemplate {
     template: Template,
+    locale: Locale,
 }
 
 impl PhloxTemplate {
     /// `localize`: strips comments, bakes `{{label:...}}`, encodes presence checks and compiles.
-    pub fn new(source: &str) -> Result<PhloxTemplate, String> {
-        let baked = preprocess(source);
+    pub fn new(source: &str, locale: Locale) -> Result<PhloxTemplate, String> {
+        let baked = preprocess(source, locale);
         let template = Template::compile(&baked).map_err(|e| e.to_string())?;
-        Ok(PhloxTemplate { template })
+        Ok(PhloxTemplate { template, locale })
     }
 
     /// `renderSubstituted`: the Markdown of an invoice.
     pub fn render_substituted(&self, invoice: &Obj) -> String {
-        let env = Env { invoice };
+        let env = Env { invoice, locale: self.locale };
         self.template.execute(Data::Root, &env)
     }
 }
@@ -51,6 +52,7 @@ pub enum Data<'a> {
 
 struct Env<'a> {
     invoice: &'a Obj,
+    locale: Locale,
 }
 
 impl<'a> Env<'a> {
@@ -140,7 +142,7 @@ impl<'a> Env<'a> {
                     None => escape_markdown(val),
                 }
             }
-            Value::Date(d) => format::date(d, DateStyle::Medium),
+            Value::Date(d) => format::date(d, DateStyle::Medium, self.locale),
             Value::Dec(d) => d.to_plain_string(),
             other => escape_markdown(&to_java_string(other)),
         }
@@ -149,19 +151,19 @@ impl<'a> Env<'a> {
     fn additional_term_text(&self, term: &Obj) -> String {
         let value = term.get("value");
         match value {
-            Some(Value::Dec(a)) => format::amount(a, self.currency()),
+            Some(Value::Dec(a)) => format::amount(a, self.currency(), self.locale),
             Some(Value::Obj(a)) if a.kind == Kind::PostalAddress => {
                 let address = registry::format_address(a).unwrap_or_default();
                 match a.str("countryCode") {
                     None => address,
                     Some(cc) => {
-                        let country = format::code_label("country", cc);
+                        let country = format::code_label("country", cc, self.locale);
                         if address.is_empty() { country } else { format!("{address}, {country}") }
                     }
                 }
             }
             Some(v) => match term.str("codeList") {
-                Some(list) => format::code_label(list, &to_java_string(v)),
+                Some(list) => format::code_label(list, &to_java_string(v), self.locale),
                 None => to_java_string(v),
             },
             None => String::new(),
@@ -172,9 +174,9 @@ impl<'a> Env<'a> {
         let Some(value) = value else { return String::new() };
         match name {
             "raw" => to_java_string(value),
-            "url" => percent_encode(&remove_sentinel_marker(&url_text(value))),
-            "codespan" => code_span(&remove_sentinel_marker(&url_text(value))),
-            "label" => format::label(&to_java_string(value)),
+            "url" => percent_encode(&remove_sentinel_marker(&url_text(value, self.locale))),
+            "codespan" => code_span(&remove_sentinel_marker(&url_text(value, self.locale))),
+            "label" => format::label(&to_java_string(value), self.locale),
             "amount" => match value {
                 Value::Dec(a) => {
                     let bt = arg.filter(|a| !a.is_empty()).unwrap_or("BT-5");
@@ -183,21 +185,21 @@ impl<'a> Env<'a> {
                         "BT-6" => self.invoice.str("vatAccountingCurrency"),
                         _ => None,
                     };
-                    format::amount(a, currency)
+                    format::amount(a, currency, self.locale)
                 }
                 other => to_java_string(other),
             },
             "percent" => match value {
-                Value::Dec(r) => format::percent(r),
+                Value::Dec(r) => format::percent(r, self.locale),
                 other => to_java_string(other),
             },
             "date" => match value {
-                Value::Date(d) => format::date(d, arg.map(DateStyle::parse).unwrap_or(DateStyle::Medium)),
+                Value::Date(d) => format::date(d, arg.map(DateStyle::parse).unwrap_or(DateStyle::Medium), self.locale),
                 other => to_java_string(other),
             },
             "code" => match arg {
                 None => to_java_string(value),
-                Some(list) => format::code_label(list, &to_java_string(value)),
+                Some(list) => format::code_label(list, &to_java_string(value), self.locale),
             },
             "upper" => to_java_string(value).to_uppercase(),
             "lower" => to_java_string(value).to_lowercase(),
@@ -418,10 +420,10 @@ pub fn to_java_string(v: &Value) -> String {
     }
 }
 
-fn url_text(v: &Value) -> String {
+fn url_text(v: &Value, locale: Locale) -> String {
     match v {
         Value::Obj(o) if o.kind == Kind::Identifier => o.str("value").unwrap_or("").to_string(),
-        Value::Date(d) => format::date(d, DateStyle::Medium),
+        Value::Date(d) => format::date(d, DateStyle::Medium, locale),
         Value::Dec(d) => d.to_plain_string(),
         other => to_java_string(other),
     }
@@ -604,7 +606,7 @@ fn is_java_regex_space(c: char) -> bool {
 }
 
 /// `_bakeLabels`: `{{label:KEY}}` becomes the label text.
-fn bake_labels(source: &str) -> String {
+fn bake_labels(source: &str, locale: Locale) -> String {
     let chars: Vec<char> = source.chars().collect();
     let mut out = String::with_capacity(source.len());
     let mut i = 0;
@@ -627,7 +629,7 @@ fn bake_labels(source: &str) -> String {
                     }
                     if chars[r..].starts_with(&['}', '}']) {
                         let key: String = chars[key_start..q].iter().collect();
-                        out.push_str(&format::label(&key));
+                        out.push_str(&format::label(&key, locale));
                         i = r + 2;
                         continue 'outer;
                     }
@@ -711,8 +713,8 @@ fn encode_presence_checks(source: &str) -> String {
 }
 
 /// `PhloxInvoiceMustacheContext.preprocess`.
-pub fn preprocess(source: &str) -> String {
-    encode_presence_checks(&bake_labels(&strip_comments(source)))
+pub fn preprocess(source: &str, locale: Locale) -> String {
+    encode_presence_checks(&bake_labels(&strip_comments(source), locale))
 }
 
 // ---------------------------------------------------------------------------------------------

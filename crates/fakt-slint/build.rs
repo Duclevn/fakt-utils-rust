@@ -1,7 +1,16 @@
+use std::fmt::Write;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// The texts of the window in the other languages. The first column is what the `.slint` files say.
+const TEXTS: &str = "lang/window.tsv";
+
 fn main() {
-    let config = slint_build::CompilerConfiguration::new().with_style("fluent-light".into()).embed_resources(slint_build::EmbedResourcesKind::EmbedFiles);
+    let config = slint_build::CompilerConfiguration::new()
+        .with_style("fluent-light".into())
+        .embed_resources(slint_build::EmbedResourcesKind::EmbedFiles)
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None)
+        .with_bundled_translations(translations());
     // A test program looks for things on the screen.
     let config = config.with_debug_info(std::env::var_os("CARGO_FEATURE_DRIVE").is_some());
     slint_build::compile_with_config("ui/app.slint", config).expect("the user interface did not compile");
@@ -10,4 +19,40 @@ fn main() {
     let told = Command::new(std::env::var_os("RUSTC").expect("Cargo names it")).arg("--version").output().expect("the compiler did not run");
     let version = String::from_utf8_lossy(&told.stdout).split(' ').nth(1).unwrap_or_default().to_string();
     println!("cargo::rustc-env=FAKT_RUST={version}");
+}
+
+/// Writes the table as the files Slint takes translations from, one for each language, and gives their folder.
+fn translations() -> PathBuf {
+    println!("cargo::rerun-if-changed={TEXTS}");
+    let table = std::fs::read_to_string(TEXTS).expect("the table of texts is there");
+    let mut rows = table.lines().map(|line| line.split('\t').collect::<Vec<_>>());
+    let languages = rows.next().expect("the table has a head");
+    let folder = Path::new(&std::env::var_os("OUT_DIR").expect("Cargo names it")).join("lang");
+    let rows: Vec<Vec<&str>> = rows.collect();
+    for (column, language) in languages.iter().enumerate().skip(1) {
+        // French has the singular for 0 too.
+        let one = if *language == "fr" { "n > 1" } else { "n != 1" };
+        let mut po = format!("msgid \"\"\nmsgstr \"\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Plural-Forms: nplurals=2; plural=({one});\\n\"\n");
+        for row in &rows {
+            assert_eq!(row.len(), languages.len(), "{row:?}");
+            // "verb => Edit": one English word can be two in other languages.
+            let (context, english) = row[0].split_once(" => ").map_or((None, row[0]), |(context, text)| (Some(context), text));
+            if let Some(context) = context {
+                let _ = write!(po, "\nmsgctxt \"{context}\"");
+            }
+            let quoted = |text: &str| format!("\"{}\"", text.replace('"', "\\\""));
+            // "{n} error | {n} errors": for one, and for more.
+            let _ = match (english.split_once(" | "), row[column].split_once(" | ")) {
+                (Some((one, many)), Some((its_one, its_many))) => {
+                    writeln!(po, "\nmsgid {}\nmsgid_plural {}\nmsgstr[0] {}\nmsgstr[1] {}", quoted(one), quoted(many), quoted(its_one), quoted(its_many))
+                }
+                (None, None) => writeln!(po, "\nmsgid {}\nmsgstr {}", quoted(english), quoted(row[column])),
+                _ => panic!("one of these has no plural: {row:?}"),
+            };
+        }
+        let folder = folder.join(language).join("LC_MESSAGES");
+        std::fs::create_dir_all(&folder).expect("the output folder can be written to");
+        std::fs::write(folder.join("fakt-slint.po"), po).expect("the output folder can be written to");
+    }
+    folder
 }

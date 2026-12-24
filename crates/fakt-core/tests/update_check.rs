@@ -57,7 +57,7 @@ fn sends_one_head_request_without_details_and_does_not_follow_the_redirect() {
     let requests = Arc::new(Mutex::new(Vec::new()));
     let seen = requests.clone();
     std::thread::spawn(move || {
-        for stream in listener.incoming().take(2) {
+        for stream in listener.incoming().take(4) {
             let mut stream = stream.unwrap();
             let mut reader = BufReader::new(stream.try_clone().unwrap());
             let mut line = String::new();
@@ -79,19 +79,24 @@ fn sends_one_head_request_without_details_and_does_not_follow_the_redirect() {
             let mut parts = line.split_whitespace();
             let (method, path) = (parts.next().unwrap().to_string(), parts.next().unwrap().to_string());
             seen.lock().unwrap().push(format!("{method} {path} {agent} {cookie}"));
-            let answer = if path == "/latest" {
-                format!("HTTP/1.1 302 Found\r\nLocation: {TAG}R2.4.1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-            } else {
-                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+            let moved = |to: &str| format!("HTTP/1.1 302 Found\r\nLocation: {to}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            let answer = match path.as_str() {
+                "/latest" => moved(&format!("{TAG}R2.4.1")),
+                "/none" => moved(TAG.trim_end_matches("/tag/")),
+                "/private" => "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string(),
+                _ => "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string(),
             };
             stream.write_all(answer.as_bytes()).unwrap();
         }
     });
     let base = format!("http://127.0.0.1:{port}");
-    assert_eq!(newest_release_at(&format!("{base}/latest")).unwrap(), "2.4.1");
+    assert_eq!(newest_release_at(&format!("{base}/latest")).unwrap().as_deref(), Some("2.4.1"));
     assert_eq!(*requests.lock().unwrap(), ["HEAD /latest Fakt-utils false"]);
+    // Not published yet, or not for the public: nothing went wrong.
+    assert_eq!(newest_release_at(&format!("{base}/none")), Ok(None));
+    assert_eq!(newest_release_at(&format!("{base}/private")), Ok(None));
     let refused = newest_release_at(&format!("{base}/other")).unwrap_err();
-    assert!(refused.contains("404"), "{refused}");
+    assert!(refused.contains("500"), "{refused}");
 }
 
 #[test]

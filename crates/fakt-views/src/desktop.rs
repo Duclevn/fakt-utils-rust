@@ -281,12 +281,26 @@ pub fn update_notice(
 
 /// Blocking, only when requested by the user.
 pub fn check_for_updates(lang: Language) -> Result<UpdateNotice, String> {
-    update_notice(
-        lang,
-        &update_check::newest_release()?,
-        fakt_core::VERSION,
-        update_check::is_store_install(),
-    )
+    match update_check::newest_release()? {
+        Some(released) => update_notice(
+            lang,
+            &released,
+            fakt_core::VERSION,
+            update_check::is_store_install(),
+        ),
+        None => Ok(no_release(lang)),
+    }
+}
+
+/// There is nothing to compare this version with, which is no fault of anybody's.
+fn no_release(lang: Language) -> UpdateNotice {
+    let have = lang.format("updates.installed", &[fakt_core::DISPLAY_VERSION]);
+    UpdateNotice {
+        header: lang.text("updates.none").into(),
+        text: format!("{have} {}", lang.text("updates.none.text")),
+        button: String::new(),
+        page: None,
+    }
 }
 
 #[cfg(test)]

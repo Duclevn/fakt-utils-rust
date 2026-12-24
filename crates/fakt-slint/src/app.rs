@@ -12,9 +12,12 @@ use crate::{
     About, Action, AppWindow, CheckState, CodeLists, Dialog, DocumentTab, FindingView, Focus, Lists, Lookup as LookupPanel, Menu, Overview, Page, Pages, Palette, Showing as Shown, Start, TestInvoice, Theme, clipboard,
     keyboard, words,
 };
-use crate::{codelists, lookup, overview, palette, testinvoice};
+use crate::glide::{Glide, View};
+use crate::look::{self, Look};
+use crate::{Christmas, Pointer};
+use crate::{christmas, codelists, findings, lookup, overview, palette, testinvoice};
 use fakt_app::peppol::{Answer, Live};
-use fakt_app::{Arrived, Check, Document, DocumentId, Lookups, Session, Settings, Showing, Ticket, settings};
+use fakt_app::{Arrived, Check, Document, DocumentId, Lookups, OnDisk, Rules, Session, Settings, Showing, Ticket, settings};
 use fakt_core::peppol::Party;
 use fakt_core::validate::ValidationProfile;
 use fakt_editor::search::Finder;
@@ -24,7 +27,7 @@ use fakt_views::Language;
 use fakt_views::actions::Syntax;
 use slint::winit_030::{EventResult as Hook, WinitWindowAccessor, winit};
 use slint::{CloseRequestResponse, ComponentHandle, ModelRc, SharedString};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -74,12 +77,17 @@ pub struct State {
     pub lists: codelists::Lists,
     pub typed: testinvoice::Typed,
     /// The test invoice the app just wrote, and the rules made for it: it is validated once it is open.
-    pub created: Option<(PathBuf, ValidationProfile)>,
+    pub created: Option<(OnDisk, ValidationProfile)>,
+    /// The text of the document on screen was no XML when it was last looked at.
+    pub was_broken: bool,
 }
 
 pub struct App {
     pub ui: AppWindow,
-    pub language: Language,
+    pub language: Cell<Language>,
+    pub look: Cell<Look>,
+    pub glide: Glide,
+    pub christmas: christmas::Decoration,
     pub state: RefCell<State>,
 }
 
@@ -98,6 +106,7 @@ impl App {
         let ui = AppWindow::new()?;
         if cfg!(windows) {
             ui.global::<Theme>().set_ui_font("Segoe UI".into());
+            ui.global::<Theme>().set_code_font("Consolas".into());
         }
 
         // What comes from other threads waits here for the window's own.
@@ -108,6 +117,7 @@ impl App {
             // Fails only when the app is ending.
             let _ = window.upgrade_in_event_loop(|ui| ui.invoke_arrived());
         });
+        let settings = Settings::load(settings_folder().as_deref());
         let (send_pages, send_answer) = (send.clone(), send.clone());
         let state = State {
             session: Session::new(move |arrived| send(Message::Session(arrived))),
@@ -123,7 +133,7 @@ impl App {
             choosing: false,
             viewer: None,
             release: slint::Timer::default(),
-            settings: Settings::load(settings_folder().as_deref()),
+            settings,
             overview: overview::Shown::default(),
             lookups: Lookups::new(Live, move |answer| send_answer(Message::Peppol(answer))),
             panel: lookup::State::default(),
@@ -131,11 +141,29 @@ impl App {
             lists: codelists::Lists::default(),
             typed: testinvoice::Typed::default(),
             created: None,
+            was_broken: false,
         };
-        let app = Rc::new(App { ui, language: Language::default(), state: RefCell::new(state) });
+        let (language, look, text_zoom) = (look::kept_language(&state.settings), Look::kept(&state.settings), look::kept_text_zoom(&state.settings));
+        let app = Rc::new(App { ui, language: Cell::new(language), look: Cell::new(look), glide: Glide::default(), christmas: christmas::Decoration::default(), state: RefCell::new(state) });
         app.connect(inbox);
+        app.state.borrow_mut().painter.set_zoom(&app.ui, text_zoom);
+        app.state.borrow_mut().session.set_language(language);
+        app.show_look();
+        app.show_language();
         app.show_recent();
-        app.refresh();
+        // What only the system's window can be asked for.
+        let (window, weak) = (app.ui.as_weak(), Rc::downgrade(&app));
+        let _ = slint::spawn_local(async move {
+            let Some(ui) = window.upgrade() else { return };
+            if ui.window().winit_window().await.is_ok()
+                && let Some(app) = weak.upgrade()
+            {
+                app.guarded(|| {
+                    app.take_title();
+                    app.apply_size();
+                });
+            }
+        });
         Ok(app)
     }
 
@@ -180,19 +208,35 @@ impl App {
             // On selected text it is about that; else about the place.
             app.act(|d, font| if !d.view.is_in_selection(x, y, font) { d.view.press(x, y, false, font); d.view.release(); })
         });
-        on!(on_choose_finding, |app, i| app.show_finding(Some(i as usize)));
+        on!(on_bar_moved, |app| {
+            app.bar_moved();
+            app.decorate();
+        });
+        on!(on_minimize, |app| app.ui.window().set_minimized(true));
+        on!(on_enlarge, |app| app.ui.window().set_maximized(!app.ui.window().is_maximized()));
+        on!(on_leave, |app| app.ui.window().dispatch_event(slint::platform::WindowEvent::CloseRequested));
+        on!(on_choose_finding, |app, i| app.if_free(|app| app.choose_finding(i)));
+        on!(on_choose_version, |app, i| app.if_free(|app| app.choose_version(i)));
+        on!(on_choose_set, |app, i| app.if_free(|app| app.choose_set(i)));
         on!(on_input_edited, |app, text| app.edit(|d, font| d.view.set_input_line(&text, font)));
-        on!(on_press, |app, x, y, select| app.act(|d, font| d.view.press(x, y, select, font)));
+        on!(on_press, |app, x, y, select| {
+            app.glide.stop();
+            app.act(|d, font| d.view.press(x, y, select, font))
+        });
         on!(on_drag, |app, x, y| app.act(|d, font| d.view.drag(x, y, font)));
         on!(on_release, |app| app.with_document(|d| d.view.release()));
         on!(on_double_press, |app, x, y| app.act(|d, font| d.view.select_word(x, y, font)));
         on!(on_gutter_press, |app, y, fold| app.gutter(y, fold));
+        on!(on_gutter_hover, |app, view, y| app.gutter_tip(view, y));
         on!(on_fold, |app, view| app.act(|d, _| {
-            let row = d.view.buffer.view_to_row(view.max(0) as usize);
+            let row = d.view.row_on_screen(view.max(0) as usize);
             d.view.buffer.toggle_fold(row);
         }));
-        on!(on_wheel, |app, x, y| app.act(|d, _| d.view.scroll_by(-x, -y)));
-        on!(on_scroll_to, |app, at| app.act(|d, _| d.view.scroll_to(at)));
+        on!(on_wheel, |app, x, y| app.wheel(View::Text, x, y));
+        on!(on_scroll_to, |app, at| {
+            app.glide.stop();
+            app.act(|d, _| d.view.scroll_to(at))
+        });
         on!(on_scroll_across, |app, at| app.act(|d, _| d.view.scroll_across_to(at)));
         on!(on_resized, |app| app.refresh());
         on!(on_find_edited, |app| app.find(Finder::nearest));
@@ -209,40 +253,51 @@ impl App {
                 });
             }};
         }
+        on_part!(Christmas, on_moved, |app| app.soon(App::decorate));
         macro_rules! on_pages {
             ($set:ident, |$app:ident $(, $arg:ident)*| $body:expr) => { on_part!(Pages, $set, |$app $(, $arg)*| $body) };
         }
         on_pages!(on_resized, |app| app.refresh());
         on_pages!(on_wheel, |app, x, y, zoom| match (zoom, y) {
-            (false, _) => app.turn_pages(|s, scale| s.scroll_by(-x * scale, -y * scale)),
+            (false, _) => app.wheel(View::Pages, x, y),
             (true, y) if y != 0. => app.zoom_pages(if y > 0. { 10 } else { -10 }),
             _ => {}
         });
         on_pages!(on_drag, |app, x, y| app.turn_pages(|s, scale| s.scroll_by(-x * scale, -y * scale)));
-        on_pages!(on_scroll_to, |app, at| app.turn_pages(|s, _| s.scroll_to(at)));
+        on_pages!(on_scroll_to, |app, at| {
+            app.glide.stop();
+            app.turn_pages(|s, _| s.scroll_to(at))
+        });
         on_pages!(on_scroll_across, |app, at| app.turn_pages(|s, _| s.scroll_across_to(at)));
         on_pages!(on_turn, |app, by| app.turn_pages(|s, _| s.go_to(s.current().saturating_add_signed(by as isize))));
         on_pages!(on_to_end, |app, last| app.turn_pages(|s, _| s.scroll_to(if last { 1. } else { 0. })));
 
-        on_part!(Start, on_open, |app, i| app.if_free(|app| app.open_recent(i)));
-        on_part!(Start, on_forget, |app, i| app.forget_recent(Some(i)));
-        on_part!(Start, on_forget_all, |app| app.forget_recent(None));
-        on_part!(Overview, on_look_up, |app, seller| app.look_up_party(if seller { Party::Seller } else { Party::Buyer }));
-        on_part!(LookupPanel, on_edited, |app, _text| app.lookup_edited());
-        on_part!(LookupPanel, on_ask, |app| app.if_free(App::ask_peppol));
-        on_part!(LookupPanel, on_choose_country, |app, i| app.choose_filters(i, app.ui.global::<LookupPanel>().get_billing()));
-        on_part!(LookupPanel, on_toggle_billing, |app| {
+        // Assistive programs reach what lies under a question too: nothing there acts while it is asked, nor while
+        // the user waits.
+        macro_rules! on_free {
+            ($part:ident, $set:ident, |$app:ident $(, $arg:ident)*| $body:expr) => {
+                on_part!($part, $set, |$app $(, $arg)*| $app.if_free(|$app| { $body; }))
+            };
+        }
+        on_free!(Start, on_open, |app, i| app.open_recent(i));
+        on_free!(Start, on_forget, |app, i| app.forget_recent(Some(i)));
+        on_free!(Start, on_forget_all, |app| app.forget_recent(None));
+        on_free!(Overview, on_look_up, |app, seller| app.look_up_party(if seller { Party::Seller } else { Party::Buyer }));
+        on_free!(LookupPanel, on_edited, |app, _text| app.lookup_edited());
+        on_free!(LookupPanel, on_ask, |app| app.ask_peppol());
+        on_free!(LookupPanel, on_choose_country, |app, i| app.choose_filters(i, app.ui.global::<LookupPanel>().get_billing()));
+        on_free!(LookupPanel, on_toggle_billing, |app| {
             let panel = app.ui.global::<LookupPanel>();
             app.choose_filters(panel.get_country(), !panel.get_billing())
         });
-        on_part!(LookupPanel, on_choose_tile, |app, i| app.choose_environment(i));
-        on_part!(LookupPanel, on_choose_tab, |app, i| app.choose_lookup_tab(i));
-        on_part!(LookupPanel, on_toggle, |app, key| app.turn_section(&key));
-        on_part!(LookupPanel, on_open_match, |app, i| app.open_match(i));
-        on_part!(LookupPanel, on_go_back, |app| app.back_to_search());
-        on_part!(LookupPanel, on_search_nowhere, |app| app.search_nowhere());
-        on_part!(LookupPanel, on_load_more, |app| app.more_matches());
-        on_part!(LookupPanel, on_search_wider, |app| app.search_wider());
+        on_free!(LookupPanel, on_choose_tile, |app, i| app.choose_environment(i));
+        on_free!(LookupPanel, on_choose_tab, |app, i| app.choose_lookup_tab(i));
+        on_free!(LookupPanel, on_toggle, |app, key| app.turn_section(&key));
+        on_free!(LookupPanel, on_open_match, |app, i| app.open_match(i));
+        on_free!(LookupPanel, on_go_back, |app| app.back_to_search());
+        on_free!(LookupPanel, on_search_nowhere, |app| app.search_nowhere());
+        on_free!(LookupPanel, on_load_more, |app| app.more_matches());
+        on_free!(LookupPanel, on_search_wider, |app| app.search_wider());
         on_part!(LookupPanel, on_closed, |app| app.close_lookup());
         on_part!(Palette, on_edited, |app| app.search_palette());
         on_part!(Palette, on_run, |app, i| app.run_from_palette(i));
@@ -254,33 +309,32 @@ impl App {
             let now = usize::try_from(now).unwrap_or(0);
             crate::rows::starting(&entries, &typed, now).map_or(-1, |i| i as i32)
         });
-        on_part!(CodeLists, on_choose_list, |app, i| app.choose_code_list(i));
-        on_part!(CodeLists, on_searched, |app, text| app.search_codes(&text));
-        on_part!(CodeLists, on_choose_filter, |app, filter, value| app.filter_codes(filter, value));
-        on_part!(CodeLists, on_clear, |app| app.clear_code_filters());
-        on_part!(CodeLists, on_sort, |app, column| app.sort_codes(column));
-        on_part!(CodeLists, on_select, |app, row| app.select_code(row));
-        on_part!(CodeLists, on_follow, |app, detail, link| app.follow_code(detail, link));
-        on_part!(CodeLists, on_open_source, |app| app.browse(fakt_views::code_lists::SOURCE_URL));
-        on_part!(About, on_filter, |app, text| app.filter_libraries(&text));
-        on_part!(About, on_open, |app, page| app.browse(&page));
-        on_part!(TestInvoice, on_choose_country, |app, i| app.choose_country(i));
-        on_part!(TestInvoice, on_choose_format, |app, i| app.choose_format(i));
-        on_part!(TestInvoice, on_choose_process, |app, i| app.choose_process(i));
-        on_part!(TestInvoice, on_choose_type, |app, credit_note| app.choose_credit_note(credit_note));
-        on_part!(TestInvoice, on_edited, |app, field, text| app.form_edited(field, &text));
-        on_part!(TestInvoice, on_line_edited, |app, line, field, text| app.line_edited(line, field, &text));
-        on_part!(TestInvoice, on_line_rate, |app, line, rate| app.line_rate(line, rate));
-        on_part!(TestInvoice, on_add_line, |app| app.add_line());
-        on_part!(TestInvoice, on_remove_line, |app, line| app.remove_line(line));
-        on_part!(TestInvoice, on_add_adjustment, |app, charge| app.add_adjustment(charge));
-        on_part!(TestInvoice, on_adjustment_edited, |app, i, text| app.adjustment_edited(i, &text));
-        on_part!(TestInvoice, on_adjustment_target, |app, i, target| app.adjustment_target(i, target));
-        on_part!(TestInvoice, on_adjustment_rate, |app, i, rate| app.adjustment_rate(i, rate));
-        on_part!(TestInvoice, on_remove_adjustment, |app, i| app.remove_adjustment(i));
-        on_part!(TestInvoice, on_go_to_field, |app| app.go_to_wrong_field());
-        on_part!(TestInvoice, on_create, |app| app.if_free(App::create_test_invoice));
-
+        on_free!(CodeLists, on_choose_list, |app, i| app.choose_code_list(i));
+        on_free!(CodeLists, on_searched, |app, text| app.search_codes(&text));
+        on_free!(CodeLists, on_choose_filter, |app, filter, value| app.filter_codes(filter, value));
+        on_free!(CodeLists, on_clear, |app| app.clear_code_filters());
+        on_free!(CodeLists, on_sort, |app, column| app.sort_codes(column));
+        on_free!(CodeLists, on_select, |app, row| app.select_code(row));
+        on_free!(CodeLists, on_follow, |app, detail, link| app.follow_code(detail, link));
+        on_free!(CodeLists, on_open_source, |app| app.browse(fakt_views::code_lists::SOURCE_URL));
+        on_free!(About, on_filter, |app, text| app.filter_libraries(&text));
+        on_free!(About, on_open, |app, page| app.browse(&page));
+        on_free!(TestInvoice, on_choose_country, |app, i| app.choose_country(i));
+        on_free!(TestInvoice, on_choose_format, |app, i| app.choose_format(i));
+        on_free!(TestInvoice, on_choose_process, |app, i| app.choose_process(i));
+        on_free!(TestInvoice, on_choose_type, |app, credit_note| app.choose_credit_note(credit_note));
+        on_free!(TestInvoice, on_edited, |app, field, text| app.form_edited(field, &text));
+        on_free!(TestInvoice, on_line_edited, |app, line, field, text| app.line_edited(line, field, &text));
+        on_free!(TestInvoice, on_line_rate, |app, line, rate| app.line_rate(line, rate));
+        on_free!(TestInvoice, on_add_line, |app| app.add_line());
+        on_free!(TestInvoice, on_remove_line, |app, line| app.remove_line(line));
+        on_free!(TestInvoice, on_add_adjustment, |app, charge| app.add_adjustment(charge));
+        on_free!(TestInvoice, on_adjustment_edited, |app, i, text| app.adjustment_edited(i, &text));
+        on_free!(TestInvoice, on_adjustment_target, |app, i, target| app.adjustment_target(i, target));
+        on_free!(TestInvoice, on_adjustment_rate, |app, i, rate| app.adjustment_rate(i, rate));
+        on_free!(TestInvoice, on_remove_adjustment, |app, i| app.remove_adjustment(i));
+        on_free!(TestInvoice, on_go_to_field, |app| app.go_to_wrong_field());
+        on_free!(TestInvoice, on_create, |app| app.create_test_invoice());
         // Those that say whether the text is on the clipboard now.
         let weak = Rc::downgrade(self);
         ui.on_copy(move |text| weak.upgrade().is_some_and(|app| app.guarded(|| app.copy_code(&text))));
@@ -294,12 +348,18 @@ impl App {
         let weak = Rc::downgrade(self);
         ui.on_key(move |event| weak.upgrade().map_or(EventResult::Reject, |app| app.guarded(|| app.key(&event))));
         let weak = Rc::downgrade(self);
-        ui.on_shortcut(move |event| match (weak.upgrade(), keyboard::shortcut(&event.text, mods(&event))) {
-            (Some(app), Some(action)) => {
-                app.guarded(|| app.do_action(action));
-                EventResult::Accept
+        ui.on_shortcut(move |event| {
+            let Some(app) = weak.upgrade() else { return EventResult::Reject };
+            let mods = mods(&event);
+            if mods == (Mods { alt: true, ..Mods::default() })
+                && let Some(menu) = app.menu_of_letter(&event.text)
+            {
+                app.guarded(|| app.open_bar_menu(menu));
+                return EventResult::Accept;
             }
-            _ => EventResult::Reject,
+            let Some(action) = keyboard::shortcut(&event.text, mods) else { return EventResult::Reject };
+            app.guarded(|| app.do_action(action));
+            EventResult::Accept
         });
         let weak = Rc::downgrade(self);
         ui.window().on_close_requested(move || {
@@ -338,19 +398,48 @@ impl App {
                 self.edit(|d, font| d.view.commit(text, font));
                 return Hook::PreventDefault;
             }
-            W::Ime(Ime::Disabled) | W::Focused(false) => self.compose("", None),
+            W::Ime(Ime::Disabled) => self.compose("", None),
+            W::Focused(false) => {
+                self.compose("", None);
+                self.christmas.set_focused(false);
+                self.soon(App::decorate);
+            }
+            W::CursorMoved { position, .. } => {
+                let (at, scale) = (self.ui.global::<Pointer>(), window.scale_factor());
+                at.set_x(position.x as f32 / scale);
+                at.set_y(position.y as f32 / scale);
+            }
+            W::MouseInput { state: ElementState::Pressed, .. } | W::Touch(_) => self.ui.global::<Focus>().set_ring(false),
+            W::CursorLeft { .. } => self.ui.global::<Pointer>().set_x(-1.),
             W::DroppedFile(path) => self.do_open(path),
-            W::ScaleFactorChanged { .. } => {
-                let ui = self.ui.as_weak();
-                slint::Timer::single_shot(Duration::ZERO, move || {
-                    if let Some(ui) = ui.upgrade() {
-                        ui.invoke_resized();
-                    }
+            // Slint takes the display's own scale now.
+            W::ScaleFactorChanged { .. } => self.soon(App::apply_size),
+            W::Resized(_) => self.soon(|app| {
+                app.ui.set_enlarged(app.ui.window().is_maximized());
+                app.decorate();
+            }),
+            W::Focused(true) => {
+                self.christmas.set_focused(true);
+                self.soon(|app| {
+                    app.look_again();
+                    app.decorate();
                 });
             }
+            W::ThemeChanged(_) => self.soon(App::look_again),
+            W::Occluded(_) => self.soon(App::decorate),
             _ => {}
         }
         Hook::Propagate
+    }
+
+    /// Does something once Slint has taken the event.
+    pub fn soon(self: &Rc<Self>, f: impl FnOnce(&Rc<App>) + 'static) {
+        let weak = Rc::downgrade(self);
+        slint::Timer::single_shot(Duration::ZERO, move || {
+            if let Some(app) = weak.upgrade() {
+                app.guarded(|| f(&app));
+            }
+        });
     }
 
     // Reading and changing the state.
@@ -415,7 +504,7 @@ impl App {
                 self.validate_soon();
                 self.analyze_soon();
             }
-            Applied::TooLong => self.ui.set_notice(words::TOO_LONG.into()),
+            Applied::TooLong => self.ui.set_notice(self.language().text("app.too.long").into()),
         }
         self.refresh();
     }
@@ -433,7 +522,7 @@ impl App {
                     std::mem::take(&mut pages.has_failed)
                 };
                 if has_failed {
-                    self.ui.set_notice(words::PAGE_NOT_SHOWN.into());
+                    self.ui.set_notice(self.language().text("app.page.not.shown").into());
                 }
                 self.refresh();
             }
@@ -444,6 +533,9 @@ impl App {
     /// Shows the state as it is now. When another view comes, the keyboard goes with it: it would do nothing
     /// in one out of sight.
     pub fn refresh(&self) {
+        if self.ui.get_menu() != Menu::None {
+            self.fill_menu(self.ui.get_menu());
+        }
         let (before, was_in_view) = (self.ui.get_showing(), self.ui.get_text_focused() || self.ui.get_pages_focused());
         if self.show_state() {
             // What the lookup says about the invoice's own document type and process.
@@ -462,9 +554,12 @@ impl App {
             let id = state.session.document().map(Document::id);
             let is_new = state.shown != id;
             if is_new {
+                // The rest of the way was meant for the one before.
+                self.glide.stop();
                 state.shown = id;
                 state.card = false;
                 state.panel.active = None;
+                state.was_broken = state.session.document().is_some_and(|d| d.facts().is_broken);
                 state.finder = Finder::default();
                 state.painter.forget();
                 let session = &state.session;
@@ -499,14 +594,15 @@ impl App {
             ui.set_has_visual(false);
             ui.set_can_visualize(false);
             ui.set_changed_text(false);
+            ui.set_finding_row(-1);
             self.show_tabs(state);
             return is_new;
         };
-        let mut is_other = state.overview.show(ui, self.language, d, state.panel.active);
+        let mut is_other = state.overview.show(ui, self.language(), d, state.panel.active);
         if is_other && state.panel.active.is_some_and(|p| !state.overview.is_id_of(p, state.lookups.lookup().map(|l| &l.participant))) {
             // The party has another ID now than the one on screen.
             state.panel.active = None;
-            is_other = state.overview.show(ui, self.language, d, None);
+            is_other = state.overview.show(ui, self.language(), d, None);
         }
         // The menus go by what the overview found.
         self.show_tabs(state);
@@ -523,7 +619,7 @@ impl App {
             Showing::Visual => Shown::Visual,
         });
 
-        let failure = d.failure().map(SharedString::from);
+        let failure = d.failure().map(|why| words::in_short(self.language(), why));
         ui.set_check(match d.check() {
             _ if failure.is_some() => CheckState::Failed,
             Check::Current => CheckState::Current,
@@ -531,35 +627,32 @@ impl App {
             Check::OutOfDate => CheckState::OutOfDate,
             Check::Never => CheckState::Never,
         });
-        ui.set_failure(failure.unwrap_or_default());
-        if let Some(f) = d.findings() {
-            ui.set_errors(f.errors as i32);
-            ui.set_warnings(f.warnings as i32);
-            ui.set_rules(f.rules.as_str().into());
-            ui.set_rules_not_run(f.rules_not_run);
-        } else {
-            ui.set_errors(0);
-            ui.set_warnings(0);
-            ui.set_rules(SharedString::default());
-        }
+        let (short, details) = failure.unwrap_or_default();
+        ui.set_failure(short.into());
+        ui.set_failure_details(details.into());
+        ui.set_rules_chosen(rules_name(d.rules().profile).into());
+        ui.set_finding_row(if state.card { findings::row_of_card(self.language(), d) } else { -1 });
         ui.set_selected_finding(d.selected().map_or(-1, |i| i as i32));
 
         let pdf = match d.showing {
             Showing::Xml => None,
-            Showing::Pdf => d.pdf().map(|p| Ok(&p.bytes)),
-            Showing::Visual => Some(d.visual().unwrap_or(Err(""))),
+            Showing::Pdf => d.pdf().map(|p| Some(Ok(&p.bytes))),
+            Showing::Visual => Some(d.visual()),
         };
         match pdf {
             None => {
                 self.release_pages_soon(state);
                 self.refresh_text(state);
             }
-            Some(Ok(bytes)) => {
+            Some(Some(Ok(bytes))) => {
                 state.release.stop();
-                state.pages.show(ui, (d.id(), d.showing), bytes);
+                state.pages.show(ui, self.language(), (d.id(), d.showing), bytes);
             }
-            Some(Err("")) => state.pages.say(ui, words::DRAWING.into()),
-            Some(Err(why)) => state.pages.say(ui, words::not_drawn(why)),
+            Some(None) => state.pages.say(ui, self.language().text("app.drawing").into()),
+            Some(Some(Err(why))) => {
+                let text = format!("{}\n\n{}", self.language().text("app.not.drawn"), why.say(self.language()));
+                state.pages.say(ui, text.into());
+            }
         }
         is_other || is_new
     }
@@ -580,21 +673,17 @@ impl App {
         ui.set_origin(origin);
         ui.set_origin_tip(tip);
         ui.set_why_not_visualize(self.why_not_in(state, |r| &r.visualize).into());
-        ui.set_why_not_anonymize(self.why_not_in(state, |r| &r.anonymize).into());
-        ui.set_why_not_print(self.why_not_print_in(state).into());
     }
 
     /// Why the PDF viewer cannot be asked to print now; empty when it can.
     pub fn why_not_print(&self) -> String {
-        self.why_not_print_in(&self.state.borrow())
-    }
-    fn why_not_print_in(&self, state: &State) -> String {
+        let state = self.state.borrow();
         let key = match state.session.document() {
             None => "open.an.invoice.first",
             Some(d) if d.showing == Showing::Pdf || d.showing == Showing::Visual && matches!(d.visual(), Some(Ok(_))) => return String::new(),
             Some(_) => "select.original.pdf.or.visualize.from.xml",
         };
-        self.language.text(key).into()
+        self.language().text(key).into()
     }
 
     /// The pages of a PDF take memory, and nobody sees them now.
@@ -615,26 +704,30 @@ impl App {
         let Some(d) = state.session.document_mut() else { return };
         ui.set_encoding(d.format().into());
         let (line, column) = d.view.buffer.line_column(d.view.buffer.caret());
-        ui.set_position(slint::format!("Ln {line}, Col {column}"));
-        ui.set_can_undo(d.view.buffer.can_undo());
-        ui.set_can_redo(d.view.buffer.can_redo());
+        ui.set_position(self.language().format("app.position", &[&line.to_string(), &column.to_string()]).into());
         state.painter.attach(ui);
         state.painter.gutter(ui, d.view.buffer.line_count());
         let metrics = state.painter.metrics(ui);
         if metrics != d.view.metrics() {
             d.view.set_metrics(metrics);
         }
-        let place = d.selected().filter(|_| state.card).and_then(|i| d.place_of(i)).map(|at| d.view.place(at, &state.painter.font));
+        // A card whose place was folded away would point at another one.
+        state.card = state.card && !d.selected().and_then(|i| d.place_of(i)).is_some_and(|at| d.view.buffer.is_hidden(at));
+        let place = d.selected().filter(|_| state.card).and_then(|i| {
+            let (view, x) = d.view.place(d.place_of(i)?, &state.painter.font);
+            Some((findings::ghost_place(d, i).unwrap_or(view), x))
+        });
         ui.set_finding_view(place.map_or(-1, |(view, _)| view as i32));
         ui.set_finding_x(place.map_or(0., |(_, x)| x));
-        ui.set_finding_shown(state.card);
+        ui.set_finding_shown(place.is_some());
         let frame = d.view.frame(&state.painter.font);
-        state.painter.draw(ui, frame);
+        state.painter.draw(ui, self.language(), frame);
     }
 
     // Views of the document.
 
     pub fn show(&self, showing: Showing) {
+        self.glide.stop();
         self.with_document(|d| {
             if views(d).contains(&showing) {
                 d.showing = showing;
@@ -712,7 +805,7 @@ impl App {
     }
 
     /// Moves the view over the pages; `f` gets the pixels in a unit of length.
-    fn turn_pages(&self, f: impl FnOnce(&mut fakt_pages::Stack, f32)) {
+    pub fn turn_pages(&self, f: impl FnOnce(&mut fakt_pages::Stack, f32)) {
         if let Some(stack) = self.state.borrow_mut().pages.stack() {
             f(stack, self.ui.window().scale_factor());
         }
@@ -731,6 +824,8 @@ impl App {
             return focus.set_page(focus.get_page() + 1);
         }
         match self.with_document(|d| d.showing) {
+            // What it covers cannot take the keyboard.
+            _ if self.ui.get_lookup_covers() => self.ui.invoke_focus_lookup(),
             None => self.ui.invoke_focus_start(),
             Some(Showing::Xml) => self.ui.invoke_focus_text(),
             Some(_) => self.ui.invoke_focus_pages(),
@@ -746,6 +841,7 @@ impl App {
     // Keys, input methods and actions.
 
     fn key(self: &Rc<Self>, event: &KeyEvent) -> EventResult {
+        self.glide.stop();
         if event.text == SharedString::from(slint::platform::Key::Escape) {
             if self.state.borrow().card {
                 self.do_action(Action::CloseFinding);
@@ -779,7 +875,7 @@ impl App {
                     return;
                 }
                 if !clipboard::copy(self.ui.window(), &selected) {
-                    self.ui.set_notice(words::NOT_COPIED.into());
+                    self.ui.set_notice(self.language().text("app.not.copied").into());
                     return;
                 }
                 if *command == Command::Cut {
@@ -841,12 +937,24 @@ impl App {
             Action::ClosePage => return self.close_page(),
             Action::Lookup => return self.turn_lookup(),
             Action::Updates => return self.check_for_updates(),
+            Action::Larger | Action::Smaller | Action::UsualSize => {
+                return self.resize_contents(match action {
+                    Action::Larger => 10,
+                    Action::Smaller => -10,
+                    _ => 0,
+                });
+            }
+            Action::Appearance => return self.open_bar_menu(Menu::Appearance),
+            Action::FallingSnow => return self.turn_snow(),
+            _ if let Some(theme) = look::Theme::ALL.into_iter().find(|t| t.action() == action) => return self.choose_theme(theme),
+            _ if let Some((language, _)) = look::LANGUAGES.into_iter().find(|l| l.1 == action) => return self.choose_language(language),
             Action::NextView | Action::PreviousView if self.ui.get_page() == Page::CodeLists => return self.next_code_list(action == Action::NextView),
             // A page has no size of its own.
             Action::ZoomIn | Action::ZoomOut | Action::ZoomReset if self.ui.get_page() != Page::None => return,
             _ => {}
         }
         // All else is about the invoice, and shows it.
+        self.glide.stop();
         self.close_page();
         if action == Action::Open {
             return self.leave(After::Open(None));
@@ -878,7 +986,7 @@ impl App {
             Action::Save => {
                 match self.with_document(|d| (d.id(), d.is_changed())) {
                     Some((id, true)) => self.save(id),
-                    Some(_) => self.ui.set_status(self.language.text("there.are.no.unsaved.changes").into()),
+                    Some(_) => self.ui.set_status(self.language().text("there.are.no.unsaved.changes").into()),
                     None => {}
                 }
             }
@@ -905,12 +1013,7 @@ impl App {
                 if showing != Showing::Xml {
                     return self.zoom_pages(by);
                 }
-                {
-                    let painter = &mut self.state.borrow_mut().painter;
-                    let percent = if by == 0 { 100 } else { painter.zoom().saturating_add_signed(by) };
-                    painter.set_zoom(&self.ui, percent.clamp(70, 200));
-                }
-                self.refresh();
+                self.resize_text(by);
             }
             Action::Undo => in_text(Command::Undo),
             Action::Redo => in_text(Command::Redo),
@@ -918,6 +1021,16 @@ impl App {
             Action::Copy => in_text(Command::Copy),
             Action::Paste => in_text(Command::Paste),
             Action::SelectAll => in_text(Command::SelectAll),
+            Action::Fold | Action::Unfold => self.act(|d, font| {
+                let buffer = &mut d.view.buffer;
+                let row = buffer.row_at(buffer.caret());
+                if action == Action::Unfold {
+                    buffer.unfold(row);
+                } else {
+                    buffer.fold_at_caret();
+                }
+                d.view.show_caret(font);
+            }),
             Action::FoldAll => self.act(|d, font| {
                 d.view.buffer.fold_all();
                 d.view.show_caret(font);
@@ -930,6 +1043,23 @@ impl App {
             Action::FindNext => self.find(|f, text| f.step(text, true)),
             Action::FindPrevious => self.find(|f, text| f.step(text, false)),
             Action::Validate => self.validate(true),
+            Action::ValidateAuto => self.validate_by(ValidationProfile::Default),
+            Action::ValidateFrance => self.validate_by(ValidationProfile::FranceCtc),
+            Action::RuleSet => {
+                self.ui.set_drawer_open(true);
+                self.ui.invoke_ask_version();
+            }
+            Action::PrettyPrint => {
+                self.show_xml();
+                self.format();
+            }
+            Action::CopyXml => {
+                if let Some(text) = self.with_document(|d| d.view.buffer.text().to_string()) {
+                    self.copied(&text, self.language().text("xml.copied.to.the.clipboard").into());
+                }
+            }
+            Action::CopyReport => self.copy_report(),
+            Action::MaximizeResults => self.ui.set_results_maximized(!self.ui.get_results_maximized()),
             Action::NextFinding | Action::PreviousFinding => {
                 let i = self.with_document(|d| d.step(action == Action::NextFinding)).flatten();
                 if i.is_some() {
@@ -942,8 +1072,21 @@ impl App {
             }
             Action::CopyFinding => self.copy_finding(),
             // Done above.
-            Action::Open | Action::NewTestInvoice | Action::CodeLists | Action::About | Action::Palette | Action::ClosePage | Action::Lookup | Action::Updates | Action::Quit => {}
+            _ => {}
         }
+    }
+
+    /// Validates by the rules chosen in a menu, and by them from now on.
+    pub fn validate_by(self: &Rc<Self>, profile: ValidationProfile) {
+        self.state.borrow_mut().session.set_rules(Rules { profile, ..Rules::default() });
+        self.validate(true);
+    }
+
+    fn gutter_tip(&self, view: i32, y: f32) {
+        let state = self.state.borrow();
+        let is_text = usize::try_from(view).is_ok_and(|view| state.painter.is_text(view));
+        let tip = state.session.document().filter(|_| is_text).and_then(|d| tip_of_row(self.language(), d, y));
+        self.ui.set_gutter_tip(tip.unwrap_or_default().into());
     }
 
     fn gutter(self: &Rc<Self>, y: f32, fold: bool) {
@@ -955,8 +1098,8 @@ impl App {
                 }
                 return None;
             }
-            // The most serious finding of the row: they are numbered in that order.
-            d.view.buffer.marks_on(r).iter().map(|m| m.id).min()
+            // The most serious finding of the row.
+            d.view.buffer.marks_on(r).iter().min_by_key(|m| (m.level != fakt_editor::Level::Error, m.id)).map(|m| m.id)
         });
         match finding.flatten() {
             Some(i) => self.show_finding(Some(i)),
@@ -965,13 +1108,40 @@ impl App {
     }
 }
 
+/// So many findings of a row are told beside its number.
+const MOST_IN_TIP: usize = 4;
+
+/// What was found on the row, the way Java tells it.
+fn tip_of_row(lang: Language, d: &Document, y: f32) -> Option<String> {
+    let buffer = &d.view.buffer;
+    let row = d.view.row_of_pointer(y);
+    let (marks, findings) = (buffer.marks_on(row), d.findings()?);
+    if marks.is_empty() {
+        return None;
+    }
+    let line = buffer.line_of_row(row).to_string();
+    let mut told = vec![lang.format(if d.check() == Check::Current { "line.format" } else { "line.stale" }, &[&line])];
+    let mut ids: Vec<usize> = marks.iter().map(|m| m.id).collect();
+    ids.sort_unstable();
+    told.extend(ids.iter().take(MOST_IN_TIP).filter_map(|i| Some(lang.format("label.value", &[&findings.issue(*i).code, &findings.items.get(*i)?.message]))));
+    if ids.len() > MOST_IN_TIP {
+        told.push(lang.format("and.more", &[&(ids.len() - MOST_IN_TIP).to_string()]));
+    }
+    Some(told.join("\n"))
+}
+
+/// What the button calls the rules.
+pub fn rules_name(profile: ValidationProfile) -> &'static str {
+    if profile == ValidationProfile::FranceCtc { "France CTC" } else { "Auto" }
+}
+
 /// What the user could not see the effect of behind the lookup panel, which takes the invoice's place in a
 /// narrow window.
 fn is_seen_in_document(action: Action) -> bool {
     use Action::*;
     matches!(
         action,
-        ShowPdf | ShowXml | ShowVisual | NextView | PreviousView | NextPage | PreviousPage | ZoomIn | ZoomOut | ZoomReset | Undo | Redo | Cut | Copy | Paste | SelectAll | FoldAll | UnfoldAll | Find | Replace | FindNext | FindPrevious | NextFinding | PreviousFinding
+        ShowPdf | ShowXml | ShowVisual | NextView | PreviousView | NextPage | PreviousPage | ZoomIn | ZoomOut | ZoomReset | Undo | Redo | Cut | Copy | Paste | SelectAll | Fold | Unfold | FoldAll | UnfoldAll | PrettyPrint | Find | Replace | FindNext | FindPrevious | NextFinding | PreviousFinding
     )
 }
 

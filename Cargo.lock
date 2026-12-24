@@ -1740,6 +1740,7 @@ dependencies = [
  "fakt-views",
  "lopdf",
  "roxmltree",
+ "same-file",
  "tempfile",
 ]
 
@@ -1770,6 +1771,8 @@ dependencies = [
  "regex",
  "roxmltree",
  "rustls",
+ "same-file",
+ "tempfile",
  "thiserror 2.0.21",
  "ureq",
 ]
@@ -1814,9 +1817,11 @@ dependencies = [
  "fakt-views",
  "i-slint-backend-testing",
  "open",
+ "resvg",
  "rfd",
  "slint",
  "slint-build",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

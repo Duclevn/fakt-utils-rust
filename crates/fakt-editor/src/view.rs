@@ -1,11 +1,11 @@
 //! One document's editor: the text, how far it is scrolled, and what commands, the pointer and an input
 //! method do. [`View::frame`] says what is on screen; drawing it is the user interface's work.
 
-use crate::buffer::{Buffer, Level};
+use crate::buffer::{Buffer, Level, Revision};
 use crate::display::{from_shown, shown, to_shown};
 use crate::keys::{Command, Motion};
 use crate::xml::{self, Kind};
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use unicode_segmentation::UnicodeSegmentation;
 
 /// Asks the text engine for widths. Only texts with more than ASCII are asked for.
@@ -20,6 +20,8 @@ pub struct Metrics {
     pub advance: f32,
     pub width: f32,
     pub height: f32,
+    /// Room above the first row; it scrolls away with the text.
+    pub above: f32,
 }
 
 /// What a command did to the text.
@@ -32,18 +34,46 @@ pub enum Applied {
     TooLong,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Fold {
+    #[default]
     No,
     Open,
     Closed,
 }
 
+/// A line that is not in the text: an element that is missing, where it belongs. It takes a row on screen, and
+/// nothing can be done with it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Ghost {
+    /// It shows above this line, from 1; below the last one when there is no such line.
+    pub line: usize,
+    pub indent: usize,
+    pub tag: String,
+    pub reason: String,
+    pub level: Level,
+    /// The lines of the element it belongs in.
+    pub scope: Option<RangeInclusive<usize>>,
+}
+
+/// Those that are missing in one state of the text.
+#[derive(Default)]
+struct Ghosts {
+    of: Option<Revision>,
+    all: Vec<Ghost>,
+    /// The lines the errors belong in, and the warnings: in order, and apart from each other.
+    scopes: [Vec<RangeInclusive<usize>>; 2],
+}
+
 /// A row on screen. Two equal ones look the same.
-#[derive(Clone, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug, Default)]
 pub struct RowView {
-    /// Its place among the rows that are not folded away.
+    /// Its place among all that shows.
     pub view: usize,
+    /// All else but `scope` is empty then.
+    pub ghost: Option<Ghost>,
+    /// Something is missing in the element around it.
+    pub scope: Option<Level>,
     /// The line's number, on the first row of a line.
     pub line: Option<usize>,
     pub text: String,
@@ -104,19 +134,21 @@ pub struct View {
     goal: Option<f32>,
     dragging: bool,
     composing: Option<Composing>,
+    ghosts: Ghosts,
 }
 
 impl View {
     pub fn new(text: String, limit: usize) -> Self {
         View {
             buffer: Buffer::new(text, limit),
-            metrics: Metrics { line: 18., advance: 7., width: 600., height: 400. },
+            metrics: Metrics { line: 18., advance: 7., width: 600., height: 400., above: 0. },
             top: 0.,
             left: 0.,
             wide: 0.,
             goal: None,
             dragging: false,
             composing: None,
+            ghosts: Ghosts::default(),
         }
     }
 
@@ -132,6 +164,65 @@ impl View {
         self.goal = None;
     }
 
+    // What is missing.
+
+    /// Shows what the text as it is now lacks. It is out of sight while the text is another one.
+    pub fn set_ghosts(&mut self, mut all: Vec<Ghost>) {
+        all.sort_by_key(|g| g.line);
+        let scopes = [Level::Error, Level::Warning].map(|level| {
+            let mut lines: Vec<_> = all.iter().filter(|g| g.level == level).filter_map(|g| g.scope.clone()).collect();
+            lines.sort_by_key(|s| *s.start());
+            let mut apart: Vec<RangeInclusive<usize>> = vec![];
+            for s in lines {
+                match apart.last_mut() {
+                    Some(last) if *s.start() <= *last.end() => *last = *last.start()..=*last.end().max(s.end()),
+                    _ => apart.push(s),
+                }
+            }
+            apart
+        });
+        self.ghosts = Ghosts { of: Some(self.buffer.revision()), all, scopes };
+    }
+    /// Those in force now.
+    pub fn ghosts(&self) -> &[Ghost] {
+        if self.ghosts.of == Some(self.buffer.revision()) { &self.ghosts.all } else { &[] }
+    }
+    /// The row of a ghost on screen; nothing when it is folded away.
+    pub fn ghost_place(&self, line: usize, tag: &str) -> Option<usize> {
+        let i = self.ghosts().iter().position(|g| g.line == line && g.tag == tag)?;
+        self.ghost_views().into_iter().find(|(_, ghost)| *ghost == i).map(|(at, _)| at)
+    }
+
+    /// Where those in sight show, and which they are; in order.
+    fn ghost_views(&self) -> Vec<(usize, usize)> {
+        let ghosts = self.ghosts();
+        if ghosts.is_empty() {
+            return vec![];
+        }
+        let lines = self.buffer.line_count();
+        // The last row of the line above.
+        let row = |g: &Ghost| if g.line > lines { self.buffer.row_count() } else { self.buffer.row_of_line(g.line) }.max(1) - 1;
+        let below = self.buffer.shown_down_to(ghosts.iter().map(row));
+        below.into_iter().enumerate().filter_map(|(i, at)| Some((at?, i))).enumerate().map(|(before, (at, i))| (at + before, i)).collect()
+    }
+
+    /// The place on screen of a row that is not folded away.
+    fn on_screen(&self, view: usize) -> usize {
+        let ghosts = self.ghost_views();
+        // Each one above moves it down by one.
+        view + (0..ghosts.len()).take_while(|&i| ghosts[i].0 - i <= view).count()
+    }
+    fn rows_on_screen(&self) -> usize {
+        self.buffer.visible_rows() + self.ghost_views().len()
+    }
+    /// The row of the text at a place on screen; for a ghost, the one above it.
+    pub fn row_on_screen(&self, at: usize) -> usize {
+        let ghosts = self.ghost_views();
+        let before = ghosts.partition_point(|(place, _)| *place < at);
+        let is_ghost = ghosts.get(before).is_some_and(|(place, _)| *place == at);
+        self.buffer.view_to_row((at - before).saturating_sub(usize::from(is_ghost)))
+    }
+
     // Places.
 
     fn width(&self, measure: &dyn Measure, shown: &str) -> f32 {
@@ -143,10 +234,10 @@ impl View {
         self.width(measure, &shown(&self.buffer.text()[self.buffer.row_start(r)..at]))
     }
 
-    /// Where a place shows: its row among those not folded away, and how far to the right.
+    /// Where a place shows: its row on screen, and how far to the right.
     pub fn place(&self, at: usize, measure: &dyn Measure) -> (usize, f32) {
         let r = self.buffer.row_at(at);
-        (self.buffer.row_to_view(r), self.x_of(measure, r, at))
+        (self.on_screen(self.buffer.row_to_view(r)), self.x_of(measure, r, at))
     }
 
     /// The last place on row `r`. The end of a piece of a long line is the start of the next piece.
@@ -178,12 +269,22 @@ impl View {
     }
 
     fn row_at_y(&self, y: f32) -> usize {
-        let view = ((y as f64 + self.top) / self.metrics.line as f64).max(0.) as usize;
-        self.buffer.view_to_row(view.min(self.buffer.visible_rows() - 1))
+        let at = ((y as f64 + self.top - self.metrics.above as f64) / self.metrics.line as f64).max(0.) as usize;
+        self.row_on_screen(at.min(self.rows_on_screen() - 1))
+    }
+
+    /// How high all of it is.
+    fn length(&self) -> f64 {
+        self.metrics.above as f64 + self.rows_on_screen() as f64 * self.metrics.line as f64 + 12.
+    }
+
+    /// Where a row begins.
+    fn y_of(&self, view: usize) -> f64 {
+        self.metrics.above as f64 + view as f64 * self.metrics.line as f64
     }
 
     fn max_top(&self) -> f64 {
-        (self.buffer.visible_rows() as f64 * self.metrics.line as f64 - self.metrics.height as f64 + 12.).max(0.)
+        (self.length() - self.metrics.height as f64).max(0.)
     }
 
     // Scrolling.
@@ -210,9 +311,10 @@ impl View {
     pub fn show_caret(&mut self, measure: &dyn Measure) {
         let (line, height, width) = (self.metrics.line as f64, self.metrics.height as f64, self.metrics.width);
         let r = self.buffer.row_at(self.buffer.caret());
-        let y = self.buffer.row_to_view(r) as f64 * line;
+        let view = self.on_screen(self.buffer.row_to_view(r));
+        let y = self.y_of(view);
         if y < self.top || height < line {
-            self.top = y;
+            self.top = if view == 0 { 0. } else { y };
         } else if y + line > self.top + height {
             self.top = y + line - height;
         }
@@ -227,12 +329,19 @@ impl View {
 
     /// Has the caret's row in sight with room around it, for what is shown beside it.
     pub fn show_caret_with_room(&mut self, measure: &dyn Measure, above: f32, below: f32) {
+        let view = self.on_screen(self.buffer.row_to_view(self.buffer.row_at(self.buffer.caret())));
+        self.show_with_room(measure, view, above, below);
+    }
+
+    /// Has the caret's row in sight, and the one on screen at `view`, with room around that for what is shown
+    /// beside it.
+    pub fn show_with_room(&mut self, measure: &dyn Measure, view: usize, above: f32, below: f32) {
+        self.show_caret(measure);
         let (line, height) = (self.metrics.line as f64, self.metrics.height as f64);
-        let y = self.buffer.row_to_view(self.buffer.row_at(self.buffer.caret())) as f64 * line;
+        let y = self.y_of(view);
         if y < self.top + above as f64 || y + line + below as f64 > self.top + height {
             self.top = (y - height / 3.).clamp(0., self.max_top());
         }
-        self.show_caret(measure);
     }
 
     // What the user does.
@@ -277,9 +386,7 @@ impl View {
                 if changed { Applied::Edited } else { Applied::Unchanged }
             }
             Command::Fold => {
-                if let Some(r) = self.buffer.fold_owner(self.buffer.row_at(caret)) {
-                    self.buffer.fold(r);
-                }
+                self.buffer.fold_at_caret();
                 Applied::Unchanged
             }
             Command::Unfold => {
@@ -458,13 +565,28 @@ impl View {
     // What is on screen.
 
     pub fn frame(&mut self, measure: &dyn Measure) -> Frame {
-        let Metrics { line, advance, width, height } = self.metrics;
+        let Metrics { line, advance, width, height, above } = self.metrics;
         self.top = self.top.clamp(0., self.max_top()).round();
-        let total = self.buffer.visible_rows();
-        let first = (self.top / line as f64) as usize;
+        let total = self.rows_on_screen();
+        let first = ((self.top - above as f64) / line as f64).max(0.) as usize;
         let count = (height / line).ceil().max(0.) as usize + 1;
-        let in_sight = std::iter::successors(Some(self.buffer.view_to_row(first)), |r| Some(self.buffer.next_visible(*r)));
-        let rows: Vec<RowView> = (first..total.min(first + count)).zip(in_sight).map(|(v, r)| self.row_view(v, r, measure)).collect();
+        let ghosts = self.ghost_views();
+        let mut next = ghosts.partition_point(|(at, _)| *at < first);
+        let mut row = self.buffer.view_to_row(first - next);
+        let rows: Vec<RowView> = (first..total.min(first + count))
+            .map(|v| match ghosts.get(next).filter(|(at, _)| *at == v) {
+                Some((_, i)) => {
+                    next += 1;
+                    let ghost = self.ghosts.all[*i].clone();
+                    RowView { view: v, scope: Some(ghost.level), ghost: Some(ghost), ..RowView::default() }
+                }
+                None => {
+                    let shown = self.row_view(v, row, measure);
+                    row = self.buffer.next_visible(row);
+                    shown
+                }
+            })
+            .collect();
         let selection = self.buffer.selection();
         let caret_row = self.buffer.row_at(if self.composing.is_some() { selection.start } else { self.buffer.caret() });
         let mut caret_x = match self.composing {
@@ -500,14 +622,14 @@ impl View {
         Frame {
             rows,
             first,
-            shift: (self.top - first as f64 * line as f64) as f32,
+            shift: (self.top - self.y_of(first)) as f32,
             left: self.left,
-            caret_view: self.buffer.row_to_view(caret_row),
+            caret_view: self.on_screen(self.buffer.row_to_view(caret_row)),
             caret_x,
             composing,
             input,
             thumb_at: if max_top > 0. { (self.top / max_top) as f32 } else { 0. },
-            thumb_size: (height as f64 / (total as f64 * line as f64 + 12.)).min(1.) as f32,
+            thumb_size: (height as f64 / self.length()).min(1.) as f32,
             across_at: if self.max_left() > 0. { self.left / self.max_left() } else { 0. },
             across_size: (width / (self.wide + 24.)).min(1.),
         }
@@ -558,8 +680,15 @@ impl View {
                 None => marked.push((a, w, m.level)),
             }
         }
+        let line = b.line_of_row(r);
+        let scope = [Level::Error, Level::Warning].into_iter().zip(&self.ghosts.scopes).find_map(|(level, scopes)| {
+            let i = scopes.partition_point(|s| *s.end() < line);
+            (!self.ghosts().is_empty() && scopes.get(i)?.contains(&line)).then_some(level)
+        });
         RowView {
             view,
+            ghost: None,
+            scope,
             line: b.starts_line(r).then(|| b.line_of_row(r)),
             text: text.into_owned(),
             spans,
@@ -593,7 +722,7 @@ mod tests {
 
     fn view(text: &str) -> View {
         let mut v = View::new(text.to_string(), 1 << 20);
-        v.set_metrics(Metrics { line: 20., advance: 10., width: 400., height: 100. });
+        v.set_metrics(Metrics { line: 20., advance: 10., width: 400., height: 100., above: 0. });
         v
     }
     fn key(v: &mut View, key: Key, mods: Mods) -> Applied {
@@ -694,6 +823,63 @@ mod tests {
         assert!(f.rows.len() <= 6);
         v.scroll_by(0., -1e9);
         assert_eq!(v.frame(&Font).first, 0);
+    }
+
+    #[test]
+    fn the_room_above_the_first_row_scrolls_away() {
+        let mut v = view(&"a\n".repeat(50));
+        v.set_metrics(Metrics { above: 6., ..v.metrics() });
+        let f = v.frame(&Font);
+        assert_eq!((f.first, f.shift, v.row_of_pointer(3.), v.row_of_pointer(25.), v.row_of_pointer(27.)), (0, -6., 0, 0, 1));
+        v.scroll_by(0., 16.);
+        let f = v.frame(&Font);
+        assert_eq!((f.first, f.shift, v.row_of_pointer(9.), v.row_of_pointer(11.)), (0, 10., 0, 1));
+        v.scroll_by(0., 1e9);
+        let f = v.frame(&Font);
+        assert_eq!((f.thumb_at, f.first + f.rows.len()), (1., 51));
+        v.apply(&Command::Move { motion: Motion::TextStart, select: false }, &Font);
+        assert_eq!(v.frame(&Font).shift, -6.);
+    }
+
+    #[test]
+    fn what_is_missing_takes_rows_of_its_own() {
+        let ghost = |line, tag: &str, level, scope| Ghost { line, indent: 2, tag: tag.into(), reason: "".into(), level, scope };
+        let mut v = view("<a>\n<b>\n<c/>\n</b>\n<d/>\n</a>");
+        v.set_ghosts(vec![ghost(5, "<x>", Level::Warning, None), ghost(3, "<y>", Level::Error, Some(2..=4)), ghost(5, "<z>", Level::Error, None)]);
+        v.set_metrics(Metrics { height: 400., ..v.metrics() });
+        let seen = |v: &mut View| -> Vec<String> { v.frame(&Font).rows.into_iter().map(|r| r.ghost.map_or(r.text, |g| g.tag)).collect() };
+        assert_eq!(seen(&mut v), ["<a>", "<b>", "<y>", "<c/>", "</b>", "<x>", "<z>", "<d/>", "</a>"]);
+        let f = v.frame(&Font);
+        assert!(f.rows.iter().enumerate().all(|(i, r)| r.view == i));
+        assert_eq!(f.rows.iter().map(|r| r.scope).collect::<Vec<_>>()[..6], [None, Some(Level::Error), Some(Level::Error), Some(Level::Error), Some(Level::Error), Some(Level::Warning)]);
+        // The caret goes over them, and the pointer to the row above.
+        v.buffer.set_caret(5, false);
+        key(&mut v, Key::Down, NONE);
+        assert_eq!((v.buffer.caret(), v.frame(&Font).caret_view), (9, 3));
+        assert_eq!(v.place(v.buffer.row_start(4), &Font).0, 7);
+        assert_eq!([0, 1, 2, 3, 6, 7, 8].map(|at| v.row_on_screen(at)), [0, 1, 1, 2, 3, 4, 5]);
+        v.press(0., 45., false, &Font);
+        assert_eq!(v.buffer.row_at(v.buffer.caret()), 1);
+        assert_eq!((v.ghost_place(3, "<y>"), v.ghost_place(5, "<z>"), v.ghost_place(5, "<y>")), (Some(2), Some(6), None));
+        // Folded away with the element they are in.
+        v.buffer.fold(1);
+        assert_eq!(seen(&mut v), ["<a>", "<b>", "</b>", "<x>", "<z>", "<d/>", "</a>"]);
+        assert_eq!((v.ghost_place(3, "<y>"), v.ghost_place(5, "<z>")), (None, Some(4)));
+        v.buffer.fold_all();
+        // They are about this text only.
+        v.buffer.unfold_all();
+        key(&mut v, Key::Text("x"), NONE);
+        assert_eq!(v.frame(&Font).rows.len(), 6);
+        assert!(v.frame(&Font).rows.iter().all(|r| r.scope.is_none()));
+        v.buffer.undo();
+        assert_eq!(v.frame(&Font).rows.len(), 9);
+        // At the very end, and scrolled.
+        v.set_ghosts((0..50).map(|i| ghost(7, &i.to_string(), Level::Error, None)).collect());
+        v.set_metrics(Metrics { height: 100., ..v.metrics() });
+        v.scroll_to(1.);
+        let f = v.frame(&Font);
+        assert_eq!(f.rows.last().unwrap().ghost.as_ref().unwrap().tag, "49");
+        assert_eq!(f.rows.last().unwrap().view, 55);
     }
 
     #[test]

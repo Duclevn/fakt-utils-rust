@@ -1,5 +1,5 @@
-import { Theme, Icons } from "theme.slint";
-import { FlatButton, AmberButton, CopyButton, Link, Scroll, Value } from "controls.slint";
+import { Theme, Icons, Icon } from "theme.slint";
+import { FlatButton, OutlineButton, CopyButton, Link, Scroll, Value, Focus } from "controls.slint";
 
 // Before the first and after the last thing in a dialog that Tab goes to.
 component Edge inherits FocusScope {
@@ -18,21 +18,34 @@ component Modal inherits Rectangle {
     callback escape;
     callback enter;
     public function take-keyboard() { scope.focus(); }
+    // It comes in from a little below.
+    property <float> here: 0;
+    init => { root.here = 1; }
+    animate here { duration: Theme.enter; easing: ease-out; }
     background: Theme.scrim;
+    opacity: root.here;
     TouchArea { }
     Edge { taken => { scope.focus(); } }
     card := Rectangle {
         width: min(root.card-width, parent.width - 40px);
         height: min(inner.preferred-height, parent.height - 40px);
+        y: (parent.height - self.height) / 2 + (1 - root.here) * 10px;
         background: Theme.surface;
-        border-radius: 12px;
+        border-radius: Theme.note-corner;
+        border-width: 1px;
+        border-color: Theme.line-strong;
         drop-shadow-blur: 30px;
         drop-shadow-offset-y: 8px;
-        drop-shadow-color: #10182866;
+        drop-shadow-color: Theme.shadow-large;
         accessible-role: groupbox;
         accessible-label: root.title;
         scope := FocusScope {
             focus-on-tab-navigation: false;
+            // The window's own keys do not come by here.
+            capture-key-pressed(event) => {
+                Focus.key(event.text);
+                return reject;
+            }
             key-pressed(event) => {
                 if event.text == Key.Escape {
                     root.escape();
@@ -45,9 +58,6 @@ component Modal inherits Rectangle {
                 return reject;
             }
             inner := VerticalLayout {
-                padding: 20px;
-                spacing: 14px;
-                Text { text: root.title; font-size: 16px; font-weight: 700; color: Theme.text; wrap: word-wrap; }
                 @children
             }
         }
@@ -56,6 +66,23 @@ component Modal inherits Rectangle {
 }
 
 export enum Answer { yes, no, cancel }
+// What the picture beside the words says.
+export enum Weight { news, warning, error }
+
+// Enter chooses the first, or Cancel when an answer can do harm: that one is marked by its edge.
+component MainButton inherits FlatButton {
+    height: Theme.field;
+    ink: Theme.on-accent;
+    ground: Theme.accent;
+    ground-hover: Theme.accent-hover;
+    ground-armed: Theme.accent-armed;
+}
+component RiskyButton inherits OutlineButton {
+    ink: Theme.error;
+    edge: self.hovered ? Theme.error-icon : Theme.error-edge;
+    ground-hover: Theme.error-ground;
+    ground-armed: Theme.error-ground;
+}
 
 export component Question inherits Modal {
     in property <string> message;
@@ -64,7 +91,10 @@ export component Question inherits Modal {
     in property <string> no;
     // "No" is the answer that can do harm.
     in property <bool> risky;
+    // Enter cancels, though the buttons look as always.
+    in property <bool> careful;
     in property <string> cancel;
+    in property <Weight> weight;
     // One question can follow another without this being made anew: it takes the keyboard for each.
     in property <int> number;
     // What only some want to read, behind a link.
@@ -78,31 +108,85 @@ export component Question inherits Modal {
         self.take-keyboard();
     }
     escape => { root.answer(Answer.cancel); }
-    enter => { root.answer(root.yes != "" ? Answer.yes : Answer.cancel); }
-    card-width: root.open ? 640px : 460px;
-    Value { text: root.message; }
-    if root.details != "" : HorizontalLayout {
-        Link { icon: root.open ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Technical details"); clicked => { root.open = !root.open; } }
-        Rectangle { horizontal-stretch: 1; }
-        if root.open : CopyButton { value: root.details; what: @tr("the technical details"); copy(value) => { return root.copy(value); } }
-    }
-    if root.open : Rectangle {
-        height: 200px;
-        background: Theme.canvas;
-        border-radius: 6px;
-        border-width: 1px;
-        border-color: Theme.line;
-        Scroll {
-            pad: 10px;
-            Value { text: root.details; mono: true; font-size: 12px; ink: Theme.text-value; }
+    enter => { root.answer(root.yes != "" && !root.risky && !root.careful ? Answer.yes : Answer.cancel); }
+    card-width: root.open ? 640px : 450px;
+    VerticalLayout {
+        padding: 20px;
+        padding-bottom: 18px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Icon { size: 22px; commands: root.weight == Weight.error ? Icons.error : root.weight == Weight.warning ? Icons.warning : Icons.info; fill: root.weight == Weight.error ? Theme.error-icon : root.weight == Weight.warning ? Theme.warning-icon : Theme.info; }
+            }
+            Text { text: root.title; font-size: Theme.title-font; font-weight: 700; color: Theme.text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+        }
+        VerticalLayout {
+            // Under the title's first letter.
+            padding-left: 34px;
+            spacing: 8px;
+            Value { text: root.message; ink: Theme.text-soft; }
+            if root.details != "" : HorizontalLayout {
+                Link { icon: root.open ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Technical details"); clicked => { root.open = !root.open; } }
+                Rectangle { horizontal-stretch: 1; }
+                if root.open : CopyButton { value: root.details; what: @tr("the technical details"); copy(value) => { return root.copy(value); } }
+            }
+            if root.open : Rectangle {
+                height: 200px;
+                background: Theme.canvas;
+                border-radius: Theme.corner;
+                border-width: 1px;
+                border-color: Theme.line;
+                Scroll {
+                    pad: 10px;
+                    Value { text: root.details; mono: true; font-size: Theme.small; ink: Theme.text-value; }
+                }
+            }
         }
     }
-    HorizontalLayout {
-        alignment: end;
-        spacing: 8px;
-        if root.cancel != "" : FlatButton { text: root.cancel; ground: Theme.hover; clicked => { root.answer(Answer.cancel); } }
-        if root.no != "" : FlatButton { text: root.no; ground: Theme.hover; ink: root.risky ? Theme.risk : Theme.text; clicked => { root.answer(Answer.no); } }
-        if root.yes != "" : AmberButton { text: root.yes; clicked => { root.answer(Answer.yes); } }
+    buttons := Rectangle {
+        background: Theme.canvas;
+        border-bottom-left-radius: Theme.note-corner;
+        border-bottom-right-radius: Theme.note-corner;
+        border-width: 1px;
+        border-color: Theme.line-strong;
+        Rectangle { x: 1px; y: 0; width: parent.width - 2px; height: 1px; background: Theme.line; }
+        // All are as wide as the widest needs.
+        yes-words := Text { visible: false; text: root.yes; }
+        no-words := Text { visible: false; text: root.no; }
+        cancel-words := Text { visible: false; text: root.cancel; }
+        property <length> each: max(75px, max(yes-words.preferred-width, max(no-words.preferred-width, cancel-words.preferred-width)) + 20px);
+        HorizontalLayout {
+            padding: 12px;
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 8px;
+            Rectangle { horizontal-stretch: 1; }
+            if root.yes != "" : MainButton { width: buttons.each; horizontal-stretch: 0; text: root.yes; clicked => { root.answer(Answer.yes); } }
+            if root.no != "" && root.risky : RiskyButton { width: buttons.each; horizontal-stretch: 0; text: root.no; clicked => { root.answer(Answer.no); } }
+            if root.no != "" && !root.risky : MainButton { width: buttons.each; horizontal-stretch: 0; text: root.no; clicked => { root.answer(Answer.no); } }
+            // The way out stands apart from what can do harm.
+            if root.risky : Rectangle { horizontal-stretch: 1; }
+            if root.cancel != "" : OutlineButton { width: buttons.each; horizontal-stretch: 0; edge: root.risky || root.careful ? Theme.focus : Theme.control-edge; text: root.cancel; clicked => { root.answer(Answer.cancel); } }
+        }
+    }
+}
+
+// Twelve spots that light up one after the other.
+component Turning inherits Rectangle {
+    width: 40px;
+    height: 40px;
+    property <int> at;
+    Timer { interval: 100ms; running: true; triggered => { root.at = Math.mod(root.at + 1, 12); } }
+    for i in 12 : Rectangle {
+        x: root.width / 2 + 16px * Math.sin(i * 30deg) - 3px;
+        y: root.height / 2 - 16px * Math.cos(i * 30deg) - 3px;
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.accent;
+        opacity: 1 - Math.mod(root.at - i + 12, 12) * 0.08;
     }
 }
 
@@ -113,20 +197,40 @@ export component Waiting inherits Rectangle {
     callback stop;
     property <bool> shown;
     Timer { interval: 350ms; running: !root.shown; triggered => { root.shown = true; } }
-    background: root.shown ? Theme.scrim : transparent;
+    // What the work is about. The rest stays as bright as it was.
+    in property <Point> at;
+    in property <length> area-width: root.width;
+    in property <length> area-height: root.height;
+    in property <bool> in-card;
     TouchArea { mouse-cursor: root.shown ? default : wait; }
     if root.shown : Rectangle {
-        width: min(420px, parent.width - 40px);
-        height: inner.preferred-height;
-        background: Theme.surface;
-        border-radius: 12px;
-        inner := HorizontalLayout {
-            padding: 18px;
-            spacing: 12px;
-            Text { text: root.text; color: Theme.text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: polite; }
-            if root.can-stop : VerticalLayout {
-                alignment: center;
-                FlatButton { text: @tr("Cancel"); ground: Theme.hover; clicked => { root.stop(); } }
+        x: root.at.x;
+        y: root.at.y;
+        width: root.area-width;
+        height: root.area-height;
+        background: root.in-card ? Theme.busy-card : Theme.busy;
+        border-radius: root.in-card ? Theme.sheet-corner : 0px;
+        Rectangle {
+            width: min(inner.preferred-width, parent.width - 24px);
+            height: inner.preferred-height;
+            background: Theme.surface;
+            border-radius: root.in-card ? Theme.sheet-corner : Theme.card-corner;
+            border-width: 1px;
+            border-color: Theme.line;
+            drop-shadow-blur: root.in-card ? 12px : 22px;
+            drop-shadow-offset-y: root.in-card ? 2px : 7px;
+            drop-shadow-color: Theme.shadow;
+            inner := VerticalLayout {
+                padding: 25px;
+                padding-left: 31px;
+                padding-right: 31px;
+                spacing: 12px;
+                HorizontalLayout { alignment: center; Turning { } }
+                Text { text: root.text; color: Theme.text; wrap: word-wrap; horizontal-alignment: center; accessible-live-region: polite; }
+                if root.can-stop : HorizontalLayout {
+                    alignment: center;
+                    OutlineButton { min-width: 72px; text: @tr("Cancel"); clicked => { root.stop(); } }
+                }
             }
         }
     }

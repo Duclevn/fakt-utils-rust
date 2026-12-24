@@ -1,0 +1,224 @@
+date	FULL	1	5	Freitag, 5. Januar 2018
+date	FULL	1	15	Montag, 15. Januar 2018
+date	FULL	2	5	Montag, 5. Februar 2018
+date	FULL	2	16	Freitag, 16. Februar 2018
+date	FULL	3	5	Montag, 5. März 2018
+date	FULL	3	17	Samstag, 17. März 2018
+date	FULL	4	5	Donnerstag, 5. April 2018
+date	FULL	4	18	Mittwoch, 18. April 2018
+date	FULL	5	5	Samstag, 5. Mai 2018
+date	FULL	5	19	Samstag, 19. Mai 2018
+date	FULL	6	5	Dienstag, 5. Juni 2018
+date	FULL	6	20	Mittwoch, 20. Juni 2018
+date	FULL	7	5	Donnerstag, 5. Juli 2018
+date	FULL	7	21	Samstag, 21. Juli 2018
+date	FULL	8	5	Sonntag, 5. August 2018
+date	FULL	8	22	Mittwoch, 22. August 2018
+date	FULL	9	5	Mittwoch, 5. September 2018
+date	FULL	9	23	Sonntag, 23. September 2018
+date	FULL	10	5	Freitag, 5. Oktober 2018
+date	FULL	10	24	Mittwoch, 24. Oktober 2018
+date	FULL	11	5	Montag, 5. November 2018
+date	FULL	11	25	Sonntag, 25. November 2018
+date	FULL	12	5	Mittwoch, 5. Dezember 2018
+date	FULL	12	26	Mittwoch, 26. Dezember 2018
+date	LONG	1	5	5. Januar 2018
+date	LONG	1	15	15. Januar 2018
+date	LONG	2	5	5. Februar 2018
+date	LONG	2	16	16. Februar 2018
+date	LONG	3	5	5. März 2018
+date	LONG	3	17	17. März 2018
+date	LONG	4	5	5. April 2018
+date	LONG	4	18	18. April 2018
+date	LONG	5	5	5. Mai 2018
+date	LONG	5	19	19. Mai 2018
+date	LONG	6	5	5. Juni 2018
+date	LONG	6	20	20. Juni 2018
+date	LONG	7	5	5. Juli 2018
+date	LONG	7	21	21. Juli 2018
+date	LONG	8	5	5. August 2018
+date	LONG	8	22	22. August 2018
+date	LONG	9	5	5. September 2018
+date	LONG	9	23	23. September 2018
+date	LONG	10	5	5. Oktober 2018
+date	LONG	10	24	24. Oktober 2018
+date	LONG	11	5	5. November 2018
+date	LONG	11	25	25. November 2018
+date	LONG	12	5	5. Dezember 2018
+date	LONG	12	26	26. Dezember 2018
+date	MEDIUM	1	5	05.01.2018
+date	MEDIUM	1	15	15.01.2018
+date	MEDIUM	2	5	05.02.2018
+date	MEDIUM	2	16	16.02.2018
+date	MEDIUM	3	5	05.03.2018
+date	MEDIUM	3	17	17.03.2018
+date	MEDIUM	4	5	05.04.2018
+date	MEDIUM	4	18	18.04.2018
+date	MEDIUM	5	5	05.05.2018
+date	MEDIUM	5	19	19.05.2018
+date	MEDIUM	6	5	05.06.2018
+date	MEDIUM	6	20	20.06.2018
+date	MEDIUM	7	5	05.07.2018
+date	MEDIUM	7	21	21.07.2018
+date	MEDIUM	8	5	05.08.2018
+date	MEDIUM	8	22	22.08.2018
+date	MEDIUM	9	5	05.09.2018
+date	MEDIUM	9	23	23.09.2018
+date	MEDIUM	10	5	05.10.2018
+date	MEDIUM	10	24	24.10.2018
+date	MEDIUM	11	5	05.11.2018
+date	MEDIUM	11	25	25.11.2018
+date	MEDIUM	12	5	05.12.2018
+date	MEDIUM	12	26	26.12.2018
+date	SHORT	1	5	05.01.18
+date	SHORT	1	15	15.01.18
+date	SHORT	2	5	05.02.18
+date	SHORT	2	16	16.02.18
+date	SHORT	3	5	05.03.18
+date	SHORT	3	17	17.03.18
+date	SHORT	4	5	05.04.18
+date	SHORT	4	18	18.04.18
+date	SHORT	5	5	05.05.18
+date	SHORT	5	19	19.05.18
+date	SHORT	6	5	05.06.18
+date	SHORT	6	20	20.06.18
+date	SHORT	7	5	05.07.18
+date	SHORT	7	21	21.07.18
+date	SHORT	8	5	05.08.18
+date	SHORT	8	22	22.08.18
+date	SHORT	9	5	05.09.18
+date	SHORT	9	23	23.09.18
+date	SHORT	10	5	05.10.18
+date	SHORT	10	24	24.10.18
+date	SHORT	11	5	05.11.18
+date	SHORT	11	25	25.11.18
+date	SHORT	12	5	05.12.18
+date	SHORT	12	26	26.12.18
+amount	EUR	0	0,00 €
+amount	EUR	-0.004	-0,004 €
+amount	EUR	1	1,00 €
+amount	EUR	-1	-1,00 €
+amount	EUR	12.3	12,30 €
+amount	EUR	999.999	999,999 €
+amount	EUR	1000	1.000,00 €
+amount	EUR	-1234.5	-1.234,50 €
+amount	EUR	12345.678	12.345,678 €
+amount	EUR	1234567.8912345	1.234.567,8912345 €
+amount	EUR	-1000000	-1.000.000,00 €
+amount	GBP	0	0,00 £
+amount	GBP	-0.004	-0,004 £
+amount	GBP	1	1,00 £
+amount	GBP	-1	-1,00 £
+amount	GBP	12.3	12,30 £
+amount	GBP	999.999	999,999 £
+amount	GBP	1000	1.000,00 £
+amount	GBP	-1234.5	-1.234,50 £
+amount	GBP	12345.678	12.345,678 £
+amount	GBP	1234567.8912345	1.234.567,8912345 £
+amount	GBP	-1000000	-1.000.000,00 £
+amount	USD	0	0,00 $
+amount	USD	-0.004	-0,004 $
+amount	USD	1	1,00 $
+amount	USD	-1	-1,00 $
+amount	USD	12.3	12,30 $
+amount	USD	999.999	999,999 $
+amount	USD	1000	1.000,00 $
+amount	USD	-1234.5	-1.234,50 $
+amount	USD	12345.678	12.345,678 $
+amount	USD	1234567.8912345	1.234.567,8912345 $
+amount	USD	-1000000	-1.000.000,00 $
+amount	JPY	0	0 ¥
+amount	JPY	-0.004	-0,004 ¥
+amount	JPY	1	1 ¥
+amount	JPY	-1	-1 ¥
+amount	JPY	12.3	12,3 ¥
+amount	JPY	999.999	999,999 ¥
+amount	JPY	1000	1.000 ¥
+amount	JPY	-1234.5	-1.234,5 ¥
+amount	JPY	12345.678	12.345,678 ¥
+amount	JPY	1234567.8912345	1.234.567,8912345 ¥
+amount	JPY	-1000000	-1.000.000 ¥
+amount	KWD	0	0,000 KWD
+amount	KWD	-0.004	-0,004 KWD
+amount	KWD	1	1,000 KWD
+amount	KWD	-1	-1,000 KWD
+amount	KWD	12.3	12,300 KWD
+amount	KWD	999.999	999,999 KWD
+amount	KWD	1000	1.000,000 KWD
+amount	KWD	-1234.5	-1.234,500 KWD
+amount	KWD	12345.678	12.345,678 KWD
+amount	KWD	1234567.8912345	1.234.567,8912345 KWD
+amount	KWD	-1000000	-1.000.000,000 KWD
+amount	CHF	0	0,00 CHF
+amount	CHF	-0.004	-0,004 CHF
+amount	CHF	1	1,00 CHF
+amount	CHF	-1	-1,00 CHF
+amount	CHF	12.3	12,30 CHF
+amount	CHF	999.999	999,999 CHF
+amount	CHF	1000	1.000,00 CHF
+amount	CHF	-1234.5	-1.234,50 CHF
+amount	CHF	12345.678	12.345,678 CHF
+amount	CHF	1234567.8912345	1.234.567,8912345 CHF
+amount	CHF	-1000000	-1.000.000,00 CHF
+amount	PLN	0	0,00 PLN
+amount	PLN	-0.004	-0,004 PLN
+amount	PLN	1	1,00 PLN
+amount	PLN	-1	-1,00 PLN
+amount	PLN	12.3	12,30 PLN
+amount	PLN	999.999	999,999 PLN
+amount	PLN	1000	1.000,00 PLN
+amount	PLN	-1234.5	-1.234,50 PLN
+amount	PLN	12345.678	12.345,678 PLN
+amount	PLN	1234567.8912345	1.234.567,8912345 PLN
+amount	PLN	-1000000	-1.000.000,00 PLN
+amount	SEK	0	0,00 SEK
+amount	SEK	-0.004	-0,004 SEK
+amount	SEK	1	1,00 SEK
+amount	SEK	-1	-1,00 SEK
+amount	SEK	12.3	12,30 SEK
+amount	SEK	999.999	999,999 SEK
+amount	SEK	1000	1.000,00 SEK
+amount	SEK	-1234.5	-1.234,50 SEK
+amount	SEK	12345.678	12.345,678 SEK
+amount	SEK	1234567.8912345	1.234.567,8912345 SEK
+amount	SEK	-1000000	-1.000.000,00 SEK
+amount	XXX	0	0,00 ¤
+amount	XXX	-0.004	-0,004 ¤
+amount	XXX	1	1,00 ¤
+amount	XXX	-1	-1,00 ¤
+amount	XXX	12.3	12,30 ¤
+amount	XXX	999.999	999,999 ¤
+amount	XXX	1000	1.000,00 ¤
+amount	XXX	-1234.5	-1.234,50 ¤
+amount	XXX	12345.678	12.345,678 ¤
+amount	XXX	1234567.8912345	1.234.567,8912345 ¤
+amount	XXX	-1000000	-1.000.000,00 ¤
+amount	EURO	0	0,00 ¤
+amount	EURO	-0.004	-0,004 ¤
+amount	EURO	1	1,00 ¤
+amount	EURO	-1	-1,00 ¤
+amount	EURO	12.3	12,30 ¤
+amount	EURO	999.999	999,999 ¤
+amount	EURO	1000	1.000,00 ¤
+amount	EURO	-1234.5	-1.234,50 ¤
+amount	EURO	12345.678	12.345,678 ¤
+amount	EURO	1234567.8912345	1.234.567,8912345 ¤
+amount	EURO	-1000000	-1.000.000,00 ¤
+amount	XAU	0	0,00 XAU
+amount	XAU	-0.004	-0,004 XAU
+amount	XAU	1	1,00 XAU
+amount	XAU	-1	-1,00 XAU
+amount	XAU	12.3	12,30 XAU
+amount	XAU	999.999	999,999 XAU
+amount	XAU	1000	1.000,00 XAU
+amount	XAU	-1234.5	-1.234,50 XAU
+amount	XAU	12345.678	12.345,678 XAU
+amount	XAU	1234567.8912345	1.234.567,8912345 XAU
+amount	XAU	-1000000	-1.000.000,00 XAU
+percent	0	0,00 %
+percent	20	20,00 %
+percent	5.5	5,50 %
+percent	-7.7	-7,70 %
+percent	19.6125	19,6125 %
+percent	1000	1.000,00 %
+percent	12345.5	12.345,50 %

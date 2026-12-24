@@ -1,0 +1,250 @@
+import { Theme, Icons, Icon } from "theme.slint";
+import { FlatButton, Link, Hint, LightScrollBar, Action } from "controls.slint";
+
+export struct FindingFact {
+    name: string,
+    value: string,
+    mono: bool,
+}
+
+export struct FindingView {
+    code: string,
+    error: bool,
+    // "Error · Invoice profile rules", and that the text changed since.
+    kind: string,
+    position: string,
+    message: string,
+    // What assistive programs say first.
+    label: string,
+    // "BT-27 Seller name"
+    term: string,
+    // The element is not there.
+    missing: bool,
+    // "cac:Party › cbc:EndpointID"
+    crumbs: string,
+    place: string,
+    guidance: string,
+    // Why it has no place in the text; empty when it has one.
+    no-place: string,
+    // The business rules did not run.
+    note: string,
+    summary: string,
+    facts: [FindingFact],
+}
+
+// Says that the element a finding is about is not there.
+export component MissingTag inherits Rectangle {
+    in property <bool> error;
+    in property <color> ink: root.error ? Theme.error-badge : Theme.warning-badge;
+    width: word.preferred-width + 16px;
+    height: 16px;
+    border-radius: 8px;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: root.ink;
+    word := Text { text: @tr("Missing"); font-size: Theme.small; color: root.ink; vertical-alignment: center; horizontal-alignment: center; }
+}
+
+// A text of which only the first lines are shown, until the user wants all.
+component Clamped inherits VerticalLayout {
+    in property <string> text;
+    in property <color> ink: Theme.text;
+    in property <length> size: Theme.font;
+    in property <bool> mono;
+    in property <int> lines: 3;
+    property <bool> open;
+    property <length> most: root.lines * one.preferred-height + 1px;
+    property <bool> is-long: words.preferred-height > root.most;
+    alignment: start;
+    horizontal-stretch: 1;
+    changed text => { root.open = false; }
+    Rectangle {
+        clip: true;
+        height: root.is-long && !root.open ? root.most : words.preferred-height;
+        words := Text {
+            y: 0;
+            width: 100%;
+            text: root.text;
+            color: root.ink;
+            font-size: root.size;
+            font-family: root.mono ? Theme.code-font : Theme.ui-font;
+            wrap: word-wrap;
+        }
+        one := Text { visible: false; text: "Ag"; font-size: root.size; font-family: words.font-family; accessible-role: none; }
+    }
+    // Always here: the width of the text must not hang on whether the text is long.
+    Rectangle {
+        height: root.is-long ? 20px : 0px;
+        min-width: 0px;
+        preferred-width: 0px;
+        Link { x: 0; visible: root.is-long; enabled: root.is-long; text: root.open ? @tr("Show less") : @tr("Show all"); height: 20px; clicked => { root.open = !root.open; } }
+    }
+}
+
+component CardButton inherits FlatButton {
+    width: 28px;
+    icon-size: 14px;
+    ink: Theme.text-soft;
+    ground-hover: Theme.finding-hover;
+}
+
+component TechButton inherits FlatButton {
+    height: 20px;
+    corner: 4px;
+    font-size: Theme.small;
+    ink: Theme.text-soft;
+    icon-size: 14px;
+    gap: 4px;
+    pad-left: 5px;
+    pad: 7px;
+    ground-hover: Theme.finding-row-hover;
+}
+
+// What a validator says of one place. It hangs at its row of the text; one without a place at its row of the list.
+export component FindingCard inherits Rectangle {
+    in property <FindingView> finding;
+    in property <bool> above;
+    in property <length> most-height: 100000px;
+    in-out property <bool> details;
+    callback run(Action);
+    property <color> ink: root.finding.error ? Theme.error : Theme.warning-badge;
+
+    height: min(body.preferred-height, root.most-height);
+    background: root.finding.error ? Theme.error-icon : Theme.warning-icon;
+    border-radius: Theme.note-corner;
+    drop-shadow-blur: 22px;
+    drop-shadow-offset-y: 7px;
+    drop-shadow-color: Theme.finding-shadow;
+    accessible-role: groupbox;
+    accessible-label: root.finding.label;
+
+    // How far it is scrolled, where there is no room for all of it.
+    property <length> over: max(0px, body.preferred-height - root.height);
+    property <length> at;
+    function to(at: length) { root.at = max(0px, min(root.over, at)); }
+    changed over => { root.to(root.at); }
+    changed finding => { root.at = 0px; }
+    // Clicks and the wheel on the card are not for what is under it.
+    TouchArea { scroll-event(event) => { root.to(root.at - event.delta-y); return accept; } }
+    if root.finding.no-place == "" : Path {
+        x: 10px;
+        y: root.above ? root.height - 1px : -11px;
+        width: 24px;
+        height: 12px;
+        viewbox-width: 24;
+        viewbox-height: 12;
+        stroke-width: 0px;
+        commands: root.above ? "M 0 0 L 24 0 L 12 12 Z" : "M 0 12 L 24 12 L 12 0 Z";
+        fill: Theme.finding;
+    }
+    // The coloured bar at the left is what this leaves free.
+    Rectangle {
+        x: 4px;
+        width: parent.width - 4px;
+        border-radius: 11px;
+        border-top-left-radius: 9px;
+        border-bottom-left-radius: 9px;
+        background: Theme.finding;
+        border-width: Theme.finding-edge == transparent ? 0px : 1px;
+        border-color: Theme.finding-edge;
+    }
+    Rectangle {
+        clip: true;
+        body := VerticalLayout {
+            y: -root.at;
+            padding: 11px;
+            padding-top: 9px;
+            padding-bottom: 7px;
+            spacing: 6px;
+            HorizontalLayout {
+                height: 29px;
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 8px;
+                VerticalLayout {
+                    alignment: center;
+                    Icon { commands: root.finding.error ? Icons.error : Icons.warning; fill: root.finding.error ? Theme.error-icon : Theme.warning-icon; }
+                }
+                Text { text: root.finding.code; font-weight: 700; color: root.ink; vertical-alignment: center; overflow: elide; }
+                Text {
+                    text: root.finding.kind;
+                    color: Theme.text-soft;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                CardButton { icon: Icons.up; label: @tr("Previous finding (Shift+F8)"); clicked => { root.run(Action.previous-finding); } }
+                Text { text: root.finding.position; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; }
+                CardButton { icon: Icons.down; label: @tr("Next finding (F8)"); clicked => { root.run(Action.next-finding); } }
+                CardButton { icon: Icons.close; label: @tr("Close (Esc)"); clicked => { root.run(Action.close-finding); } }
+            }
+            Text { text: root.finding.message; color: Theme.text; wrap: word-wrap; }
+            if root.finding.no-place != "" : Text { text: root.finding.no-place; font-size: Theme.small; color: Theme.text-soft; wrap: word-wrap; }
+            if root.finding.no-place == "" || root.finding.term != "" || root.finding.crumbs != "" : HorizontalLayout {
+                spacing: 8px;
+                Text { text: @tr("Element"); font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; }
+                if root.finding.term != "" : Text { text: root.finding.term; font-size: Theme.small; color: Theme.text; vertical-alignment: center; overflow: elide; }
+                if root.finding.missing : VerticalLayout {
+                    alignment: center;
+                    MissingTag { error: root.finding.error; }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    min-width: 40px;
+                    preferred-height: crumb.preferred-height;
+                    crumb := Text { width: 100%; text: root.finding.crumbs; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; }
+                    Hint { text: root.finding.place; }
+                }
+            }
+            if root.finding.note != "" : Text { text: root.finding.note; font-size: Theme.small; color: Theme.text-soft; wrap: word-wrap; }
+            if root.finding.guidance != "" : Text { text: @tr("Expected / allowed values: {}", root.finding.guidance); font-size: Theme.small; color: Theme.text; wrap: word-wrap; }
+            Rectangle { height: 1px; background: Theme.finding-line; }
+            HorizontalLayout {
+                spacing: 8px;
+                TechButton {
+                    icon: root.details ? Icons.down : Icons.next;
+                    text: @tr("Technical details");
+                    accessible-expandable: true;
+                    accessible-expanded: root.details;
+                    clicked => { root.details = !root.details; }
+                }
+                Text {
+                    text: root.details ? "" : root.finding.summary;
+                    font-size: Theme.small;
+                    color: Theme.text-soft;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                }
+                TechButton { icon: Icons.copy; text: @tr("Copy"); tip: @tr("Copy this finding with its technical context"); clicked => { root.run(Action.copy-finding); } }
+            }
+            if root.details : Rectangle {
+              background: Theme.surface;
+              border-radius: Theme.corner;
+              border-width: 1px;
+              border-color: Theme.line;
+              VerticalLayout {
+                padding: 9px;
+                padding-top: 7px;
+                padding-bottom: 7px;
+                spacing: 4px;
+                for fact in root.finding.facts : HorizontalLayout {
+                    spacing: 10px;
+                    Text { width: 160px; text: fact.name; color: Theme.text-soft; font-size: Theme.small; wrap: word-wrap; }
+                    Clamped { text: fact.value; mono: fact.mono; size: Theme.small; }
+                }
+            }
+            }
+        }
+        if root.over > 0px : LightScrollBar {
+            x: parent.width - 16px;
+            width: 16px;
+            reach: root.width;
+            shown: true;
+            at: root.at / root.over;
+            size: root.height / body.preferred-height;
+            go-to(at) => { root.to(root.over * at); }
+        }
+    }
+}

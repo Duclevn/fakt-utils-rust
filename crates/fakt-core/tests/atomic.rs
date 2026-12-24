@@ -2,7 +2,7 @@
 
 mod common;
 use common::{entries, temp_dir};
-use fakt_core::atomic::{replace, replace_with, write_new_with};
+use fakt_core::atomic::{publish_new, replace, replace_with, write_new_with};
 
 #[test]
 fn failed_staging_leaves_no_output_or_temporary_file() {
@@ -15,6 +15,19 @@ fn failed_staging_leaves_no_output_or_temporary_file() {
     assert!(r.is_err());
     assert!(!target.exists());
     assert_eq!(0, entries(&dir));
+}
+
+#[test]
+fn a_new_name_is_only_given_while_nothing_has_it() {
+    let dir = temp_dir("atomic-new");
+    let (target, staged) = (dir.join("invoice.xml"), dir.join("staged.xml"));
+    std::fs::write(&staged, "ours").unwrap();
+    std::fs::write(&target, "another writer").unwrap();
+    assert_eq!(std::io::ErrorKind::AlreadyExists, publish_new(&staged, &target).unwrap_err().kind());
+    assert_eq!("another writer", std::fs::read_to_string(&target).unwrap());
+    std::fs::remove_file(&target).unwrap();
+    publish_new(&staged, &target).unwrap();
+    assert_eq!("ours", std::fs::read_to_string(&target).unwrap());
 }
 
 #[test]

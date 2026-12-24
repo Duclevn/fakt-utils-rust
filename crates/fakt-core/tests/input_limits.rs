@@ -1,6 +1,7 @@
 //! Ported from `InputLimitsTest`, `BoundedPdfStreamTest`, `CoreValueTypesTest` and
 //! `PhiveRulePruningTest` of the Java core.
 
+use fakt_core::dom::pretty_print_xml;
 use fakt_core::pdf_save::SaveOptions;
 use fakt_core::xml::{MAX_SOURCE_FILE_BYTES, MAX_XML_BYTES};
 use fakt_core::{FaktError, IssueDetails, Severity, ValidationLayer, ValidationProfile, ValidationReport};
@@ -108,6 +109,17 @@ fn pdf_entry_points_check_the_source_limit_before_loading() {
     let m = message(fakt_core::pdf_save::save_unsigned_facturx_copy(&pdf, CII.as_bytes(), &dir.join("copy.pdf"), SaveOptions::ALLOW_INVALID_SCHEMATRON));
     assert!(m.contains("100 MiB limit"), "{m}");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn formatted_xml_is_held_to_the_limit_too() {
+    // Every one of the inner elements is indented by the depth it stands at.
+    let deep = |children: usize| format!("{}{}{}", "<a>".repeat(100), "<b/>".repeat(children), "</a>".repeat(100));
+    assert!(fakt_core::dom::pretty_print_xml(deep(1000).as_bytes()).unwrap().len() > 200_000);
+    let input = deep(100_000);
+    assert!(input.len() < MAX_XML_BYTES / 20);
+    let error = fakt_core::dom::pretty_print_xml(input.as_bytes()).unwrap_err();
+    assert_eq!(error.code(), Some(fakt_core::MessageCode::XML_LIMIT));
 }
 
 #[test]
@@ -221,4 +233,45 @@ fn the_en16931_latest_alias_is_the_newest_registered_version() {
             assert_eq!(Some(newest.clone()), resolved, "{syntax} {alias}");
         }
     }
+}
+
+/// Each with its own, a long namespace of ten thousand short elements would take twenty gigabytes.
+#[test]
+fn elements_share_the_text_of_their_namespace() {
+    use fakt_core::dom::{Document, Node};
+    let xml = "<a xmlns='urn:a' xmlns:long='urn:b'><b/><c><long:d long:e='1'/></c></a>";
+    let parsed = roxmltree::Document::parse(xml).unwrap();
+    let tree = Document::from_roxmltree(&parsed);
+    let root = tree.root().unwrap();
+    let [Node::Element(b), Node::Element(c)] = &root.children[..] else { panic!("two elements") };
+    let [Node::Element(d)] = &c.children[..] else { panic!("one element") };
+    assert_eq!((root.ns.as_ptr(), root.ns.as_ptr()), (b.ns.as_ptr(), c.ns.as_ptr()));
+    assert_eq!(d.ns.as_ptr(), d.attributes[0].ns.as_ptr());
+    assert_eq!(d.ns.as_ptr(), root.declarations[1].1.as_ptr());
+}
+
+/// As the Java app's serializer does.
+#[test]
+fn formatting_leaves_blanks_that_are_to_be_kept() {
+    let formatted = |xml: &str| pretty_print_xml(xml.as_bytes()).unwrap().split_once('\n').unwrap().1.to_string();
+    assert_eq!(
+        formatted("<a><b xml:space='preserve'> <c><x/> <y>t</y></c> <f xml:space='default'> <g/></f></b><d><e/></d></a>"),
+        "<a>\n   <b xml:space=\"preserve\"> <c><x/> <y>t</y></c> <f xml:space=\"default\"> <g/></f></b>\n   <d>\n      <e/>\n   </d>\n</a>\n"
+    );
+    assert_eq!(formatted("<a xml:space='preserve'><b><c/></b> <d/></a>"), "<a xml:space=\"preserve\"><b><c/></b> <d/></a>\n");
+    // Many attributes stay on one line there, as in Java.
+    let long = format!("x=\"{}\"", "x".repeat(90));
+    let kept = format!("<a y=\"\" {long}><b {long} xml:space=\"preserve\"><c {long} y=\"\"/></b></a>");
+    let wrapped = format!("<a {long}\n   y=\"\">\n   <b {long} xml:space=\"preserve\"><c {long} y=\"\"/></b>\n</a>\n");
+    assert_eq!(formatted(&kept), wrapped);
+}
+
+/// Many declarations and deep nesting: the names in force are there once, not for every element.
+#[test]
+fn many_namespaces_and_deep_nesting_take_little_memory_and_time() {
+    let declarations: String = (0..50_000).map(|i| format!(" xmlns:n{i}='u{i}'")).collect();
+    let xml = format!("<a{declarations}>{}{}</a>", "<b xmlns='d'><c xmlns=''>".repeat(400), "</c></b>".repeat(400));
+    let formatted = pretty_print_xml(xml.as_bytes()).unwrap();
+    assert_eq!(formatted.matches("xmlns:n49999=").count(), 1);
+    assert_eq!(formatted.matches("<c xmlns=\"\"").count(), 400);
 }

@@ -16,6 +16,33 @@ fn temporary_sibling(parent: &Path, prefix: &str, suffix: &str) -> std::io::Resu
     Err(std::io::Error::other("could not create a temporary file"))
 }
 
+/// Gives `temp` the name `target`, which nothing has yet. What came there meanwhile stays, and the error is
+/// `AlreadyExists`. `temp` may still be there afterwards.
+pub fn publish_new(temp: &Path, target: &Path) -> std::io::Result<()> {
+    // The system's own move that replaces nothing, or a hard link, which fails where the target exists.
+    let Err(failed) = tempfile::TempPath::try_from_path(temp)?.persist_noclobber(target) else { return Ok(()) };
+    let _ = failed.path.keep();
+    let is_there = |e: &std::io::Error| e.kind() == std::io::ErrorKind::AlreadyExists;
+    if is_there(&failed.error) {
+        return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, target.display().to_string()));
+    }
+    // Some drives of other makers on Linux (a phone, a share in the file manager) can do neither.
+    if cfg!(unix) && temp.exists() { claim(temp, target) } else { Err(failed.error) }
+}
+
+/// [`publish_new`] where the system has no such move: an empty file takes the name first, which fails where the
+/// target exists too, and that one is replaced.
+fn claim(temp: &Path, target: &Path) -> std::io::Result<()> {
+    drop(std::fs::OpenOptions::new().write(true).create_new(true).open(target)?);
+    let is_empty = || std::fs::metadata(target).is_ok_and(|m| m.len() == 0);
+    // Another program may have written to it since.
+    let moved = if is_empty() { std::fs::rename(temp, target) } else { Err(std::io::ErrorKind::AlreadyExists.into()) };
+    if moved.is_err() && is_empty() {
+        let _ = std::fs::remove_file(target);
+    }
+    moved
+}
+
 /// `writeNew`: publishes a complete new file at `target`; an existing file is never replaced.
 pub fn write_new(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let target = std::path::absolute(target)?;
@@ -25,17 +52,7 @@ pub fn write_new(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
         file.write_all(bytes)?;
         file.sync_all()?;
         drop(file);
-        if target.exists() {
-            return Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, target.display().to_string()));
-        }
-        // A hard link fails where the target exists, so nothing is replaced.
-        match std::fs::hard_link(&staged, &target) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, target.display().to_string()))
-            }
-            Err(_) => std::fs::rename(&staged, &target),
-        }
+        publish_new(&staged, &target)
     })();
     let _ = std::fs::remove_file(&staged);
     result
@@ -48,16 +65,7 @@ pub fn write_new_with(target: &Path, write: impl FnOnce(&Path) -> std::io::Resul
     let parent = target.parent().unwrap_or(Path::new("."));
     let (staged, file) = temporary_sibling(parent, ".facturx-conversion-", ".tmp")?;
     drop(file);
-    let result = write(&staged).and_then(|()| {
-        match std::fs::hard_link(&staged, &target) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, target.display().to_string()))
-            }
-            Err(_) if target.exists() => Err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, target.display().to_string())),
-            Err(_) => std::fs::rename(&staged, &target),
-        }
-    });
+    let result = write(&staged).and_then(|()| publish_new(&staged, &target));
     let _ = std::fs::remove_file(&staged);
     result
 }
@@ -122,4 +130,24 @@ pub fn replace_with(temp: &Path, target: &Path, backup_copier: impl FnOnce(&Path
         let _ = std::fs::remove_file(b);
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_claimed_name_gets_the_file_only_while_it_is_free() {
+        let dir = tempfile::tempdir().unwrap();
+        let (temp, target) = (dir.path().join("temp"), dir.path().join("target"));
+        std::fs::write(&temp, "ours").unwrap();
+        std::fs::write(&target, "theirs").unwrap();
+        assert_eq!(claim(&temp, &target).unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&target).unwrap(), b"theirs");
+        std::fs::remove_file(&target).unwrap();
+        assert!(claim(&dir.path().join("none"), &target).is_err());
+        assert!(!target.exists(), "no empty file is left");
+        claim(&temp, &target).unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"ours");
+    }
 }

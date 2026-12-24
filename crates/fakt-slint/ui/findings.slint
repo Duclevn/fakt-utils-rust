@@ -1,12 +1,17 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Icons, Icon } from "theme.slint";
-import { FlatButton, Action } from "controls.slint";
+import { FlatButton, AmberButton, CopyButton, Choice, Link, LightScrollBar, Scroll, Value, Action, Menu } from "controls.slint";
+import { FindingView, FindingCard, MissingTag } from "finding.slint";
 
+// A finding, or the name of a set over its findings.
 export struct FindingRow {
+    // Its number; -1 for the name of a set.
+    id: int,
     error: bool,
     code: string,
     message: string,
     element: string,
+    missing: bool,
     line: string,
 }
 
@@ -18,32 +23,105 @@ component Cell inherits Text {
     accessible-role: none;
 }
 
+component BarButton inherits FlatButton {
+    width: 24px;
+    height: 24px;
+    pad: 4px;
+    ink: Theme.text-soft;
+}
+
+component Part inherits Text {
+    color: Theme.text;
+    vertical-alignment: center;
+    accessible-role: none;
+}
+
+component HeadCell inherits Cell {
+    font-size: Theme.small;
+    color: Theme.text-soft;
+}
+
 // The validation results under the text: a bar with the outcome, and the list.
 export component FindingsDrawer inherits Rectangle {
     in property <CheckState> check;
+    // What it lists fades in.
+    property <float> here: root.open ? 1 : 0;
+    animate here { duration: Theme.enter; easing: ease-out; }
     in property <[FindingRow]> findings;
     in property <int> errors;
     in property <int> warnings;
+    // Which rules it went by, such as "Rule set (older)" and "France CTC 1.2".
+    in property <string> rules-caption;
     in property <string> rules;
+    in property <string> version-name;
+    // Their versions, when there are several.
+    in property <[string]> versions;
+    in property <int> version;
+    in-out property <int> version-asked;
+    // The sets with findings, when there are several, and the one that is listed.
+    in property <[string]> sets;
+    in property <int> set;
     in property <bool> rules-not-run;
     in property <string> failure;
+    in property <string> failure-details;
     in property <int> selected: -1;
-    // A PDF whose container can be built anew.
-    in property <bool> can-repair;
+    // The selected one has no place in the text: its card lies under its row.
+    // The row of the list with the card; -1 when there is none.
+    in property <int> card-row: -1;
+    property <bool> card-shown: root.card-row >= 0;
+    in property <FindingView> finding;
+    in-out property <bool> details;
     in-out property <bool> open;
-    in-out property <length> list-height: 200px;
+    // As high as the user made it; 0 for as high as is right.
+    in-out property <length> chosen-height;
+    in-out property <bool> maximized;
     in property <length> most-height;
+    in property <length> whole-height;
+    in property <Menu> menu;
     callback choose(int);
+    callback choose-version(int);
+    callback choose-set(int);
     callback run(Action);
     callback back-to-text;
+    callback open-menu(Menu, length, length);
+    callback copy(string) -> bool;
 
-    public function show(i: int) {
-        if finding-list.content-y + i * 26px < 0px {
-            finding-list.content-y = -i * 26px;
-        } else if finding-list.content-y + (i + 1) * 26px > finding-list.visible-height {
-            finding-list.content-y = finding-list.visible-height - (i + 1) * 26px;
+    public function show(row: int) {
+        if finding-list.content-y + row * root.row-high < 0px {
+            // The name of the set comes along with its first finding.
+            finding-list.content-y = -max(0, row - 1) * root.row-high;
+        } else if finding-list.content-y + (row + 1) * root.row-high > finding-list.visible-height {
+            finding-list.content-y = finding-list.visible-height - (row + 1) * root.row-high;
         }
     }
+    public function take-focus() { scope.focus(); }
+
+    property <length> row-high: Theme.row;
+    property <length> head: 19px;
+    property <length> foot: 16px;
+    property <bool> has-list: root.findings.length > 0;
+    property <bool> has-result: root.check == CheckState.current || root.check == CheckState.out-of-date;
+    property <bool> with-tools: root.open || (root.check == CheckState.current && root.versions.length > 0);
+    // The rule set goes to a line of its own where the bar has no room for it.
+    property <bool> two-lines: root.with-tools && root.versions.length > 0 && root.check != CheckState.failed && 10px + lead.preferred-width + 6px + root.picker-width + 6px + root.actions-width + 8px > root.width;
+    // 8px: Java keeps room for an arrow in the "⋯" button, and breaks the line that much earlier.
+    property <length> picker-width: caption-words.preferred-width + 5px + version-words.preferred-width + 26px;
+    // The buttons at the right end, with the filter before them.
+    property <length> actions-width: 8px + 24px + (root.open && root.has-list ? 26px : 0px) + (root.has-result ? 56px : 0px) + (root.open && root.sets.length > 0 ? min(root.width < 760px ? 110px : 170px, set-words.preferred-width + 26px) + 4px : 0px);
+    caption-words := Text { visible: false; text: root.rules-caption; font-weight: 700; accessible-role: none; }
+    version-words := Text { visible: false; text: root.version-name; accessible-role: none; }
+    set-words := Text { visible: false; text: root.set >= 0 && root.set < root.sets.length ? root.sets[root.set] : ""; accessible-role: none; }
+    property <length> bar-height: !root.with-tools ? 31px : root.two-lines ? 61px : 33px;
+    property <length> usual-height: root.check == CheckState.failed ? 207px : !root.has-list ? 43px : root.card-shown ? 260px : root.head + min(5, root.findings.length) * root.row-high + root.foot;
+    // A card in the list has room for its buttons, however low the window is.
+    property <length> list-height: root.maximized ? root.whole-height - root.bar-height : max(root.card-shown ? min(170px, root.whole-height - root.bar-height - 60px) : 0px, root.shared-height);
+    property <length> shared-height: min(root.most-height, root.chosen-height > 0px ? root.chosen-height : max(root.head + root.row-high + root.foot, min(root.usual-height, root.whole-height * 40% - root.bar-height)));
+    property <bool> with-element: root.width >= 870px;
+    // For the scroll bar, when there is one.
+    property <length> bar-room: root.findings.length * root.row-high > root.list-height - root.head - root.foot + 1px ? 16px : 0px;
+    property <length> code-width: max(88px, min(168px, (root.width - root.bar-room) * 16%));
+    property <length> element-width: max(96px, min(250px, (root.width - root.bar-room) * 16%));
+    property <length> line-width: max(48px, min(64px, (root.width - root.bar-room) * 8%));
 
     pure function outcome() -> string {
         if root.errors > 0 && root.warnings > 0 {
@@ -53,107 +131,219 @@ export component FindingsDrawer inherits Rectangle {
             return @tr("{n} error" | "{n} errors" % root.errors);
         }
         if root.warnings > 0 {
-            return @tr("passed with {n} warning" | "passed with {n} warnings" % root.warnings);
+            return @tr("passed with ") + @tr("{n} warning" | "{n} warnings" % root.warnings);
         }
         return @tr("passed");
     }
 
-    height: 36px + (root.open ? min(root.list-height, root.most-height) : 0px);
-    background: #f7f9fc;
-    border-bottom-left-radius: 13px;
-    border-bottom-right-radius: 13px;
+    height: root.bar-height + (root.open ? root.list-height : 0px);
+    background: Theme.drawer;
     VerticalLayout {
         // Its own place keeps its size out of the window's: the list's height comes from there.
         y: 0;
         alignment: start;
         Rectangle {
-            height: 36px;
-            background: #e8eef6;
-            border-bottom-left-radius: root.open ? 0px : 13px;
-            border-bottom-right-radius: root.open ? 0px : 13px;
+            height: root.bar-height;
+            background: Theme.drawer-bar;
+            Rectangle { y: 0; height: 1px; background: Theme.drawer-edge; }
             // Dragging the bar gives the list more or less room.
             bar := TouchArea {
                 property <length> from;
-                mouse-cursor: root.open ? row-resize : default;
+                mouse-cursor: root.open && !root.maximized ? row-resize : default;
                 pointer-event(event) => {
                     if event.kind == PointerEventKind.down { self.from = root.list-height; }
                 }
                 moved => {
-                    if root.open { root.list-height = max(80px, min(root.most-height, root.list-height + self.pressed-y - self.mouse-y)); }
+                    if root.open && !root.maximized && abs(self.pressed-y - self.mouse-y) > 2px {
+                        root.chosen-height = max(60px, min(root.most-height, root.list-height + self.pressed-y - self.mouse-y));
+                    }
                 }
                 double-clicked => { root.open = !root.open; }
             }
             HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 6px;
+                y: 1px;
+                height: root.two-lines ? 32px : parent.height - 1px;
+                padding-left: root.with-tools ? 10px : 12px;
+                padding-right: 8px;
                 spacing: 4px;
-                VerticalLayout {
+                lead := HorizontalLayout {
+                    horizontal-stretch: 0;
+                    accessible-role: text;
+                    accessible-label: title.text + result.text;
+                    title := Text {
+                        color: Theme.text;
+                        font-weight: root.check == CheckState.current ? 700 : 400;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                        text: root.check == CheckState.never ? @tr("Not validated yet")
+                            : root.check == CheckState.running ? @tr("Validating…")
+                            : root.check == CheckState.failed ? @tr("Validation could not run")
+                            : root.check == CheckState.current ? @tr("Validation results: ") : "";
+                    }
+                    result := Text {
+                        visible: root.check == CheckState.out-of-date;
+                        width: self.visible ? self.preferred-width : 0px;
+                        accessible-role: none;
+                        vertical-alignment: center;
+                        text: root.has-result ? (self.visible ? @tr("XML changed · Was: {}", root.outcome()) : root.outcome()) : "";
+                        color: Theme.text;
+                    }
+                    if root.check == CheckState.current && root.errors > 0 : Part { text: @tr("{n} error" | "{n} errors" % root.errors); color: Theme.drawer-error; }
+                    if root.check == CheckState.current && root.warnings > 0 : Part { text: root.errors > 0 ? ", " : @tr("passed with "); }
+                    if root.check == CheckState.current && root.warnings > 0 : Part { text: @tr("{n} warning" | "{n} warnings" % root.warnings); color: Theme.drawer-warning; }
+                    if root.check == CheckState.current && root.errors == 0 && root.warnings == 0 : Part { text: @tr("passed"); color: Theme.drawer-passed; }
+                    if root.rules-not-run && root.check == CheckState.current : Text { text: @tr(" (rules not run)"); color: Theme.text; vertical-alignment: center; }
+                }
+                if root.check == CheckState.out-of-date : VerticalLayout {
                     alignment: center;
-                    HorizontalLayout {
-                        accessible-role: text;
-                        accessible-label: title.text + result.text;
-                        title := Text {
-                            color: Theme.text;
-                            accessible-role: none;
-                            text: root.check == CheckState.never ? @tr("Not validated yet")
-                                : root.check == CheckState.running ? @tr("Validating…")
-                                : root.check == CheckState.failed ? @tr("Not validated: ")
-                                : @tr("Validation results: ");
-                        }
-                        result := Text {
-                            accessible-role: none;
-                            font-weight: 600;
-                            text: root.check == CheckState.current ? root.outcome()
-                                : root.check == CheckState.out-of-date ? @tr("XML changed · Was: {}", root.outcome())
-                                : root.check == CheckState.failed ? root.failure
-                                : "";
-                            color: root.check == CheckState.out-of-date ? Theme.text-soft
-                                : root.check == CheckState.failed || root.errors > 0 ? Theme.error
-                                : root.warnings > 0 ? Theme.warning : Theme.passed;
-                        }
-                        if root.rules-not-run && root.check == CheckState.current : Text { text: @tr(" (rules not run)"); color: Theme.text-soft; }
+                    Link { text: @tr("Validate again"); tip: @tr("Run the validation again on the invoice as it is now"); clicked => { root.run(Action.validate); } }
+                }
+                if root.open && root.sets.length > 0 && root.check != CheckState.failed : VerticalLayout {
+                    alignment: center;
+                    Choice {
+                        quiet: true;
+                        max-width: root.width < 760px ? 110px : 170px;
+                        list-width: 220px;
+                        label: @tr("Filter by validation set");
+                        entries: root.sets;
+                        chosen: root.set;
+                        choose(i) => { root.choose-set(i); }
                     }
                 }
                 Text {
-                    text: root.check == CheckState.never ? @tr("Validate checks this invoice with its own rule set") : root.rules;
+                    text: root.check == CheckState.never ? @tr("Validate checks this invoice with the selected rule set")
+                        : root.has-result && root.versions.length == 0 && root.rules != "" ? root.rules-caption + ": " + root.rules : "";
                     color: Theme.text-soft;
-                    font-size: 12px;
                     vertical-alignment: center;
-                    horizontal-alignment: right;
+                    horizontal-alignment: root.check == CheckState.never ? left : right;
                     horizontal-stretch: 1;
+                    min-width: 0px;
                     overflow: elide;
                 }
-                if root.can-repair : VerticalLayout {
-                    alignment: center;
-                    FlatButton { text: @tr("Repair PDF container"); clicked => { root.run(Action.repair); } }
+                if root.with-tools && !root.two-lines && root.versions.length > 0 && root.check != CheckState.failed : HorizontalLayout {
+                    spacing: 5px;
+                    horizontal-stretch: 0;
+                    Text { horizontal-stretch: 0; text: root.rules-caption; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                    VerticalLayout {
+                        alignment: center;
+                        Choice {
+                            quiet: true;
+                            horizontal-stretch: 0;
+                            max-width: 360px;
+                            property <int> asked: root.version-asked;
+                            changed asked => { self.unfold(); }
+                            label: @tr("Version of the validation rules");
+                            entries: root.versions;
+                            chosen: root.version;
+                            shown: root.version-name;
+                            choose(i) => { root.choose-version(i); }
+                        }
+                    }
+                    Rectangle { width: 3px; }
                 }
-                VerticalLayout {
+                if root.with-tools && root.has-result : VerticalLayout {
                     alignment: center;
-                    FlatButton {
-                        icon: root.open ? Icons.down : Icons.up;
-                        label: root.open ? @tr("Hide the validation results") : @tr("Show the validation results");
-                        clicked => { root.open = !root.open; }
+                    BarButton {
+                        icon: Icons.copy;
+                        label: root.check == CheckState.current ? @tr("Copy report") : @tr("Copy previous report");
+                        tip: root.check == CheckState.current ? @tr("Copy report") : @tr("Copy previous report");
+                        clicked => { root.run(Action.copy-report); }
+                    }
+                }
+                if root.with-tools && root.has-result : VerticalLayout {
+                    alignment: center;
+                    more := BarButton {
+                        icon: Icons.more;
+                        label: @tr("More validation actions");
+                        ground: root.menu == Menu.results ? Theme.armed : transparent;
+                        accessible-expandable: true;
+                        accessible-expanded: root.menu == Menu.results;
+                        clicked => { root.open-menu(Menu.results, more.absolute-position.x, more.absolute-position.y + more.height); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 2px;
+                    if root.open && root.has-list : VerticalLayout {
+                        alignment: center;
+                        BarButton {
+                            icon: root.maximized ? Icons.restore : Icons.maximize;
+                            label: root.maximized ? @tr("Return the validation results to their usual height") : @tr("Give the validation results the height of the Document column");
+                            clicked => { root.run(Action.maximize-results); }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        BarButton {
+                            icon: root.open ? Icons.down : Icons.up;
+                            label: root.open ? @tr("Hide the validation results") : @tr("Show the validation results");
+                            clicked => { root.open = !root.open; }
+                        }
                     }
                 }
             }
+            if root.two-lines : HorizontalLayout {
+                y: 32px;
+                height: 24px;
+                padding-left: 10px;
+                padding-right: root.actions-width + 6px;
+                alignment: end;
+                spacing: 5px;
+                Text { text: root.rules-caption; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                Choice {
+                    quiet: true;
+                    width: min(self.preferred-width, root.width - root.actions-width - 21px - caption-words.preferred-width);
+                    property <int> asked: root.version-asked;
+                    changed asked => { self.unfold(); }
+                    label: @tr("Version of the validation rules");
+                    entries: root.versions;
+                    chosen: root.version;
+                    shown: root.version-name;
+                    choose(i) => { root.choose-version(i); }
+                }
+            }
         }
-        if root.open : Rectangle {
-            height: 26px;
-            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+        if root.open && root.check == CheckState.failed : Rectangle {
+            height: root.list-height;
+            Scroll {
+                pad: 14px;
+                VerticalLayout {
+                    spacing: 8px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        VerticalLayout { alignment: center; Icon { commands: Icons.error; fill: Theme.drawer-error; } }
+                        Text { text: @tr("Why validation could not run"); color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                        AmberButton { text: @tr("Retry validation"); clicked => { root.run(Action.validate); } }
+                    }
+                    Value { text: root.failure; }
+                    if root.failure-details != "" : HorizontalLayout {
+                        spacing: 8px;
+                        Link { icon: root.details ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Technical details"); clicked => { root.details = !root.details; } }
+                        Rectangle { horizontal-stretch: 1; }
+                        CopyButton { value: root.failure-details; what: @tr("the technical details"); copy(value) => { return root.copy(value); } }
+                    }
+                    if root.failure-details != "" && root.details : Value { text: root.failure-details; mono: true; font-size: Theme.small; ink: Theme.text-value; }
+                }
+            }
+        }
+        if root.open && root.check != CheckState.failed && root.has-list : Rectangle {
+            opacity: root.here;
+            height: root.head;
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.drawer-line; }
             HorizontalLayout {
-                padding-left: 34px;
-                padding-right: 20px;
-                spacing: 12px;
-                Cell { width: 200px; text: @tr("Code"); font-size: 12px; color: Theme.text-soft; }
-                Cell { horizontal-stretch: 1; text: @tr("Message"); font-size: 12px; color: Theme.text-soft; }
-                Cell { width: 26%; text: @tr("Element"); font-size: 12px; color: Theme.text-soft; }
-                Cell { width: 64px; text: @tr("Line"); font-size: 12px; color: Theme.text-soft; horizontal-alignment: right; }
+                padding-left: 30px;
+                padding-right: 8px + root.bar-room;
+                spacing: 10px;
+                HeadCell { width: root.code-width; text: @tr("Code"); }
+                HeadCell { horizontal-stretch: 1; text: @tr("Message"); }
+                if root.with-element : HeadCell { width: root.element-width; text: @tr("Element"); }
+                HeadCell { width: root.line-width; text: @tr("Line"); horizontal-alignment: right; }
             }
         }
         scope := FocusScope {
-            height: root.open ? min(root.list-height, root.most-height) - 26px : 0px;
-            visible: root.open;
-            enabled: root.open && root.findings.length > 0;
+            height: root.open && root.check != CheckState.failed ? root.list-height - (root.has-list ? root.head : 0px) : 0px;
+            visible: root.open && root.check != CheckState.failed;
+            opacity: root.here;
+            enabled: root.open && root.has-list && root.check != CheckState.failed;
             key-pressed(event) => {
                 if event.text == Key.DownArrow {
                     root.run(Action.next-finding);
@@ -163,8 +353,24 @@ export component FindingsDrawer inherits Rectangle {
                     root.run(Action.previous-finding);
                     return accept;
                 }
+                if event.text == Key.Home || event.text == Key.End {
+                    root.choose(event.text == Key.Home ? -1 : -2);
+                    return accept;
+                }
+                if event.text == Key.PageDown || event.text == Key.PageUp {
+                    root.choose(event.text == Key.PageDown ? -3 : -4);
+                    return accept;
+                }
                 if event.text == Key.Return {
                     root.back-to-text();
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    if root.card-shown {
+                        root.run(Action.close-finding);
+                    } else {
+                        root.back-to-text();
+                    }
                     return accept;
                 }
                 if (event.text == "c" || event.text == "C") && event.modifiers.control && !event.modifiers.alt {
@@ -174,50 +380,113 @@ export component FindingsDrawer inherits Rectangle {
                 return reject;
             }
             Rectangle {
-                border-width: scope.has-focus ? 1px : 0px;
-                border-color: Theme.accent;
-                accessible-role: list;
-                accessible-label: @tr("Validation results");
+                clip: true;
                 finding-list := ListView {
-                    for finding[i] in root.findings : Rectangle {
-                        height: 26px;
-                        background: root.selected == i ? #dce7f5 : row-touch.has-hover ? #eef3fa : transparent;
-                        accessible-role: list-item;
-                        accessible-label: (finding.error ? @tr("Error") : @tr("Warning")) + " " + finding.code + ": " + finding.message;
-                        accessible-item-selected: root.selected == i;
-                        accessible-action-default => { root.choose(i); }
-                        HorizontalLayout {
-                            padding-left: 12px;
-                            padding-right: 20px;
-                            spacing: 12px;
-                            VerticalLayout {
-                                width: 10px;
-                                alignment: center;
-                                Icon { size: 14px; commands: finding.error ? Icons.error : Icons.warning; fill: finding.error ? Theme.error : Theme.warning; }
-                            }
-                            Cell { width: 200px; text: finding.code; font-family: Theme.mono-font; font-size: 12px; color: Theme.text; }
-                            Cell { horizontal-stretch: 1; text: finding.message; color: Theme.text-soft; }
-                            Cell { width: 26%; text: finding.element; font-size: 12px; color: Theme.text; }
-                            Cell { width: 64px; text: finding.line; font-size: 12px; color: Theme.text-soft; horizontal-alignment: right; }
+                    height: parent.height - (root.has-list ? root.foot : 0px);
+                    y: 0;
+                    vertical-scrollbar-policy: always-off;
+                    horizontal-scrollbar-policy: always-off;
+                    accessible-role: list;
+                    accessible-label: @tr("Validation results");
+                    for finding in root.findings : Rectangle {
+                        property <bool> is-selected: finding.id >= 0 && root.selected == finding.id;
+                        height: root.row-high;
+                        if finding.id < 0 : Rectangle {
+                            accessible-role: text;
+                            accessible-label: finding.message;
+                            HeadCell { x: 8px; width: parent.width - 32px; text: finding.message; }
                         }
-                        row-touch := TouchArea {
-                            clicked => {
-                                scope.focus();
-                                root.choose(i);
+                        if finding.id >= 0 : Rectangle {
+                            y: 0;
+                            height: root.row-high;
+                            background: is-selected ? Theme.drawer-selected : row-touch.has-hover ? Theme.row-hover : transparent;
+                            accessible-role: list-item;
+                            accessible-label: (finding.error ? @tr("Error") : @tr("Warning")) + " " + finding.code + ": " + finding.message + (finding.element != "" ? ", " + finding.element : "") + (finding.line != "" ? ", " + finding.line : "");
+                            accessible-item-selected: is-selected;
+                            accessible-action-default => { root.choose(finding.id); }
+                            if is-selected && Theme.contrast : Rectangle { border-width: 1px; border-color: Theme.line; }
+                            if is-selected : Rectangle { x: 0; width: 3px; background: scope.has-focus ? Theme.focus : Theme.row-edge; }
+                            HorizontalLayout {
+                                padding-left: 8px;
+                                padding-right: 8px + root.bar-room;
+                                spacing: 10px;
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon { commands: finding.error ? Icons.error : Icons.warning; fill: finding.error ? Theme.error-icon : Theme.warning-icon; }
+                                    }
+                                    Cell { width: root.code-width; text: finding.code; color: Theme.text; }
+                                }
+                                Cell { horizontal-stretch: 1; text: finding.message; color: is-selected ? Theme.text : Theme.text-soft; }
+                                if root.with-element : HorizontalLayout {
+                                    width: root.element-width;
+                                    spacing: 6px;
+                                    HeadCell { max-width: self.preferred-width; horizontal-stretch: 1; text: finding.element; }
+                                    if finding.missing : VerticalLayout {
+                                        alignment: center;
+                                        MissingTag { error: finding.error; }
+                                    }
+                                    Rectangle { horizontal-stretch: 0; }
+                                }
+                                Cell { width: root.line-width; text: finding.line; color: Theme.text-soft; horizontal-alignment: right; }
+                            }
+                            row-touch := TouchArea {
+                                clicked => {
+                                    scope.focus();
+                                    root.choose(finding.id);
+                                }
+                                pointer-event(event) => {
+                                    if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
+                                        scope.focus();
+                                        root.choose(finding.id);
+                                        root.open-menu(Menu.finding, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                                    }
+                                }
                             }
                         }
                     }
                 }
-                if root.findings.length == 0 && root.check != CheckState.never && root.check != CheckState.failed : HorizontalLayout {
-                    y: 10px;
-                    height: 24px;
+                if finding-list.content-height > finding-list.visible-height + 1px : LightScrollBar {
+                    x: parent.width - 16px;
+                    y: 0;
+                    width: 16px;
+                    reach: finding-list.width;
+                    shown: scope.has-focus;
+                    height: finding-list.height;
+                    property <length> over: finding-list.content-height - finding-list.visible-height;
+                    at: -finding-list.content-y / self.over;
+                    size: finding-list.visible-height / finding-list.content-height;
+                    go-to(at) => { finding-list.content-y = -self.over * max(0, min(1, at)); }
+                }
+                if root.card-shown && root.open : card := FindingCard {
+                    property <length> row-y: finding-list.content-y + root.card-row * root.row-high;
+                    property <length> under: finding-list.visible-height - self.row-y - root.row-high;
+                    above: self.under < self.height + 6px && self.row-y > self.under;
+                    x: 30px;
+                    y: self.above ? self.row-y - self.height : self.row-y + root.row-high;
+                    width: min(parent.width - 54px, 700px);
+                    most-height: max(80px, max(self.under, self.row-y) - 6px);
+                    finding: root.finding;
+                    details <=> root.details;
+                    run(action) => { root.run(action); }
+                }
+                if scope.has-focus && !root.has-list : Rectangle { border-width: 1px; border-color: Theme.focus; }
+                if !root.has-list && root.check != CheckState.never : HorizontalLayout {
                     alignment: center;
                     spacing: 6px;
                     if root.check == CheckState.current : VerticalLayout {
                         alignment: center;
-                        Icon { commands: Icons.check; fill: Theme.passed; }
+                        Icon { commands: Icons.check; fill: Theme.drawer-passed; }
                     }
                     Text { text: root.check == CheckState.running ? "" : @tr("No errors or warnings."); color: Theme.text-soft; vertical-alignment: center; }
+                }
+                if !root.has-list && root.check == CheckState.never : HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        AmberButton { text: @tr("Validate"); icon: Icons.validate; clicked => { root.run(Action.validate); } }
+                    }
                 }
             }
         }

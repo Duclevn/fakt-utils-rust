@@ -88,6 +88,19 @@ fn refuses_a_copy_with_a_party_name_that_a_comment_kept_apart_from_the_text_besi
 }
 
 #[test]
+fn refuses_a_copy_with_a_party_name_that_a_comment_kept_apart_in_a_line_id() {
+    let ids = ["Ateliers Dupont SARL<!--split--> consulting", "<cbc:x>Ateliers Dupont SARL</cbc:x> 1", "Ateliers<!--a--> Dupont SARL<!--b--> consulting", "1 (Ateliers Dupont SARL)"];
+    for id in ids {
+        let xml = ubl().replace("<cbc:ID>1</cbc:ID>", &format!("<cbc:ID>{id}</cbc:ID>"));
+        assert_ne!(xml, ubl(), "fixture changed");
+        let error = anonymize_xml(xml.as_bytes()).unwrap_err().to_string();
+        assert!(error.contains("no copy was made"), "{error}");
+    }
+    let kept = anonymized(&ubl().replace("<cbc:ID>1</cbc:ID>", "<cbc:ID>1<!--split-->-a</cbc:ID>"));
+    assert!(kept.contains("<cbc:ID>1-a</cbc:ID>"), "{kept}");
+}
+
+#[test]
 fn refuses_a_copy_that_its_line_breaks_would_make_enormous() {
     let attributes: String = (0..10_000).map(|i| format!(" a{i}='1'")).collect();
     let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2'><{name}{attributes}/></ext:UBLExtensions>", name = "n".repeat(2 << 20));
@@ -95,6 +108,16 @@ fn refuses_a_copy_that_its_line_breaks_would_make_enormous() {
     let at = original.find("<cbc:").unwrap();
     let error = anonymize_xml(format!("{}{extension}{}", &original[..at], &original[at..]).as_bytes()).unwrap_err().to_string();
     assert!(error.contains("10 MiB"), "{error}");
+}
+
+/// A namespace of 2 MiB is there once, however many elements are in it.
+#[test]
+fn anonymizes_many_elements_in_a_very_long_namespace() {
+    let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2' xmlns:n='{}'>{}</ext:UBLExtensions>", "u".repeat(2 << 20), "<n:a/>".repeat(10_000));
+    let original = ubl();
+    let at = original.find("<cbc:").unwrap();
+    let copy = anonymized(&format!("{}{extension}{}", &original[..at], &original[at..]));
+    assert_eq!(copy.matches("<n:a/>").count(), 10_000);
 }
 
 #[test]

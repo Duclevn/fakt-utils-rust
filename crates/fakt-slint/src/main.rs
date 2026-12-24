@@ -10,6 +10,7 @@ use std::path::PathBuf;
 
 mod about;
 mod app;
+mod christmas;
 mod clipboard;
 mod codelists;
 mod convert;
@@ -19,8 +20,13 @@ mod faults;
 mod files;
 mod find;
 mod findings;
+#[cfg(windows)]
+mod frame;
+mod glide;
 mod keyboard;
+mod look;
 mod lookup;
+mod menus;
 mod overview;
 mod pages;
 mod paint;

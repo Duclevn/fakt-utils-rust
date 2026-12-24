@@ -125,10 +125,16 @@ pub fn create_save_temp_pdf(source: &Path) -> Result<PathBuf> {
     new_temp(&std::path::absolute(source)?)
 }
 
+const SAVE_TEMP: &str = ".facturx-save-";
+/// Whether a file name is one of [`create_save_temp_pdf`].
+pub fn is_save_temp(name: &str) -> bool {
+    name.starts_with(SAVE_TEMP)
+}
+
 fn new_temp(source: &Path) -> Result<PathBuf> {
     let parent = source.parent().map(Path::to_path_buf).unwrap_or_else(std::env::temp_dir);
     let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let path = parent.join(format!(".facturx-save-{}-{nanos}.pdf", std::process::id()));
+    let path = parent.join(format!("{SAVE_TEMP}{}-{nanos}.pdf", std::process::id()));
     create_like(source, &path)?;
     Ok(path)
 }

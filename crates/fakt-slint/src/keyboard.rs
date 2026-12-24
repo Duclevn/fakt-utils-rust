@@ -68,9 +68,12 @@ pub fn shortcut(text: &str, mods: Mods) -> Option<Action> {
         "f" => Action::Find,
         "h" => Action::Replace,
         // Where `+` needs Shift, `=` is on the same key.
-        "+" | "=" => Action::ZoomIn,
-        "-" | "_" => Action::ZoomOut,
-        "0" => Action::ZoomReset,
+        "+" | "=" => Action::Larger,
+        "-" | "_" => Action::Smaller,
+        "0" => Action::UsualSize,
+        // The system says what the key types with Shift; which that is differs.
+        "[" | "{" if shift => Action::Fold,
+        "]" | "}" if shift => Action::Unfold,
         _ => return None,
     })
 }
@@ -130,6 +133,8 @@ mod tests {
         assert_eq!(shortcut("S", Mods { shift: true, ..CTRL }), Some(Action::SaveAs));
         assert_eq!(shortcut("o", CTRL), Some(Action::Open));
         assert_eq!(shortcut("P", Mods { shift: true, ..CTRL }), Some(Action::Palette));
+        assert_eq!(["{", "]"].map(|c| shortcut(c, Mods { shift: true, ..CTRL })), [Action::Fold, Action::Unfold].map(Some));
+        assert_eq!(["+", "-", "0", "["].map(|c| shortcut(c, CTRL)), [Some(Action::Larger), Some(Action::Smaller), Some(Action::UsualSize), None]);
         assert_eq!(["p", "n", "l", "w"].map(|c| shortcut(c, CTRL)), [Action::Print, Action::NewTestInvoice, Action::Lookup, Action::CloseTab].map(Some));
         let f8: String = char::from(SlintKey::F8).into();
         assert_eq!(shortcut(&f8, NONE), Some(Action::NextFinding));

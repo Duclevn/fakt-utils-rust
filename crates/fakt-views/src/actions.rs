@@ -1,6 +1,7 @@
 //! Conversion, anonymization and safe file targets. Pass all open paths,
 //! including the source, to operations that produce new files.
 use crate::Language;
+use fakt_core::target::{Staged, Target};
 use fakt_core::{FaktError, Result};
 use std::{
     io::Write,
@@ -301,10 +302,7 @@ pub(crate) fn write_generated_file(bytes: &[u8], target: &Path) -> std::io::Resu
 
 /// Where a generated file goes, as it was when the user chose it. Making the file takes time, and what
 /// another program puts there meanwhile is not written over.
-pub(crate) struct Place {
-    path: PathBuf,
-    before: Option<(u64, std::time::SystemTime)>,
-}
+pub(crate) struct Place(Target);
 
 impl Place {
     /// See [`new_file_target`].
@@ -315,14 +313,17 @@ impl Place {
         open_files: &[PathBuf],
     ) -> Result<Place> {
         let path = new_file_target(lang, chosen, extension, open_files)?;
-        let before = Place::look(&path)?;
+        let target = Target::look(&path)?;
         // Again, now that it is known what is there: a link may have led elsewhere a moment ago.
         new_file_target(lang, chosen, extension, open_files)?;
+        if open_files.iter().any(|open| target.leads_to(open)) {
+            return Err(FaktError::Facturx(lang.text("choose.another.file.name.that.file.is").into()));
+        }
         // The file dialog asked about the name the user gave, not about the one with the extension.
-        if before.is_some() && path != std::path::absolute(chosen)? {
+        if !target.is_new() && path != std::path::absolute(chosen)? {
             return Err(Place::taken(lang, &path));
         }
-        Ok(Place { path, before })
+        Ok(Place(target))
     }
 
     fn taken(lang: Language, path: &Path) -> FaktError {
@@ -330,45 +331,29 @@ impl Place {
         FaktError::Facturx(lang.format("choose.another.file.name.format", &[&name]).into())
     }
 
-    fn look(path: &Path) -> std::io::Result<Option<(u64, std::time::SystemTime)>> {
-        match std::fs::metadata(path) {
-            Ok(m) => Ok(Some((m.len(), m.modified()?))),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(e),
+    /// Not before it is sure that the folder is still the one the user chose.
+    pub(crate) fn staged(&self, lang: Language, bytes: &[u8]) -> Result<Staged> {
+        if !self.0.is_same()? {
+            return Err(Place::taken(lang, self.0.path()));
         }
-    }
-
-    pub(crate) fn staged(&self, bytes: &[u8]) -> std::io::Result<tempfile::NamedTempFile> {
-        staged(bytes, &self.path)
+        Ok(Staged::beside(self.0.file(), bytes)?)
     }
 
     /// Gives the file its name. `may_write` is asked last: once it says so, the file is written.
     pub(crate) fn publish(
         self,
         lang: Language,
-        file: tempfile::NamedTempFile,
+        file: Staged,
         may_write: &dyn Fn() -> bool,
     ) -> Result<PathBuf> {
-        let Place { path, before } = self;
-        if Place::look(&path)? != before {
+        let path = self.0.path().to_path_buf();
+        if !self.0.is_same()? {
             return Err(Place::taken(lang, &path));
         }
         if !may_write() {
             return Err(FaktError::Facturx("Stopped.".into()));
         }
-        let file = match before {
-            Some(_) => file,
-            None => match file.persist_noclobber(&path) {
-                Ok(_) => return Ok(path),
-                Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists || path.try_exists()? => {
-                    return Err(Place::taken(lang, &path));
-                }
-                // Some file systems cannot do that in one step.
-                Err(e) => e.file,
-            },
-        };
-        file.persist(&path).map_err(|e| e.error)?;
-        Ok(path)
+        if self.0.put(file.path())? { Ok(path) } else { Err(Place::taken(lang, &path)) }
     }
 }
 
@@ -406,9 +391,9 @@ pub fn convert_to_pdf_if(
 ) -> Result<PdfCopy> {
     let place = Place::of(lang, target, ".pdf", open_files)?;
     let pdf = if xrechnung {
-        fakt_core::facturx_pdf::convert_to_zugferd_xrechnung(xml)
+        fakt_core::facturx_pdf::convert_to_zugferd_xrechnung_in(xml, lang.of_pages())
     } else {
-        fakt_core::facturx_pdf::convert_to_facturx(xml)
+        fakt_core::facturx_pdf::convert_to_facturx_in(xml, lang.of_pages())
     }?;
     let declared = fakt_core::document::summarize(xml, &Default::default())?.guideline_id;
     let specification = if xrechnung {
@@ -416,7 +401,7 @@ pub fn convert_to_pdf_if(
     } else {
         fakt_core::facturx_pdf::facturx_specification(&declared)
     }?;
-    let file = place.staged(&pdf)?;
+    let file = place.staged(lang, &pdf)?;
     let mut lost = Vec::new();
     if syntax_of(xml) == Some(Syntax::Ubl) {
         let cii = fakt_core::pdf::extract_primary_xml(file.path())?;
@@ -459,8 +444,16 @@ pub struct Converted {
     pub lost_text: Option<String>,
 }
 
+/// What an invoice converted to `to` is called.
+pub fn converted_title(lang: Language, to: Syntax) -> &'static str {
+    lang.text(match to {
+        Syntax::Cii => "converted.cii",
+        Syntax::Ubl => "converted.ubl",
+    })
+}
+
 pub fn convert_syntax(lang: Language, xml: &[u8], source: &Path, to: Syntax) -> Result<Converted> {
-    let (converted, suggested_path, from, target, title, announce) = match to {
+    let (converted, suggested_path, from, target, announce) = match to {
         Syntax::Cii => {
             let r = fakt_core::convert::convert_ubl_to_cii_content(source, xml)?;
             (
@@ -468,7 +461,6 @@ pub fn convert_syntax(lang: Language, xml: &[u8], source: &Path, to: Syntax) -> 
                 r.suggested_output_path,
                 "UBL",
                 "CII",
-                "converted.cii",
                 "converted.ubl.to.cii.review.or.save",
             )
         }
@@ -479,7 +471,6 @@ pub fn convert_syntax(lang: Language, xml: &[u8], source: &Path, to: Syntax) -> 
                 r.suggested_output_path,
                 "CII",
                 "UBL",
-                "converted.ubl",
                 "converted.cii.to.ubl.review.or.save",
             )
         }
@@ -495,7 +486,7 @@ pub fn convert_syntax(lang: Language, xml: &[u8], source: &Path, to: Syntax) -> 
         xml: fakt_core::xml::decode(&converted).map_err(|e| FaktError::Facturx(e.into()))?,
         suggested_path,
         syntax: to,
-        title: lang.text(title),
+        title: converted_title(lang, to),
         announce: lang.text(announce),
         lost,
         lost_title: lang.format("the.format", &[target]),
@@ -542,11 +533,11 @@ pub fn anonymized_copy_if(
     }
     let place = Place::of(lang, target, if pdf { ".pdf" } else { ".xml" }, open_files)?;
     let bytes = if pdf {
-        fakt_core::facturx_pdf::anonymize_to_facturx(xml)
+        fakt_core::facturx_pdf::anonymize_to_facturx_in(xml, lang.of_pages())
     } else {
         fakt_core::anonymize::anonymize_xml(xml)
     }?;
-    let file = place.staged(&bytes)?;
+    let file = place.staged(lang, &bytes)?;
     let path = place.publish(lang, file, may_write)?;
     let mut announce = lang.format(
         "saved.an.anonymized.copy.as.format",
@@ -590,14 +581,14 @@ mod tests {
 
         // It was free when the user chose it.
         let p = place("new");
-        let file = p.staged(b"ours").unwrap();
+        let file = p.staged(En, b"ours").unwrap();
         std::fs::write(&new, "theirs").unwrap();
         let why = p.publish(En, file, &|| true).unwrap_err().to_string();
         assert!(why.contains("new.pdf exists already"), "{why}");
         // Between the last look and the write.
         std::fs::remove_file(&new).unwrap();
         let p = place("new");
-        let file = p.staged(b"ours").unwrap();
+        let file = p.staged(En, b"ours").unwrap();
         let comes = || std::fs::write(&new, "theirs").is_ok();
         assert!(p.publish(En, file, &comes).is_err());
         assert_eq!(std::fs::read(&new).unwrap(), b"theirs");
@@ -605,18 +596,75 @@ mod tests {
         // The user agreed to replace it as it was.
         std::fs::write(&old, "old").unwrap();
         let p = place("old.pdf");
-        let file = p.staged(b"ours").unwrap();
+        let file = p.staged(En, b"ours").unwrap();
         std::fs::write(&old, "theirs").unwrap();
         assert!(p.publish(En, file, &|| true).is_err());
         let p = place("old.pdf");
-        let file = p.staged(b"no").unwrap();
+        let file = p.staged(En, b"ours").unwrap();
+        // A program that syncs files can keep the date, and the size may be the same.
+        let when = std::fs::metadata(&old).unwrap().modified().unwrap();
+        std::fs::write(&old, "THEIRS").unwrap();
+        std::fs::File::options().write(true).open(&old).unwrap().set_modified(when).unwrap();
+        assert!(p.publish(En, file, &|| true).is_err());
+        assert_eq!(std::fs::read(&old).unwrap(), b"THEIRS");
+        std::fs::write(&old, "theirs").unwrap();
+        let p = place("old.pdf");
+        let file = p.staged(En, b"no").unwrap();
         assert!(p.publish(En, file, &|| false).is_err());
         assert_eq!(std::fs::read(&old).unwrap(), b"theirs");
         let p = place("old.pdf");
-        let file = p.staged(b"ours").unwrap();
+        let file = p.staged(En, b"ours").unwrap();
         p.publish(En, file, &|| true).unwrap();
         assert_eq!(std::fs::read(&old).unwrap(), b"ours");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "nothing is left");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A folder that leads to another. Nothing where the system does not let this user make one.
+    fn link(to: &Path, link: &Path) -> Option<()> {
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(to, link).ok()?;
+        #[cfg(windows)]
+        std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .args([link, to])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())?;
+        Some(())
+    }
+    fn unlink(link: &Path) {
+        if cfg!(windows) { std::fs::remove_dir(link) } else { std::fs::remove_file(link) }.unwrap();
+    }
+
+    #[test]
+    fn a_folder_that_leads_elsewhere_meanwhile_is_not_written_to() {
+        let dir = folder("folder-link");
+        let (a, b, alias) = (dir.join("a"), dir.join("b"), dir.join("alias"));
+        let when = std::time::SystemTime::now();
+        for folder in [&a, &b] {
+            std::fs::create_dir(folder).unwrap();
+            let file = std::fs::File::create(folder.join("in.xml")).unwrap();
+            (&file).write_all(b"open").unwrap();
+            file.set_modified(when).unwrap();
+        }
+        let open = [a.join("in.xml")];
+        for is_staged in [false, true] {
+            if link(&b, &alias).is_none() {
+                return;
+            }
+            let place = Place::of(En, &alias.join("in.xml"), ".xml", &open).unwrap();
+            let before = is_staged.then(|| place.staged(En, b"ours").unwrap());
+            unlink(&alias);
+            link(&a, &alias).unwrap();
+            let staged = before.map_or_else(|| place.staged(En, b"ours"), Ok);
+            assert!(staged.is_err() || place.publish(En, staged.unwrap(), &|| true).is_err());
+            for folder in [&a, &b] {
+                assert_eq!(std::fs::read(folder.join("in.xml")).unwrap(), b"open");
+                assert_eq!(std::fs::read_dir(folder).unwrap().count(), 1, "nothing is left");
+            }
+            unlink(&alias);
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

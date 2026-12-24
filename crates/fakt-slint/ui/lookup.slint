@@ -21,7 +21,8 @@ export struct LookupLine {
     value: string,
     // Under the value, in small.
     more: string,
-    mono: bool,
+    // An address or an ID: it may break anywhere.
+    one-word: bool,
     strong: bool,
     tone: Tone,
     // Has a button that copies this.
@@ -107,21 +108,21 @@ export global Lookup {
     callback closed;
 
     public pure function ink(tone: Tone) -> color {
-        return tone == Tone.good ? Theme.passed : tone == Tone.warning ? Theme.finding-warning : tone == Tone.bad ? Theme.error : Theme.text-soft;
+        return tone == Tone.good ? Theme.passed : tone == Tone.warning ? Theme.warning : tone == Tone.bad ? Theme.error : Theme.text-soft;
     }
     public pure function icon(tone: Tone) -> string {
-        return tone == Tone.good ? Icons.check : tone == Tone.warning ? Icons.warning : tone == Tone.bad ? Icons.error : tone == Tone.busy ? Icons.pending : Icons.info;
+        return tone == Tone.good ? Icons.check : tone == Tone.warning ? Icons.warning : tone == Tone.bad ? Icons.error : tone == Tone.busy ? Icons.pending : tone == Tone.none ? Icons.not-registered : Icons.info;
     }
 }
 
 component RoundButton inherits FlatButton {
-    height: 30px;
-    pad: 13px;
-    ink: Theme.surface;
+    height: 29px;
+    pad: 10px;
+    ink: Theme.on-accent;
     ground: Theme.peppol;
     ground-hover: Theme.peppol-hover;
-    ground-armed: Theme.peppol-hover;
-    border-radius: 15px;
+    ground-armed: Theme.peppol-armed;
+    corner: 14.5px;
 }
 
 component Tile inherits Rectangle {
@@ -129,15 +130,17 @@ component Tile inherits Rectangle {
     in property <bool> selected;
     // The state stands beside the name, not under it.
     in property <bool> flat;
+    // A mark goes with the state.
+    in property <bool> marked;
     callback chosen;
     horizontal-stretch: 1;
     min-width: 60px;
-    height: root.flat ? 26px : 42px;
+    height: root.flat ? 23px : 39px;
     border-radius: 8px;
-    background: root.selected ? Theme.surface : touch.has-hover ? Theme.tonal-hover : transparent;
+    background: root.selected ? Theme.segment : touch.has-hover ? Theme.tonal-hover : transparent;
     drop-shadow-blur: root.selected ? 3px : 0px;
     drop-shadow-offset-y: 1px;
-    drop-shadow-color: root.selected ? #10182829 : transparent;
+    drop-shadow-color: root.selected ? Theme.segment-shadow : transparent;
     accessible-role: radio-button;
     accessible-checkable: true;
     accessible-checked: root.selected;
@@ -158,42 +161,53 @@ component Tile inherits Rectangle {
         padding-left: 10px;
         padding-right: 10px;
         spacing: 8px;
-        Text { text: root.tile.name; font-weight: root.selected ? 600 : 400; color: root.selected ? Theme.peppol : Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
-        Text { text: root.tile.state; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
+        Text { text: root.tile.name; color: root.selected ? Theme.peppol-ink : Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
+        HorizontalLayout {
+            spacing: 4px;
+            if root.marked : VerticalLayout {
+                alignment: center;
+                Icon { size: 14px; commands: Lookup.icon(root.tile.tone); fill: Lookup.ink(root.tile.tone); }
+            }
+            Text { text: root.tile.state; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
+        }
     }
     if !root.flat : VerticalLayout {
-        padding: 4px;
+        padding: 2px;
         padding-left: 10px;
         padding-right: 10px;
         alignment: center;
-        spacing: 2px;
-        Text { text: root.tile.name; font-weight: root.selected ? 600 : 400; color: root.selected ? Theme.peppol : Theme.text-soft; overflow: elide; accessible-role: none; }
+        spacing: 1px;
+        Text { text: root.tile.name; color: root.selected ? Theme.peppol-ink : Theme.text-soft; overflow: elide; accessible-role: none; }
         HorizontalLayout {
-            spacing: 5px;
+            spacing: 4px;
             VerticalLayout {
                 alignment: center;
-                Icon { size: 13px; commands: Lookup.icon(root.tile.tone); fill: Lookup.ink(root.tile.tone); }
+                Icon { size: 14px; commands: Lookup.icon(root.tile.tone); fill: Lookup.ink(root.tile.tone); }
             }
-            Text { text: root.tile.state; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+            Text { text: root.tile.state; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
         }
     }
-    if keys.has-focus : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.accent; }
+    if Theme.contrast && root.selected : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.text; }
+    if keys.has-focus && Focus.ring : Rectangle { x: Theme.contrast ? 3px : 0px; y: self.x; width: parent.width - 2 * self.x; height: parent.height - 2 * self.y; border-radius: 8px; border-width: 2px; border-color: Theme.focus; }
     touch := TouchArea { clicked => { root.chosen(); } }
 }
 
 component Badge inherits Rectangle {
     in property <string> text;
     in property <Tone> tone;
-    height: 19px;
-    border-radius: 9.5px;
+    // It says which document is this invoice's.
+    in property <bool> soft;
+    in property <length> font-size: Theme.small;
+    height: 17px;
+    border-radius: 8.5px;
     border-width: 1px;
-    border-color: Lookup.ink(root.tone);
-    background: Theme.surface;
+    border-color: root.soft ? Theme.peppol-edge : Lookup.ink(root.tone);
+    background: root.soft ? Theme.peppol-soft : Theme.surface;
     horizontal-stretch: 0;
     HorizontalLayout {
         padding-left: 8px;
         padding-right: 8px;
-        Text { text: root.text; font-size: 11px; font-weight: 600; color: Lookup.ink(root.tone); vertical-alignment: center; }
+        Text { text: root.text; font-size: root.font-size; color: root.soft ? Theme.peppol-ink : Lookup.ink(root.tone); vertical-alignment: center; }
     }
 }
 
@@ -203,25 +217,26 @@ component Line inherits VerticalLayout {
     if root.line.kind == LineKind.fact : HorizontalLayout {
         padding-top: 3px;
         padding-bottom: 3px;
-        spacing: 8px;
+        spacing: 12px;
         Text { width: root.label-width; text: root.line.label; color: Theme.text-soft; wrap: word-wrap; accessible-role: none; }
-        if root.line.tone != Tone.none : VerticalLayout {
-            alignment: start;
-            padding-top: 1px;
-            Icon { size: 14px; commands: Lookup.icon(root.line.tone); fill: root.line.tone == Tone.warning ? Theme.warning-icon : Lookup.ink(root.line.tone); }
-        }
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 3px;
-            Value {
-                text: root.line.value;
-                label: root.line.label + ": " + root.line.value;
-                mono: root.line.mono;
-                font-size: root.line.mono ? 12px : 13px;
-                font-weight: root.line.strong ? 600 : 400;
-                ink: root.line.tone == Tone.none || root.line.tone == Tone.info ? Theme.text : Lookup.ink(root.line.tone);
+            spacing: 5px;
+            HorizontalLayout {
+                spacing: 6px;
+                if root.line.tone != Tone.none : VerticalLayout {
+                    alignment: start;
+                    padding-top: 1px;
+                    Icon { size: 14px; commands: Lookup.icon(root.line.tone); fill: root.line.tone == Tone.warning ? Theme.warning-icon : Lookup.ink(root.line.tone); }
+                }
+                Value {
+                    text: root.line.value;
+                    label: root.line.label + ": " + root.line.value;
+                    one-word: root.line.one-word;
+                    ink: root.line.tone == Tone.none || root.line.tone == Tone.info ? Theme.text : Lookup.ink(root.line.tone);
+                }
             }
-            if root.line.more != "" : Value { text: root.line.more; font-size: 12px; ink: Theme.text-soft; }
+            if root.line.more != "" : Value { text: root.line.more; font-size: Theme.small; ink: Theme.text-soft; }
         }
         if root.line.badge != "" : VerticalLayout {
             alignment: start;
@@ -232,15 +247,15 @@ component Line inherits VerticalLayout {
             CopyButton { value: root.line.copy; what: root.line.what; copy(value) => { return Lookup.copy(value); } }
         }
     }
-    if root.line.kind == LineKind.title : Text { height: 24px; text: root.line.label; font-weight: 600; color: Theme.text; vertical-alignment: center; }
+    if root.line.kind == LineKind.title : Text { height: 24px; text: root.line.label; font-weight: 700; color: Theme.text; vertical-alignment: center; }
     if root.line.kind == LineKind.divider : Rectangle {
         height: 13px;
         Rectangle { y: 6px; height: 1px; background: Theme.line; }
     }
     if root.line.kind == LineKind.section || root.line.kind == LineKind.document : row := Rectangle {
-        height: 32px;
-        border-radius: 7px;
-        background: touch.has-hover ? Theme.tonal : transparent;
+        height: 30px;
+        border-radius: 10px;
+        background: touch.has-hover ? Theme.peppol-row-hover : root.line.open ? Theme.document-open : transparent;
         accessible-role: button;
         accessible-label: root.line.what;
         accessible-expandable: true;
@@ -259,28 +274,28 @@ component Line inherits VerticalLayout {
             changed has-focus => { if self.has-focus { Focus.tell(row.absolute-position, row.height); } }
         }
         HorizontalLayout {
-            padding-left: 4px;
-            padding-right: 8px;
-            spacing: 7px;
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 8px;
             VerticalLayout {
                 alignment: center;
                 Icon { size: 14px; commands: root.line.open ? Icons.down : Icons.next; fill: Theme.text-soft; }
             }
             // The rest of the name gives way first, then the name.
-            Text { min-width: 40px; text: root.line.label; font-weight: 600; color: Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 0; accessible-role: none; }
-            if root.line.remainder != "" : Text { min-width: 0px; preferred-width: 10px; text: root.line.remainder; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+            Text { min-width: 40px; text: root.line.label; color: Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 0; accessible-role: none; }
+            if root.line.remainder != "" : Text { min-width: 0px; preferred-width: 10px; text: root.line.remainder; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
             if root.line.badge != "" : VerticalLayout {
                 alignment: center;
-                Badge { text: root.line.badge; tone: root.line.badge-tone; }
+                Badge { text: root.line.badge; tone: root.line.badge-tone; soft: root.line.kind == LineKind.document; }
             }
             if root.line.remainder == "" : Rectangle { horizontal-stretch: 1; }
-            if root.line.count != "" : Text { text: root.line.count; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
+            if root.line.count != "" : Text { text: root.line.count; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
             if root.line.kind == LineKind.document : VerticalLayout {
                 alignment: center;
                 Rectangle { width: 8px; height: 8px; border-radius: 4px; background: root.line.tone == Tone.none ? transparent : root.line.tone == Tone.warning ? Theme.warning-icon : Lookup.ink(root.line.tone); }
             }
         }
-        if keys.has-focus : Rectangle { border-radius: 7px; border-width: 2px; border-color: Theme.accent; }
+        if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.focus; }
         touch := TouchArea { clicked => { Lookup.toggle(root.line.key); } }
         Hint { text: root.line.tip; }
     }
@@ -289,12 +304,12 @@ component Line inherits VerticalLayout {
 component Match inherits HorizontalLayout {
     in property <DirectoryRow> match;
     callback open;
-    height: 46px;
+    height: 45px;
     spacing: 2px;
     row := Rectangle {
         horizontal-stretch: 1;
         border-radius: 10px;
-        background: touch.has-hover && root.match.can-open ? Theme.tonal : transparent;
+        background: touch.has-hover && root.match.can-open ? Theme.peppol-row-hover : transparent;
         accessible-role: button;
         accessible-label: root.match.label;
         accessible-enabled: root.match.can-open;
@@ -312,20 +327,20 @@ component Match inherits HorizontalLayout {
             changed has-focus => { if self.has-focus { Focus.tell(row.absolute-position, row.height); } }
         }
         HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 6px;
+            padding-left: 9px;
+            padding-right: 9px;
             spacing: 10px;
-            Text { width: 22px; text: root.match.country; font-size: 12px; font-weight: 700; color: Theme.text-soft; vertical-alignment: center; horizontal-alignment: center; accessible-role: none; }
+            Text { width: 20px; text: root.match.country; font-size: Theme.small; font-weight: 700; color: Theme.text-soft; vertical-alignment: center; horizontal-alignment: center; accessible-role: none; }
             VerticalLayout {
                 alignment: center;
                 spacing: 1px;
                 horizontal-stretch: 1;
-                Text { text: root.match.name; font-weight: root.match.has-name ? 600 : 400; font-italic: !root.match.has-name; color: root.match.has-name ? Theme.text : Theme.text-soft; overflow: elide; accessible-role: none; }
+                Text { text: root.match.name; font-italic: !root.match.has-name; color: root.match.has-name ? Theme.text-strong : Theme.text-soft; overflow: elide; accessible-role: none; }
                 HorizontalLayout {
                     spacing: 8px;
-                    Text { min-width: 60px; text: root.match.id; font-family: Theme.mono-font; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 0; accessible-role: none; }
-                    Badge { text: root.match.billing; tone: root.match.lists-billing ? Tone.good : Tone.warning; }
-                    Text { min-width: 0px; preferred-width: 10px; text: root.match.types; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                    Text { min-width: 60px; text: root.match.id; font-family: Theme.code-font; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 0; accessible-role: none; }
+                    Badge { font-size: 10px; text: root.match.billing; tone: root.match.lists-billing ? Tone.good : Tone.warning; }
+                    Text { min-width: 0px; preferred-width: 10px; text: root.match.types; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
                 }
             }
             VerticalLayout {
@@ -333,7 +348,7 @@ component Match inherits HorizontalLayout {
                 Icon { size: 14px; commands: Icons.next; fill: root.match.can-open ? Theme.text-soft : transparent; }
             }
         }
-        if keys.has-focus : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.accent; }
+        if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.focus; }
         touch := TouchArea { enabled: root.match.can-open; clicked => { root.open(); } }
         Hint { text: root.match.tip; }
     }
@@ -353,7 +368,7 @@ export component LookupPanel inherits Rectangle {
     in-out property <bool> has-focus: scope.has-focus || field.has-focus;
     public function take-focus() { field.take-focus(); }
     background: Theme.panel;
-    border-radius: 14px;
+    border-radius: Theme.sheet-corner;
     border-width: 1px;
     border-color: Theme.sheet-edge;
     clip: true;
@@ -369,15 +384,15 @@ export component LookupPanel inherits Rectangle {
             return reject;
         }
         VerticalLayout {
-            padding: 1px;
-            padding-top: 10px;
+            padding: 0px;
+            padding-top: 12px;
             spacing: 8px;
             HorizontalLayout {
-                height: 30px;
+                height: 28px;
                 padding-left: 14px;
-                padding-right: 10px;
-                Text { text: @tr("Peppol lookup"); font-size: 16px; font-weight: 700; color: Theme.peppol; vertical-alignment: center; horizontal-stretch: 1; }
-                FlatButton { icon: Icons.close; label: @tr("Close Peppol lookup"); tip: @tr("Close Peppol lookup (Esc)"); clicked => { Lookup.closed(); } }
+                padding-right: 14px;
+                Text { text: @tr("Peppol lookup"); font-size: Theme.title-font; font-weight: 700; color: Theme.peppol-ink; vertical-alignment: center; horizontal-stretch: 1; }
+                FlatButton { width: 28px; corner: 14px; icon-size: 18px; ink: self.hovered ? Theme.peppol-ink : Theme.text-value; ground-hover: Theme.tonal-hover; ground-armed: Theme.tonal-hover; icon: Icons.close; label: @tr("Close Peppol lookup"); tip: @tr("Close Peppol lookup (Esc)"); clicked => { Lookup.closed(); } }
             }
             HorizontalLayout {
                 padding-left: 14px;
@@ -387,7 +402,7 @@ export component LookupPanel inherits Rectangle {
                     horizontal-stretch: 1;
                     field := Field {
                         width: 100%;
-                        height: 30px;
+                        height: 29px;
                         round: true;
                         placeholder: @tr("Name, VAT or participant ID");
                         room-right: 34px;
@@ -397,35 +412,40 @@ export component LookupPanel inherits Rectangle {
                         accepted => { Lookup.ask(); }
                     }
                     privacy := FlatButton {
-                        x: parent.width - self.width - 5px;
-                        width: 28px;
-                        height: 24px;
+                        x: parent.width - self.width - 4px;
+                        y: 3.5px;
+                        width: 22px;
+                        height: 22px;
+                        pad: 3px;
+                        corner: 11px;
                         icon: Icons.shield;
                         icon-size: 14px;
-                        ink: Theme.text-soft;
+                        ink: self.hovered ? Theme.peppol-ink : Theme.text-soft;
+                        ground-hover: Theme.tonal-hover;
                         label: @tr("Privacy: only what you type and the filters are sent");
                         tip: @tr("A name, a VAT number or other text: that text, the country and the Billing invoice filter are sent to the Peppol Directory (directory.peppol.eu and test-directory.peppol.eu). A participant ID, or a result you open, is looked up live on the Production and Test networks instead: the SML is asked through DNS for a name made from a hash of the ID, the participant's SMP receives the ID, and checking the SMP certificates downloads revocation lists (CRLs) over plain HTTP. Nothing else from the open invoice leaves your computer.");
                     }
                 }
-                RoundButton { icon: Icons.search; text: Lookup.is-search ? @tr("Search") : @tr("Look up"); enabled: Lookup.can-ask; tip: Lookup.is-search ? @tr("Search the Production and Test Peppol Directories. Directory data can lag behind the SMP.") : @tr("Query the Production and Test networks. Results are never cached; every Look up queries again."); clicked => { Lookup.ask(); } }
+                RoundButton { icon-size: 14px; icon: Icons.search; text: Lookup.is-search ? @tr("Search") : @tr("Look up"); enabled: Lookup.can-ask; tip: Lookup.is-search ? @tr("Search the Production and Test Peppol Directories. Directory data can lag behind the SMP.") : @tr("Query the Production and Test networks. Results are never cached; every Look up queries again."); clicked => { Lookup.ask(); } }
             }
             if Lookup.is-search : HorizontalLayout {
                 padding-left: 14px;
                 padding-right: 14px;
-                spacing: 8px;
+                spacing: 12px;
                 alignment: start;
-                Choice { width: 150px; list-width: 260px; round: true; height: 26px; label: @tr("Only participants in this country"); entries: Lookup.countries; chosen: Lookup.country; choose(i) => { Lookup.choose-country(i); } }
+                Choice { list-width: 260px; round: true; height: 25px; label: @tr("Only participants in this country"); entries: Lookup.countries; chosen: Lookup.country; choose(i) => { Lookup.choose-country(i); } }
                 billing := FlatButton {
-                    height: 26px;
-                    border-radius: 13px;
+                    height: 25px;
+                    corner: 12.5px;
+                    edge: Lookup.billing ? transparent : Theme.tonal-edge;
                     text: @tr("Billing invoice");
                     icon: Lookup.billing ? Icons.done : "";
                     icon-size: 13px;
                     pad: 12px;
                     label: Lookup.billing ? @tr("Billing invoice, on") : @tr("Billing invoice, off");
                     tip: @tr("Only participants that list the Peppol BIS Billing 3.0 UBL invoice in the Directory");
-                    ink: Lookup.billing ? Theme.surface : Theme.text;
-                    ground: Lookup.billing ? Theme.peppol : Theme.tonal;
+                    ink: Lookup.billing ? Theme.on-accent : Theme.text;
+                    ground: Lookup.billing ? Theme.peppol-ink : Theme.tonal;
                     ground-hover: Lookup.billing ? Theme.peppol-hover : Theme.tonal-hover;
                     clicked => { Lookup.toggle-billing(); }
                 }
@@ -436,8 +456,8 @@ export component LookupPanel inherits Rectangle {
                 pad-right: 0px;
                 VerticalLayout {
                     padding-left: 14px;
-                    padding-right: 16px;
-                    padding-top: 4px;
+                    padding-right: 30px;
+                    padding-top: 14px;
                     padding-bottom: 14px;
                     spacing: 10px;
                     if Lookup.problem != "" : Text { text: Lookup.problem; color: Theme.error; wrap: word-wrap; accessible-live-region: assertive; }
@@ -455,37 +475,51 @@ export component LookupPanel inherits Rectangle {
                         alignment: start;
                         Link { icon: Icons.previous; icon-size: 14px; text: Lookup.back; clicked => { Lookup.go-back(); } }
                     }
-                    if Lookup.shown != LookupShown.nothing : VerticalLayout {
-                        spacing: 2px;
-                        Heading { text: Lookup.heading; }
-                        Text { text: Lookup.heading-more; color: Theme.text-soft; wrap: word-wrap; accessible-live-region: polite; }
+                    if Lookup.shown != LookupShown.nothing : heads := Rectangle {
+                        // On one line where both have room.
+                        property <bool> one: head.preferred-width + 6px + more.preferred-width <= results.width - 44px;
+                        height: self.one ? 15px : head.height + 2px + more.height;
+                        head := Heading { x: 0; y: 0; width: heads.one ? self.preferred-width : results.width - 44px; height: self.preferred-height; text: Lookup.heading; }
+                        more := Text { x: heads.one ? head.width + 6px : 0px; y: heads.one ? 0px : head.height + 2px; width: heads.one ? self.preferred-width + 1px : results.width - 44px; height: self.preferred-height; text: Lookup.heading-more == "" ? "" : "· " + Lookup.heading-more; color: Theme.text-soft; wrap: word-wrap; accessible-live-region: polite; }
                     }
                     if Lookup.shown == LookupShown.search : HorizontalLayout {
                         spacing: 6px;
                         VerticalLayout {
                             alignment: center;
-                            Icon { size: 14px; commands: Icons.info; fill: Theme.link; }
+                            Icon { size: 14px; commands: Icons.info; fill: Theme.info; }
                         }
-                        Text { text: @tr("From the Peppol Directory, which can lag behind the SMP. Open a result or search an exact participant ID for live data."); font-size: 12px; font-italic: true; color: Theme.text-soft; wrap: word-wrap; horizontal-stretch: 1; }
+                        Text { text: @tr("From the Peppol Directory, which can lag behind the SMP. Open a result or search an exact participant ID for live data."); font-size: Theme.small; font-italic: true; color: Theme.text-soft; wrap: word-wrap; horizontal-stretch: 1; }
                     }
-                    if Lookup.shown != LookupShown.nothing : Rectangle {
+                    if Lookup.shown != LookupShown.nothing : tiles := Rectangle {
+                        // On one line where the longest state has room, so that an answer that comes in moves nothing.
+                        property <bool> participant: Lookup.shown == LookupShown.participant;
+                        property <length> longest: max(first-name.preferred-width, second-name.preferred-width) + longest-state.preferred-width + 54px;
+                        property <bool> flat: !self.participant || (self.width - 8px) / 2 >= self.longest;
+                        first-name := Text { visible: false; text: Lookup.tiles.length > 0 ? Lookup.tiles[0].name : ""; accessible-role: none; }
+                        second-name := Text { visible: false; text: Lookup.tiles.length > 1 ? Lookup.tiles[1].name : ""; accessible-role: none; }
+                        longest-state := Text { visible: false; text: @tr("Not registered"); font-size: Theme.small; accessible-role: none; }
                         background: Theme.tonal;
+                        border-width: 1px;
+                        border-color: Theme.tonal-edge;
                         border-radius: 10px;
                         accessible-role: radio-group;
                         accessible-label: @tr("Environment");
                         HorizontalLayout {
-                            padding: 2px;
+                            padding: 3px;
                             spacing: 2px;
-                            for tile[i] in Lookup.tiles : Tile { tile: tile; flat: Lookup.shown == LookupShown.search; selected: Lookup.tile == i; chosen => { Lookup.choose-tile(i); } }
+                            for tile[i] in Lookup.tiles : Tile { tile: tile; flat: tiles.flat; marked: tiles.participant; selected: Lookup.tile == i; chosen => { Lookup.choose-tile(i); } }
                         }
                     }
                     if Lookup.shown == LookupShown.participant : Rectangle {
-                        height: 30px;
+                        height: 37px;
                         clip: true;
                         accessible-role: tab-list;
                         accessible-label: @tr("Lookup result");
                         HorizontalLayout {
-                            x: 0;
+                            x: 2px;
+                            y: 2px;
+                            width: parent.width - 2px;
+                            height: 34px;
                             spacing: 10px;
                             for name[i] in [@tr("Overview"), @tr("SMP & AP"), @tr("Business Card"), @tr("Document types")] : PartTab {
                                 text: name;
@@ -493,13 +527,19 @@ export component LookupPanel inherits Rectangle {
                                 selected: Lookup.tab == i;
                                 chosen => { Lookup.choose-tab(i); }
                             }
+                            Rectangle { horizontal-stretch: 1; }
                         }
                     }
                     if Lookup.shown == LookupShown.participant : Rectangle {
                         background: Theme.surface;
                         border-radius: 8px;
+                        border-width: Theme.contrast ? 1px : 0px;
+                        border-color: Theme.line;
                         VerticalLayout {
-                            padding: 10px;
+                            padding: 8px;
+                            padding-bottom: 11px;
+                            padding-left: 15px;
+                            padding-right: 15px;
                             for line in Lookup.lines : Line { line: line; label-width: min(137px, root.width * 34%); }
                         }
                     }
@@ -518,7 +558,7 @@ export component LookupPanel inherits Rectangle {
                         VerticalLayout {
                             padding: 14px;
                             spacing: 8px;
-                            Text { text: Lookup.state; font-weight: Lookup.state-hint != "" ? 600 : 400; color: Lookup.state-tone == Tone.bad ? Theme.error : Lookup.state-tone == Tone.none && Lookup.state-hint == "" ? Theme.text-soft : Theme.text; wrap: word-wrap; }
+                            Text { text: Lookup.state; color: Lookup.state-tone == Tone.bad ? Theme.error : Lookup.state-tone == Tone.none && Lookup.state-hint == "" ? Theme.text-soft : Theme.text; wrap: word-wrap; }
                             if Lookup.state-hint != "" : Text { text: Lookup.state-hint; color: Theme.text-soft; wrap: word-wrap; }
                             if Lookup.widen != "" : HorizontalLayout {
                                 alignment: start;
@@ -556,9 +596,9 @@ export component LookupPanel inherits Rectangle {
             padding-left: 12px;
             padding-right: 12px;
             spacing: 8px;
-            Icon { size: 14px; commands: Icons.done; fill: #86efac; }
+            Icon { size: 14px; commands: Icons.done; fill: Theme.copied; }
             Text { text: @tr("Copied"); color: Theme.tip-text; }
-            Text { text: Lookup.copied; font-family: Theme.mono-font; font-size: 12px; color: #cbd5e1; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: polite; }
+            Text { text: Lookup.copied; font-family: Theme.code-font; font-size: Theme.small; color: Theme.copied-value; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: polite; }
         }
         Timer { interval: 2500ms; running: true; triggered => { Lookup.copied = ""; } }
     }

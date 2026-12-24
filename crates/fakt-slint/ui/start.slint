@@ -1,5 +1,7 @@
-import { Theme, Icons, Icon, Logo } from "theme.slint";
-import { Action, FlatButton, AmberButton, Link, Scroll, Hint, Focus } from "controls.slint";
+import { Theme, Icons, Icon, Logo, CardEdge } from "theme.slint";
+import { Action, FlatButton, Link, Scroll, Hint, Focus } from "controls.slint";
+
+import { Christmas, Street } from "christmas.slint";
 
 export struct RecentFile {
     name: string,
@@ -21,22 +23,22 @@ component Row inherits FlatButton {
     in property <string> mark;
     label: root.name;
     tip: root.description;
-    height: 34px;
+    height: 30px;
     HorizontalLayout {
         padding-left: 9px;
         padding-right: 9px;
-        spacing: 11px;
+        spacing: 10px;
         VerticalLayout {
             alignment: center;
             Icon { commands: root.mark; fill: Theme.accent; }
         }
         Text { text: root.name; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
-        Text { text: root.keys; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
+        Text { text: root.keys; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
     }
 }
 
 component Head inherits Text {
-    height: 26px;
+    height: 25px;
     color: Theme.text-soft;
     vertical-alignment: center;
 }
@@ -45,12 +47,12 @@ component FileRow inherits Rectangle {
     in property <RecentFile> file;
     callback open;
     callback forget;
-    height: 34px;
+    height: 30px;
     property <bool> near: open-button.has-focus || remove.has-focus || hover.has-hover;
     hover := TouchArea {
         HorizontalLayout {
             open-button := FlatButton {
-                height: 34px;
+                height: 30px;
                 horizontal-stretch: 1;
                 label: @tr("Open {}", root.file.name);
                 tip: root.file.path;
@@ -60,7 +62,7 @@ component FileRow inherits Rectangle {
                     padding-right: 9px;
                     spacing: 10px;
                     Text { text: root.file.name; color: Theme.text; vertical-alignment: center; overflow: elide; accessible-role: none; }
-                    Text { min-width: 0px; text: root.file.folder; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
+                    Text { min-width: 0px; text: root.file.folder; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
                 }
             }
             VerticalLayout {
@@ -77,21 +79,29 @@ component FileRow inherits Rectangle {
     }
 }
 
-component Feature inherits Rectangle {
+// A word in a line that breaks where the next one has no room. Each follows the one before it.
+component Flowing inherits Rectangle {
+    in property <length> room;
+    in property <length> after-x;
+    in property <length> after-y;
+    property <bool> breaks: root.after-x > 0px && root.after-x + root.width > root.room;
+    out property <length> next: self.x + self.width + 6px;
+    x: root.breaks ? 0px : root.after-x;
+    y: root.breaks ? root.after-y + 19px : root.after-y;
+    height: 15px;
+}
+
+component Feature inherits Flowing {
     in property <string> name;
     in property <string> description;
     width: words.preferred-width;
-    height: 20px;
     words := Text { text: root.name; color: Theme.text-soft; vertical-alignment: center; }
     Hint { text: root.description; }
 }
 
-component Dot inherits Text {
-    text: "·";
-    height: 20px;
-    color: Theme.text-soft;
-    vertical-alignment: center;
-    accessible-role: none;
+component Dot inherits Flowing {
+    width: words.preferred-width;
+    words := Text { text: "·"; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
 }
 
 // What there is to do while no invoice is open.
@@ -99,31 +109,59 @@ export component StartScreen inherits Rectangle {
     in property <string> notice;
     callback run(Action);
     property <bool> wide: root.width >= 820px;
-    background: Theme.surface;
+    background: Theme.christmas ? #fff8eb : Theme.surface;
     border-radius: 16px;
     clip: true;
     accessible-role: groupbox;
     accessible-label: @tr("Start screen");
+
+    // The snow has to know where all this is.
+    property <length> all-of-it: root.width + 3 * root.height + 5 * content.absolute-position.y + 7 * content.absolute-position.x + 11 * content.width + 13 * content.height;
+    function tell() {
+        Christmas.start-width = root.width;
+        Christmas.start-height = root.height;
+        Christmas.content-x = content.absolute-position.x - root.absolute-position.x;
+        Christmas.content-y = content.absolute-position.y - root.absolute-position.y;
+        Christmas.content-width = content.width;
+        Christmas.content-height = content.height;
+        Christmas.moved();
+    }
+    init => { root.tell(); }
+    changed all-of-it => { root.tell(); }
+
+    if Theme.christmas : Street { }
+    // The picture has square corners.
+    if Theme.christmas && root.border-radius > 0px : CardEdge { edge: transparent; }
     Scroll {
-        pad: 26px;
-        Rectangle { height: max(0px, (root.height - content.preferred-height) / 2 - 30px); }
+        pad: 24px;
+        // Christmas has the content in the sky above its street.
+        Rectangle { height: Theme.christmas ? max(44px, min(92px, root.height * 20% - 97px)) : max(0px, (root.height - content.preferred-height) / 2 - 24px); }
         HorizontalLayout {
             alignment: center;
             content := VerticalLayout {
-                width: min(root.width - 56px, 832px);
-                spacing: 30px;
+                width: min(root.width - 48px, 720px);
+                padding-top: 1px;
+                spacing: 31px;
                 HorizontalLayout {
+                    padding-bottom: 3px;
                     spacing: 14px;
-                    Logo { }
+                    Rectangle {
+                        width: mark.width;
+                        mark := Logo { y: 0px; }
+                        if Theme.christmas : Image { x: -17px; y: -23px; width: 46px; height: 44px; source: @image-url("../art/hat.svg"); }
+                    }
                     VerticalLayout {
-                        alignment: center;
-                        Text { text: "Fakt-utils"; font-size: 28px; color: Theme.text; }
+                        alignment: start;
+                        Rectangle {
+                            height: 30px;
+                            Text { x: 0; y: -4.5px; text: "Fakt-utils"; font-size: Theme.name-font; color: Theme.text; }
+                        }
                         Text { text: @tr("Check, edit and convert e-invoices on this computer."); color: Theme.text-soft; wrap: word-wrap; }
                     }
                 }
                 if root.notice != "" : Text { text: root.notice; color: Theme.error; wrap: word-wrap; accessible-live-region: assertive; }
                 Rectangle {
-                    height: root.wide ? max(actions.preferred-height, history.preferred-height) : actions.preferred-height + 24px + history.preferred-height;
+                    height: root.wide ? max(actions.preferred-height, history.preferred-height) - 2px : actions.preferred-height + 24px + history.preferred-height;
                     property <length> column: root.wide ? (self.width - 48px) / 2 : self.width;
                     actions := VerticalLayout {
                         x: 0;
@@ -133,13 +171,33 @@ export component StartScreen inherits Rectangle {
                         Head { text: @tr("Start"); }
                         HorizontalLayout {
                             alignment: start;
-                            padding-bottom: 4px;
-                            AmberButton { height: 34px; icon: Icons.invoice; text: @tr("Open invoice") + "    Ctrl+O"; label: @tr("Open invoice"); tip: @tr("Open a Factur-X PDF or a CII or UBL XML file."); clicked => { root.run(Action.open); } }
+                            first := FlatButton {
+                                height: 30px;
+                                corner: Theme.card-corner;
+                                ground: Theme.first;
+                                ground-hover: Theme.first-hover;
+                                ground-armed: Theme.first-armed;
+                                label: @tr("Open invoice");
+                                tip: @tr("Open a Factur-X PDF or a CII or UBL XML file.");
+                                clicked => { root.run(Action.open); }
+                                min-width: inside.preferred-width;
+                                inside := HorizontalLayout {
+                                    padding-left: 9px;
+                                    padding-right: 9px;
+                                    spacing: 10px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Icon { commands: Icons.invoice; fill: Theme.first-ink; }
+                                    }
+                                    Text { text: @tr("Open invoice"); color: Theme.first-ink; vertical-alignment: center; accessible-role: none; }
+                                    Text { text: @tr("Ctrl+O"); font-size: Theme.small; color: Theme.first-ink; vertical-alignment: center; accessible-role: none; }
+                                }
+                            }
                         }
-                        Row { mark: Icons.plus; name: @tr("New test invoice (beta)"); description: @tr("Make a basic sample for one of eight countries."); keys: "Ctrl+N"; clicked => { root.run(Action.new-test-invoice); } }
-                        Row { mark: Icons.search; name: @tr("Peppol lookup"); description: @tr("Find a participant by ID or company name."); keys: "Ctrl+L"; clicked => { root.run(Action.lookup); } }
+                        Row { mark: Icons.plus; name: @tr("New test invoice (beta)"); description: @tr("Make a basic sample for one of eight countries."); keys: @tr("Ctrl+N"); clicked => { root.run(Action.new-test-invoice); } }
+                        Row { mark: Icons.search; name: @tr("Peppol lookup"); description: @tr("Find a participant by ID or company name."); keys: @tr("Ctrl+L"); clicked => { root.run(Action.lookup); } }
                         Row { mark: Icons.format; name: @tr("Peppol code lists"); description: @tr("Browse document types, processes and schemes."); clicked => { root.run(Action.code-lists); } }
-                        Row { mark: Icons.more; name: @tr("All commands"); description: @tr("Find and run any command by its name."); keys: "Ctrl+Shift+P"; clicked => { root.run(Action.palette); } }
+                        Row { mark: Icons.more; name: @tr("All commands"); description: @tr("Find and run any command by its name."); keys: @tr("Ctrl+Shift+P"); clicked => { root.run(Action.palette); } }
                     }
                     history := VerticalLayout {
                         x: root.wide ? parent.column + 48px : -9px;
@@ -159,30 +217,25 @@ export component StartScreen inherits Rectangle {
                     }
                 }
                 VerticalLayout {
-                    spacing: 4px;
-                    Head { text: @tr("With an invoice open"); }
-                    Rectangle {
-                        height: 20px;
-                        clip: true;
-                        HorizontalLayout {
-                            x: 0;
-                            alignment: start;
-                            spacing: 7px;
-                            Feature { name: @tr("Validate"); description: @tr("Peppol BIS, XRechnung, Factur-X and France CTC rules. Each finding points to its line."); }
-                            Dot { }
-                            Feature { name: @tr("Edit"); description: @tr("Find, replace, collapse and edit the XML, then save it in the XML or PDF file."); }
-                            Dot { }
-                            Feature { name: @tr("Convert"); description: @tr("UBL to CII, CII to UBL, or either to a Factur-X PDF."); }
-                            Dot { }
-                            Feature { name: @tr("Visualize"); description: @tr("Read any CII or UBL invoice as drawn pages."); }
-                            Dot { }
-                            Feature { name: @tr("Check parties"); description: @tr("See if the seller and the buyer are registered on Peppol."); }
-                            Dot { }
-                            Feature { name: @tr("Anonymize"); description: @tr("Replace names, addresses and numbers before you share a file."); }
-                        }
+                    spacing: 10px;
+                    Text { text: @tr("With an invoice open"); color: Theme.text-soft; }
+                    features := Rectangle {
+                        height: f6.y + 15px;
+                        f1 := Feature { room: features.width; name: @tr("Validate"); description: @tr("Peppol BIS, XRechnung, Factur-X and France CTC rules. Each finding points to its line."); }
+                        d1 := Dot { room: features.width; after-x: f1.next; after-y: f1.y; }
+                        f2 := Feature { room: features.width; after-x: d1.next; after-y: d1.y; name: @tr("verb" => "Edit"); description: @tr("Find, replace, collapse and format the XML, then save it in the XML or PDF file."); }
+                        d2 := Dot { room: features.width; after-x: f2.next; after-y: f2.y; }
+                        f3 := Feature { room: features.width; after-x: d2.next; after-y: d2.y; name: @tr("Convert"); description: @tr("UBL to CII, CII to UBL, or either to a Factur-X PDF."); }
+                        d3 := Dot { room: features.width; after-x: f3.next; after-y: f3.y; }
+                        f4 := Feature { room: features.width; after-x: d3.next; after-y: d3.y; name: @tr("Visualize"); description: @tr("Read any CII or UBL invoice as drawn pages."); }
+                        d4 := Dot { room: features.width; after-x: f4.next; after-y: f4.y; }
+                        f5 := Feature { room: features.width; after-x: d4.next; after-y: d4.y; name: @tr("Check parties"); description: @tr("See if the seller and the buyer are registered on Peppol."); }
+                        d5 := Dot { room: features.width; after-x: f5.next; after-y: f5.y; }
+                        f6 := Feature { room: features.width; after-x: d5.next; after-y: d5.y; name: @tr("Anonymize"); description: @tr("Replace names, addresses and numbers before you share a file."); }
                     }
                 }
             }
         }
+        if Theme.christmas : Rectangle { height: root.width * 254 / 1440 - 24px; }
     }
 }

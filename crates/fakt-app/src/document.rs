@@ -5,10 +5,14 @@ use crate::checks::{Facts, Rules, Snapshot};
 use crate::files::{self, Loaded, OnDisk};
 use crate::findings::Findings;
 use crate::session::Ticket;
+use crate::why::Why;
 use fakt_core::pdf::LoadedPdf;
 use fakt_core::xml::ByteOrderMark;
 use fakt_editor::{LineEnd, Revision, View};
+use fakt_views::Language;
 use fakt_views::actions::Syntax;
+use fakt_views::findings::ValidationSet;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -85,23 +89,25 @@ pub struct Document {
     saved: Revision,
     /// The user asked for a validation, so later texts are checked too.
     pub(crate) follow: bool,
-    checked: Option<About<Findings>>,
+    checked: Option<About<Arc<Findings>>>,
     /// Why the last validation gave no findings.
-    failure: Option<About<String>>,
+    failure: Option<About<Why>>,
     /// Whether the editor's marks are at the places the findings were made with.
     marks_moved: bool,
     selected: Option<usize>,
-    visual: Option<About<Result<Arc<Vec<u8>>, String>>>,
+    /// Only the findings of this set are listed.
+    filter: Option<ValidationSet>,
+    visual: Option<About<Result<Arc<Vec<u8>>, Why>>>,
 }
 
 impl Document {
     /// `stop` tells that nobody wants it any more.
-    pub fn open(path: &Path, stop: &dyn Fn() -> bool) -> Result<Document, String> {
+    pub fn open(path: &Path, stop: &dyn Fn() -> bool) -> Result<Document, Why> {
         let path = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
         guarded(|| {
             let Loaded { text, mark, pdf, file } = files::read(&path, stop)?;
             if stop() {
-                return Err(files::STOPPED.into());
+                return Err(files::stopped());
             }
             let bytes = files::to_bytes(&text, mark)?;
             let mut document = Document::new(text, mark, None);
@@ -148,6 +154,7 @@ impl Document {
             failure: None,
             marks_moved: false,
             selected: None,
+            filter: None,
             visual: None,
         }
     }
@@ -155,9 +162,35 @@ impl Document {
     pub fn id(&self) -> DocumentId {
         self.id
     }
+    /// Says all there is about it in another language.
+    pub(crate) fn set_language(&mut self, language: Language) {
+        // It is drawn in the language of the app.
+        self.visual = None;
+        if let Some(made) = &mut self.made {
+            made.title = fakt_views::actions::converted_title(language, made.syntax).into();
+        }
+        self.set_words(language);
+    }
+
+    /// Has the findings explain what is missing in this language. They may have been asked for in another one,
+    /// or be about an earlier text that the user just went back to.
+    pub(crate) fn set_words(&mut self, language: Language) {
+        let is_of_text = |c: &&mut About<Arc<Findings>>| c.ticket.revision == self.view.buffer.revision();
+        if let Some(c) = self.checked.as_mut().filter(is_of_text).filter(|c| c.what.language != language) {
+            let ghosts = c.what.ghosts_in(language, self.view.buffer.text());
+            let findings = Arc::make_mut(&mut c.what);
+            (findings.ghosts, findings.language) = (ghosts.clone(), language);
+            self.view.set_ghosts(ghosts);
+        }
+    }
+
     /// The file this is about; none for an invoice the app made and nobody saved.
     pub fn path(&self) -> Option<&Path> {
         self.file.as_ref().map(|f| f.path.as_path())
+    }
+    /// Whether it was read from this file with this in it.
+    pub fn is_of(&self, file: &OnDisk) -> bool {
+        self.file.as_ref().is_some_and(|f| f.path == file.path && f.is_same(file))
     }
     pub fn name(&self) -> String {
         self.path().map_or_else(|| self.title(), |p| p.file_name().unwrap_or_default().to_string_lossy().into_owned())
@@ -233,7 +266,7 @@ impl Document {
         Ticket { document: self.id, revision: self.view.buffer.revision(), container: self.container, rules: self.rules.clone() }
     }
 
-    pub(crate) fn snapshot(&mut self) -> Snapshot {
+    pub(crate) fn snapshot(&mut self, language: Language) -> Snapshot {
         // Undo must be able to come back to exactly this text.
         self.view.buffer.seal();
         Snapshot {
@@ -244,7 +277,30 @@ impl Document {
             pdf: self.pdf.clone(),
             made: self.made.as_ref().map(|m| m.syntax),
             changed: self.is_edited(),
+            language,
         }
+    }
+
+    /// Takes the text as it was formatted from the one there is now. One undo brings that back.
+    pub(crate) fn set_formatted(&mut self, formatted: &str) -> Result<(), Why> {
+        let buffer = &mut self.view.buffer;
+        let new = buffer.line_end().apply(formatted);
+        // The caret stays between the same letters; only the blanks around them are other ones.
+        let letters = |text: &str| text.chars().filter(|c| !c.is_whitespace()).count();
+        let behind = letters(&buffer.text()[buffer.caret()..]);
+        let mut left = letters(&new).saturating_sub(behind);
+        let caret = new.char_indices().find(|(_, c)| {
+            let is_there = left == 0 && !c.is_whitespace();
+            left = left.saturating_sub(usize::from(!c.is_whitespace()));
+            is_there
+        });
+        let caret = caret.map_or(new.len(), |(at, _)| at);
+        // The editor's limit is a lower one for some encodings, and the line ends count too.
+        if new != buffer.text() && !buffer.edit(0..buffer.text().len(), &new, false) {
+            return Err(files::too_large());
+        }
+        buffer.set_caret(caret, false);
+        Ok(())
     }
 
     // Saving.
@@ -269,7 +325,12 @@ impl Document {
             (before, now) => before.is_none() && now.is_none(),
         };
         self.container += u32::from(!is_same);
+        let before = self.name();
         self.file = Some(file);
+        let now = self.name();
+        if let Some(c) = self.checked.as_mut().filter(|_| now != before) {
+            Arc::make_mut(&mut c.what).report.rename_source(|name| name == before, &now);
+        }
         self.ours = true;
         self.pdf = pdf;
         self.saved = ticket.revision;
@@ -289,16 +350,20 @@ impl Document {
             Some(_) => Check::OutOfDate,
         }
     }
-    pub fn findings(&self) -> Option<&Findings> {
+    /// Whether the findings are about this very text, by whichever rules.
+    pub fn is_checked_text(&self) -> bool {
+        self.checked.as_ref().is_some_and(|c| c.ticket.revision == self.view.buffer.revision())
+    }
+    pub fn findings(&self) -> Option<&Arc<Findings>> {
         self.checked.as_ref().map(|c| &c.what)
     }
     /// Why the text as it is now could not be validated.
-    pub fn failure(&self) -> Option<&str> {
-        self.failure.as_ref().filter(|f| f.ticket == self.ticket()).map(|f| f.what.as_str())
+    pub fn failure(&self) -> Option<&Why> {
+        self.failure.as_ref().filter(|f| f.ticket == self.ticket()).map(|f| &f.what)
     }
 
     /// Takes findings made from the text as it is now, or why there are none.
-    pub(crate) fn set_findings(&mut self, result: Result<Findings, String>) {
+    pub(crate) fn set_findings(&mut self, result: Result<Findings, Why>) {
         let findings = match result {
             Ok(findings) => findings,
             Err(what) => {
@@ -308,13 +373,15 @@ impl Document {
         };
         self.failure = None;
         // The same finding stays selected when it is still there.
-        let before = self.selected.and_then(|i| self.findings()?.items.get(i).map(|f| (f.code.clone(), self.place_of(i))));
+        let before = self.selected.and_then(|i| self.findings().filter(|f| i < f.items.len()).map(|f| (f.issue(i).code.clone(), self.place_of(i))));
         self.view.buffer.set_marks(findings.marks());
         self.marks_moved = false;
-        self.checked = Some(About { ticket: self.ticket(), what: findings });
+        self.view.set_ghosts(findings.ghosts.clone());
+        self.filter = self.filter.filter(|set| findings.sets.iter().any(|s| s.group.set == *set));
+        self.checked = Some(About { ticket: self.ticket(), what: Arc::new(findings) });
         self.selected = before.and_then(|(code, place)| {
-            let items = &self.findings()?.items;
-            (0..items.len()).find(|i| items[*i].code == code && self.place_of(*i) == place)
+            let findings = self.findings()?;
+            self.listed().find(|i| findings.issue(*i).code == code && self.place_of(*i) == place)
         });
     }
 
@@ -333,6 +400,12 @@ impl Document {
 
     /// The place of finding `i` in the text as it is now.
     pub fn place_of(&self, i: usize) -> Option<usize> {
+        let missing = self.findings()?.items.get(i).filter(|f| f.missing.is_some());
+        if let Some(f) = missing {
+            // It is known as long as the text is what it was missing from.
+            let is_there = self.checked.as_ref()?.ticket.revision == self.view.buffer.revision();
+            return f.range.as_ref().filter(|_| is_there).map(|r| r.start.min(self.view.buffer.text().len()));
+        }
         self.view.buffer.marks().iter().find(|m| m.id == i).map(|m| m.range.start)
     }
 
@@ -340,9 +413,30 @@ impl Document {
         self.selected
     }
 
+    /// Whose findings are listed; nothing for all.
+    pub fn filter(&self) -> Option<ValidationSet> {
+        self.filter
+    }
+    /// Lists only one set's findings, or all.
+    pub fn set_filter(&mut self, filter: Option<ValidationSet>) {
+        self.filter = filter;
+        if self.selected.is_some_and(|i| !self.listed().contains(&i)) {
+            self.selected = None;
+        }
+    }
+    /// The findings that are listed: those of a set lie together.
+    pub fn listed(&self) -> Range<usize> {
+        let Some(findings) = self.findings() else { return 0..0 };
+        let set = self.filter.and_then(|set| findings.sets.iter().find(|s| s.group.set == set));
+        set.map_or(0..findings.items.len(), |s| s.items.clone())
+    }
+
     /// Selects a finding, puts the caret on it and returns whether it has a place in the text.
     pub fn select(&mut self, i: Option<usize>) -> bool {
         self.selected = i.filter(|i| self.findings().is_some_and(|f| *i < f.items.len()));
+        if self.selected.is_some_and(|i| !self.listed().contains(&i)) {
+            self.filter = None;
+        }
         match self.selected.and_then(|i| self.place_of(i)) {
             Some(at) => {
                 self.view.buffer.set_caret(at, false);
@@ -354,25 +448,26 @@ impl Document {
 
     /// The finding after or before the selected one, around the ends; the first or the last without one.
     pub fn step(&self, forward: bool) -> Option<usize> {
-        let count = self.findings()?.items.len();
+        let listed = self.listed();
+        let (first, count) = (listed.start, listed.len());
         if count == 0 {
             return None;
         }
         Some(match (self.selected, forward) {
-            (None, true) => 0,
-            (None, false) => count - 1,
-            (Some(i), true) => (i + 1) % count,
-            (Some(i), false) => (i + count - 1) % count,
+            (None, true) => first,
+            (None, false) => first + count - 1,
+            (Some(i), true) => first + (i - first + 1) % count,
+            (Some(i), false) => first + (i - first + count - 1) % count,
         })
     }
 
     // The picture drawn from the XML.
 
     /// The PDF drawn from the text as it is now, or why there is none; nothing when it was not drawn yet.
-    pub fn visual(&self) -> Option<Result<&Arc<Vec<u8>>, &str>> {
-        self.visual.as_ref().filter(|v| v.ticket.revision == self.view.buffer.revision()).map(|v| v.what.as_ref().map_err(String::as_str))
+    pub fn visual(&self) -> Option<Result<&Arc<Vec<u8>>, &Why>> {
+        self.visual.as_ref().filter(|v| v.ticket.revision == self.view.buffer.revision()).map(|v| v.what.as_ref())
     }
-    pub(crate) fn set_visual(&mut self, result: Result<Vec<u8>, String>) {
+    pub(crate) fn set_visual(&mut self, result: Result<Vec<u8>, Why>) {
         self.visual = Some(About { ticket: self.ticket(), what: result.map(Arc::new) });
     }
 }

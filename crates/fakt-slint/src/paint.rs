@@ -1,17 +1,19 @@
 //! Puts a [`fakt_editor::Frame`] on screen. Only the rows that look different from what is on screen
 //! already are set again: Slint draws exactly those.
 
-use crate::{AppWindow, EditorRow, RowFold, RowPart};
+use crate::{AppWindow, EditorRow, RowFold, RowPart, Theme};
 use fakt_editor::view::Fold;
 use fakt_editor::{Frame, Kind, Level, Measure, Metrics, RowView};
+use fakt_views::Language;
 use slint::{ComponentHandle, Model, ModelRc, StyledText, VecModel};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-/// The text size at 100%, and how much higher a row is.
+/// The text size at 100%, how much higher a row is, and the room over the first one.
 const FONT: f32 = 12.6;
-const LINE: f32 = 1.43;
+const LINE: f32 = 17. / 12.6;
+const ABOVE: f32 = 6.;
 
 /// Asks Slint for the widths of texts, through a text in the window that nobody sees.
 pub struct Font {
@@ -70,15 +72,66 @@ pub struct Painter {
     /// What each slot shows. A row's slot is its place modulo their number, so a row keeps its slot while
     /// the text scrolls.
     shown: Vec<Option<RowView>>,
+    colours: Colours,
+}
+
+/// The colours of the theme, as Slint's Markdown takes them.
+#[derive(Default)]
+struct Colours {
+    punctuation: String,
+    tag: String,
+    prefix: String,
+    processing: String,
+    attribute: String,
+    value: String,
+    comment: String,
+    cdata: String,
+    folded: String,
+}
+
+impl Colours {
+    fn of(ui: &AppWindow) -> Colours {
+        let theme = ui.global::<Theme>();
+        let name = |c: slint::Color| format!("#{:02x}{:02x}{:02x}", c.red(), c.green(), c.blue());
+        Colours {
+            punctuation: name(theme.get_xml_punctuation()),
+            tag: name(theme.get_xml_tag()),
+            prefix: name(theme.get_xml_prefix()),
+            processing: name(theme.get_xml_processing()),
+            attribute: name(theme.get_xml_attribute()),
+            value: name(theme.get_xml_value()),
+            comment: name(theme.get_xml_comment()),
+            cdata: name(theme.get_xml_cdata()),
+            folded: name(theme.get_card_soft()),
+        }
+    }
+    fn get(&self, kind: Kind) -> Option<&str> {
+        match kind {
+            Kind::Text => None,
+            Kind::Punctuation => Some(&self.punctuation),
+            Kind::Tag => Some(&self.tag),
+            Kind::Meta => Some(&self.processing),
+            Kind::Attribute => Some(&self.attribute),
+            Kind::Value => Some(&self.value),
+            Kind::Comment => Some(&self.comment),
+            Kind::Cdata => Some(&self.cdata),
+        }
+    }
 }
 
 impl Painter {
     pub fn new(ui: &AppWindow) -> Painter {
         let rows = Rc::new(VecModel::default());
         ui.set_rows(ModelRc::from(rows.clone()));
-        let mut painter = Painter { font: Font::new(ui), line: 0., percent: 100, scale: 0., rows, shown: vec![] };
+        let mut painter = Painter { font: Font::new(ui), line: 0., percent: 100, scale: 0., rows, shown: vec![], colours: Colours::of(ui) };
         painter.set_zoom(ui, 100);
         painter
+    }
+
+    /// The theme is another one.
+    pub fn take_colours(&mut self, ui: &AppWindow) {
+        self.colours = Colours::of(ui);
+        self.forget();
     }
 
     pub fn zoom(&self) -> u32 {
@@ -124,15 +177,15 @@ impl Painter {
     }
 
     pub fn metrics(&self, ui: &AppWindow) -> Metrics {
-        Metrics { line: self.line, advance: self.font.advance, width: ui.get_text_width(), height: ui.get_text_height() }
+        Metrics { line: self.line, advance: self.font.advance, width: ui.get_text_width(), height: ui.get_text_height(), above: ABOVE }
     }
 
     /// Sets the room for line numbers of a text with this many lines.
     pub fn gutter(&self, ui: &AppWindow, lines: usize) {
-        ui.set_gutter(lines.to_string().len().max(3) as f32 * self.font.advance + 34.);
+        ui.set_gutter(lines.to_string().len().max(3) as f32 * self.font.advance + 46.5);
     }
 
-    pub fn draw(&mut self, ui: &AppWindow, frame: Frame) {
+    pub fn draw(&mut self, ui: &AppWindow, lang: Language, frame: Frame) {
         let slots = (ui.get_text_height() / self.line).ceil().max(0.) as usize + 1;
         if self.shown.len() != slots {
             self.shown = vec![None; slots];
@@ -167,25 +220,43 @@ impl Painter {
                 ui.set_input_text(input.text.into());
             }
             ui.invoke_select(input.anchor as i32, input.caret as i32);
-            ui.set_input_label(slint::format!("XML, line {}", input.line));
+            ui.set_input_label(lang.format("app.xml.line", &[&input.line.to_string()]).into());
         }
     }
 
+    /// Whether the row in this place shows a line, and not what is missing.
+    pub fn is_text(&self, view: usize) -> bool {
+        self.shown.get(view % self.shown.len().max(1)).is_some_and(|row| row.as_ref().is_some_and(|r| r.view == view && r.ghost.is_none()))
+    }
+
     fn row(&self, r: &RowView) -> EditorRow {
+        let level = |level: Option<Level>| match level {
+            None => 0,
+            Some(Level::Warning) => 1,
+            Some(Level::Error) => 2,
+        };
+        if let Some(ghost) = &r.ghost {
+            return EditorRow {
+                view: r.view as i32,
+                x: ghost.indent as f32 * self.font.advance,
+                level: level(Some(ghost.level)),
+                ghost: true,
+                ghost_tag: ghost.tag.as_str().into(),
+                ghost_reason: ghost.reason.as_str().into(),
+                ..EditorRow::default()
+            };
+        }
         let lead = r.text.len() - r.text.trim_start_matches(' ').len();
         let marked: Vec<RowPart> = r.marked.iter().map(|(x, width, level)| RowPart { x: *x, width: *width, error: *level == Level::Error }).collect();
         let (selected_x, selected_width) = r.selected.unwrap_or_default();
         EditorRow {
             view: r.view as i32,
-            text: styled(r, lead),
+            text: styled(r, lead, &self.colours),
             plain: r.text.as_str().into(),
             x: lead as f32 * self.font.advance,
             line: r.line.map(|n| slint::format!("{n}")).unwrap_or_default(),
-            level: match r.level {
-                None => 0,
-                Some(Level::Warning) => 1,
-                Some(Level::Error) => 2,
-            },
+            level: level(r.level),
+            scope: level(r.scope),
             fold: match r.fold {
                 Fold::No => RowFold::None,
                 Fold::Open => RowFold::Open,
@@ -194,6 +265,7 @@ impl Painter {
             selected_x,
             selected_width,
             marked: if marked.is_empty() { ModelRc::default() } else { ModelRc::new(VecModel::from(marked)) },
+            ..EditorRow::default()
         }
     }
 }
@@ -202,49 +274,41 @@ fn empty_row() -> EditorRow {
     EditorRow { view: -1, ..EditorRow::default() }
 }
 
-fn colour(kind: Kind) -> Option<&'static str> {
-    match kind {
-        Kind::Text => None,
-        Kind::Punctuation => Some("#a9b4c0"),
-        Kind::Tag | Kind::Meta => Some("#e3c379"),
-        Kind::Attribute => Some("#e2ab88"),
-        Kind::Value => Some("#afce92"),
-        Kind::Comment => Some("#a5b2c0"),
-        Kind::Cdata => Some("#cddc8a"),
-    }
-}
-
-fn styled(row: &RowView, lead: usize) -> StyledText {
-    StyledText::from_markdown(&markdown(row, lead)).unwrap_or_else(|_| StyledText::from_plain_text(&row.text[lead..]))
+fn styled(row: &RowView, lead: usize, colours: &Colours) -> StyledText {
+    StyledText::from_markdown(&markdown(row, lead, colours)).unwrap_or_else(|_| StyledText::from_plain_text(&row.text[lead..]))
 }
 
 /// The row in colours, without the `lead` blanks in front. Slint takes coloured text as Markdown only, so
 /// every sign that could mean something there is escaped.
-fn markdown(row: &RowView, lead: usize) -> String {
+fn markdown(row: &RowView, lead: usize, colours: &Colours) -> String {
     let mut markdown = String::with_capacity(row.text.len() * 3);
     for (kind, range) in &row.spans {
         let text = &row.text[range.start.max(lead).min(range.end)..range.end];
         if text.is_empty() {
             continue;
         }
-        let colour = colour(*kind).filter(|_| !text.trim().is_empty());
-        if let Some(c) = colour {
-            markdown.push_str("<font color=\"");
-            markdown.push_str(c);
-            markdown.push_str("\">");
-        }
-        for c in text.chars() {
-            if c.is_ascii_punctuation() {
-                markdown.push('\\');
+        // The prefix of a tag has a colour of its own.
+        let prefix = if *kind == Kind::Tag { text.find(':').map_or(0, |i| i + 1) } else { 0 };
+        for (colour, text) in [(Some(colours.prefix.as_str()), &text[..prefix]), (colours.get(*kind), &text[prefix..])] {
+            let colour = colour.filter(|_| !text.trim().is_empty());
+            if let Some(c) = colour {
+                markdown.push_str("<font color=\"");
+                markdown.push_str(c);
+                markdown.push_str("\">");
             }
-            markdown.push(c);
-        }
-        if colour.is_some() {
-            markdown.push_str("</font>");
+            for c in text.chars() {
+                if c.is_ascii_punctuation() {
+                    markdown.push('\\');
+                }
+                markdown.push(c);
+            }
+            if colour.is_some() {
+                markdown.push_str("</font>");
+            }
         }
     }
     if row.fold == Fold::Closed {
-        markdown.push_str("<font color=\"#bac6d3\"> …</font>");
+        markdown.push_str(&format!("<font color=\"{}\"> …</font>", colours.folded));
     }
     markdown
 }
@@ -264,12 +328,14 @@ mod tests {
             }
         }
         let text = "<a b=\"*_`#[x](y)\">1. # &amp; é ~~x~~ http://x.y <!-- > - --> </a>\n    - item | table\n\\<b>\\</b>\n\t+ 1) \u{1} $x$ ^y^ :smile:\n<![CDATA[ ** ]]>\n***\n===\n&lt;font&gt;\n\u{a0}\u{2028}x";
+        let grey = || "#808080".to_string();
+        let colours = Colours { punctuation: grey(), tag: grey(), prefix: grey(), processing: grey(), attribute: grey(), value: grey(), comment: grey(), cdata: grey(), folded: grey() };
         let mut view = View::new(text.into(), 1 << 20);
         for row in view.frame(&Plain).rows {
             let lead = row.text.len() - row.text.trim_start_matches(' ').len();
             let all: String = row.spans.iter().map(|(_, r)| &row.text[r.clone()]).collect();
             assert_eq!(all, row.text);
-            if let Err(e) = StyledText::from_markdown(&markdown(&row, lead)) {
+            if let Err(e) = StyledText::from_markdown(&markdown(&row, lead, &colours)) {
                 panic!("{:?}: {e:?}", row.text);
             }
         }

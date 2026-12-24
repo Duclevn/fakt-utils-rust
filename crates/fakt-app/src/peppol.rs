@@ -5,6 +5,7 @@
 //! invoice; whether the two go together is worked out anew by whoever shows it.
 
 use crate::background::guarded;
+use crate::why::Why;
 use fakt_core::peppol::{BillingCapability, Environment, LookupResult, ParticipantId, Service, Status, parse_participant_id};
 use fakt_core::peppol_directory::{DirectoryMatch, DirectoryQuery, DirectorySearchResult, DirectoryService, DirectoryStatus, MAX_PAGE_INDEX, PAGE_SIZE};
 use fakt_core::peppol_network::HelgerNetworkClient;
@@ -145,7 +146,7 @@ pub enum Arrival {
 pub enum Refusal {
     Busy,
     /// The text cannot be asked for.
-    Text(String),
+    Text(Why),
 }
 
 type Deliver = Arc<dyn Fn(Answer) + Send + Sync>;
@@ -202,7 +203,7 @@ impl Lookups {
         if self.is_looking_up() {
             return Err(Refusal::Busy);
         }
-        let participant = parse_participant_id(text).map_err(|e| Refusal::Text(e.to_string()))?;
+        let participant = parse_participant_id(text).map_err(|e| Refusal::Text(e.into()))?;
         self.numbers += 1;
         let search = self.search.as_ref().filter(|_| from_search);
         // A match of the Test Directory is looked at in Test first.
@@ -236,7 +237,7 @@ impl Lookups {
         if self.is_searching() {
             return Err(Refusal::Busy);
         }
-        let query = DirectoryQuery::new(text, country, billing, 0).map_err(|e| Refusal::Text(e.to_string()))?;
+        let query = DirectoryQuery::new(text, country, billing, 0).map_err(|e| Refusal::Text(e.into()))?;
         self.numbers += 1;
         self.search = Some(Search { number: self.numbers, query: query.clone(), found: [None, None], environment: Environment::Production });
         self.is_search_shown = true;
@@ -274,7 +275,7 @@ impl Lookups {
     fn ask<T: 'static>(&self, number: u64, environment: Environment, call: impl FnOnce(&dyn Network) -> T + Send + 'static, failed: impl Fn(String) -> T + Copy + Send + 'static, what: fn(T) -> What) {
         let (network, deliver) = (self.network.clone(), self.deliver.clone());
         let answer = move |result| Answer { number, environment, what: what(result) };
-        let began = std::thread::Builder::new().name("peppol".into()).spawn(move || deliver(answer(guarded(|| call(&*network)).unwrap_or_else(failed))));
+        let began = std::thread::Builder::new().name("peppol".into()).spawn(move || deliver(answer(guarded(|| call(&*network)).unwrap_or_else(|why| failed(why.to_string())))));
         if let Err(why) = began {
             (self.deliver)(answer(failed(why.to_string())));
         }

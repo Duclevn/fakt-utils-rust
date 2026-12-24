@@ -1,9 +1,12 @@
 import "../fonts/CascadiaMono-Regular.ttf";
-import { Theme, Icons, Icon } from "theme.slint";
-import { Action, MenuEntry, MenuTitle, MenuLayer, FlatButton, Field, Focus, Lists, Hint } from "controls.slint";
-import { XmlEditor, EditorRow, RowPart, RowFold, FindingView } from "editor.slint";
+import { Theme, Look, Icons, Icon, CardEdge } from "theme.slint";
+import { Pointer, Action, Menu, MenuEntry, MenuLayer, FlatButton, Focus, Lists, Hint, Entering } from "controls.slint";
+import { TopBar } from "bar.slint";
+import { Christmas, Flake, Lamp, Lights } from "christmas.slint";
+import { FindingView, FindingFact } from "finding.slint";
+import { XmlEditor, EditorRow, RowPart, RowFold } from "editor.slint";
 import { FindingsDrawer, FindingRow, CheckState } from "findings.slint";
-import { Question, Answer, Waiting } from "dialogs.slint";
+import { Question, Answer, Weight, Waiting } from "dialogs.slint";
 import { Pages, PageView, Sheet, Tile } from "pages.slint";
 import { Showing, DocumentTab, DocumentRow, CardHeader } from "document.slint";
 import { Overview, OverviewRow, PartyCard, OverviewCard } from "overview.slint";
@@ -14,8 +17,8 @@ import { About, AboutFact, ReleaseView, LibraryRow, AboutPage } from "about.slin
 import { CodeLists, CodeColumn, CodeRow, CodeDetail, CodeListsPage } from "codelists.slint";
 import { TestInvoice, FormField, LineRow, LineState, AdjustmentRow, AdjustmentState, TotalRow, TestInvoicePage } from "testinvoice.slint";
 
-export { Action, Theme, Focus, Lists, MenuEntry }
-export { EditorRow, RowPart, RowFold, FindingView, FindingRow, CheckState, Answer, Pages, Sheet, Tile, Showing, DocumentTab }
+export { Christmas, Flake, Lamp, Action, Menu, Theme, Look, Focus, Pointer, Lists, MenuEntry }
+export { EditorRow, RowPart, RowFold, FindingView, FindingFact, FindingRow, CheckState, Answer, Weight, Pages, Sheet, Tile, Showing, DocumentTab }
 export { Overview, OverviewRow, PartyCard, Start, RecentFile, Palette, PaletteRow }
 export { Lookup, LookupLine, LineKind, LookupShown, NetworkTile, Tone, DirectoryRow }
 export { About, AboutFact, ReleaseView, LibraryRow, CodeLists, CodeColumn, CodeRow, CodeDetail, TestInvoice, FormField, LineRow, LineState, AdjustmentRow, AdjustmentState, TotalRow }
@@ -23,22 +26,41 @@ export { About, AboutFact, ReleaseView, LibraryRow, CodeLists, CodeColumn, CodeR
 export enum Dialog { none, question }
 // Takes the place of all that is under the bar.
 export enum Page { none, test-invoice, code-lists, about }
-// The menu that is open.
-export enum Menu { none, file, edit, view, tools, about, convert, text }
 
 export component AppWindow inherits Window {
     title: root.document == "" ? "Fakt-utils - " + @tr("Check, edit and convert e-invoices") : (root.changed-text ? "• " : "") + root.document + " – Fakt-utils";
     icon: root.logo;
-    // With an invoice open there has to be room for the Overview and the Document.
-    min-width: root.document != "" && root.page == Page.none ? 712px : 640px;
+    // Room for the Overview and the Document. It must not change: to have it kept, winit sets the window's size
+    // anew, which would make the window higher by the title it no longer has, and undo a maximized one.
+    min-width: 712px;
     min-height: 420px;
     preferred-width: 1296px;
     preferred-height: 828px;
     background: Theme.canvas;
     default-font-family: Theme.ui-font;
-    default-font-size: 13px;
+    default-font-size: Theme.font;
     forward-focus: keys;
     in property <image> logo: @image-url("../../../packaging/assets/128x128.png");
+
+    // Two letters: "EN".
+    in property <string> language: "EN";
+    // The bar is the window's title, and has its buttons.
+    in property <bool> own-title;
+    in property <bool> enlarged;
+    in property <bool> enlarge-hovered;
+    in property <bool> enlarge-pressed;
+    out property <length> bar-height: bar.height;
+    out property <length> width-of-bar: bar.width;
+    out property <length> bar-empty-1-from: bar.empty-1-from;
+    out property <length> bar-empty-1-to: bar.empty-1-to;
+    out property <length> bar-empty-2-from: bar.empty-2-from;
+    out property <length> bar-empty-2-to: bar.empty-2-to;
+    out property <length> bar-enlarge-from: bar.enlarge-from;
+    out property <length> bar-enlarge-to: bar.enlarge-to;
+    callback bar-moved;
+    callback minimize;
+    callback enlarge;
+    callback leave;
 
     // The document. Its name is empty when none is open.
     in property <string> document;
@@ -57,8 +79,6 @@ export component AppWindow inherits Window {
     in property <bool> changed-text;
     in property <string> position;
     in property <string> encoding;
-    in property <bool> can-undo;
-    in property <bool> can-redo;
     in property <string> zoom: "100%";
     // What the last thing the user did came to.
     in property <string> status;
@@ -74,9 +94,24 @@ export component AppWindow inherits Window {
     in property <[FindingRow]> findings;
     in property <int> errors;
     in property <int> warnings;
+    // "Auto" or "France CTC", for the next validation.
+    in property <string> rules-chosen: "Auto";
+    // What the last one went by.
+    in property <string> rules-caption;
+    in property <string> version-name;
     in property <string> rules;
+    in property <[string]> versions;
+    in property <int> version;
+    in property <[string]> sets;
+    in property <int> set;
     in property <bool> rules-not-run;
     in property <string> failure;
+    in property <string> failure-details;
+    // The selected finding has no place in the text, so its card is in the list.
+    in property <int> finding-row: -1;
+    // Open in one card, open in all.
+    in-out property <bool> finding-details;
+    in-out property <bool> results-maximized;
     in property <int> selected-finding: -1;
     in-out property <bool> drawer-open <=> drawer.open;
 
@@ -87,6 +122,8 @@ export component AppWindow inherits Window {
     in property <string> question-no;
     in property <string> question-cancel;
     in property <bool> question-risky;
+    in property <bool> question-careful;
+    in property <Weight> question-weight;
     in-out property <int> question-number;
     in property <string> question-details;
 
@@ -95,13 +132,13 @@ export component AppWindow inherits Window {
     in-out property <bool> lookup-open;
     in property <bool> palette-open;
     in-out property <Menu> menu;
-    in property <[MenuEntry]> convert-entries;
-    in property <[MenuEntry]> text-entries;
-    // Why there is no anonymized copy now, and no printing. Empty when there can be.
-    in property <string> why-not-anonymize;
-    in property <string> why-not-print;
+    // Those of the menu that is open.
+    in property <[MenuEntry]> menu-entries;
+    in property <string> menu-title;
     property <Point> menu-at;
+    // How wide the user made the lookup: beside an invoice, and beside the start page.
     in-out property <length> lookup-width;
+    in-out property <length> lookup-width-alone;
     out property <bool> lookup-focused: panel.has-focus;
     // The lookup is in the document's place, for want of room beside it.
     out property <bool> lookup-covers: work.covers && work.has-invoice;
@@ -125,7 +162,7 @@ export component AppWindow inherits Window {
     in property <float> thumb-size <=> editor.thumb-size;
     in property <float> across-at <=> editor.across-at;
     in property <float> across-size <=> editor.across-size;
-    in property <FindingView> finding <=> editor.finding;
+    in property <FindingView> finding;
     in property <bool> finding-shown <=> editor.finding-shown;
     in property <int> finding-view <=> editor.finding-view;
     in property <length> finding-x <=> editor.finding-x;
@@ -152,13 +189,16 @@ export component AppWindow inherits Window {
     callback close-tab(int);
     // A menu was closed: the keyboard goes back to where the user works.
     callback menu-closed;
-    // The convert menu, or the text's, is to be filled.
+    // The menu that opens is to be filled.
     callback fill-menu(Menu);
     // Something came from another thread, and waits for the program.
     callback arrived;
     // The pages of a PDF were out of sight for a while.
     callback release-pages;
+    // By its number; or the first -1, the last -2, a page down -3 or up -4.
     callback choose-finding(int);
+    callback choose-version(int);
+    callback choose-set(int);
     callback key <=> editor.key;
     callback input-edited <=> editor.input-edited;
     callback press <=> editor.press;
@@ -167,6 +207,8 @@ export component AppWindow inherits Window {
     callback double-press <=> editor.double-press;
     callback right-press <=> editor.right-press;
     callback gutter-press <=> editor.gutter-press;
+    callback gutter-hover <=> editor.gutter-hover;
+    in property <string> gutter-tip <=> editor.gutter-tip;
     callback fold <=> editor.fold;
     callback wheel <=> editor.wheel;
     callback scroll-to <=> editor.scroll-to;
@@ -181,48 +223,39 @@ export component AppWindow inherits Window {
     public function focus-pages() { page-view.take-focus(); }
     public function focus-start() { keys.focus(); }
     public function focus-lookup() { panel.take-focus(); }
-    public function open-text-menu(x: length, y: length) {
+    function open-menu-at(menu: Menu, x: length, y: length) {
         root.menu-at = { x: x, y: y };
-        root.fill-menu(Menu.text);
-        root.menu = Menu.text;
+        root.fill-menu(menu);
+        root.menu = menu;
     }
     // Beside the caret; in the text when the caret is out of sight.
     public function open-caret-menu() {
-        root.open-text-menu(editor.caret-at().x, editor.caret-at().y);
+        root.open-menu-at(Menu.text, editor.caret-at().x, editor.caret-at().y);
     }
-    function open-menu(menu: Menu) {
-        root.menu-at = { x: menu == Menu.file ? file-menu.absolute-position.x : menu == Menu.edit ? edit-menu.absolute-position.x : menu == Menu.view ? view-menu.absolute-position.x : menu == Menu.tools ? tools-menu.absolute-position.x : about-menu.absolute-position.x, y: 35px };
-        root.menu = menu;
+    // One of the bar.
+    public function open-menu(menu: Menu) {
+        root.open-menu-at(menu, bar.place-of(menu).x, bar.place-of(menu).y);
     }
-    // From one menu of the bar to the one beside it.
-    function turn-menu(by: int) {
-        if root.menu == Menu.file {
-            root.open-menu(by > 0 ? Menu.edit : Menu.about);
-        } else if root.menu == Menu.edit {
-            root.open-menu(by > 0 ? Menu.view : Menu.file);
-        } else if root.menu == Menu.view {
-            root.open-menu(by > 0 ? Menu.tools : Menu.edit);
-        } else if root.menu == Menu.tools {
-            root.open-menu(by > 0 ? Menu.about : Menu.view);
-        } else if root.menu == Menu.about {
-            root.open-menu(by > 0 ? Menu.file : Menu.tools);
-        }
+    pure function is-of-bar(menu: Menu) -> bool {
+        return menu == Menu.file || menu == Menu.tools || menu == Menu.about || menu == Menu.language;
     }
     function point-at-menu(x: length, y: length) {
-        if y < 36px && root.menu != Menu.convert && root.menu != Menu.text {
-            if x >= file-menu.absolute-position.x && x < about-menu.absolute-position.x + about-menu.width {
-                root.open-menu(x < edit-menu.absolute-position.x ? Menu.file : x < view-menu.absolute-position.x ? Menu.edit : x < tools-menu.absolute-position.x ? Menu.view : x < about-menu.absolute-position.x ? Menu.tools : Menu.about);
-            }
+        if y < bar.height && root.is-of-bar(root.menu) && bar.menu-at(x) != Menu.none && bar.menu-at(x) != root.menu {
+            root.open-menu(bar.menu-at(x));
         }
     }
     public function focus-find() { editor.focus-find(); }
     public function select(anchor: int, caret: int) { editor.select(anchor, caret); }
     public function awake() { editor.awake(); }
     public function show-finding(i: int) { drawer.show(i); }
+    // The list of the versions of the rules opens.
+    public function ask-version() { drawer.version-asked += 1; }
+    public function focus-findings() { drawer.take-focus(); }
 
     keys := FocusScope {
         focus-on-tab-navigation: false;
         capture-key-pressed(event) => {
+            Focus.key(event.text);
             if root.dialog != Dialog.none {
                 return reject;
             }
@@ -241,28 +274,6 @@ export component AppWindow inherits Window {
                 root.open-menu(Menu.file);
                 return accept;
             }
-            if event.modifiers.alt && !event.modifiers.control && !event.modifiers.shift {
-                if event.text == "f" || event.text == "F" {
-                    root.open-menu(Menu.file);
-                    return accept;
-                }
-                if event.text == "e" || event.text == "E" {
-                    root.open-menu(Menu.edit);
-                    return accept;
-                }
-                if event.text == "v" || event.text == "V" {
-                    root.open-menu(Menu.view);
-                    return accept;
-                }
-                if event.text == "t" || event.text == "T" {
-                    root.open-menu(Menu.tools);
-                    return accept;
-                }
-                if event.text == "a" || event.text == "A" {
-                    root.open-menu(Menu.about);
-                    return accept;
-                }
-            }
             return root.shortcut(event);
         }
         key-pressed(event) => {
@@ -273,54 +284,21 @@ export component AppWindow inherits Window {
             return reject;
         }
         VerticalLayout {
-            Rectangle {
-                height: 36px;
-                background: Theme.bar;
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 10px;
-                    spacing: 2px;
-                    alignment: start;
-                    VerticalLayout { alignment: center; file-menu := MenuTitle { title: @tr("File"); is-open: root.menu == Menu.file; open => { root.open-menu(Menu.file); } } }
-                    VerticalLayout { alignment: center; edit-menu := MenuTitle { title: @tr("Edit"); is-open: root.menu == Menu.edit; open => { root.open-menu(Menu.edit); } } }
-                    VerticalLayout { alignment: center; view-menu := MenuTitle { title: @tr("View"); is-open: root.menu == Menu.view; open => { root.open-menu(Menu.view); } } }
-                    VerticalLayout { alignment: center; tools-menu := MenuTitle { title: @tr("Tools"); is-open: root.menu == Menu.tools; open => { root.open-menu(Menu.tools); } } }
-                    VerticalLayout { alignment: center; about-menu := MenuTitle { title: @tr("About"); is-open: root.menu == Menu.about; open => { root.open-menu(Menu.about); } } }
-                }
-                if root.width >= 760px : Field {
-                    x: max((parent.width - self.width) / 2, about-menu.absolute-position.x + about-menu.width + 20px);
-                    y: 5px;
-                    width: 300px;
-                    height: 26px;
-                    icon: Icons.search;
-                    placeholder: @tr("Search Peppol: name, VAT or participant ID…");
-                    ground: Theme.bar-field;
-                    ink: Theme.bar-field-text;
-                    ink-soft: Theme.bar-field-soft;
-                    edge: Theme.bar-field-edge;
-                    edge-focus: Theme.amber;
-                    text <=> Lookup.text;
-                    edited(text) => { Lookup.edited(text); }
-                    accepted => { Lookup.ask(); }
-                    key(event) => {
-                        if event.text == Key.Escape {
-                            root.menu-closed();
-                            return accept;
-                        }
-                        return reject;
-                    }
-                }
-                if root.width < 760px : FlatButton {
-                    x: parent.width - self.width - 8px;
-                    y: 4px;
-                    icon: Icons.search;
-                    ink: Theme.bar-field-text;
-                    ground-hover: Theme.bar-hover;
-                    ring: Theme.amber;
-                    label: @tr("Search Peppol");
-                    tip: @tr("Search Peppol (Ctrl+L)");
-                    clicked => { root.run(Action.lookup); }
-                }
+            bar := TopBar {
+                height: Theme.bar-high;
+                language: root.language;
+                menu: root.menu;
+                is-title: root.own-title;
+                enlarged: root.enlarged;
+                enlarge-hovered: root.enlarge-hovered;
+                enlarge-pressed: root.enlarge-pressed;
+                open(menu) => { root.open-menu(menu); }
+                run(action) => { root.run(action); }
+                left-field => { root.menu-closed(); }
+                minimize => { root.minimize(); }
+                enlarge => { root.enlarge(); }
+                leave => { root.leave(); }
+                moved => { root.bar-moved(); }
             }
 
             work := Rectangle {
@@ -328,16 +306,22 @@ export component AppWindow inherits Window {
                 clip: true;
                 property <bool> has-invoice: root.document != "";
                 property <length> gap: 8px;
-                property <length> row-height: self.has-invoice ? 42px : 0px;
+                property <length> row-height: self.has-invoice ? 47px : 0px;
                 property <length> left-width: !self.has-invoice ? 0px : max(240px, self.width * (root.lookup-open ? 18.75% : 22%));
                 // Without room for three, the lookup takes the document's place.
                 property <bool> covers: root.lookup-open && self.width < (self.has-invoice ? 240px + 440px + 348px + 4 * self.gap : 380px + 348px + 3 * self.gap);
                 property <length> panel-most: self.covers ? self.width - self.left-width - (self.has-invoice ? 3 : 2) * self.gap : self.width - self.left-width - (self.has-invoice ? 440px + 4 * self.gap : 380px + 3 * self.gap);
-                property <length> panel-width: !root.lookup-open ? 0px : self.covers ? self.panel-most : max(348px, min(self.panel-most, root.lookup-width > 0px ? root.lookup-width : self.width * 31.25%));
+                property <length> panel-width: !root.lookup-open ? 0px : self.covers ? self.panel-most : max(340px, min(self.panel-most, self.has-invoice ? (root.lookup-width > 0px ? root.lookup-width : self.width * 31.25% - 12px) : root.lookup-width-alone > 0px ? root.lookup-width-alone : self.width * 50% - 12px));
                 property <length> card-x: self.has-invoice ? self.left-width + 2 * self.gap : self.gap;
                 property <length> card-width: self.width - self.card-x - self.gap - (root.lookup-open ? self.panel-width + self.gap : 0px);
 
-                if !work.has-invoice && !work.covers && root.page == Page.none : StartScreen {
+                property <bool> has-start: !self.has-invoice && !self.covers && root.page == Page.none;
+                init => { Christmas.start-shown = self.has-start; }
+                changed has-start => {
+                    Christmas.start-shown = self.has-start;
+                    Christmas.moved();
+                }
+                if work.has-start : StartScreen {
                     x: root.lookup-open ? work.gap : 0px;
                     y: root.lookup-open ? work.gap : 0px;
                     width: root.lookup-open ? work.card-width : work.width;
@@ -350,9 +334,9 @@ export component AppWindow inherits Window {
                 document-row := DocumentRow {
                     visible: work.has-invoice && root.page == Page.none;
                     x: 0;
-                    y: 5px;
+                    y: 4px;
                     width: work.width;
-                    padding-left: 14px;
+                    padding-left: 4px;
                     padding-right: 12px;
                     tabs: root.tabs;
                     tab: root.tab;
@@ -360,21 +344,18 @@ export component AppWindow inherits Window {
                     changed-text: root.changed-text;
                     check: root.check;
                     narrow: root.width < 900px;
-                    converting: root.menu == Menu.convert;
+                    menu: root.menu;
+                    rules: root.rules-chosen;
                     run(action) => { root.run(action); }
                     choose(i) => { root.choose-tab(i); }
                     close(i) => { root.close-tab(i); }
-                    convert-menu => {
-                        root.menu-at = { x: self.convert-at.x - 400px, y: self.convert-at.y };
-                        root.fill-menu(Menu.convert);
-                        root.menu = Menu.convert;
-                    }
+                    open-menu(menu, x, y) => { root.open-menu-at(menu, x, y); }
                 }
                 if work.has-invoice && root.page == Page.none : OverviewCard {
                     x: work.gap;
                     y: work.row-height;
                     width: work.left-width;
-                    height: work.height - self.y - 4px;
+                    height: work.height - self.y - 8px;
                 }
 
                 Rectangle {
@@ -384,12 +365,9 @@ export component AppWindow inherits Window {
                     width: max(100px, work.card-width);
                     height: work.height - self.y - 8px;
                     background: Theme.card-head;
-                    border-radius: 14px;
-                    border-width: 1px;
-                    border-color: Theme.card-edge;
+                    border-radius: Theme.sheet-corner;
                     clip: true;
                     VerticalLayout {
-                        padding: 1px;
                         CardHeader {
                             showing: root.showing;
                             has-pdf: root.has-pdf;
@@ -399,54 +377,75 @@ export component AppWindow inherits Window {
                             origin: root.origin;
                             origin-tip: root.origin-tip;
                             text-zoom: root.zoom;
-                            narrow: work.card-width < 620px;
                             tight: work.card-width < 480px;
                             changed-text: root.changed-text;
+                            menu: root.menu;
                             run(action) => { root.run(action); }
+                            open-menu(menu, x, y) => { root.open-menu-at(menu, x, y); }
                         }
                         // The views lie on each other: each keeps its place while another one is seen.
                         Rectangle {
                             vertical-stretch: 1;
-                            min-height: 60px;
+                            min-height: root.results-maximized && root.drawer-open ? 0px : 60px;
+                            clip: true;
                             editor := XmlEditor {
                                 visible: root.showing == Showing.xml;
-                                out-of-date: root.check != CheckState.current;
+                                finding: root.finding;
+                                marks-old: root.check == CheckState.out-of-date;
+                                details <=> root.finding-details;
                                 run(action) => { root.run(action); }
-                                menu(x, y) => { root.open-text-menu(x, y); }
+                                menu(x, y) => { root.open-menu-at(Menu.text, x, y); }
                             }
                             page-view := PageView {
                                 visible: root.showing != Showing.xml;
                             }
                         }
                         if root.notice != "" : Rectangle {
-                            background: Theme.error-band;
+                            background: Theme.ghost-error-ground;
                             HorizontalLayout {
                                 padding: 8px;
                                 padding-left: 14px;
                                 spacing: 8px;
                                 VerticalLayout {
                                     alignment: center;
-                                    Icon { commands: Icons.warning; fill: Theme.slate-error; }
+                                    Icon { commands: Icons.warning; fill: Theme.card-error; }
                                 }
-                                Text { text: root.notice; color: Theme.cream; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: assertive; }
+                                Text { text: root.notice; color: Theme.card-text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: assertive; }
                             }
                         }
                         drawer := FindingsDrawer {
                             most-height: max(80px, work.height - 280px);
+                            whole-height: work.height - work.row-height - 8px - 33px;
+                            maximized <=> root.results-maximized;
                             check: root.check;
                             findings: root.findings;
                             errors: root.errors;
                             warnings: root.warnings;
+                            rules-caption: root.rules-caption;
                             rules: root.rules;
+                            version-name: root.version-name;
+                            versions: root.versions;
+                            version: root.version;
+                            sets: root.sets;
+                            set: root.set;
                             rules-not-run: root.rules-not-run;
                             failure: root.failure;
+                            failure-details: root.failure-details;
                             selected: root.selected-finding;
-                            can-repair: root.has-pdf && !root.changed-text && root.check == CheckState.current && root.errors > 0;
+                            card-row: root.finding-row;
+                            finding: root.finding;
+                            details <=> root.finding-details;
+                            menu: root.menu;
                             choose(i) => { root.choose-finding(i); }
+                            choose-version(i) => { root.choose-version(i); }
+                            choose-set(i) => { root.choose-set(i); }
                             run(action) => { root.run(action); }
+                            open-menu(menu, x, y) => { root.open-menu-at(menu, x, y); }
+                            copy(value) => { return root.copy(value); }
                             back-to-text => { root.focus-text(); }
                         }
                     }
+                    CardEdge { edge: Theme.card-edge; }
                 }
 
                 if root.lookup-open && !work.covers && root.page == Page.none : divider := TouchArea {
@@ -457,86 +456,53 @@ export component AppWindow inherits Window {
                     mouse-cursor: col-resize;
                     property <length> from;
                     pointer-event(event) => { if event.kind == PointerEventKind.down { self.from = work.panel-width; } }
-                    moved => { if self.pressed { root.lookup-width = max(348px, min(work.panel-most, work.panel-width + self.pressed-x - self.mouse-x)); } }
-                    double-clicked => { root.lookup-width = 0px; }
+                    function make(width: length) {
+                        if work.has-invoice { root.lookup-width = width; } else { root.lookup-width-alone = width; }
+                    }
+                    moved => { if self.pressed { self.make(max(340px, min(work.panel-most, work.panel-width + self.pressed-x - self.mouse-x))); } }
+                    double-clicked => { self.make(0px); }
                     Rectangle { x: 3px; width: 2px; height: 40px; border-radius: 1px; background: divider.has-hover || divider.pressed ? Theme.control-edge : transparent; }
                 }
                 panel := LookupPanel {
                     visible: root.lookup-open && root.page == Page.none;
-                    x: work.width - work.gap - self.width;
+                    property <float> here: self.visible ? 1 : 0;
+                    animate here { duration: Theme.enter; easing: ease-out; }
+                    opacity: self.here;
+                    x: work.width - work.gap - self.width + (1 - self.here) * 12px;
                     y: work.has-invoice ? work.row-height : work.gap;
                     width: max(100px, work.panel-width);
                     height: work.height - self.y - 8px;
                 }
 
-                if root.page == Page.about : AboutPage { closed => { root.run(Action.close-page); } }
-                if root.page == Page.code-lists : CodeListsPage { closed => { root.run(Action.close-page); } }
-                if root.page == Page.test-invoice : TestInvoicePage { closed => { root.run(Action.close-page); } }
+                if root.page == Page.about : Entering { dy: 6px; AboutPage { closed => { root.run(Action.close-page); } } }
+                if root.page == Page.code-lists : Entering { dy: 6px; CodeListsPage { closed => { root.run(Action.close-page); } } }
+                if root.page == Page.test-invoice : Entering { dy: 6px; TestInvoicePage { closed => { root.run(Action.close-page); } } }
             }
 
             Rectangle {
-                height: 28px;
+                height: Theme.status-high;
                 background: Theme.status-ground;
+                Rectangle { y: 0; height: 1px; background: Theme.status-edge; }
+                if Theme.christmas : Lights { x: 0; y: 0; width: 100%; }
                 HorizontalLayout {
-                    padding-left: 14px;
-                    padding-right: 14px;
+                    y: Theme.christmas ? 8px : 1px;
+                    height: parent.height - self.y;
+                    padding-left: 8px;
+                    padding-right: 12px;
                     spacing: 18px;
-                    Text { text: root.status; color: Theme.text-value; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; accessible-live-region: polite; }
-                    if root.document != "" && root.showing == Showing.xml && root.page == Page.none : Text { text: root.encoding; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
-                    if root.document != "" && root.showing == Showing.xml && root.page == Page.none : Text { text: root.position; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
+                    Text { text: root.status; color: Theme.status-text; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; accessible-live-region: polite; }
+                    if root.document != "" && root.showing == Showing.xml && root.page == Page.none : Text { text: root.encoding; font-size: Theme.small; color: Theme.status-soft; vertical-alignment: center; }
+                    if root.document != "" && root.showing == Showing.xml && root.page == Page.none : Text { text: root.position; font-size: Theme.small; color: Theme.status-soft; vertical-alignment: center; }
                 }
             }
         }
     }
 
-    property <[MenuEntry]> file-entries: [
-        { text: @tr("Open invoice"), keys: "Ctrl+O", action: Action.open, enabled: true },
-        { text: @tr("New test invoice (beta)"), keys: "Ctrl+N", action: Action.new-test-invoice, enabled: true },
-        { text: @tr("Save changes"), keys: "Ctrl+S", action: Action.save, enabled: root.changed-text, apart: true },
-        { text: @tr("Save as"), keys: "Ctrl+Shift+S", action: Action.save-as, enabled: root.document != "" },
-        { text: @tr("Repair PDF container"), action: Action.repair, enabled: root.has-pdf && !root.changed-text },
-        { text: @tr("Print from the PDF viewer"), keys: "Ctrl+P", action: Action.print, enabled: root.why-not-print == "", reason: root.why-not-print, apart: true },
-        { text: @tr("Close invoice"), keys: root.tab == 0 ? "Ctrl+W" : "", action: Action.close, enabled: root.document != "", apart: true },
-        { text: @tr("Exit"), keys: "Ctrl+Q", action: Action.quit, enabled: true, apart: true },
-    ];
-    property <[MenuEntry]> edit-entries: [
-        { text: @tr("Undo"), keys: "Ctrl+Z", action: Action.undo, enabled: root.can-undo },
-        { text: @tr("Redo"), keys: "Ctrl+Y", action: Action.redo, enabled: root.can-redo },
-        { text: @tr("Cut"), keys: "Ctrl+X", action: Action.cut, enabled: root.document != "", apart: true },
-        { text: @tr("Copy"), keys: "Ctrl+C", action: Action.copy, enabled: root.document != "" },
-        { text: @tr("Paste"), keys: "Ctrl+V", action: Action.paste, enabled: root.document != "" },
-        { text: @tr("Select all"), keys: "Ctrl+A", action: Action.select-all, enabled: root.document != "" },
-        { text: @tr("Find in XML"), keys: "Ctrl+F", action: Action.find, enabled: root.document != "", apart: true },
-        { text: @tr("Replace in XML"), keys: "Ctrl+H", action: Action.replace, enabled: root.document != "" },
-    ];
-    property <[MenuEntry]> view-entries: [
-        { text: @tr("Original PDF"), action: Action.show-pdf, enabled: root.has-pdf },
-        { text: "XML", action: Action.show-xml, enabled: root.document != "" },
-        { text: @tr("Visualize from XML"), action: Action.show-visual, enabled: root.document != "" && root.can-visualize, reason: root.document != "" && !root.can-visualize ? root.why-not-visualize : "" },
-        { text: @tr("Next tab"), keys: "Ctrl+Tab", action: Action.next-view, enabled: root.document != "" },
-        { text: @tr("Next finding"), keys: "F8", action: Action.next-finding, enabled: root.findings.length > 0, apart: true },
-        { text: @tr("Previous finding"), keys: "Shift+F8", action: Action.previous-finding, enabled: root.findings.length > 0 },
-        { text: @tr("Collapse all elements"), action: Action.fold-all, enabled: root.document != "", apart: true },
-        { text: @tr("Expand all elements"), action: Action.unfold-all, enabled: root.document != "" },
-        { text: @tr("Zoom in"), keys: "Ctrl++", action: Action.zoom-in, enabled: root.document != "", apart: true },
-        { text: @tr("Zoom out"), keys: "Ctrl+-", action: Action.zoom-out, enabled: root.document != "" },
-        { text: @tr("Reset zoom"), keys: "Ctrl+0", action: Action.zoom-reset, enabled: root.document != "" },
-    ];
-    property <[MenuEntry]> tools-entries: [
-        { text: @tr("Command palette"), keys: "Ctrl+Shift+P", action: Action.palette, enabled: true },
-        { text: @tr("Peppol lookup"), keys: "Ctrl+L", action: Action.lookup, enabled: true, apart: true },
-        { text: @tr("Peppol code lists"), action: Action.code-lists, enabled: true },
-        { text: @tr("Save anonymized copy"), action: Action.anonymize, enabled: root.why-not-anonymize == "", reason: root.why-not-anonymize, apart: true },
-    ];
-    property <[MenuEntry]> about-entries: [
-        { text: @tr("Check for updates"), action: Action.updates, enabled: true },
-        { text: @tr("About Fakt-utils"), action: Action.about, enabled: true },
-    ];
     if root.menu != Menu.none : MenuLayer {
-        title: root.menu == Menu.file ? @tr("File") : root.menu == Menu.edit ? @tr("Edit") : root.menu == Menu.view ? @tr("View") : root.menu == Menu.tools ? @tr("Tools") : root.menu == Menu.about ? @tr("About") : root.menu == Menu.convert ? @tr("Convert") : @tr("XML text");
+        title: root.menu-title;
         at: root.menu-at;
-        list-width: root.menu == Menu.convert ? 400px : root.menu == Menu.text ? 320px : 290px;
-        entries: root.menu == Menu.file ? root.file-entries : root.menu == Menu.edit ? root.edit-entries : root.menu == Menu.view ? root.view-entries : root.menu == Menu.tools ? root.tools-entries : root.menu == Menu.about ? root.about-entries : root.menu == Menu.convert ? root.convert-entries : root.text-entries;
+        font-size: root.is-of-bar(root.menu) || root.menu == Menu.appearance ? Theme.menu-font : Theme.font;
+        entries: root.menu-entries;
         run(action) => {
             root.menu = Menu.none;
             root.menu-closed();
@@ -546,7 +512,7 @@ export component AppWindow inherits Window {
             root.menu = Menu.none;
             root.menu-closed();
         }
-        turn(by) => { root.turn-menu(by); }
+        turn(by) => { if root.menu == Menu.appearance { root.open-menu(Menu.tools); } else if root.is-of-bar(root.menu) { root.open-menu(bar.beside(root.menu, by)); } }
         over(x, y) => { root.point-at-menu(x, y); }
     }
     if root.palette-open : CommandPalette { }
@@ -559,6 +525,8 @@ export component AppWindow inherits Window {
         no: root.question-no;
         cancel: root.question-cancel;
         risky: root.question-risky;
+        careful: root.question-careful;
+        weight: root.question-weight;
         number: root.question-number;
         copy(value) => { return root.copy(value); }
         answer(answer) => { root.answer(answer); }
@@ -567,6 +535,10 @@ export component AppWindow inherits Window {
     if root.waiting != "" && root.dialog == Dialog.none : Waiting {
         text: root.waiting;
         can-stop: root.can-stop;
+        in-card: work.has-invoice && root.page == Page.none && !work.covers;
+        at: { x: self.in-card ? work.card-x : 0px, y: Theme.bar-high + (self.in-card ? work.row-height : 0px) };
+        area-width: self.in-card ? work.card-width : root.width;
+        area-height: self.in-card ? work.height - work.row-height - 8px : work.height;
         stop => { root.stop(); }
     }
 }

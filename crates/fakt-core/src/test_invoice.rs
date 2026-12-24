@@ -655,7 +655,7 @@ impl Writer<'_> {
         let name = if credit { "CreditNote" } else { "Invoice" };
         let ns = format!("{UBL}{name}-2");
         let mut root = Element::new(&ns, name);
-        root.declarations = vec![(String::new(), ns.clone()), ("cac".into(), CAC.into()), ("cbc".into(), CBC.into())];
+        root.declarations = vec![("".into(), root.ns.clone()), ("cac".into(), CAC.into()), ("cbc".into(), CBC.into())];
         text(&mut root, "CustomizationID", format.specification());
         text(&mut root, "ProfileID", inv.process.value());
         text(&mut root, "ID", &inv.number);

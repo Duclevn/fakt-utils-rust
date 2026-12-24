@@ -2,9 +2,11 @@
 //! serious first. A large invoice can have ten thousand findings, so texts they share are kept once.
 
 use fakt_core::Severity;
-use fakt_core::registry::RuleSetVersions;
 use fakt_core::report::{RULES_NOT_RUN_CODE, ValidationIssue, ValidationLayer, ValidationReport};
+use fakt_editor::view::Ghost;
 use fakt_editor::{Level, Mark};
+use fakt_views::findings::{self, Groups, ValidationSet};
+use fakt_views::{Language, ghosts};
 use roxmltree::{Document, Node, NodeId};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -12,45 +14,50 @@ use std::sync::Arc;
 
 #[derive(Debug, Clone)]
 pub struct Finding {
+    /// Which of the report's it is.
+    issue: usize,
     pub level: Level,
-    /// The rule's ID.
-    pub code: Arc<str>,
+    pub set: ValidationSet,
     /// The validator's text on one line, without the rule ID in front.
     pub message: Arc<str>,
-    /// `cac:Party › cbc:EndpointID › @schemeID`; empty when the finding is about no element.
+    /// The element's name in EN 16931, or its place such as `cac:Party › cbc:EndpointID`; "—" when the finding
+    /// is about no element.
     pub element: Arc<str>,
-    /// Its place in the text that was validated: the attribute, or the element's start tag.
+    /// Its place in the text that was validated: the attribute, or the element's start tag. Of a missing
+    /// element, where it belongs.
     pub range: Option<Range<usize>>,
     /// The line of that place, from 1.
     pub line: Option<usize>,
-    pub layer: ValidationLayer,
-    /// The validator's own text.
-    pub original: Arc<str>,
-    pub location: Arc<str>,
-    /// [`Finding::location`], or in words what the finding is about when that is no element.
-    pub context: Arc<str>,
-    pub artefact: Arc<str>,
-    pub test: Arc<str>,
-    pub source: Arc<str>,
-    pub role: Arc<str>,
-    pub guidance: Arc<str>,
+    /// The missing element it is about, such as `<cbc:EndpointID>`.
+    pub missing: Option<Arc<str>>,
 }
 
-#[derive(Debug, Default)]
+/// The findings of one validation set, one after the other among [`Findings::items`].
+#[derive(Debug, Clone)]
+pub struct Set {
+    pub items: Range<usize>,
+    pub group: findings::Group,
+}
+
+#[derive(Debug, Default, Clone)]
 pub struct Findings {
-    /// Errors, then warnings; each in the order the rules reported them.
+    pub report: ValidationReport,
+    /// Set by set, the sets with errors first; in each the errors, then the warnings, in the order the rules
+    /// reported them.
     pub items: Vec<Finding>,
+    pub sets: Vec<Set>,
     pub errors: usize,
     pub warnings: usize,
-    /// The rule set the invoice was checked with; empty when none applied.
-    pub rules: String,
     /// The XML does not match its schema, so its business rules were not checked.
     pub rules_not_run: bool,
+    /// What is missing, as the text shows it, with the reasons in `language`.
+    pub ghosts: Vec<Ghost>,
+    pub language: Language,
 }
 
 impl Findings {
     /// `text` is the text `report` is about. `None` soon after `stop` says so.
-    pub fn new(report: &ValidationReport, text: &str, stop: &dyn Fn() -> bool) -> Option<Findings> {
+    pub fn new(report: ValidationReport, text: &str, lang: Language, stop: &dyn Fn() -> bool) -> Option<Findings> {
         let mut texts = Texts::default();
         let mut lines = vec![0usize];
         lines.extend(text.bytes().enumerate().filter(|(_, b)| *b == b'\n').map(|(i, _)| i + 1));
@@ -58,105 +65,79 @@ impl Findings {
         let parsed = Document::parse_with_options(text, options);
         let mut places = parsed.as_ref().ok().map(Places::new);
         let broken = parsed.as_ref().err().map(|e| broken_at(text, &lines, e.pos()));
+        let source = ghosts::Source::new(text);
 
-        let mut findings = Findings {
-            rules: RuleSetVersions::of(report).map(|r| r.used_name()).unwrap_or_default(),
+        let groups = Groups::new(&report);
+        let mut found = Findings {
+            errors: report.blocking_count(),
+            warnings: report.warning_count(),
             rules_not_run: report.issues().iter().any(|i| i.code == RULES_NOT_RUN_CODE),
+            ghosts: what_is_missing(&source, &groups, &report, lang),
+            language: lang,
+            items: Vec::with_capacity(groups.actionable.len()),
             ..Findings::default()
         };
-        for level in [Level::Error, Level::Warning] {
-            for issue in report.issues() {
+        for group in groups.visible(None) {
+            let from = found.items.len();
+            for &i in &group.indices {
                 if stop() {
                     return None;
                 }
-                let of = match issue.severity {
-                    Severity::Error | Severity::Fatal => Level::Error,
-                    Severity::Warning => Level::Warning,
-                    // Notes about the run itself, not about the invoice.
-                    Severity::Info | Severity::Ok => continue,
+                let issue = &report.issues()[i];
+                let missing = source.find(issue);
+                let range = match &missing {
+                    Some(m) => Some(m.offset..m.offset),
+                    None if Target::of(issue).is_none() => broken.clone().filter(|_| issue.layer == ValidationLayer::Xml),
+                    None => places.as_mut().and_then(|p| p.range(&issue.location, Target::of(issue)?.attribute.as_deref())),
                 };
-                if of != level {
-                    continue;
-                }
-                let target = Target::of(issue);
-                let range = match (&target, &mut places) {
-                    (Some(t), Some(places)) => places.range(&issue.location, t.attribute.as_deref()),
-                    (None, _) if issue.layer == ValidationLayer::Xml => broken.clone(),
-                    _ => None,
-                };
-                let element = target.map(|t| t.breadcrumb()).unwrap_or_default();
-                let role = if issue.details.role.to_ascii_lowercase().starts_with("fatal") { "ERROR" } else { &issue.details.role };
-                findings.items.push(Finding {
-                    level,
-                    line: range.as_ref().map(|r| lines.partition_point(|s| *s <= r.start)),
+                found.items.push(Finding {
+                    issue: i,
+                    level: if issue.severity == Severity::Warning { Level::Warning } else { Level::Error },
+                    set: group.set,
+                    line: match &missing {
+                        Some(m) => Some(m.line_before),
+                        None => range.as_ref().map(|r| lines.partition_point(|s| *s <= r.start)),
+                    },
                     range,
-                    code: texts.keep(&issue.code),
                     message: texts.keep(&clean_message(&issue.code, &issue.message)),
-                    element: texts.keep(&element),
-                    layer: issue.layer,
-                    original: texts.keep(&issue.message),
-                    context: texts.keep(&issue.display_location()),
-                    location: texts.keep(&issue.location),
-                    artefact: texts.keep(&issue.artefact),
-                    test: texts.keep(&issue.details.test),
-                    source: texts.keep(&issue.details.source_location),
-                    role: texts.keep(role),
-                    guidance: texts.keep(&issue.guidance),
+                    element: texts.keep(&source.column(issue)),
+                    missing: missing.map(|m| texts.keep(&m.tag)),
                 });
             }
-            match level {
-                Level::Error => findings.errors = findings.items.len(),
-                Level::Warning => findings.warnings = findings.items.len() - findings.errors,
-            }
+            found.sets.push(Set { items: from..found.items.len(), group: group.clone() });
         }
-        findings.items.shrink_to_fit();
-        Some(findings)
+        found.report = report;
+        Some(found)
     }
 
-    /// The places of the findings, for the editor to show and move with the text.
+    /// What the validator said of finding `i`.
+    pub fn issue(&self, i: usize) -> &ValidationIssue {
+        &self.report.issues()[self.items[i].issue]
+    }
+
+    /// The places of the findings, for the editor to show and move with the text. What is missing has none
+    /// to be marked.
     pub fn marks(&self) -> Vec<Mark> {
-        self.items.iter().enumerate().filter_map(|(id, f)| Some(Mark { range: f.range.clone()?, level: f.level, id })).collect()
+        let there = self.items.iter().enumerate().filter(|(_, f)| f.missing.is_none());
+        there.filter_map(|(id, f)| Some(Mark { range: f.range.clone()?, level: f.level, id })).collect()
+    }
+
+    /// [`Findings::ghosts`] in another language. `text` is the one that was validated.
+    pub fn ghosts_in(&self, lang: Language, text: &str) -> Vec<Ghost> {
+        what_is_missing(&ghosts::Source::new(text), &Groups::new(&self.report), &self.report, lang)
     }
 }
 
-impl Finding {
-    /// Which part of the checking it comes from, as the Java app names it.
-    pub fn set(&self) -> &'static str {
-        use ValidationLayer::*;
-        match self.layer {
-            Input | Xml => "Input & XML structure",
-            Ddd => "Invoice profile detection",
-            Phive => "Invoice profile rules",
-            FrCtc | FrRfeXsd | FrRfeProfile | FrRfe | FrRfeExtended | FrRfeWarning => "FR CTC",
-            Kaltblut | Mustang => "Factur-X PDF container",
-            Save => "Save operation",
-        }
-    }
-
-    /// The finding with everything the validator said, for the clipboard.
-    pub fn to_text(&self) -> String {
-        let severity = match self.level {
-            Level::Error => "Error",
-            Level::Warning => "Warning",
-        };
-        let mut text = format!("[{severity}] {} / {}", self.layer.display_label(), self.code);
-        for (label, value) in [
-            ("Validation set", self.set()),
-            ("Description", &self.original),
-            ("Element / context", &self.context),
-            ("Raw location", &self.location),
-            ("Rule artefact", &self.artefact),
-            ("Validator test", &self.test),
-            ("Source document", &self.source),
-            ("Validator flag / role", &self.role),
-            ("Expected / allowed values", &self.guidance),
-        ] {
-            if !value.trim().is_empty() {
-                text += &format!("\n{label}: {value}");
-            }
-        }
-        text
-    }
+fn what_is_missing(source: &ghosts::Source, groups: &Groups, report: &ValidationReport, lang: Language) -> Vec<Ghost> {
+    let of = |g: ghosts::Ghost| Ghost {
+        line: g.missing.line_before,
+        indent: g.missing.indent,
+        tag: g.missing.tag,
+        reason: g.reason,
+        level: if g.warning { Level::Warning } else { Level::Error },
+        scope: g.missing.scope,
+    };
+    source.lines(lang, groups.actionable.iter().map(|i| &report.issues()[*i])).into_iter().map(of).collect()
 }
 
 /// Equal texts, once.
@@ -205,8 +186,6 @@ fn clean_message(code: &str, message: &str) -> String {
 
 /// What a finding with an XPath is about.
 struct Target {
-    /// The last steps of the path, as the validator wrote them.
-    crumbs: Vec<String>,
     attribute: Option<String>,
 }
 
@@ -216,25 +195,14 @@ impl Target {
         if !path.starts_with('/') {
             return None;
         }
-        let (mut crumbs, mut attribute) = (vec![], None);
+        let (mut is_element, mut attribute) = (false, None);
         for step in steps(path) {
-            if let Some(name) = step.name.strip_prefix('@') {
-                attribute = Some(name.to_string());
-            } else {
-                crumbs.push(step.name.trim_start_matches("*:").trim_start_matches(':').to_string());
+            match step.name.strip_prefix('@') {
+                Some(name) => attribute = Some(name.to_string()),
+                None => is_element = true,
             }
         }
-        if crumbs.is_empty() {
-            return None;
-        }
-        crumbs.drain(..crumbs.len().saturating_sub(2));
-        let attribute = attribute.or_else(|| only_attribute(&issue.details.test));
-        Some(Target { crumbs, attribute })
-    }
-
-    fn breadcrumb(&self) -> String {
-        let attribute = self.attribute.as_ref().map(|a| format!("@{a}"));
-        self.crumbs.iter().cloned().chain(attribute).collect::<Vec<_>>().join(" \u{203a} ")
+        is_element.then(|| Target { attribute: attribute.or_else(|| only_attribute(&issue.details.test)) })
     }
 }
 
@@ -258,6 +226,8 @@ fn only_attribute(test: &str) -> Option<String> {
 
 struct Step<'a> {
     name: &'a str,
+    /// The namespace, where the step names it in a predicate instead of by a prefix.
+    namespace: Option<&'a str>,
     /// From 1.
     index: usize,
     /// Where the step ends in its path.
@@ -283,8 +253,17 @@ fn steps(path: &str) -> impl Iterator<Item = Step<'_>> {
             if step.trim().is_empty() {
                 continue;
             }
-            let (name, predicate) = step.split_once('[').unwrap_or((step, "1"));
-            return Some(Step { name: name.trim(), index: predicate.trim_end_matches(']').parse().unwrap_or(1), end });
+            let (name, predicates) = step.split_once('[').unwrap_or((step, ""));
+            let mut found = Step { name: name.trim(), namespace: None, index: 1, end };
+            // `*:Name[namespace-uri()='urn:x'][2]`: the last number is the place.
+            for predicate in predicates.split('[').map(|p| p.trim().trim_end_matches(']').trim()) {
+                if let Ok(index) = predicate.parse() {
+                    found.index = index;
+                } else if let Some(uri) = predicate.strip_prefix("namespace-uri()").and_then(|p| p.trim_start().strip_prefix('=')) {
+                    found.namespace = Some(uri.trim().trim_matches(['\'', '"']));
+                }
+            }
+            return Some(found);
         }
     })
 }
@@ -346,6 +325,7 @@ impl<'a, 'd> Places<'a, 'd> {
         let (prefix, local) = step.name.split_once(':').map_or((None, step.name), |(p, l)| (Some(p), l));
         let scope = if node.is_root() { doc.root_element() } else { node };
         let namespace = match prefix {
+            Some("*") => step.namespace,
             Some("") => scope.lookup_namespace_uri(None).or_else(|| doc.root_element().tag_name().namespace()),
             Some(p) => scope.lookup_namespace_uri(Some(p)),
             None => None,
@@ -360,7 +340,8 @@ impl<'a, 'd> Places<'a, 'd> {
             names
         });
         let nth = |name: Name| children.get(&(name, local))?.get(step.index.max(1) - 1).copied();
-        let exact = prefix.and_then(|_| nth(Name::In(namespace)));
+        let has_namespace = prefix.is_some_and(|p| p != "*" || step.namespace.is_some());
+        let exact = if has_namespace { nth(Name::In(namespace)) } else { None };
         doc.get_node(exact.or_else(|| nth(Name::Any))?)
     }
 }
@@ -408,10 +389,14 @@ mod tests {
 
     const TEXT: &str = "<Invoice xmlns='urn:i' xmlns:c='urn:c'>\r\n  <c:ID schemeID='x>y'>1</c:ID>\r\n  <c:ID\r\n    a='1'>2</c:ID>\r\n</Invoice>";
 
+    fn found(report: ValidationReport, text: &str) -> Findings {
+        Findings::new(report, text, Language::En, &|| false).unwrap()
+    }
+
     #[test]
     fn findings_have_their_place_and_the_serious_ones_come_first() {
-        let f = Findings::new(
-            &report(&[
+        let f = found(
+            report(&[
                 (Severity::Warning, "W", "[W]- careful", "/:Invoice[1]/c:ID[2]", ""),
                 (Severity::Info, "I", "note", "x.xml", ""),
                 (Severity::Fatal, "BR-1", "BR-1: a\n  b", "/other:Invoice[1]/c:ID[1]", "@schemeID = 'a' or @schemeID"),
@@ -419,36 +404,49 @@ mod tests {
                 (Severity::Error, "E", "no place", "x.xml", ""),
             ]),
             TEXT,
-            &|| false,
-        )
-        .unwrap();
-        let seen: Vec<_> = f.items.iter().map(|i| (&*i.code, &*i.message, i.line, i.range.clone().map(|r| &TEXT[r]), &*i.element)).collect();
+        );
+        let seen: Vec<_> = f.items.iter().enumerate().map(|(i, x)| (&*f.issue(i).code, &*x.message, x.line, x.range.clone().map(|r| &TEXT[r]), &*x.element)).collect();
         assert_eq!(
             seen,
             [
-                ("BR-1", "a b", Some(2), Some("schemeID='x>y'"), "other:Invoice \u{203a} c:ID \u{203a} @schemeID"),
+                ("BR-1", "a b", Some(2), Some("schemeID='x>y'"), "BT-1 Invoice number · @schemeID"),
                 ("E", "gone", None, None, "Invoice \u{203a} c:Name"),
-                ("E", "no place", None, None, ""),
-                ("W", "careful", Some(3), Some("<c:ID"), "Invoice \u{203a} c:ID"),
+                ("E", "no place", None, None, "—"),
+                ("W", "careful", Some(3), Some("<c:ID"), "BT-1 Invoice number"),
             ]
         );
-        assert_eq!((f.errors, f.warnings), (3, 1));
+        assert_eq!((f.errors, f.warnings, f.sets.len()), (3, 1, 1));
         assert_eq!(f.marks().iter().map(|m| m.id).collect::<Vec<_>>(), [0, 3]);
-        let copied = f.items[0].to_text();
-        assert!(copied.starts_with("[Error] PHIVE / BR-1\n") && copied.contains("Description: BR-1: a\n  b\n") && copied.ends_with("flag / role: ERROR"), "{copied}");
+    }
+
+    #[test]
+    fn sets_with_errors_come_first_and_a_missing_element_has_a_line_of_its_own() {
+        let mut r = ValidationReport::new();
+        r.add(Severity::Warning, ValidationLayer::Input, "I", "odd", "");
+        r.add(Severity::Error, ValidationLayer::Phive, "BR-04", "An Invoice shall have an Invoice type code (BT-3).", "/Invoice[1]");
+        r.add(Severity::Error, ValidationLayer::FrCtc, "F", "bad", "/Invoice[1]/cbc:ID[1]");
+        r.add(Severity::Warning, ValidationLayer::Phive, "P", "bad", "/Invoice[1]/cbc:ID[1]");
+        let text = "<Invoice xmlns:cbc='c'>\n  <cbc:ID>1</cbc:ID>\n  <cbc:IssueDate/>\n  <cbc:Note/>\n</Invoice>";
+        let f = found(r, text);
+        let seen: Vec<_> = f.items.iter().enumerate().map(|(i, x)| (&*f.issue(i).code, x.line, x.missing.as_deref())).collect();
+        assert_eq!(seen, [("BR-04", Some(4), Some("<cbc:InvoiceTypeCode>")), ("P", Some(2), None), ("F", Some(2), None), ("I", None, None)]);
+        assert_eq!(f.sets.iter().map(|s| (s.items.clone(), s.group.errors, s.group.warnings)).collect::<Vec<_>>(), [(0..2, 1, 1), (2..3, 1, 0), (3..4, 0, 1)]);
+        assert_eq!(f.marks().iter().map(|m| m.id).collect::<Vec<_>>(), [1, 2]);
+        assert_eq!((f.ghosts.len(), f.ghosts[0].line, &*f.ghosts[0].tag), (1, 4, "<cbc:InvoiceTypeCode>"));
+        let french = f.ghosts_in(Language::Fr, text);
+        assert!(french[0].reason != f.ghosts[0].reason && french[0].line == 4);
     }
 
     #[test]
     fn broken_xml_is_marked_where_the_parser_stopped() {
+        let check = |text: &str| found(fakt_core::validate::validate_xml(text.as_bytes(), "x.xml", Default::default(), ""), text);
         let text = "<a>\r\n  é<b></c>\r\n</a>";
-        let report = fakt_core::validate::validate_xml(text.as_bytes(), "x.xml", Default::default(), "");
-        let f = Findings::new(&report, text, &|| false).unwrap();
-        assert_eq!((f.errors, &*f.items[0].code, f.items[0].line), (1, "XML-MALFORMED", Some(2)));
+        let f = check(text);
+        assert_eq!((f.errors, &*f.issue(0).code, f.items[0].line), (1, "XML-MALFORMED", Some(2)));
         let at = &text[f.items[0].range.clone().unwrap()];
         assert!(at.ends_with("</c>") || at == "c>" || at == ">", "{at:?}");
         for text in ["", "<", "<a", "<a>\n\n\n", "é<"] {
-            let report = fakt_core::validate::validate_xml(text.as_bytes(), "x.xml", Default::default(), "");
-            assert_eq!(Findings::new(&report, text, &|| false).unwrap().errors, 1, "{text:?}");
+            assert_eq!(check(text).errors, 1, "{text:?}");
         }
     }
 
@@ -464,6 +462,12 @@ mod tests {
     #[test]
     fn a_step_may_hold_a_path() {
         let s: Vec<_> = steps("/*:a[namespace-uri()='http://x/y'][2]//b[3]/@c").map(|s| (s.name, s.index)).collect();
-        assert_eq!(s, [("*:a", 1), ("b", 3), ("@c", 1)]);
+        assert_eq!(s, [("*:a", 2), ("b", 3), ("@c", 1)]);
+        // Of elements with one name in two namespaces.
+        let text = "<r xmlns:x='urn:x'><x:a/><a/><x:a/></r>";
+        let doc = Document::parse(text).unwrap();
+        let at = |path: &str| Places::new(&doc).range(path, None).map(|r| r.start);
+        assert_eq!(at("/r[1]/*:a[namespace-uri()='urn:x'][2]"), text.rfind("<x:a"));
+        assert_eq!(at("/r[1]/*:a[namespace-uri()='urn:x'][1]"), text.find("<x:a"));
     }
 }

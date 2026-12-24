@@ -2,9 +2,10 @@
 //! that is not drawn yet what there is of it from another size.
 
 use crate::rows::set;
-use crate::{AppWindow, Pages, Sheet, Tile, words};
+use crate::{AppWindow, Pages, Sheet, Tile};
 use fakt_app::{DocumentId, Showing};
 use fakt_pages::{BandId, Drawer, Event, PageSize, PdfId, Stack};
+use fakt_views::Language;
 use slint::{ComponentHandle, Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -99,7 +100,7 @@ impl PageArea {
     }
 
     /// Shows a PDF.
-    pub fn show(&mut self, ui: &AppWindow, key: Key, bytes: &Arc<Vec<u8>>) {
+    pub fn show(&mut self, ui: &AppWindow, lang: Language, key: Key, bytes: &Arc<Vec<u8>>) {
         if self.open.as_ref().is_none_or(|o| o.key != key || !Arc::ptr_eq(&o.bytes, bytes)) {
             self.last += 1;
             let id = PdfId(self.last);
@@ -107,7 +108,7 @@ impl PageArea {
             self.open = Some(Open { id, key, bytes: bytes.clone(), is_ready: false, is_broken: false, pictures: vec![], drawing: None, failed: HashSet::new() });
             self.drawer().open(id, bytes.clone());
         }
-        self.lay_out(ui);
+        self.lay_out(ui, lang);
     }
 
     /// Says why there are no pages.
@@ -152,14 +153,14 @@ impl PageArea {
         }
     }
 
-    fn lay_out(&mut self, ui: &AppWindow) {
+    fn lay_out(&mut self, ui: &AppWindow, lang: Language) {
         let Some(open) = &mut self.open else { return };
         let (id, key) = (open.id, open.key);
         if open.is_broken {
-            return self.say(ui, words::PDF_NOT_SHOWN.into());
+            return self.say(ui, lang.text("app.pdf.not.shown").into());
         }
         let Some(stack) = self.stacks.get_mut(&key).filter(|_| open.is_ready) else {
-            return self.say(ui, words::OPENING_PDF.into());
+            return self.say(ui, lang.text("opening.the.pdf").into());
         };
         let pages = ui.global::<Pages>();
         let scale = ui.window().scale_factor();

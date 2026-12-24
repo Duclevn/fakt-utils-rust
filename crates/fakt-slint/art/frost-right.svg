@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 40" width="51" height="30">
+<g transform="matrix(-1 0 0 1 68 0)">
+<path d="M26 38v-5h-9l5-6h-3l5-6h-3l6-9 6 9h-3l5 6h-3l5 6h-9v5ZM46 39v-5H35l7-8h-4l6-8h-3l6-10 7 10h-4l7 8h-4l7 8H49v5Z" fill="#fffbec"/>
+<circle cx="9" cy="21" r="1.4" fill="#fffbec"/><circle cx="62" cy="13" r="1.3" fill="#fffbec"/>
+<path d="M47 0l1 4 4 1-4 1-1 4-1-4-4-1 4-1ZM14 5l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#fcdf8a"/>
+</g>
+</svg>

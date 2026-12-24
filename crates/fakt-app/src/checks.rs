@@ -4,12 +4,15 @@ use crate::background::guarded;
 use crate::files;
 use crate::findings::Findings;
 use crate::session::Ticket;
+use crate::why::Why;
 use fakt_core::analyze::{XmlInvoiceAnalysis, analyze_xml};
 use fakt_core::document::{FacturxDocument, InvoiceSourceType, summarize};
 use fakt_core::identity::HybridIdentity;
 use fakt_core::pdf::LoadedPdf;
 use fakt_core::validate::{ValidationProfile, validate_xml_of_until};
 use fakt_core::xml::ByteOrderMark;
+use fakt_core::{dom, report::ValidationReport};
+use fakt_views::Language;
 use fakt_views::actions::Syntax;
 use std::sync::Arc;
 
@@ -102,16 +105,18 @@ pub struct Snapshot {
     pub made: Option<Syntax>,
     /// The text is not what the file has.
     pub changed: bool,
+    /// Of the texts made about it.
+    pub language: Language,
 }
 
 impl Snapshot {
-    pub fn bytes(&self) -> Result<Vec<u8>, String> {
+    pub fn bytes(&self) -> Result<Vec<u8>, Why> {
         files::to_bytes(&self.text, self.mark)
     }
 
     /// Checks what Save would write. A PDF nobody edited is checked as a whole; an edited one is only its
     /// text until it is saved. `None` when it was stopped.
-    pub fn validate(&self, rules: &Rules, stop: &dyn Fn() -> bool) -> Option<Result<Findings, String>> {
+    pub fn validate(&self, rules: &Rules, stop: &dyn Fn() -> bool) -> Option<Result<Findings, Why>> {
         guarded(|| {
             let report = match &self.pdf {
                 Some(pdf) if !self.changed => pdf.validate_until(rules.profile, &rules.version, stop)?,
@@ -120,12 +125,12 @@ impl Snapshot {
                     Err(why) => return Some(Err(why)),
                 },
             };
-            Findings::new(&report, &self.text, stop).map(Ok)
+            Findings::new(report, &self.text, self.language, stop).map(Ok)
         })
         .unwrap_or_else(|why| Some(Err(why)))
     }
 
-    fn xml_report(&self, rules: &Rules, stop: &dyn Fn() -> bool) -> Option<Result<fakt_core::report::ValidationReport, String>> {
+    fn xml_report(&self, rules: &Rules, stop: &dyn Fn() -> bool) -> Option<Result<ValidationReport, Why>> {
         let bytes = match self.bytes() {
             Ok(bytes) => bytes,
             Err(why) => return Some(Err(why)),
@@ -137,9 +142,9 @@ impl Snapshot {
 
     /// The check before a save: the XML alone, with the newest standard rules.
     /// `None` when it was stopped.
-    pub fn validate_for_save(&self, stop: &dyn Fn() -> bool) -> Option<Result<Findings, String>> {
+    pub fn validate_for_save(&self, stop: &dyn Fn() -> bool) -> Option<Result<Findings, Why>> {
         guarded(|| match self.xml_report(&Rules::default(), stop)? {
-            Ok(report) => Findings::new(&report, &self.text, stop).map(Ok),
+            Ok(report) => Findings::new(report, &self.text, self.language, stop).map(Ok),
             Err(why) => Some(Err(why)),
         })
         .unwrap_or_else(|why| Some(Err(why)))
@@ -151,7 +156,19 @@ impl Snapshot {
     }
 
     /// Draws the invoice as a PDF.
-    pub fn visualize(&self) -> Result<Vec<u8>, String> {
-        guarded(|| fakt_core::visualize::visualize_xml_into_pdf(&self.bytes()?).map_err(|e| e.to_string()))?
+    pub fn visualize(&self) -> Result<Vec<u8>, Why> {
+        guarded(|| Ok(fakt_core::visualize::visualize_in(&self.bytes()?, self.language.of_pages())?))?
+    }
+
+    /// The text with each element on a line of its own, indented.
+    pub fn format(&self) -> Result<String, Why> {
+        guarded(|| {
+            let text = dom::pretty_print_xml(&self.bytes()?)?;
+            Ok(match self.mark {
+                // It says that it is UTF-8, which the file is not.
+                ByteOrderMark::Utf16Le | ByteOrderMark::Utf16Be => text.replacen("encoding=\"UTF-8\"", "encoding=\"UTF-16\"", 1),
+                _ => text,
+            })
+        })?
     }
 }

@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, Icons, Icon } from "theme.slint";
-import { PageHeader, PartTab, Field, Choice, Scroll, Value, Link, CopyButton, FlatButton, Focus } from "controls.slint";
+import { LightScrollBar, PageHeader, PartTab, Field, Choice, Scroll, Value, Link, CopyButton, FlatButton, Focus } from "controls.slint";
 
 export struct CodeColumn { header: string, width: float, mono: bool }
 export struct CodeRow { cells: [string], code: string, state: string, state-tone: int, label: string }
@@ -46,24 +46,25 @@ export global CodeLists {
     callback copy(string) -> bool;
     callback open-source;
     public pure function ink(tone: int) -> color {
-        return tone == 0 ? Theme.passed : tone == 1 ? Theme.finding-warning : Theme.error;
+        return tone == 0 ? Theme.passed : tone == 1 ? Theme.warning : Theme.error;
     }
 }
 
 component StateBadge inherits Rectangle {
     in property <string> text;
     in property <int> tone;
-    height: 19px;
-    width: words.preferred-width + 16px;
-    border-radius: 9.5px;
+    height: 18px;
+    width: words.preferred-width + 18px;
+    border-radius: 9px;
+    background: Theme.surface;
     border-width: 1px;
     border-color: CodeLists.ink(root.tone);
-    words := Text { text: root.text; font-size: 11px; font-weight: 600; color: CodeLists.ink(root.tone); vertical-alignment: center; horizontal-alignment: center; }
+    words := Text { text: root.text; font-size: Theme.small; color: CodeLists.ink(root.tone); vertical-alignment: center; horizontal-alignment: center; }
 }
 
 component Card inherits Rectangle {
     background: Theme.surface;
-    border-radius: 8px;
+    border-radius: Theme.card-corner;
     border-width: 1px;
     border-color: Theme.line;
     clip: true;
@@ -72,7 +73,7 @@ component Card inherits Rectangle {
 component Table inherits Card {
     property <int> reveal: CodeLists.reveal;
     public function take() { keys.focus(); }
-    property <length> room: root.width - 32px;
+    property <length> room: root.width - 22px;
     function go(i: int) {
         if CodeLists.rows.length > 0 {
             CodeLists.select(max(0, min(CodeLists.rows.length - 1, i)));
@@ -120,18 +121,29 @@ component Table inherits Card {
             return accept;
         }
         VerticalLayout {
-            padding: 2px;
+            padding: 3px;
             Rectangle {
-                height: 34px;
+                height: 33px;
                 HorizontalLayout {
-                    padding-left: 13px;
+                    padding-left: 12px;
                     for column[i] in CodeLists.columns : Rectangle {
                         width: root.room * column.width;
                         accessible-role: button;
-                        accessible-label: @tr("Sort by {}", column.header);
+                        accessible-label: @tr("Sort by {}", column.header) + (CodeLists.sorted-by == i + 1 ? " ▲" : CodeLists.sorted-by == -i - 1 ? " ▼" : "");
                         accessible-action-default => { CodeLists.sort(i); }
-                        Text { x: 0; width: parent.width - 8px; text: column.header + (CodeLists.sorted-by == i + 1 ? " ▲" : CodeLists.sorted-by == -i - 1 ? " ▼" : ""); font-size: 12px; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
+                        Text { x: 0; width: parent.width - 13px; text: column.header + (CodeLists.sorted-by == i + 1 ? " ▲" : CodeLists.sorted-by == -i - 1 ? " ▼" : ""); font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
                         TouchArea { clicked => { CodeLists.sort(i); } }
+                        head-keys := FocusScope {
+                            focus-on-click: false;
+                            key-pressed(event) => {
+                                if event.text == Key.Return || event.text == Key.Space {
+                                    CodeLists.sort(i);
+                                    return accept;
+                                }
+                                return reject;
+                            }
+                        }
+                        if head-keys.has-focus && Focus.ring : Rectangle { x: -4px; width: parent.width - 4px; border-radius: Theme.corner; border-width: 2px; border-color: Theme.focus; }
                     }
                 }
                 Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
@@ -139,25 +151,28 @@ component Table inherits Card {
             Rectangle {
                 vertical-stretch: 1;
                 list := ListView {
+                    vertical-scrollbar-policy: always-off;
+                    horizontal-scrollbar-policy: always-off;
                     accessible-role: AccessibleRole.list;
                     accessible-label: CodeLists.name-of-list;
                     for row[i] in CodeLists.rows : Rectangle {
+                        width: list.width - 16px;
                         height: 30px;
-                        background: CodeLists.selected == i ? Theme.tonal : touch.has-hover ? Theme.active : transparent;
+                        background: CodeLists.selected == i || touch.has-hover ? Theme.row-hover : transparent;
                         accessible-role: list-item;
                         accessible-label: row.label;
                         accessible-item-selected: CodeLists.selected == i;
                         accessible-action-default => { CodeLists.select(i); }
-                        if CodeLists.selected == i : Rectangle { x: 0; width: 3px; background: Theme.accent; }
+                        if CodeLists.selected == i : Rectangle { x: 0; width: 3px; height: 29px; y: 0; background: keys.has-focus ? Theme.focus : Theme.row-edge; }
                         HorizontalLayout {
-                            padding-left: 13px;
+                            padding-left: 12px;
                             for cell[c] in row.cells : Rectangle {
                                 width: root.room * (c < CodeLists.columns.length ? CodeLists.columns[c].width : 0);
                                 if cell == "\u{1}" : StateBadge { x: 0; y: 5px; text: row.state; tone: row.state-tone; }
-                                if cell != "\u{1}" : Text { x: 0; width: parent.width - 8px; text: cell; color: c == 0 ? Theme.text : Theme.text-value; font-family: c < CodeLists.columns.length && CodeLists.columns[c].mono ? Theme.mono-font : Theme.ui-font; font-size: c < CodeLists.columns.length && CodeLists.columns[c].mono ? 12px : 13px; vertical-alignment: center; overflow: elide; accessible-role: none; }
+                                if cell != "\u{1}" : Text { x: 0; width: parent.width - 8px; text: cell; color: c == 0 || CodeLists.selected == i ? Theme.text : Theme.text-value; font-family: c < CodeLists.columns.length && CodeLists.columns[c].mono ? Theme.code-font : Theme.ui-font; vertical-alignment: center; overflow: elide; accessible-role: none; }
                             }
                         }
-                        Rectangle { y: parent.height - 1px; height: 1px; background: Theme.hover; }
+                        Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
                         touch := TouchArea {
                             clicked => {
                                 keys.focus();
@@ -166,11 +181,22 @@ component Table inherits Card {
                         }
                     }
                 }
+                if CodeLists.rows.length * 30px > list.height : LightScrollBar {
+                    x: parent.width - 16px;
+                    width: 16px;
+                    height: list.height;
+                    reach: parent.width;
+                    shown: keys.has-focus;
+                    property <length> over: CodeLists.rows.length * 30px - list.height;
+                    at: -list.content-y / self.over;
+                    size: list.height / (CodeLists.rows.length * 30px);
+                    go-to(at) => { list.content-y = -self.over * max(0, min(1, at)); }
+                }
                 if CodeLists.rows.length == 0 : Text { y: 30px; text: CodeLists.failure != "" ? CodeLists.failure : @tr("No row matches the search and filters."); color: Theme.text-soft; horizontal-alignment: center; wrap: word-wrap; }
             }
         }
     }
-    if keys.has-focus : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.accent; }
+    if keys.has-focus && Focus.ring : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.focus; }
 }
 
 component CodeLink inherits Rectangle {
@@ -196,9 +222,9 @@ component CodeLink inherits Rectangle {
     VerticalLayout {
         padding-top: 1px;
         padding-bottom: 1px;
-        Text { text: root.text; color: touch.has-hover ? Theme.link-hover : Theme.link; font-family: root.mono ? Theme.mono-font : Theme.ui-font; font-size: root.mono ? 12px : 13px; wrap: word-wrap; accessible-role: none; }
+        Text { text: root.text; color: touch.has-hover ? Theme.link-hover : Theme.link; font-family: root.mono ? Theme.code-font : Theme.ui-font; wrap: word-wrap; accessible-role: none; }
     }
-    if keys.has-focus : Rectangle { x: -3px; width: parent.width + 6px; border-radius: 4px; border-width: 2px; border-color: Theme.accent; }
+    if keys.has-focus && Focus.ring : Rectangle { x: -3px; width: parent.width + 6px; border-radius: 4px; border-width: 2px; border-color: Theme.focus; }
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -206,13 +232,15 @@ component Details inherits Card {
     property <string> entry: CodeLists.code;
     changed entry => { sheet.to(0px); }
     sheet := Scroll {
-        pad: 16px;
+        pad: 15px;
+        pad-left: 18px;
+        pad-right: 34px;
         if CodeLists.code == "" : Text { text: @tr("Select a row to see its details."); color: Theme.text-soft; wrap: word-wrap; }
         if CodeLists.code != "" : VerticalLayout {
-            spacing: 14px;
+            spacing: 12px;
             VerticalLayout {
-                spacing: 6px;
-                Value { text: CodeLists.name; font-size: 16px; font-weight: 700; }
+                spacing: 5px;
+                Value { text: CodeLists.name; font-size: Theme.title-font; font-weight: 700; }
                 HorizontalLayout {
                     spacing: 8px;
                     VerticalLayout {
@@ -223,15 +251,16 @@ component Details inherits Card {
                 }
             }
             Rectangle {
-                background: Theme.tonal;
-                border-radius: 8px;
+                background: Theme.code-well;
+                border-radius: Theme.card-corner;
                 border-width: 1px;
                 border-color: Theme.line;
                 HorizontalLayout {
-                    padding: 12px;
-                    padding-right: 8px;
+                    padding: 17px;
+                    padding-left: 14px;
+                    padding-right: 7px;
                     spacing: 8px;
-                    Value { text: CodeLists.code; label: @tr("Code") + ": " + CodeLists.code; mono: true; font-size: 12px; }
+                    Value { text: CodeLists.code; label: @tr("Code") + ": " + CodeLists.code; mono: true; }
                     VerticalLayout {
                         alignment: center;
                         CopyButton { value: CodeLists.code; what: @tr("the code"); copy(value) => { return CodeLists.copy(value); } }
@@ -243,10 +272,11 @@ component Details inherits Card {
                 for detail[d] in CodeLists.details : VerticalLayout {
                     spacing: 1px;
                     HorizontalLayout {
-                        Text { text: detail.label; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
+                        height: detail.copy ? 24px : 14px;
+                        Text { text: detail.label; font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; horizontal-stretch: 1; accessible-role: none; }
                         if detail.copy : CopyButton { value: detail.value; what: detail.label; copy(value) => { return CodeLists.copy(value); } }
                     }
-                    if detail.links.length == 0 : Value { text: detail.value; label: detail.label + ": " + detail.value; mono: detail.mono; font-size: detail.mono ? 12px : 13px; ink: Theme.text-value; }
+                    if detail.links.length == 0 : Value { text: detail.value; label: detail.label + ": " + detail.value; mono: detail.mono; ink: Theme.text-value; }
                     for link[l] in detail.links : CodeLink { text: link; mono: detail.mono; tip: detail.tip; clicked => { CodeLists.follow(d, l); } }
                 }
             }
@@ -254,48 +284,68 @@ component Details inherits Card {
     }
 }
 
+// A filter. In a narrow page one that is not used says what it filters by, not "All ...".
+component Filter inherits Choice {
+    in property <int> number;
+    in property <bool> concise;
+    // State, the kind, the community: how much more than an equal part each takes, as in the Java app.
+    property <length> more: root.number == 0 ? 1px : root.number == 1 ? 16px : 33px;
+    min-width: 0px;
+    preferred-width: root.more;
+    max-width: 192px;
+    horizontal-stretch: 1;
+    label: CodeLists.filter-names[root.number];
+    shown: root.concise && root.chosen == 0 ? root.label : root.chosen >= 0 && root.chosen < root.entries.length ? root.entries[root.chosen] : "";
+    chosen: CodeLists.chosen[root.number];
+    choose(v) => { CodeLists.choose-filter(root.number, v); }
+}
+
 export component CodeListsPage inherits Rectangle {
     callback closed;
     property <length> room: root.width - 32px;
-    property <bool> stacked: root.room < 1000px;
+    property <bool> stacked: root.room < 610px;
+    property <bool> concise: root.room < 1240px;
+    // The search gives up some of its two thirds, so that the filters stay readable.
+    property <length> search-width: root.stacked ? root.room : min((root.room - 8px) * 2 / 3, root.room - 8px - 284px);
     background: Theme.canvas;
     accessible-role: groupbox;
     accessible-label: @tr("Peppol code lists");
     VerticalLayout {
         padding: 16px;
-        padding-top: 6px;
-        padding-bottom: 14px;
-        spacing: 8px;
+        padding-top: 12px;
+        spacing: 10px;
         PageHeader {
             title: @tr("Peppol code lists");
             closed => { root.closed(); }
-            if root.width > 820px : Text { text: CodeLists.release; color: Theme.text-soft; vertical-alignment: center; }
+            Text { text: CodeLists.release; color: Theme.text-soft; vertical-alignment: center; overflow: elide; min-width: 0px; }
             VerticalLayout {
                 alignment: center;
                 Link { text: "docs.peppol.eu"; tip: CodeLists.source; clicked => { CodeLists.open-source(); } }
             }
         }
         Rectangle {
-            height: 30px;
+            height: 27px;
             clip: true;
             accessible-role: tab-list;
             HorizontalLayout {
                 x: 0;
                 alignment: start;
                 spacing: 22px;
-                for title[i] in CodeLists.titles : PartTab { text: title; selected: CodeLists.list == i; chosen => { CodeLists.choose-list(i); } }
+                for title[i] in CodeLists.titles : PartTab { page: true; text: title; selected: CodeLists.list == i; chosen => { CodeLists.choose-list(i); } }
             }
         }
         VerticalLayout {
+            padding-top: 4px;
             spacing: 6px;
             HorizontalLayout {
                 spacing: 8px;
                 search := Field {
-                    width: root.stacked ? root.room : (root.room - 8px) * CodeLists.share;
+                    height: 29px;
+                    icon-from: 11px;
+                    icon-size: 16px;
+                    width: root.search-width;
                     round: true;
                     icon: Icons.search;
-                    ground: Theme.surface;
-                    edge: Theme.control-edge;
                     placeholder: @tr("Search {}…", CodeLists.name-of-list);
                     text <=> CodeLists.search;
                     init => { self.take-focus(); }
@@ -317,12 +367,14 @@ export component CodeListsPage inherits Rectangle {
                 }
                 if !root.stacked : HorizontalLayout {
                     spacing: 8px;
-                    for values[i] in CodeLists.filters : Choice { horizontal-stretch: 1; preferred-width: 40px; label: CodeLists.filter-names[i]; entries: values; chosen: CodeLists.chosen[i]; choose(v) => { CodeLists.choose-filter(i, v); } }
+                    padding-top: 2px;
+                    padding-bottom: 2px;
+                    for values[i] in CodeLists.filters : Filter { number: i; concise: root.concise; entries: values; }
                 }
             }
             if root.stacked : HorizontalLayout {
                 spacing: 8px;
-                for values[i] in CodeLists.filters : Choice { horizontal-stretch: 1; preferred-width: 40px; label: CodeLists.filter-names[i]; entries: values; chosen: CodeLists.chosen[i]; choose(v) => { CodeLists.choose-filter(i, v); } }
+                for values[i] in CodeLists.filters : Filter { number: i; concise: root.concise; entries: values; }
             }
         }
         HorizontalLayout {

@@ -19,7 +19,8 @@ pub struct Settings {
     folder: Option<PathBuf>,
     /// The last one first.
     recent: Vec<PathBuf>,
-    /// Lines of another version of the app. They stay as they are.
+    /// What the window chose for itself, as `key=value`, and lines of another version of the app, which stay
+    /// as they are.
     other: Vec<String>,
 }
 
@@ -57,6 +58,24 @@ impl Settings {
     }
     pub fn recent(&self) -> &[PathBuf] {
         &self.recent
+    }
+
+    /// What the window kept under a name of its own.
+    pub fn value(&self, key: &str) -> Option<&str> {
+        self.other.iter().find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
+    }
+    /// Keeps something of the window's.
+    pub fn set_value(&mut self, key: &str, value: &str) {
+        debug_assert!(!matches!(key, "folder" | "recent") && !key.contains(['=', '\n']) && !value.contains('\n'));
+        if self.value(key) == Some(value) {
+            return;
+        }
+        let line = format!("{key}={value}");
+        match self.other.iter_mut().find(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with('='))) {
+            Some(old) => *old = line,
+            None => self.other.push(line),
+        }
+        self.save();
     }
 
     /// The user opened this file, or saved it.
@@ -136,10 +155,15 @@ mod tests {
         let mut settings = Settings::load(Some(&folder));
         assert_eq!((recent(&settings), settings.folder()), (vec!["d.xml".into(), "a.xml".into(), "é=ß.pdf".into()], Some(&*folder)));
         settings.forget(Path::new("a.xml"));
+        assert_eq!((settings.value("theme"), settings.value("them"), settings.value("recent")), (Some("dark"), None, None));
+        settings.set_value("zoom", "120");
+        settings.set_value("theme", "dimmed");
+        settings.set_value("theme", "dark");
+        assert_eq!(Settings::load(Some(&folder)).value("zoom"), Some("120"));
         assert_eq!(recent(&Settings::load(Some(&folder))), ["d.xml", "é=ß.pdf"]);
         settings.forget_all();
         let text = std::fs::read_to_string(&file).unwrap();
-        assert!(text.contains("theme=dark") && !text.contains("recent"), "{text}");
+        assert!(text.matches("theme=").count() == 1 && text.contains("theme=dark") && !text.contains("recent"), "{text}");
         assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1, "nothing is left beside it");
         std::fs::remove_dir_all(&folder).unwrap();
         // There is no place to keep anything.

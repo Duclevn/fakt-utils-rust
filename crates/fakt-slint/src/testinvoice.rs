@@ -41,12 +41,20 @@ impl App {
     pub fn open_test_invoice(self: &Rc<Self>) {
         self.show_form();
         self.open_page(Page::TestInvoice);
-        self.ui.set_status(self.language.text("new.test.invoice.is.open.esc.closes").into());
+        self.ui.set_status(self.language().text("new.test.invoice.is.open.esc.closes").into());
+    }
+
+    /// Shows the form in the language chosen now. What the user typed stays.
+    pub fn translate_test_invoice(&self) {
+        let was_shown = self.state.borrow_mut().typed.view.take().is_some();
+        if was_shown {
+            self.show_form();
+        }
     }
 
     /// Shows all of it, also what the user just typed: a field that is made anew takes its text from here.
     fn show_form(&self) {
-        let lang = self.language;
+        let lang = self.language();
         let global = self.ui.global::<Global>();
         let typed = &mut self.state.borrow_mut().typed;
         let form = &typed.form;
@@ -147,7 +155,7 @@ impl App {
         });
     }
     pub fn add_line(&self) {
-        let lang = self.language;
+        let lang = self.language();
         let mut last = 0;
         self.change_form(|f| {
             f.add_line(lang);
@@ -221,7 +229,7 @@ impl App {
             (v.default_name.clone(), v.filter_name.clone(), v.extension.trim_start_matches('.'))
         };
         let upper = extension.to_uppercase();
-        let dialog = self.file_dialog().set_title(self.language.text("save.test.invoice")).add_filter(filter, &[extension, &upper]).set_file_name(name);
+        let dialog = self.file_dialog().set_title(self.language().text("save.test.invoice")).add_filter(filter, &[extension, &upper]).set_file_name(name);
         self.choose(dialog.save_file(), move |app, chosen| {
             if let Some(path) = chosen {
                 app.create_test_invoice_as(&path);
@@ -254,6 +262,7 @@ fn show_choices(lang: Language, g: &Global, form: &Form, v: &View) {
     g.set_country(place(&d.countries, |c| c.0 == form.country));
     fill(g.get_formats(), d.formats.iter().map(|f| f.label().into()).collect(), |m| g.set_formats(m));
     g.set_format(place(d.formats, |f| *f == v.format));
+    g.set_translated(lang != Language::En);
     g.set_note((&*d.note).into());
     g.set_credit_note(form.credit_note);
     g.set_number((&*form.number).into());

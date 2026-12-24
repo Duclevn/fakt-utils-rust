@@ -11,6 +11,7 @@ fakt-core.workspace = true
 fakt-editor.workspace = true
 fakt-views.workspace = true
 roxmltree.workspace = true
+same-file = "1"
 tempfile = "3"
 
 [dev-dependencies]

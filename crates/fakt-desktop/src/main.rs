@@ -601,7 +601,7 @@ fn about_info() -> Value {
 #[tauri::command]
 async fn check_for_updates() -> Result<Value, String> {
     blocking(|| {
-        let released = fakt_core::update_check::newest_release()?;
+        let released = fakt_core::update_check::newest_release()?.ok_or("The releases of this app are not public yet, so there is nothing newer to report.")?;
         let notice = fakt_core::update_check::UpdateNotice::of(&released, fakt_core::VERSION, fakt_core::update_check::is_store_install())?;
         Ok(json!({ "header": notice.header, "text": notice.text, "button": notice.button, "page": notice.page }))
     })

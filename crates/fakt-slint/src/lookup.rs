@@ -3,7 +3,7 @@
 
 use crate::app::App;
 use crate::rows::fill;
-use crate::{DirectoryRow, LineKind, Lookup as Panel, LookupLine, LookupShown, NetworkTile, Page, Tone, clipboard, words};
+use crate::{DirectoryRow, LineKind, Lookup as Panel, LookupLine, LookupShown, NetworkTile, Page, Tone, clipboard};
 use fakt_app::Document;
 use fakt_app::peppol::{Answer, Arrival, Found, Lookup, Refusal, Search, Tab, is_search_text};
 use fakt_core::peppol::{BusinessEntity, Compatibility, Environment, InvoiceSupport, LookupResult, Party, ProcessEndpointSupport, SmpCertificate, Status, compatibility};
@@ -53,13 +53,9 @@ impl App {
     pub fn open_lookup(self: &Rc<Self>) {
         self.close_page();
         {
-            let panel = &mut self.state.borrow_mut().panel;
-            let lang = self.language;
-            if panel.countries.is_empty() {
-                panel.countries = countries_by_name(lang);
-                panel.countries.insert(0, (String::new(), lang.text("all.countries").into()));
-                let names = panel.countries.iter().map(|(code, _)| if code.is_empty() { lang.text("all.countries").into() } else { country_label(lang, code).into() });
-                fill(self.ui.global::<Panel>().get_countries(), names.collect(), |m| self.ui.global::<Panel>().set_countries(m));
+            let has_countries = !self.state.borrow().panel.countries.is_empty();
+            if !has_countries {
+                self.list_countries();
             }
         }
         let is_new = !self.ui.get_lookup_open();
@@ -68,9 +64,37 @@ impl App {
         if is_new {
             let covers = self.ui.get_lookup_covers();
             let open = if covers { "peppol.lookup.is.open.in.place.of.format" } else { "peppol.lookup.is.open.beside.the.invoice.format" };
-            let close = self.language.format("esc.or.format", &["Ctrl+L"]);
-            self.say(self.language.format(open, &[&close]));
+            let close = self.language().format("esc.or.format", &[&self.language().keys("Ctrl+L")]);
+            self.say(self.language().format(open, &[&close]));
         }
+    }
+
+    fn list_countries(&self) {
+        let (lang, global) = (self.language(), self.ui.global::<Panel>());
+        let panel = &mut self.state.borrow_mut().panel;
+        panel.countries = countries_by_name(lang);
+        panel.countries.insert(0, (String::new(), lang.text("all.countries").into()));
+        let names = panel.countries.iter().map(|(code, _)| if code.is_empty() { lang.text("all.countries").into() } else { country_label(lang, code).into() });
+        fill(global.get_countries(), names.collect(), |m| global.set_countries(m));
+    }
+
+    /// Says all of the panel in the language chosen now.
+    pub fn translate_lookup(&self) {
+        let (now, global) = (self.ui.global::<Panel>().get_country(), self.ui.global::<Panel>());
+        let chosen = {
+            let panel = &mut self.state.borrow_mut().panel;
+            // It was said in the language before.
+            panel.problem.clear();
+            (panel.said, panel.before) = Default::default();
+            panel.countries.get(now.max(0) as usize).map(|c| c.0.clone())
+        };
+        if let Some(chosen) = chosen {
+            // They are in the order of their names.
+            self.list_countries();
+            let at = self.state.borrow().panel.countries.iter().position(|(code, _)| *code == chosen);
+            global.set_country(at.unwrap_or(0) as i32);
+        }
+        self.show_lookup();
     }
 
     fn is_lookup_seen(&self) -> bool {
@@ -149,7 +173,7 @@ impl App {
     }
     /// `party`: whose ID it is, for both can have the same.
     fn ask_about(self: &Rc<Self>, text: &str, from_search: bool, party: Option<Party>) {
-        let lang = self.language;
+        let lang = self.language();
         let status = {
             let state = &mut *self.state.borrow_mut();
             state.panel.is_prefilled = false;
@@ -167,8 +191,8 @@ impl App {
                     }
                     Err(Refusal::Busy) => Some(lang.text("a.peppol.directory.search.is.already.running").into()),
                     Err(Refusal::Text(why)) => {
-                        state.panel.problem = why.clone();
-                        Some(why)
+                        state.panel.problem = why.short(lang);
+                        Some(state.panel.problem.clone())
                     }
                 }
             } else {
@@ -181,8 +205,8 @@ impl App {
                     }
                     Err(Refusal::Busy) => Some(lang.text("a.lookup.is.already.running").into()),
                     Err(Refusal::Text(why)) => {
-                        state.panel.problem = why.clone();
-                        Some(why)
+                        state.panel.problem = why.short(lang);
+                        Some(state.panel.problem.clone())
                     }
                 }
             }
@@ -217,7 +241,7 @@ impl App {
                 panel.is_prefilled = true;
                 panel.search_again = None;
             }
-            self.say(self.language.text("press.enter.or.search.to.search.the").into());
+            self.say(self.language().text("press.enter.or.search.to.search.the").into());
             self.show_lookup();
             self.ui.invoke_focus_lookup();
         }
@@ -269,7 +293,7 @@ impl App {
     }
 
     fn search_directory(self: &Rc<Self>, text: &str, country: &str, billing: bool) {
-        let lang = self.language;
+        let lang = self.language();
         let status = {
             let state = &mut *self.state.borrow_mut();
             match state.lookups.search(text, country, billing) {
@@ -280,8 +304,8 @@ impl App {
                 }
                 Err(Refusal::Busy) => lang.text("a.peppol.directory.search.is.already.running").into(),
                 Err(Refusal::Text(why)) => {
-                    state.panel.problem = why.clone();
-                    why
+                    state.panel.problem = why.short(lang);
+                    state.panel.problem.clone()
                 }
             }
         };
@@ -350,7 +374,7 @@ impl App {
         if is_copied {
             self.ui.global::<Panel>().set_copied(value.into());
         } else {
-            self.ui.set_status(words::NOT_COPIED.into());
+            self.ui.set_status(self.language().text("app.not.copied").into());
         }
         is_copied
     }
@@ -358,7 +382,7 @@ impl App {
     // What came back.
 
     pub fn peppol_answered(self: &Rc<Self>, answer: Answer) {
-        let lang = self.language;
+        let lang = self.language();
         let (status, again) = {
             let state = &mut *self.state.borrow_mut();
             let arrival = state.lookups.accept(answer);
@@ -395,7 +419,7 @@ impl App {
             return;
         }
         let state = &*self.state.borrow();
-        let (lang, global, lookups) = (self.language, self.ui.global::<Panel>(), &state.lookups);
+        let (lang, global, lookups) = (self.language(), self.ui.global::<Panel>(), &state.lookups);
         let is_search = is_search_text(&global.get_text());
         global.set_is_search(is_search);
         global.set_can_ask(if is_search { !lookups.is_searching() } else { !lookups.is_looking_up() });
@@ -586,7 +610,8 @@ fn lookup_shown(lang: Language, lookup: &Lookup, d: Option<&Document>, turned: &
 }
 
 fn fact(label: &str, value: impl AsRef<str>) -> LookupLine {
-    LookupLine { kind: LineKind::Fact, label: label.into(), value: value.as_ref().into(), ..LookupLine::default() }
+    let value = value.as_ref();
+    LookupLine { kind: LineKind::Fact, label: label.into(), value: value.into(), one_word: !value.contains(' '), ..LookupLine::default() }
 }
 fn title(text: impl AsRef<str>) -> LookupLine {
     LookupLine { kind: LineKind::Title, label: text.as_ref().into(), ..LookupLine::default() }
@@ -629,7 +654,7 @@ fn smp_lines(lang: Language, v: &LookupView, turned: &HashSet<String>) -> Vec<Lo
     if !details.available() {
         return vec![fact(lang.text("discovery"), lang.text("no.sml.smp.metadata.was.returned"))];
     }
-    let smp = LookupLine { mono: true, ..fact("SMP", or_none(lang, &details.smp_url)) };
+    let smp = fact("SMP", or_none(lang, &details.smp_url));
     let mut lines = vec![title(lang.text("discovery")), fact("SML DNS", or_none(lang, &details.sml_dns_zone)), with_copy(smp, lang.text("smp.url"), &details.smp_url), divider()];
 
     let point = v.access_point.as_ref();
@@ -672,7 +697,7 @@ fn smp_lines(lang: Language, v: &LookupView, turned: &HashSet<String>) -> Vec<Lo
 fn access_point_lines(lang: Language, point: Option<&EndpointView>) -> Vec<LookupLine> {
     let Some(p) = point else { return vec![fact(lang.text("details"), lang.text("not.available"))] };
     let e = &p.endpoint;
-    let url = LookupLine { mono: true, ..fact("URL", &e.endpoint_url) };
+    let url = fact("URL", &e.endpoint_url);
     [
         with_copy(url, lang.text("endpoint.url"), &e.endpoint_url),
         fact(lang.text("transport.profile"), &e.transport_profile),
@@ -805,7 +830,7 @@ fn document_lines(lang: Language, documents: &[DocumentView], turned: &HashSet<S
         if !is_open {
             continue;
         }
-        let identifier = LookupLine { mono: true, more: (&*d.scheme).into(), ..fact(lang.text("identifier"), or_none(lang, &d.value)) };
+        let identifier = LookupLine { more: (&*d.scheme).into(), ..fact(lang.text("identifier"), or_none(lang, &d.value)) };
         lines.push(with_copy(identifier, lang.text("document.identifier.copy"), &d.document_type));
         if let Some(note) = d.metadata_note {
             lines.push(fact("", note));
@@ -823,7 +848,7 @@ fn document_lines(lang: Language, documents: &[DocumentView], turned: &HashSet<S
                 let until = e.service_expires_at.map(|t| lang.format("date.expires", &[&iso_date_time_text(t)]));
                 let more: Vec<String> = [Some(e.transport_profile.clone()).filter(|t| !t.trim().is_empty()), from, until].into_iter().flatten().collect();
                 let (words, colour) = if one { Default::default() } else { badge(p.status) };
-                let line = LookupLine { mono: true, more: more.join("\n").into(), badge: words, badge_tone: colour, ..fact(lang.text("endpoint"), or_none(lang, &e.endpoint_url)) };
+                let line = LookupLine { more: more.join("\n").into(), badge: words, badge_tone: colour, ..fact(lang.text("endpoint"), or_none(lang, &e.endpoint_url)) };
                 lines.push(with_copy(line, lang.text("endpoint.url"), &e.endpoint_url));
             }
         }

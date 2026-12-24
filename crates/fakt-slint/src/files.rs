@@ -2,7 +2,7 @@
 //! session's.
 
 use crate::app::App;
-use crate::{Answer, Dialog, words};
+use crate::{Answer, Dialog, Weight, words};
 use fakt_app::{Check, Document, DocumentId, Kind, News, NotSaved, Rules, Save, Session, Showing, Task, Ticket};
 use fakt_views::actions::Syntax;
 use slint::{ComponentHandle, SharedString};
@@ -68,13 +68,13 @@ impl App {
             if !is_busy {
                 state.after = None;
                 // Only for the opening that follows the making.
-                if !matches!((&after, &state.created), (After::Open(Some(path)), Some((created, _))) if path == created) {
+                if !matches!((&after, &state.created), (After::Open(Some(path)), Some((created, _))) if *path == created.path) {
                     state.created = None;
                 }
             }
             is_busy
         };
-        if is_busy { self.ask(Question::Busy, words::busy(self.language)) } else { self.pass(after) }
+        if is_busy { self.ask(Question::Busy, words::busy(self.language())) } else { self.pass(after) }
     }
 
     /// Goes on with `after` once no text can be lost by it that the user did not give up. Whatever took time
@@ -94,7 +94,7 @@ impl App {
             self.switch(first.document());
         }
         let (tickets, names): (Vec<_>, Vec<_>) = asked.into_iter().unzip();
-        let words = words::save_first(self.language, &after, &names);
+        let words = words::save_first(self.language(), &after, &names);
         self.ask(Question::Leave(after, tickets), words);
     }
 
@@ -105,7 +105,7 @@ impl App {
             After::Show(document) => self.show_document(*document),
             After::Close => {
                 self.state.borrow_mut().session.close();
-                self.ui.set_status(self.language.text("invoice.closed").into());
+                self.ui.set_status(self.language().text("invoice.closed").into());
                 self.refresh();
                 fakt_app::memory::give_back();
                 self.focus();
@@ -142,6 +142,8 @@ impl App {
         self.ui.set_question_no(words.no.into());
         self.ui.set_question_cancel(words.cancel.into());
         self.ui.set_question_risky(words.risky);
+        self.ui.set_question_careful(words.careful);
+        self.ui.set_question_weight(words.weight);
         self.ui.set_question_number(self.ui.get_question_number() + 1);
         self.ui.set_dialog(Dialog::Question);
         self.refresh();
@@ -234,12 +236,13 @@ impl App {
         let profile = {
             let state = &mut *self.state.borrow_mut();
             state.panel.active = None;
+            let created = state.created.take().filter(|(created, _)| document.is_of(created));
             state.session.show(document);
-            state.created.take().filter(|(created, _)| Some(created) == path.as_ref()).map(|(_, profile)| profile)
+            created.map(|(_, profile)| profile)
         };
         if let Some(path) = &path {
             self.remember(path);
-            self.ui.set_status(words::opened(path));
+            self.ui.set_status(self.language().format("app.opened", &[&words::name_of(path)]).into());
         }
         self.refresh();
         self.focus();
@@ -272,13 +275,14 @@ impl App {
     }
 
     fn choose_file(self: &Rc<Self>) {
+        let lang = self.language();
         let dialog = self
             .file_dialog()
-            .set_title("Open invoice")
-            .add_filter("Invoice files", &["pdf", "xml", "PDF", "XML"])
-            .add_filter("PDF invoices", &["pdf", "PDF"])
-            .add_filter("XML invoices", &["xml", "XML"])
-            .add_filter("All files", &["*"]);
+            .set_title(lang.text("open.invoice"))
+            .add_filter(lang.text("app.files.invoices"), &["pdf", "xml", "PDF", "XML"])
+            .add_filter(lang.text("app.files.pdf"), &["pdf", "PDF"])
+            .add_filter(lang.text("app.files.xml"), &["xml", "XML"])
+            .add_filter(lang.text("app.files.all"), &["*"]);
         self.choose(dialog.pick_file(), move |app, chosen| {
             if let Some(path) = chosen {
                 app.pass(After::Open(Some(path)));
@@ -301,20 +305,21 @@ impl App {
 
     pub fn repair(self: &Rc<Self>) {
         if let Some(id) = self.with_document(|d| (d.pdf().is_some() && !d.is_edited()).then(|| d.id())).flatten() {
-            self.ask(Question::Repair(id), words::repair());
+            self.ask(Question::Repair(id), words::repair(self.language()));
         }
     }
 
     /// Asks for a file to save document `id` to.
     fn choose_target(self: &Rc<Self>, id: DocumentId, kind: Kind) {
+        let lang = self.language();
         let Some((name, extension)) = self.with_document(|d| {
             debug_assert_eq!(d.id(), id, "the user sees what is saved");
             let suffix = match kind {
-                Kind::Invoice => "copy",
-                Kind::Repaired => "repaired",
-                Kind::Unsigned => "unsigned",
+                Kind::Invoice => "app.name.copy",
+                Kind::Repaired => "app.name.repaired",
+                Kind::Unsigned => "app.name.unsigned",
             };
-            (if d.path().is_some() { d.suggested_name(suffix, d.extension()) } else { d.name() }, d.extension())
+            (if d.path().is_some() { d.suggested_name(lang.text(suffix), d.extension()) } else { d.name() }, d.extension())
         }) else {
             return;
         };
@@ -322,13 +327,13 @@ impl App {
         let made = self.with_document(|d| d.made().filter(|_| d.path().is_none()).map(|m| (m.syntax, m.suggested.file_name().map(|n| n.to_string_lossy().into_owned())))).flatten();
         let name = made.as_ref().and_then(|m| m.1.clone()).unwrap_or(name);
         let title = match (kind, made) {
-            (Kind::Invoice, Some((syntax, _))) => self.language.format("save.converted.format", &[if syntax == Syntax::Cii { "CII" } else { "UBL" }]),
-            (Kind::Invoice, None) => "Save invoice copy".into(),
-            (Kind::Repaired, _) => "Save repaired Factur-X PDF".into(),
-            (Kind::Unsigned, _) => "Save unsigned Factur-X test copy".into(),
+            (Kind::Invoice, Some((syntax, _))) => self.language().format("save.converted.format", &[if syntax == Syntax::Cii { "CII" } else { "UBL" }]),
+            (Kind::Invoice, None) => lang.text("app.save.copy").into(),
+            (Kind::Repaired, _) => lang.text("save.repaired.factur.x.pdf").into(),
+            (Kind::Unsigned, _) => lang.text("save.unsigned.factur.x.test.copy").into(),
         };
-        let filter = if extension == "pdf" { ("PDF invoice", ["pdf", "PDF"]) } else { ("XML invoice", ["xml", "XML"]) };
-        let dialog = self.file_dialog().set_title(title).add_filter(filter.0, &filter.1).set_file_name(name);
+        let filter = if extension == "pdf" { ("app.files.pdf", ["pdf", "PDF"]) } else { ("app.files.xml", ["xml", "XML"]) };
+        let dialog = self.file_dialog().set_title(title).add_filter(lang.text(filter.0), &filter.1).set_file_name(name);
         self.choose(dialog.save_file(), move |app, chosen| match chosen {
             Some(path) => app.prepare(id, kind, Some(&path)),
             None => app.give_up_after(),
@@ -345,14 +350,14 @@ impl App {
     fn went_on(&self, began: bool) {
         if !began {
             self.give_up_after();
-            self.ui.set_notice(words::CHANGED_MEANWHILE.into());
+            self.ui.set_notice(self.language().text("app.changed.meanwhile").into());
         }
         self.refresh();
     }
 
     pub fn save_visual(self: &Rc<Self>) {
-        let Some((id, name)) = self.with_document(|d| (d.id(), d.suggested_name("visualization", "pdf"))) else { return };
-        let dialog = self.file_dialog().set_title("Save PDF visualization").add_filter("PDF", &["pdf", "PDF"]).set_file_name(name);
+        let Some((id, name)) = self.with_document(|d| (d.id(), d.suggested_name(self.language().text("app.name.visualization"), "pdf"))) else { return };
+        let dialog = self.file_dialog().set_title(self.language().text("save.pdf.visualization")).add_filter("PDF", &["pdf", "PDF"]).set_file_name(name);
         self.choose(dialog.save_file(), move |app, chosen| {
             if let Some(path) = chosen
                 && app.with_document(|d| d.id()) == Some(id)
@@ -364,7 +369,7 @@ impl App {
 
     pub fn save_visual_to(self: &Rc<Self>, path: &Path) {
         if !self.state.borrow_mut().session.save_visual(path) {
-            self.ui.set_notice(words::CHANGED_MEANWHILE.into());
+            self.ui.set_notice(self.language().text("app.changed.meanwhile").into());
         }
         self.refresh();
     }
@@ -384,8 +389,8 @@ impl App {
             state.viewer.get_or_insert_with(crate::viewer::Viewer::new).open(&pdf, &stem)
         };
         match opened {
-            Ok(()) => self.ui.set_status(words::IN_VIEWER.into()),
-            Err(why) => self.ui.set_notice(words::no_viewer(&why.to_string())),
+            Ok(()) => self.ui.set_status(self.language().text("app.in.viewer").into()),
+            Err(why) => self.ui.set_notice(self.language().format("app.no.viewer", &[&why.to_string()]).into()),
         }
     }
 
@@ -400,12 +405,13 @@ impl App {
 
     /// What the user waits for, in words; empty when that is nothing.
     pub fn waiting_for(&self, session: &Session) -> SharedString {
-        let text = |key: &str| self.language.text(key).trim_end_matches('.').trim_end_matches('…').to_string() + "…";
+        let text = |key: &str| self.language().text(key).trim_end_matches(['.', '…']).to_string() + "…";
         match session.task() {
             None => SharedString::default(),
-            Some(Task::Opening(path)) => words::opening(path),
-            Some(Task::CheckingSave) => words::CHECKING_SAVE.into(),
-            Some(Task::Saving(path)) => words::saving(path),
+            Some(Task::Opening(path)) => self.language().format("app.opening", &[&words::name_of(path)]).into(),
+            Some(Task::CheckingSave) => text("app.checking.before.save").into(),
+            Some(Task::Saving(path)) => self.language().format("app.saving", &[&words::name_of(path)]).into(),
+            Some(Task::Formatting) => text("pretty.printing.xml").into(),
             Some(Task::Converting(Syntax::Cii)) => text("converting.ubl.to.cii").into(),
             Some(Task::Converting(Syntax::Ubl)) => text("converting.cii.to.ubl").into(),
             Some(Task::ConvertingToPdf(true)) => text("converting.to.a.zugferd.xrechnung.pdf").into(),
@@ -417,7 +423,7 @@ impl App {
     }
 
     pub fn news(self: &Rc<Self>, news: News) {
-        let lang = self.language;
+        let lang = self.language();
         // What the user would have waited for came: there is nothing left to ask about it, and the app can end.
         let is_over = {
             let state = &mut *self.state.borrow_mut();
@@ -432,18 +438,27 @@ impl App {
         }
         // A file that was made is there; one that was opened, or an update, is of no use any more.
         let is_leaving = matches!(self.state.borrow().after, Some(After::Quit));
-        if is_leaving && matches!(news, News::PdfMade(_) | News::Anonymized(_) | News::Created(_) | News::Opened(_) | News::Updates(_)) {
+        if is_leaving && matches!(news, News::PdfMade(_) | News::Anonymized(_) | News::Created(..) | News::Opened(_) | News::Updates(_)) {
             return self.then();
         }
         match news {
             News::Nothing => self.refresh(),
             News::Failed(why) => {
                 self.give_up_after();
-                self.tell(words::failed(lang, why));
+                self.tell(words::failed(lang, why.say(lang)));
             }
-            News::Validated => self.validated(),
+            News::Validated(id) => self.validated(id),
             News::Visualized => self.refresh(),
-            News::Analyzed => {
+            News::Analyzed(id) => {
+                let told = {
+                    let state = &mut *self.state.borrow_mut();
+                    // Of one in another tab nothing is said; its own state is looked at when it is shown.
+                    let is_broken = state.session.document().filter(|d| d.id() == id).map(|d| d.facts().is_broken);
+                    is_broken.filter(|now| std::mem::replace(&mut state.was_broken, *now) != *now)
+                };
+                if let Some(is_broken) = told {
+                    self.ui.set_status(lang.text(if is_broken { "xml.is.not.currently.well.formed" } else { "xml.is.well.formed.again" }).into());
+                }
                 // It may have brought other rules.
                 self.refresh();
                 self.validate_soon();
@@ -457,17 +472,17 @@ impl App {
             }
             News::NotOpened { path, why, .. } => {
                 self.give_up_after();
-                self.tell(words::not_opened(lang, &path, why));
+                self.tell(words::not_opened(lang, &path, &why));
             }
             News::NothingToSave => {
-                self.ui.set_status(words::NOTHING_TO_SAVE.into());
+                self.ui.set_status(lang.text("there.are.no.unsaved.changes").into());
                 self.refresh();
                 self.focus();
                 self.then();
             }
             News::Replaces(save, original) => {
                 self.show_findings();
-                let words = words::replace(&words::name_of(save.path()), original.is_touched, self.with_document(|d| d.pdf().is_some()) == Some(true));
+                let words = words::replace(lang, &words::name_of(save.path()), original.is_touched, self.with_document(|d| d.pdf().is_some()) == Some(true));
                 self.ask(Question::Replace(save), words);
             }
             News::MaySave(save) => {
@@ -478,11 +493,11 @@ impl App {
             News::Invalid(save, errors, warnings) => {
                 self.show_findings();
                 let is_pdf = self.with_document(|d| d.pdf().is_some()).unwrap_or(false);
-                self.ask(Question::Invalid(save), words::invalid(errors, warnings, is_pdf));
+                self.ask(Question::Invalid(save), words::invalid(lang, errors, warnings, is_pdf));
             }
             News::Saved(save) => {
-                let counts = self.with_document(|d| d.findings().filter(|_| d.check() == Check::Current).map(|f| words::counts(f.errors, f.warnings))).flatten();
-                self.ui.set_status(words::saved(save.path(), counts));
+                let found = self.with_document(|d| d.findings().filter(|_| d.check() == Check::Current).map(|f| (f.errors, f.warnings))).flatten();
+                self.ui.set_status(words::saved(lang, save.path(), found).into());
                 self.remember(save.path());
                 self.ui.set_notice(SharedString::default());
                 self.show_findings();
@@ -493,22 +508,22 @@ impl App {
             }
             // What waits for the save goes on after the unsigned copy.
             News::NotSaved(id, NotSaved::Signed) => {
-                self.ask(Question::Signed(id), words::signed());
+                self.ask(Question::Signed(id), words::signed(lang));
             }
             News::NotSaved(_, why) => {
                 self.give_up_after();
                 self.show_findings();
-                self.tell(words::not_saved(lang, words::why_not_saved(why)));
+                self.tell(words::not_saved(lang, why));
             }
             News::FileSaved(path) => {
-                self.ui.set_status(words::saved(&path, None));
+                self.ui.set_status(words::saved(lang, &path, None).into());
                 self.refresh();
                 self.focus();
                 self.then();
             }
             News::FileNotSaved(path, why) => {
                 self.give_up_after();
-                self.tell(words::file_not_saved(lang, &path, words::why_not_saved(why)));
+                self.tell(words::file_not_saved(lang, &path, why));
             }
             News::Converted { announce, lost } => {
                 self.ui.set_status(announce.into());
@@ -519,12 +534,22 @@ impl App {
                     // It asks what is to become of the result.
                     self.then();
                 } else if let Some(lost) = lost {
-                    self.tell(words::Ask { details: words::all(&lost.values), ..words::told(lost.title, lost.text) });
+                    self.tell(words::Ask { title: lost.title, message: lost.text, details: words::all(&lost.values), cancel: self.language().text("close").into(), weight: Weight::Warning, ..words::Ask::default() });
                 }
             }
             News::NotConverted(task, why) => {
                 self.give_up_after();
-                self.tell(words::not_made(lang, &task, why));
+                self.tell(words::not_made(lang, &task, &why));
+            }
+            News::Formatted => {
+                self.ui.set_status(lang.text("pretty.printed.the.xml").into());
+                self.ui.set_notice(SharedString::default());
+                // It is an edit like the user's own.
+                self.edited(fakt_editor::view::Applied::Edited);
+                self.act(|d, font| d.view.show_caret(font));
+                self.focus();
+                // The user may have closed the window meanwhile.
+                self.then();
             }
             News::PdfMade(copy) => {
                 self.remember(&copy.path);
@@ -535,6 +560,7 @@ impl App {
                     yes: lang.text("open.the.pdf").into(),
                     cancel: lang.text("close").into(),
                     details: words::all(&copy.lost),
+                    weight: if copy.lost.is_empty() { Weight::News } else { Weight::Warning },
                     ..words::Ask::default()
                 };
                 self.ask(Question::Made(copy.path), words);
@@ -545,12 +571,12 @@ impl App {
                 self.refresh();
                 self.focus();
             }
-            News::Created(created) => {
+            News::Created(created, file) => {
                 self.remember(&created.path);
                 self.number_test_invoice();
                 self.close_page();
                 self.ui.set_status(created.announce.into());
-                self.state.borrow_mut().created = Some((created.path.clone(), created.profile));
+                self.state.borrow_mut().created = Some((file, created.profile));
                 self.leave(After::Open(Some(created.path)));
             }
             News::Updates(notice) => {

@@ -1,0 +1,153 @@
+import { Theme, Icons, Icon, Look } from "theme.slint";
+import { Action, Menu, MenuTitle, FlatButton, Field } from "controls.slint";
+import { Lookup } from "lookup.slint";
+import { Christmas, Snow } from "christmas.slint";
+
+// One of the window's own three.
+component WindowButton inherits Rectangle {
+    in property <string> label;
+    in property <string> mark;
+    in property <color> hover: Theme.bar-button-hover;
+    in property <color> armed: Theme.bar-hover;
+    in property <bool> hovered: touch.has-hover;
+    in property <bool> pressed: touch.pressed;
+    callback clicked;
+    width: 46px;
+    background: root.pressed ? root.armed : root.hovered ? root.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Path { width: 10px; height: 10px; viewbox-width: 10; viewbox-height: 10; stroke-width: 1px; stroke: Theme.bar-field-text; commands: root.mark; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+// The menus, the search in Peppol and the theme; on Windows the title of the window too.
+export component TopBar inherits Rectangle {
+    // The language's two letters.
+    in property <string> language;
+    in property <Menu> menu;
+    // The bar is the window's title, so it has the window's buttons.
+    in property <bool> is-title;
+    in property <bool> enlarged;
+    in property <bool> enlarge-hovered;
+    in property <bool> enlarge-pressed;
+    callback open(Menu);
+    callback run(Action);
+    callback left-field;
+    callback minimize;
+    callback enlarge;
+    callback leave;
+    callback moved;
+
+    // What moves the window: beside the search, or between the menus and the buttons.
+    property <length> menus-end: language-menu.x + language-menu.width;
+    property <length> buttons-from: root.width - (root.is-title ? 3 * 46px : 0px);
+    property <length> theme-from: root.buttons-from - 8px - 34px;
+    property <length> room: root.theme-from - root.menus-end - 28px;
+    out property <bool> has-field: root.room >= 210px;
+    property <length> field-width: min(300px, root.room);
+    out property <length> field-from: root.has-field ? max(root.menus-end + 14px, min((root.width - root.field-width) / 2, root.theme-from - 14px - root.field-width)) : root.theme-from - 38px;
+    out property <length> field-to: root.field-from + (root.has-field ? root.field-width : 34px);
+    out property <length> empty-1-from: root.menus-end;
+    // Pines in the snow on both sides of the field, where there is room.
+    property <length> frost: Theme.christmas && root.has-field && root.width >= 1050px ? 59px : 0px;
+    out property <length> empty-1-to: root.field-from - root.frost;
+    out property <length> empty-2-from: root.field-to + root.frost;
+    out property <length> empty-2-to: root.theme-from;
+    out property <length> enlarge-from: root.is-title ? root.width - 2 * 46px : 0px;
+    out property <length> enlarge-to: root.is-title ? root.width - 46px : 0px;
+    property <length> all-of-it: root.empty-1-from + 2 * root.empty-1-to + 3 * root.empty-2-from + 5 * root.empty-2-to + 7 * root.width;
+    changed all-of-it => { root.moved(); }
+
+    public pure function place-of(menu: Menu) -> Point {
+        return {
+            x: root.absolute-position.x + (menu == Menu.file ? file-menu.x : menu == Menu.tools || menu == Menu.appearance ? tools-menu.x : menu == Menu.about ? about-menu.x : menu == Menu.language ? language-menu.x : root.theme-from),
+            y: root.absolute-position.y + (menu == Menu.theme ? 31px : 29.5px),
+        };
+    }
+    // The menu whose title is there, or none.
+    public pure function menu-at(x: length) -> Menu {
+        return x < file-menu.x ? Menu.none : x < tools-menu.x ? Menu.file : x < about-menu.x ? Menu.tools : x < language-menu.x ? Menu.about : x < root.menus-end ? Menu.language : Menu.none;
+    }
+    public pure function beside(menu: Menu, by: int) -> Menu {
+        return by > 0
+            ? (menu == Menu.file ? Menu.tools : menu == Menu.tools ? Menu.about : menu == Menu.about ? Menu.language : Menu.file)
+            : (menu == Menu.file ? Menu.language : menu == Menu.tools ? Menu.file : menu == Menu.about ? Menu.tools : Menu.about);
+    }
+
+    background: Theme.bar;
+    if Theme.christmas : Snow { flakes: Christmas.bar-snow; }
+    file-menu := MenuTitle { x: 4px; title: @tr("File"); is-open: root.menu == Menu.file; open => { root.open(Menu.file); } }
+    tools-menu := MenuTitle { x: file-menu.x + file-menu.width + 2px; title: @tr("Tools"); is-open: root.menu == Menu.tools; open => { root.open(Menu.tools); } }
+    about-menu := MenuTitle { x: tools-menu.x + tools-menu.width + 2px; title: @tr("About"); is-open: root.menu == Menu.about; open => { root.open(Menu.about); } }
+    language-menu := MenuTitle { x: about-menu.x + about-menu.width + 2px; globe: true; title: root.language; label: @tr("Language"); is-open: root.menu == Menu.language; open => { root.open(Menu.language); } }
+
+    if root.frost > 0px : Image { x: root.field-from - root.frost; width: 51px; height: 30px; source: @image-url("../art/frost-left.svg"); }
+    if root.frost > 0px : Image { x: root.field-to + 8px; width: 51px; height: 30px; source: @image-url("../art/frost-right.svg"); }
+    if root.has-field : Field {
+        x: root.field-from;
+        width: root.field-width;
+        height: 26px;
+        icon: Icons.search;
+        icon-from: 9px;
+        room-left: 31px;
+        placeholder: @tr("Search Peppol: name, VAT or participant ID…");
+        ground: Theme.bar-field;
+        ink: Theme.bar-field-text;
+        ink-soft: Theme.bar-field-soft;
+        selected: Theme.bar-field-selection;
+        edge: Theme.bar-field-edge;
+        selected-ink: Theme.bar-field-selected;
+        edge-hover: Theme.bar-field-edge-hover;
+        edge-focus: Theme.bar-field-focus;
+        text <=> Lookup.text;
+        edited(text) => { Lookup.edited(text); }
+        accepted => { Lookup.ask(); }
+        key(event) => {
+            if event.text == Key.Escape {
+                root.left-field();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    if !root.has-field : FlatButton {
+        x: root.field-from;
+        width: 34px;
+        height: 26px;
+        icon: Icons.search;
+        ink: Theme.bar-field-text;
+        ground-hover: Theme.bar-hover;
+        ground-armed: Theme.bar-armed;
+        ring: Theme.bar-focus;
+        label: @tr("Search Peppol");
+        tip: @tr("Search Peppol (Ctrl+L)");
+        clicked => { root.run(Action.lookup); }
+    }
+    property <string> theme-name: Theme.look == Look.light ? @tr("Light") : Theme.look == Look.dark ? @tr("Dark") : Theme.look == Look.dimmed ? @tr("Dimmed") : @tr("Christmas");
+    // With high contrast every theme looks alike.
+    FlatButton {
+        x: root.theme-from;
+        width: 34px;
+        height: 26px;
+        icon: Theme.look == Look.light ? Icons.light : Theme.look == Look.dark ? Icons.dark : Theme.look == Look.christmas ? Icons.christmas : Icons.dimmed;
+        ink: Theme.bar-text;
+        ink-off: Theme.bar-text;
+        ground: root.menu == Menu.theme ? Theme.bar-hover : transparent;
+        ground-hover: Theme.bar-hover;
+        ground-armed: Theme.bar-armed;
+        ring: Theme.bar-focus;
+        enabled: !Theme.contrast;
+        label: Theme.contrast ? @tr("High Contrast theme") : @tr("{} theme", root.theme-name);
+        tip: Theme.contrast ? @tr("High Contrast is on in Windows") : @tr("Theme: {}", root.theme-name);
+        clicked => { root.open(Menu.theme); }
+    }
+    if root.is-title : HorizontalLayout {
+        x: root.buttons-from;
+        width: 3 * 46px;
+        height: 100%;
+        WindowButton { label: @tr("Minimize"); mark: "M 0 5 H 10"; clicked => { root.minimize(); } }
+        WindowButton { label: root.enlarged ? @tr("Restore") : @tr("Maximize"); mark: root.enlarged ? "M 0.5 2.5 H 7.5 V 9.5 H 0.5 Z M 2.5 2.5 V 0.5 H 9.5 V 7.5 H 7.5" : "M 0.5 0.5 H 9.5 V 9.5 H 0.5 Z"; hovered: root.enlarge-hovered; pressed: root.enlarge-pressed; clicked => { root.enlarge(); } }
+        WindowButton { label: @tr("Close the window"); mark: "M 0 0 L 10 10 M 10 0 L 0 10"; hover: #c42b1c; armed: #b2281b; clicked => { root.leave(); } }
+    }
+}

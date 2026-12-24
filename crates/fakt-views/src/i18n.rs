@@ -40,10 +40,42 @@ static MESSAGES: LazyLock<HashMap<&str, Translations>> = LazyLock::new(|| {
 });
 
 impl Language {
+    /// The language of an invoice drawn on pages.
+    pub fn of_pages(self) -> fakt_core::visualize::Locale {
+        use fakt_core::visualize::Locale;
+        match self {
+            Language::En => Locale::EnGb,
+            Language::Fr => Locale::Fr,
+            Language::De => Locale::De,
+            Language::Es => Locale::Es,
+            Language::Nl => Locale::Nl,
+        }
+    }
+
     pub const ALL: [Self; 5] = [Self::En, Self::Fr, Self::De, Self::Es, Self::Nl];
 
     pub fn code(self) -> &'static str {
         ["en", "fr", "de", "es", "nl"][self as usize]
+    }
+
+    /// The language with this code, if the app speaks it.
+    pub fn of(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|l| l.code() == code)
+    }
+    /// What it calls itself.
+    pub fn name(self) -> &'static str {
+        ["English", "Français", "Deutsch", "Español", "Nederlands"][self as usize]
+    }
+
+    /// A shortcut such as "Ctrl+Shift+S" with the names the keys have on this language's keyboards.
+    pub fn keys(self, keys: &str) -> String {
+        let (control, shift, enter, escape) = match self {
+            Self::De => ("Strg+", "Umschalt+", "Eingabe", "Esc"),
+            Self::Fr => ("Ctrl+", "Maj+", "Entrée", "Échap"),
+            Self::Es => ("Ctrl+", "Mayús+", "Intro", "Esc"),
+            Self::En | Self::Nl => ("Ctrl+", "Shift+", "Enter", "Esc"),
+        };
+        keys.replace("Ctrl+", control).replace("Shift+", shift).replace("Enter", enter).replace("Esc", escape)
     }
 
     /// The text of a key, when there is one.
@@ -130,6 +162,13 @@ mod tests {
                 assert_eq!(slots(value), slots(&values[0]), "{key}: {value}");
             }
         }
+    }
+
+    #[test]
+    fn keys_have_the_names_on_the_keyboard() {
+        assert_eq!(Language::ALL.map(|l| l.keys("Ctrl+Shift+S")), ["Ctrl+Shift+S", "Ctrl+Maj+S", "Strg+Umschalt+S", "Ctrl+Mayús+S", "Ctrl+Shift+S"]);
+        assert_eq!(Language::Fr.keys("Esc"), "Échap");
+        assert!(Language::ALL.into_iter().all(|l| Language::of(l.code()) == Some(l)) && Language::of("it").is_none());
     }
 
     #[test]

@@ -35,19 +35,28 @@ component Told inherits Text {
 component Fact inherits HorizontalLayout {
     in property <string> name;
     in property <string> value;
-    spacing: 10px;
-    Text { width: 56px; text: root.name; color: Theme.text-soft; accessible-role: none; }
-    Value { text: root.value; label: root.name + " " + root.value; ink: Theme.text-value; }
+    spacing: 19px;
+    in property <length> name-width;
+    Text { width: root.name-width; text: root.name; color: Theme.text-soft; accessible-role: none; }
+    Value { text: root.value; label: root.name + " " + root.value; ink: Theme.text-soft; }
+}
+// Words that open a page.
+component PageLink inherits Link {
+    ink: self.hovered ? Theme.link-hover : Theme.link;
+    ground-hover: transparent;
+    ground-armed: transparent;
+    height: 17px;
+    pad: 1px;
 }
 component Web inherits HorizontalLayout {
     in property <string> text;
     in property <string> url;
     alignment: start;
-    Link { text: root.text; tip: root.url; pad: 0px; clicked => { About.open(root.url); } }
+    PageLink { text: root.text; tip: root.url; clicked => { About.open(root.url); } }
 }
 component Card inherits Rectangle {
     background: Theme.surface;
-    border-radius: 8px;
+    border-radius: Theme.card-corner;
     border-width: 1px;
     border-color: Theme.line;
     clip: true;
@@ -55,20 +64,25 @@ component Card inherits Rectangle {
 
 component Words inherits Card {
     property <bool> licence-shown;
+    property <length> name-width: max(its-version.preferred-width, its-runtime.preferred-width);
+    its-version := Text { visible: false; text: @tr("Version"); accessible-role: none; }
+    its-runtime := Text { visible: false; text: @tr("Runtime"); accessible-role: none; }
     Scroll {
-        pad: 18px;
+        pad: 15px;
+        pad-left: 18px;
+        pad-right: 34px;
         VerticalLayout {
-            spacing: 18px;
+            spacing: 15px;
             VerticalLayout {
                 spacing: 6px;
                 HorizontalLayout {
                     spacing: 12px;
                     alignment: start;
                     Logo { size: 40px; }
-                    Text { text: "Fakt-utils"; font-size: 17px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
+                    Text { text: "Fakt-utils"; font-size: Theme.title-font; font-weight: 700; color: Theme.text; vertical-alignment: center; }
                 }
-                Fact { name: @tr("Version"); value: About.version; }
-                Fact { name: @tr("Runtime"); value: About.runtime; }
+                Fact { name-width: root.name-width; name: @tr("Version"); value: About.version; }
+                Fact { name-width: root.name-width; name: @tr("Runtime"); value: About.runtime; }
             }
             Section {
                 title: @tr("What this app does");
@@ -79,8 +93,8 @@ component Words inherits Card {
                 HorizontalLayout {
                     alignment: start;
                     spacing: 4px;
-                    Text { text: @tr("Created by"); color: Theme.text; vertical-alignment: center; }
-                    Link { text: "Duc Le"; tip: "https://ducle.uk/"; pad: 0px; clicked => { About.open("https://ducle.uk/"); } }
+                    Text { text: @tr("Created by"); color: Theme.field-text; vertical-alignment: center; }
+                    PageLink { text: "Duc Le"; tip: "https://ducle.uk/"; clicked => { About.open("https://ducle.uk/"); } }
                 }
             }
             Section {
@@ -95,7 +109,7 @@ component Words inherits Card {
                 title: @tr("Quick start");
                 Told { text: @tr("1. Open a Factur-X PDF or standalone XML invoice.\n2. The Overview card sits beside the Document card, which has its own tabs: Original PDF (Factur-X only), XML to edit the XML, and Visualize from XML. Each generated output is a tab in the row above, after your file.\n3. Choose a rule set with the Validate arrow, or click Validate.\n4. Use the Peppol lookup button of the Seller or Buyer section, or the Search Peppol field, only when you need participant information.\n5. Use Convert for UBL to CII, CII to UBL, or a Factur-X PDF.\n6. Save changes to the source file, or save generated XML to a new file.\n7. Tools has the Peppol code lists and Save anonymized copy, for sharing an invoice without its identities."); }
                 Told { text: @tr("Release notes, downloads and issue reports:"); }
-                Web { text: "github.com/Duclevn/Fakt-utils-release"; url: "https://github.com/Duclevn/Fakt-utils-release"; }
+                Web { text: "github.com/Duclevn/fakt-utils-rust"; url: "https://github.com/Duclevn/fakt-utils-rust"; }
             }
             Section {
                 title: @tr("Privacy and network use");
@@ -119,7 +133,7 @@ component Words inherits Card {
                     alignment: start;
                     Link { icon: root.licence-shown ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Font licence"); clicked => { root.licence-shown = !root.licence-shown; } }
                 }
-                if root.licence-shown : Text { text: About.font-licence; font-size: 11px; color: Theme.text-soft; wrap: word-wrap; }
+                if root.licence-shown : Text { text: About.font-licence; font-size: Theme.small; color: Theme.text-soft; wrap: word-wrap; }
             }
         }
     }
@@ -127,14 +141,16 @@ component Words inherits Card {
 
 component Changes inherits Card {
     Scroll {
-        pad: 18px;
+        pad: 15px;
+        pad-left: 18px;
+        pad-right: 34px;
         VerticalLayout {
-            spacing: 20px;
+            spacing: 14px;
             for release in About.releases : Section {
                 title: release.version;
                 for change in release.changes : VerticalLayout {
-                    spacing: 2px;
-                    padding-bottom: 4px;
+                    spacing: 1px;
+                    padding-bottom: 3px;
                     Text { text: change.name; color: Theme.text; wrap: word-wrap; }
                     Told { text: change.text; }
                 }
@@ -147,7 +163,9 @@ component Libraries inherits Card {
     property <bool> copied;
     Timer { interval: 1500ms; running: root.copied; triggered => { root.copied = false; } }
     VerticalLayout {
-        padding: 18px;
+        padding: 16px;
+        padding-left: 18px;
+        padding-right: 18px;
         padding-bottom: 8px;
         spacing: 8px;
         HorizontalLayout {
@@ -173,11 +191,11 @@ component Libraries inherits Card {
                         spacing: 1px;
                         horizontal-stretch: 1;
                         Text { text: library.name; color: Theme.text; overflow: elide; accessible-role: none; }
-                        Text { text: library.licence; font-size: 12px; color: Theme.text-soft; overflow: elide; accessible-role: none; }
+                        Text { text: library.licence; font-size: Theme.small; color: Theme.text-soft; overflow: elide; accessible-role: none; }
                     }
-                    Text { text: library.version; color: Theme.text-soft; vertical-alignment: center; accessible-role: none; }
+                    Text { text: library.version; font-family: Theme.code-font; font-size: Theme.small; color: Theme.text; vertical-alignment: center; accessible-role: none; }
                 }
-                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.hover; }
+                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
             }
         }
     }
@@ -185,13 +203,18 @@ component Libraries inherits Card {
 
 export component AboutPage inherits Rectangle {
     callback closed;
-    property <bool> wide: root.width >= 900px;
+    property <bool> wide: root.width >= 1100px;
     // Beside the words when there is room, else one after the other.
-    property <int> part: 1;
+    property <int> part: 0;
     background: Theme.canvas;
     accessible-role: groupbox;
     accessible-label: @tr("About Fakt-utils");
-    changed wide => { if self.wide && self.part == 0 { self.part = 1; } }
+    changed wide => { root.arrange(); }
+    init => { root.arrange(); }
+    function arrange() {
+        if root.wide && root.part == 0 { root.part = 1; }
+        if !root.wide { root.part = 0; }
+    }
     scope := FocusScope {
         focus-on-tab-navigation: false;
         init => { self.focus(); }
@@ -199,23 +222,22 @@ export component AboutPage inherits Rectangle {
         changed asked => { self.focus(); }
         VerticalLayout {
             padding: 16px;
-            padding-top: 6px;
-            padding-bottom: 14px;
-            spacing: 8px;
+            padding-top: 12px;
+            spacing: 10px;
             PageHeader { title: @tr("About Fakt-utils"); closed => { root.closed(); } }
             HorizontalLayout {
                 spacing: 16px;
                 vertical-stretch: 1;
                 if root.wide : Words { width: (root.width - 48px) / 2; }
                 VerticalLayout {
-                    spacing: 12px;
+                    spacing: 14px;
                     HorizontalLayout {
                         alignment: start;
                         spacing: 22px;
                         accessible-role: tab-list;
-                        if !root.wide : PartTab { text: @tr("About"); selected: root.part == 0; chosen => { root.part = 0; } }
-                        PartTab { text: @tr("Change log"); selected: root.part == 1; chosen => { root.part = 1; } }
-                        PartTab { text: @tr("Libraries"); selected: root.part == 2; chosen => { root.part = 2; } }
+                        if !root.wide : PartTab { page: true; text: @tr("About"); selected: root.part == 0; chosen => { root.part = 0; } }
+                        PartTab { page: true; text: @tr("Change log"); selected: root.part == 1; chosen => { root.part = 1; } }
+                        PartTab { page: true; text: @tr("Libraries"); selected: root.part == 2; chosen => { root.part = 2; } }
                     }
                     if !root.wide && root.part == 0 : Words { }
                     if root.part == 1 : Changes { }

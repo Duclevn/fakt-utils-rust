@@ -13,5 +13,5 @@ pub mod xml;
 
 pub use buffer::{Buffer, Level, LineEnd, Mark, Revision};
 pub use keys::{Command, Key, Mods, Motion};
-pub use view::{Frame, Measure, Metrics, RowView, View};
+pub use view::{Frame, Ghost, Measure, Metrics, RowView, View};
 pub use xml::Kind;

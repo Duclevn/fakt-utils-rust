@@ -1,11 +1,8 @@
-//! What the app makes from the invoice on screen: the other syntax, a hybrid PDF, a copy without names. And
-//! the menus that offer it.
+//! What the app makes from the invoice on screen: the other syntax, a hybrid PDF, a copy without names, and the
+//! same XML in order.
 
 use crate::app::App;
-use crate::rows::fill;
-use crate::{Action, Menu, MenuEntry, lookup, words};
 use fakt_app::{Document, DocumentId};
-use fakt_core::peppol_directory::MAX_TEXT_LENGTH;
 use fakt_views::actions::{self, Syntax};
 use slint::SharedString;
 use std::path::Path;
@@ -18,54 +15,6 @@ fn source_name(d: &Document) -> String {
 }
 
 impl App {
-    /// Fills a menu whose entries depend on the document.
-    pub fn fill_menu(&self, menu: Menu) {
-        let lang = self.language;
-        let entry = |text: String, keys: &str, action, reason: String, apart| MenuEntry { text: text.into(), keys: keys.into(), action, enabled: reason.is_empty(), apart, reason: reason.into() };
-        match menu {
-            Menu::Convert => {
-                let of = |key: &str, action, reason, apart| entry(lang.text(key).into(), "", action, reason, apart);
-                let entries = vec![
-                    of("convert.ubl.to.cii", Action::ConvertToCii, self.why_not(|r| &r.ubl_to_cii), false),
-                    of("convert.cii.to.ubl", Action::ConvertToUbl, self.why_not(|r| &r.cii_to_ubl), false),
-                    of("convert.to.factur.x.zugferd.pdf", Action::ConvertToFacturx, self.why_not(|r| &r.to_facturx), true),
-                    of("convert.to.zugferd.xrechnung.pdf", Action::ConvertToXrechnung, self.why_not(|r| &r.to_xrechnung), false),
-                ];
-                fill(self.ui.get_convert_entries(), entries, |m| self.ui.set_convert_entries(m));
-            }
-            Menu::Text => {
-                let has_selection = self.with_document(|d| !d.view.buffer.selection().is_empty()) == Some(true);
-                let look_up = match self.selection_to_look_up() {
-                    Some(text) => {
-                        let short = if text.chars().count() > 40 { text.chars().take(39).collect::<String>() + "…" } else { text.clone() };
-                        let key = if fakt_app::peppol::is_search_text(&text) { "search.peppol.directory.for.format" } else { "lookup.selection" };
-                        entry(lang.format(key, &[&short]), "", Action::LookUpSelection, String::new(), true)
-                    }
-                    None => MenuEntry { text: lang.format("peppol.lookup.select.one.line.up.to.format", &[&MAX_TEXT_LENGTH.to_string()]).into(), action: Action::LookUpSelection, apart: true, ..MenuEntry::default() },
-                };
-                let copy = MenuEntry { text: lang.text("copy.action").into(), keys: "Ctrl+C".into(), action: Action::Copy, enabled: has_selection, ..MenuEntry::default() };
-                let entries = vec![copy, entry(lang.text("paste").into(), "Ctrl+V", Action::Paste, String::new(), false), look_up];
-                fill(self.ui.get_text_entries(), entries, |m| self.ui.set_text_entries(m));
-            }
-            _ => {}
-        }
-    }
-
-    /// The selected text as a Peppol lookup takes it; nothing when it cannot be used.
-    pub fn selection_to_look_up(&self) -> Option<String> {
-        self.with_document(|d| {
-            let (text, selected) = (d.view.buffer.text(), d.view.buffer.selection());
-            // Longer than any name; and a line can be the whole invoice.
-            if selected.is_empty() || selected.len() > 2000 {
-                return None;
-            }
-            let start = text[..selected.start].rfind('\n').map_or(0, |i| i + 1);
-            let end = text[selected.end..].find('\n').map_or(text.len(), |i| selected.end + i);
-            lookup::text_to_look_up(&text[selected.clone()], &text[start..end], selected.start - start)
-        })
-        .flatten()
-    }
-
     /// Says why something cannot be made now. True when it cannot.
     fn is_refused(&self, reason: String) -> bool {
         if !reason.is_empty() {
@@ -83,7 +32,7 @@ impl App {
     }
 
     pub fn convert_to_pdf(self: &Rc<Self>, xrechnung: bool) {
-        let lang = self.language;
+        let lang = self.language();
         if self.is_refused(self.why_not(|r| if xrechnung { &r.to_xrechnung } else { &r.to_facturx })) {
             return;
         }
@@ -100,8 +49,14 @@ impl App {
         self.make(id, |session| session.convert_to_pdf(xrechnung, path));
     }
 
+    /// Puts every element of the XML on a line of its own.
+    pub fn format(&self) {
+        self.state.borrow_mut().session.format();
+        self.refresh();
+    }
+
     pub fn anonymize(self: &Rc<Self>) {
-        let lang = self.language;
+        let lang = self.language();
         if self.is_refused(self.why_not(|r| &r.anonymize)) {
             return;
         }
@@ -135,7 +90,7 @@ impl App {
             session.document().is_some_and(|d| d.id() == id) && begin(session)
         };
         if !began {
-            self.ui.set_notice(words::CHANGED_MEANWHILE.into());
+            self.ui.set_notice(self.language().text("app.changed.meanwhile").into());
         }
         self.refresh();
     }
@@ -150,7 +105,7 @@ impl App {
         if !fakt_views::desktop::is_https_link(page) {
             return;
         }
-        let lang = self.language;
+        let lang = self.language();
         self.ui.set_status(match open::that_detached(page) {
             Ok(()) => lang.format("sent.to.your.browser.format", &[page]).into(),
             Err(why) => slint::format!("{why}. {} {page}", lang.text("open.the.address.from.your.browser.instead")),
@@ -162,6 +117,6 @@ impl App {
         let Some(made) = d.made() else { return Default::default() };
         let name = |s: Syntax| if s == Syntax::Cii { "CII" } else { "UBL" };
         let from = name(if made.syntax == Syntax::Cii { Syntax::Ubl } else { Syntax::Cii });
-        (self.language.format("converted.from.format", &[from]).into(), self.language.format("converted.from.the.current.format", &[from, name(made.syntax)]).into())
+        (self.language().format("converted.from.format", &[from]).into(), self.language().format("converted.from.the.current.format", &[from, name(made.syntax)]).into())
     }
 }

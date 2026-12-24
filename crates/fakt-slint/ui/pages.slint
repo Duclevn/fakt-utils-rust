@@ -40,7 +40,7 @@ export component PageView inherits Rectangle {
 
     background: Theme.desk;
     clip: true;
-    property <length> pages-width: root.width - 14px;
+    property <length> pages-width: root.width - 16px;
     changed pages-width => { self.tell-size(); }
     changed height => { self.tell-size(); }
     init => { self.tell-size(); }
@@ -86,7 +86,18 @@ export component PageView inherits Rectangle {
             y: sheet.y;
             width: sheet.width;
             height: sheet.height;
-            background: white;
+            // A soft edge all around, a little deeper at the bottom. Only the edges are drawn: filled, these would be
+            // blended over the whole page at every step of the wheel, just to be covered by it.
+            for ring in 4 : Rectangle {
+                x: -(ring + 1) * 1px;
+                y: -ring * 1px;
+                width: parent.width + (ring + 1) * 2px;
+                height: parent.height + (2 * ring + 2) * 1px;
+                border-radius: (ring + 1) * 1px;
+                border-width: (ring + 2) * 1px;
+                border-color: Theme.shadow-page;
+            }
+            Rectangle { background: white; }
             accessible-role: image;
             accessible-label: @tr("Page {}", sheet.page);
         }
@@ -102,7 +113,7 @@ export component PageView inherits Rectangle {
         if Pages.message != "" : Text {
             width: min(parent.width - 60px, 560px);
             text: Pages.message;
-            color: Theme.cream;
+            color: Theme.card-text;
             wrap: word-wrap;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -137,14 +148,16 @@ export component PageView inherits Rectangle {
         // For a user who goes by keys.
         focus-gained(reason) => { self.by-key = reason == FocusReason.tab-navigation; }
         property <bool> by-key;
-        if keys.has-focus && keys.by-key : Rectangle { border-width: 1px; border-color: Theme.amber; }
+        if keys.has-focus && keys.by-key : Rectangle { border-width: 1px; border-color: Theme.card-focus; }
     }
-    SlateScrollBar { x: root.pages-width; width: 14px; at: Pages.down-at; size: Pages.down-size; go-to(at) => { Pages.scroll-to(at); } }
+    SlateScrollBar { x: root.pages-width; width: 16px; reach: root.width; shown: keys.has-focus; at: Pages.down-at; size: Pages.down-size; go-to(at) => { Pages.scroll-to(at); } }
     if Pages.across-size < 1 : SlateScrollBar {
         across: true;
+        reach: root.height;
+        shown: keys.has-focus;
         x: 0;
-        y: parent.height - 12px;
-        height: 12px;
+        y: parent.height - 16px;
+        height: 16px;
         width: root.pages-width;
         at: Pages.across-at;
         size: Pages.across-size;

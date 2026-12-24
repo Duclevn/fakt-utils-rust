@@ -2,13 +2,15 @@
 
 use crate::app::App;
 use crate::codelists::list_title;
+use crate::look::{LANGUAGES, Theme};
 use crate::rows::fill;
 use crate::{Action, Page, Palette, PaletteRow};
-use fakt_app::{Rules, Showing};
+use fakt_app::Showing;
 use fakt_core::peppol::Party;
 use fakt_core::validate::ValidationProfile;
 use fakt_views::code_lists::{CodeList, Entry, ListId, State as CodeState};
 use fakt_views::overview::LookupTarget;
+use fakt_views::versions::Versions;
 use slint::ComponentHandle;
 use std::rc::Rc;
 
@@ -106,7 +108,7 @@ fn find_codes<'a>(lists: &'a [CodeList], query: &str) -> Vec<(&'a CodeList, &'a 
 impl App {
     /// All there is, in the menus' order.
     fn commands(&self) -> Vec<Command> {
-        let lang = self.language;
+        let lang = self.language();
         let text = |key: &str| lang.text(key).to_string();
         // Why an invoice's command cannot run: there is none, or for `reason`.
         let has_invoice = self.with_document(|_| ()).is_some();
@@ -141,12 +143,15 @@ impl App {
         add(text("close.invoice"), "file", if is_made { "" } else { "Ctrl+W" }, invoice(), go(Action::Close));
         add(text("close.result.tab"), "converted output", if is_made { "Ctrl+W" } else { "" }, if is_made { String::new() } else { text("no.result.tab.is.selected") }, go(Action::CloseTab));
         for profile in [ValidationProfile::Default, ValidationProfile::FranceCtc] {
-            let name = if profile == ValidationProfile::Default { "Auto" } else { "France CTC" };
-            // F5 goes by the rules chosen last, so it stands beside those.
-            let keys = if has_invoice && rules == profile { "F5" } else { "" };
+            let name = crate::app::rules_name(profile);
+            // F5 goes by the rules chosen last, so it stands beside those. A new invoice starts with the default ones.
+            let keys = if rules == profile { "F5" } else { "" };
             let reason = because(is_cdar && profile == ValidationProfile::Default, "a.cdar.message.has.only.france.ctc");
             add(lang.format("validate.format", &[name]), "check rules errors en16931 peppol bis", keys, reason, Run::Validate(profile));
         }
+        let has_versions = self.with_document(|d| d.findings().is_some_and(|f| Versions::from_report(lang, &f.report).is_some_and(|v| v.show_picker()))) == Some(true);
+        add(text("rule.set"), "version older newer validate", "", because(!has_versions, "validate.an.invoice.with.several.rule.versions"), go(Action::RuleSet));
+        add(text("copy.report"), "validation findings clipboard", "", because(!self.has_report(), "app.validate.first"), go(Action::CopyReport));
         add(text("convert.ubl.to.cii"), "", "", self.why_not(|r| &r.ubl_to_cii), go(Action::ConvertToCii));
         add(text("convert.cii.to.ubl"), "", "", self.why_not(|r| &r.cii_to_ubl), go(Action::ConvertToUbl));
         add(text("convert.to.factur.x.zugferd.pdf"), "cii ubl hybrid france germany", "", self.why_not(|r| &r.to_facturx), go(Action::ConvertToFacturx));
@@ -157,8 +162,12 @@ impl App {
         add(text("next.tab"), "switch", "Ctrl+Tab", invoice(), go(Action::NextView));
         add(text("find.in.xml"), "search", "Ctrl+F", invoice(), go(Action::Find));
         add(text("replace.in.xml"), "search", "Ctrl+H", invoice(), go(Action::Replace));
+        add(text("collapse.element"), "xml fold close", "Ctrl+Shift+[", invoice(), go(Action::Fold));
+        add(text("expand.element"), "xml unfold open", "Ctrl+Shift+]", invoice(), go(Action::Unfold));
         add(text("collapse.all.elements"), "xml fold close", "", invoice(), go(Action::FoldAll));
         add(text("expand.all.elements"), "xml unfold open", "", invoice(), go(Action::UnfoldAll));
+        add(text("pretty.print.xml"), "format indent", "", invoice(), go(Action::PrettyPrint));
+        add(text("copy.xml"), "clipboard", "", invoice(), go(Action::CopyXml));
         add(text("peppol.lookup"), "open panel search participant directory smp", "Ctrl+L", String::new(), go(Action::Lookup));
         let nothing_selected = showing != Showing::Xml || self.selection_to_look_up().is_none();
         add(text("peppol.lookup.selected.xml.text"), "search participant directory smp selection schemeid", "", because(nothing_selected, "select.an.identifier.or.a.name.in"), go(Action::LookUpSelection));
@@ -166,9 +175,21 @@ impl App {
         add(party("buyer"), "participant smp endpoint", "", look_up(Party::Buyer), go(Action::LookUpBuyer));
         add(text("peppol.code.lists"), "document types schemes processes", "", String::new(), go(Action::CodeLists));
         add(text("save.anonymized.copy"), "redact privacy share", "", self.why_not(|r| &r.anonymize), go(Action::Anonymize));
-        add(text("zoom.in"), "larger text size", "Ctrl++", invoice(), go(Action::ZoomIn));
-        add(text("zoom.out"), "smaller text size", "Ctrl+-", invoice(), go(Action::ZoomOut));
-        add(text("reset.zoom"), "normal text size 100", "Ctrl+0", invoice(), go(Action::ZoomReset));
+        for theme in Theme::ALL {
+            let reason = match self.why_no_theme() {
+                why if why.is_empty() && theme == self.look().theme => text("in.use"),
+                why => why,
+            };
+            add(lang.format("theme.format", &[lang.text(theme.key())]), "appearance colour color", "", reason, go(theme.action()));
+        }
+        add(text("falling.snow"), "christmas winter", "", if self.look().theme == Theme::Christmas { self.why_no_theme() } else { text("app.only.christmas") }, go(Action::FallingSnow));
+        add(text("zoom.in"), "larger interface size", "Ctrl+=", String::new(), go(Action::Larger));
+        add(text("zoom.out"), "smaller interface size", "Ctrl+-", String::new(), go(Action::Smaller));
+        add(text("reset.zoom"), "normal interface size 100", "Ctrl+0", String::new(), go(Action::UsualSize));
+        for (language, action) in LANGUAGES {
+            let reason = if language == lang { text("in.use") } else { String::new() };
+            add(lang.format("language.command", &[language.name()]), language.code(), "", reason, go(action));
+        }
         add(text("check.for.updates"), "new version release download store", "", String::new(), go(Action::Updates));
         add(text("about.fakt.utils"), "version license libraries change log release notes what is new", "", String::new(), go(Action::About));
         add(text("exit"), "quit close", "Ctrl+Q", String::new(), go(Action::Quit));
@@ -184,7 +205,7 @@ impl App {
 
     /// Finds what the text in the palette's field asks for.
     pub fn search_palette(&self) {
-        let lang = self.language;
+        let lang = self.language();
         let global = self.ui.global::<Palette>();
         let typed = global.get_text();
         let typed = typed.trim();
@@ -226,7 +247,7 @@ impl App {
             let commands = self.commands();
             let state = self.state.borrow();
             let found = find(commands, typed.strip_prefix('>').unwrap_or(typed).trim(), &state.palette.recent);
-            found.into_iter().map(|c| (c.run, row(&c.title, "", c.keys, &c.reason))).unzip()
+            found.into_iter().map(|c| (c.run, row(&c.title, "", &lang.keys(c.keys), &c.reason))).unzip()
         };
         global.set_at(0);
         global.set_message(message.into());
@@ -263,8 +284,7 @@ impl App {
             Run::Do(action) => self.do_action(action),
             Run::Validate(profile) => {
                 self.close_page();
-                self.state.borrow_mut().session.set_rules(Rules { profile, ..Rules::default() });
-                self.validate(true);
+                self.validate_by(profile);
             }
             Run::Code(list, code) => self.open_code_lists(Some((list, &code))),
             Run::Ask(text) => self.ask_peppol_for(&text),

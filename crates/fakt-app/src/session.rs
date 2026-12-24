@@ -6,6 +6,7 @@ use crate::checks::{Facts, Rules, Snapshot};
 use crate::document::{Check, Document, DocumentId, Made};
 use crate::files::{self, Embed, NotSaved, OnDisk, Target};
 use crate::findings::Findings;
+use crate::why::Why;
 use fakt_core::pdf::LoadedPdf;
 use fakt_core::update_check::UpdateNotice;
 use fakt_editor::Revision;
@@ -109,6 +110,7 @@ pub enum Task {
     /// To a hybrid PDF; true for one with the XRECHNUNG profile.
     ConvertingToPdf(bool),
     Anonymizing,
+    Formatting,
     CreatingTestInvoice,
     CheckingForUpdates,
 }
@@ -126,8 +128,9 @@ pub struct Arrived(Work);
 // Few exist at a time, and each is moved a few times only.
 #[allow(clippy::large_enum_variant)]
 enum Work {
-    Findings(Ticket, Result<Findings, String>),
-    Visual(Ticket, Result<Vec<u8>, String>),
+    Findings(Ticket, Result<Findings, Why>),
+    /// Drawn in this language.
+    Visual(Ticket, Language, Result<Vec<u8>, Why>),
     Facts(Ticket, Facts),
     Task(u64, Done),
 }
@@ -136,18 +139,19 @@ enum Work {
 #[allow(clippy::large_enum_variant)]
 enum Done {
     /// It met a fault nobody foresaw.
-    Failed(String),
+    Failed(Why),
     /// True when it is not there.
-    Opened(PathBuf, Result<Box<Document>, String>, bool),
+    Opened(PathBuf, Result<Box<Document>, Why>, bool),
     /// Nothing when there is nothing to save. The findings are there when they are new.
-    SaveChecked(DocumentId, Result<Option<(Save, Option<Findings>)>, String>),
+    SaveChecked(DocumentId, Result<Option<(Save, Option<Findings>)>, Why>),
     Saved(Save, Result<Written, NotSaved>),
     FileSaved(PathBuf, Result<(), NotSaved>),
-    Converted(Ticket, Result<Box<Converted>, String>),
-    PdfMade(Result<PdfCopy, String>),
-    Anonymized(Result<AnonymizedCopy, String>),
-    Created(Result<Created, String>),
-    Updates(Result<UpdateNotice, String>),
+    Converted(Ticket, Result<Box<Converted>, Why>),
+    PdfMade(Result<PdfCopy, Why>),
+    Anonymized(Result<AnonymizedCopy, Why>),
+    Formatted(Ticket, Result<String, Why>),
+    Created(Result<(Created, OnDisk), Why>),
+    Updates(Result<UpdateNotice, Why>),
 }
 
 struct Converted {
@@ -178,14 +182,14 @@ pub enum News {
     /// It was about something that is gone.
     Nothing,
     /// What the user waited for came to nothing.
-    Failed(String),
-    Validated,
+    Failed(Why),
+    Validated(DocumentId),
     Visualized,
     /// The invoice says something else about itself now.
-    Analyzed,
+    Analyzed(DocumentId),
     /// It can be opened now with [`Session::show`], in place of what is open.
     Opened(Box<Document>),
-    NotOpened { path: PathBuf, why: String, is_gone: bool },
+    NotOpened { path: PathBuf, why: Why, is_gone: bool },
     NothingToSave,
     /// The save goes over the original. The user decides.
     Replaces(Save, Original),
@@ -199,12 +203,14 @@ pub enum News {
     FileNotSaved(PathBuf, NotSaved),
     /// There is a new document, and it is shown. The user has to hear of what it lost.
     Converted { announce: &'static str, lost: Option<Lost> },
-    NotConverted(Task, String),
+    NotConverted(Task, Why),
     /// Files of their own; the documents are as they were.
     PdfMade(PdfCopy),
     Anonymized(AnonymizedCopy),
-    /// To be opened.
-    Created(Created),
+    /// The text is another one now, laid out anew.
+    Formatted,
+    /// To be opened, as long as it is still what was written.
+    Created(Created, OnDisk),
     Updates(UpdateNotice),
 }
 
@@ -212,7 +218,7 @@ type Deliver = Arc<dyn Fn(Arrived) + Send + Sync>;
 
 pub struct Session {
     /// Of the texts the app makes.
-    pub language: Language,
+    language: Language,
     /// The opened invoice first, then what the app made from it.
     documents: Vec<Document>,
     current: Option<DocumentId>,
@@ -273,7 +279,7 @@ impl Session {
             visualizer: Newest::new("visualization", move |job: Snapshot, stop| {
                 let result = job.visualize();
                 if !stop() {
-                    visual(Arrived(Work::Visual(job.ticket, result)));
+                    visual(Arrived(Work::Visual(job.ticket, job.language, result)));
                 }
             }),
             analyzer: Newest::new("analysis", move |job: Snapshot, stop| {
@@ -287,6 +293,14 @@ impl Session {
             task: None,
             tasks: 0,
         }
+    }
+
+    /// The app speaks another language from now on.
+    pub fn set_language(&mut self, language: Language) {
+        // A picture under way is in the old one.
+        self.visualizing = None;
+        self.language = language;
+        self.documents.iter_mut().for_each(|d| d.set_language(language));
     }
 
     // Documents.
@@ -376,7 +390,8 @@ impl Session {
             return;
         }
         if self.validating.as_ref() != Some(&ticket) {
-            let job = self.document_mut().expect("it is open").snapshot();
+            let language = self.language;
+            let job = self.document_mut().expect("it is open").snapshot(language);
             self.validating = Some(ticket);
             self.validator.submit(job);
         }
@@ -404,7 +419,8 @@ impl Session {
         let Some(document) = self.document_mut().filter(|d| d.visual().is_none()) else { return };
         let ticket = document.ticket();
         if self.visualizing.as_ref().is_none_or(|t| !t.is_text_of(&ticket)) {
-            let job = self.document_mut().expect("it is open").snapshot();
+            let language = self.language;
+            let job = self.document_mut().expect("it is open").snapshot(language);
             self.visualizing = Some(ticket);
             self.visualizer.submit(job);
         }
@@ -412,8 +428,10 @@ impl Session {
 
     /// To be called after every change of the current document's text.
     pub fn text_changed(&mut self) {
+        let language = self.language;
         let Some(document) = self.document_mut() else { return };
         document.text_changed();
+        document.set_words(language);
         let now = document.ticket();
         self.stop_for(|t| t.document == now.document && !t.is_text_of(&now));
     }
@@ -421,8 +439,9 @@ impl Session {
     /// Finds out what the text as it is now says about itself; [`News::Analyzed`] follows. To be called when
     /// the user pauses.
     pub fn analyze(&mut self) {
+        let language = self.language;
         if let Some(document) = self.document_mut() {
-            let job = document.snapshot();
+            let job = document.snapshot(language);
             self.analyzer.submit(job);
         }
     }
@@ -454,7 +473,7 @@ impl Session {
             deliver(Arrived(Work::Task(number, done)));
         });
         if let Err(why) = began {
-            (self.deliver)(Arrived(Work::Task(number, Done::Failed(why.to_string()))));
+            (self.deliver)(Arrived(Work::Task(number, Done::Failed(Why::told(why)))));
         }
         true
     }
@@ -475,6 +494,7 @@ impl Session {
     pub fn prepare_save(&mut self, id: DocumentId, kind: Kind, chosen: Option<&Path>) -> bool {
         // An invoice the app made is saved again to the file the user chose for it before.
         let open = self.open_files(self.documents.iter().find(|d| d.id() == id && (d.made().is_some() || chosen.is_none())).map(Document::id));
+        let language = self.language;
         let Some(document) = self.get(id) else { return false };
         let to = match (chosen, document.file()) {
             // It promises to keep the invoice, and makes a new container around it.
@@ -485,7 +505,7 @@ impl Session {
         };
         let is_known = document.check() == Check::Current && document.rules == Rules::default() && document.is_checked_by_text();
         let known = document.findings().filter(|_| is_known).map(|f| (f.errors, f.warnings));
-        let job = document.snapshot();
+        let job = document.snapshot(language);
         self.start(Task::CheckingSave, move |turn| Done::SaveChecked(id, prepare(&job, kind, to, known, &|| turn.is_stopped())))
     }
 
@@ -494,8 +514,9 @@ impl Session {
     pub fn save(&mut self, save: Save) -> bool {
         let is_ready = save.replaces.is_none() && (save.errors == 0 || save.allow_invalid);
         let is_same = |d: &&mut Document| d.ticket().is_text_of(&save.ticket) && d.ticket().container == save.ticket.container;
+        let language = self.language;
         let Some(document) = self.get(save.ticket.document).filter(is_same).filter(|_| is_ready) else { return false };
-        let job = document.snapshot();
+        let job = document.snapshot(language);
         self.start(Task::Saving(save.path().to_path_buf()), move |_| {
             let written = guarded(|| write(&job, &save)).unwrap_or_else(|why| Err(NotSaved::Other(why)));
             Done::Saved(save, written)
@@ -533,10 +554,11 @@ impl Session {
         // The name comes from the opened invoice, also when a converted one goes back.
         let Some(source) = self.source().and_then(Document::path).map(Path::to_path_buf) else { return false };
         let is_other = |d: &&mut Document| d.facts().syntax().is_some_and(|s| s != to);
-        let Some(job) = self.document_mut().filter(is_other).map(Document::snapshot) else { return false };
+        let language = self.language;
+        let Some(job) = self.document_mut().filter(is_other).map(|d| d.snapshot(language)) else { return false };
         let language = self.language;
         self.start(Task::Converting(to), move |_| {
-            let converted = job.bytes().and_then(|xml| actions::convert_syntax(language, &xml, &source, to).map_err(|e| e.to_string()));
+            let converted = job.bytes().and_then(|xml| actions::convert_syntax(language, &xml, &source, to).map_err(Why::from));
             let converted = converted.map(|c| {
                 let made = Made { title: c.title.into(), syntax: to, suggested: c.suggested_path };
                 let lost = Lost { title: c.lost_title, text: c.lost_text.unwrap_or_default(), values: c.lost };
@@ -548,35 +570,49 @@ impl Session {
 
     /// Writes the current document's text as it is now as a new hybrid PDF; [`News::PdfMade`] follows.
     pub fn convert_to_pdf(&mut self, xrechnung: bool, chosen: &Path) -> bool {
-        let Some(job) = self.document_mut().filter(|d| d.facts().syntax().is_some()).map(Document::snapshot) else { return false };
-        let (language, open, chosen) = (self.language, self.open_files(None), chosen.to_path_buf());
+        let language = self.language;
+        let Some(job) = self.document_mut().filter(|d| d.facts().syntax().is_some()).map(|d| d.snapshot(language)) else { return false };
+        let (open, chosen) = (self.open_files(None), chosen.to_path_buf());
         self.start(Task::ConvertingToPdf(xrechnung), move |turn| {
-            Done::PdfMade(job.bytes().and_then(|xml| actions::convert_to_pdf_if(language, &xml, &chosen, xrechnung, &open, &|| turn.may_write()).map_err(|e| e.to_string())))
+            Done::PdfMade(job.bytes().and_then(|xml| actions::convert_to_pdf_if(language, &xml, &chosen, xrechnung, &open, &|| turn.may_write()).map_err(Why::from)))
         })
     }
 
     /// Writes the current document's text as it is now without what names people and firms;
     /// [`News::Anonymized`] follows. `pdf`: what it becomes when the chosen name does not say.
     pub fn anonymize(&mut self, pdf: bool, chosen: &Path) -> bool {
-        let Some(job) = self.document_mut().filter(|d| d.facts().syntax().is_some()).map(Document::snapshot) else { return false };
-        let (language, open, chosen) = (self.language, self.open_files(None), chosen.to_path_buf());
+        let language = self.language;
+        let Some(job) = self.document_mut().filter(|d| d.facts().syntax().is_some()).map(|d| d.snapshot(language)) else { return false };
+        let (open, chosen) = (self.open_files(None), chosen.to_path_buf());
         self.start(Task::Anonymizing, move |turn| {
-            Done::Anonymized(job.bytes().and_then(|xml| actions::anonymized_copy_if(language, &xml, &chosen, pdf, &open, &|| turn.may_write()).map_err(|e| e.to_string())))
+            Done::Anonymized(job.bytes().and_then(|xml| actions::anonymized_copy_if(language, &xml, &chosen, pdf, &open, &|| turn.may_write()).map_err(Why::from)))
         })
+    }
+
+    /// Lays the current document's text as it is now out anew; [`News::Formatted`] or [`News::NotConverted`]
+    /// follows.
+    pub fn format(&mut self) -> bool {
+        let language = self.language;
+        let Some(job) = self.document_mut().map(|d| d.snapshot(language)) else { return false };
+        self.start(Task::Formatting, move |_| Done::Formatted(job.ticket.clone(), job.format()))
     }
 
     /// Writes a test invoice; [`News::Created`] follows. What is open stays.
     pub fn create_test_invoice(&mut self, form: Form, chosen: &Path) -> bool {
         let (language, open, chosen) = (self.language, self.open_files(None), chosen.to_path_buf());
         self.start(Task::CreatingTestInvoice, move |turn| {
-            Done::Created(test_invoice_view::create_if(language, &form, &chosen, &open, &|| turn.may_write()).map_err(|e| e.to_string()))
+            let created = test_invoice_view::create_if(language, &form, &chosen, &open, &|| turn.may_write()).map_err(Why::from);
+            Done::Created(created.map(|mut created| {
+                let file = OnDisk::new(created.path.clone(), &std::mem::take(&mut created.bytes));
+                (created, file)
+            }))
         })
     }
 
     /// Asks which version is the newest; [`News::Updates`] follows.
     pub fn check_for_updates(&mut self) -> bool {
         let language = self.language;
-        self.start(Task::CheckingForUpdates, move |_| Done::Updates(desktop::check_for_updates(language)))
+        self.start(Task::CheckingForUpdates, move |_| Done::Updates(desktop::check_for_updates(language).map_err(Why::told)))
     }
 
     // Results.
@@ -587,15 +623,17 @@ impl Session {
         match arrived.0 {
             Work::Findings(ticket, result) => {
                 self.validating.take_if(|t| *t == ticket);
+                let language = self.language;
                 match self.get(ticket.document).filter(|d| d.ticket() == ticket) {
                     Some(document) => {
                         document.set_findings(result);
-                        News::Validated
+                        document.set_words(language);
+                        News::Validated(ticket.document)
                     }
                     None => News::Nothing,
                 }
             }
-            Work::Visual(ticket, result) => {
+            Work::Visual(ticket, language, result) if language == self.language => {
                 self.visualizing.take_if(|t| *t == ticket);
                 match self.get(ticket.document).filter(|d| d.ticket().is_text_of(&ticket)) {
                     Some(document) => {
@@ -605,11 +643,12 @@ impl Session {
                     None => News::Nothing,
                 }
             }
+            Work::Visual(..) => News::Nothing,
             // They tell of the PDF too.
             Work::Facts(ticket, facts) => match self.get(ticket.document).filter(|d| d.ticket().is_text_of(&ticket) && d.ticket().container == ticket.container) {
                 Some(document) => {
                     document.set_facts(facts);
-                    News::Analyzed
+                    News::Analyzed(ticket.document)
                 }
                 None => News::Nothing,
             },
@@ -666,11 +705,19 @@ impl Session {
                 self.add(document);
                 News::Converted { announce, lost: (!lost.values.is_empty()).then_some(lost) }
             }
+            Done::Formatted(ticket, Ok(text)) => {
+                let Some(document) = self.get(ticket.document).filter(|d| d.ticket().is_text_of(&ticket)) else { return News::Nothing };
+                if let Err(why) = document.set_formatted(&text) {
+                    return News::NotConverted(task, why);
+                }
+                self.text_changed();
+                News::Formatted
+            }
             Done::PdfMade(Ok(copy)) => News::PdfMade(copy),
             Done::Anonymized(Ok(copy)) => News::Anonymized(copy),
-            Done::Created(Ok(created)) => News::Created(created),
+            Done::Created(Ok((created, file))) => News::Created(created, file),
             Done::Updates(Ok(notice)) => News::Updates(notice),
-            Done::Converted(_, Err(why)) | Done::PdfMade(Err(why)) | Done::Anonymized(Err(why)) | Done::Created(Err(why)) | Done::Updates(Err(why)) => {
+            Done::Converted(_, Err(why)) | Done::Formatted(_, Err(why)) | Done::PdfMade(Err(why)) | Done::Anonymized(Err(why)) | Done::Created(Err(why)) | Done::Updates(Err(why)) => {
                 News::NotConverted(task, why)
             }
         }
@@ -684,7 +731,7 @@ enum To {
 }
 
 /// The file a chosen name stands for. None of those open in the app.
-fn chosen_target(chosen: &Path, extension: &str, open: &[PathBuf]) -> Result<Target, String> {
+fn chosen_target(chosen: &Path, extension: &str, open: &[PathBuf]) -> Result<Target, Why> {
     let path = files::target_of(chosen, extension)?;
     let target = free_target(&path, open)?;
     // It may have come since.
@@ -692,17 +739,17 @@ fn chosen_target(chosen: &Path, extension: &str, open: &[PathBuf]) -> Result<Tar
 }
 
 /// None of the files open in the app: a link may lead to one, also one that led elsewhere before.
-fn free_target(path: &Path, open: &[PathBuf]) -> Result<Target, String> {
+fn free_target(path: &Path, open: &[PathBuf]) -> Result<Target, Why> {
     // The target first: should a link lead elsewhere from here on, the file is not written.
-    let target = Target::look(path).map_err(|e| e.to_string())?;
+    let target = Target::look(path).map_err(Why::from)?;
     if open.iter().any(|open| files::same_file(path, open) || target.leads_to(open)) {
-        return Err("Choose another file name: that file is open in Fakt-utils, and a copy is never saved over it.".into());
+        return Err(Why::said("app.file.is.open", &[]));
     }
     Ok(target)
 }
 
 /// Looks at the file and at the invoice, away from the window: a network drive can take its time.
-fn prepare(job: &Snapshot, kind: Kind, to: To, known: Option<(usize, usize)>, stop: &dyn Fn() -> bool) -> Result<Option<(Save, Option<Findings>)>, String> {
+fn prepare(job: &Snapshot, kind: Kind, to: To, known: Option<(usize, usize)>, stop: &dyn Fn() -> bool) -> Result<Option<(Save, Option<Findings>)>, Why> {
     let (target, replaces) = match to {
         To::Chosen { path, extension, open } => (chosen_target(&path, extension, &open)?, None),
         To::Own { file, ours, open } => {
@@ -728,7 +775,7 @@ fn prepare(job: &Snapshot, kind: Kind, to: To, known: Option<(usize, usize)>, st
         }
         None => {
             // An invoice whose text cannot be written cannot be saved either.
-            let findings = job.validate_for_save(stop).ok_or(files::STOPPED)??;
+            let findings = job.validate_for_save(stop).ok_or_else(files::stopped)??;
             (save.errors, save.warnings) = (findings.errors, findings.warnings);
             Some(findings)
         }
@@ -754,7 +801,7 @@ fn write(job: &Snapshot, save: &Save) -> Result<Written, NotSaved> {
     Ok(Written {
         file: OnDisk::new(path, &written.bytes),
         facts: Facts::of(&xml, Some(&written), None),
-        findings: Findings::new(&report, &job.text, &|| false),
+        findings: Findings::new(report, &job.text, job.language, &|| false),
         pdf: Some(Arc::new(written)),
     })
 }

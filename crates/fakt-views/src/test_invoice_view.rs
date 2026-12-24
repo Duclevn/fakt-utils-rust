@@ -635,6 +635,8 @@ pub struct Created {
     pub path: PathBuf,
     pub announce: String,
     pub profile: fakt_core::ValidationProfile,
+    /// What was written, to tell the file from one that takes its name later.
+    pub bytes: Vec<u8>,
 }
 
 pub fn create(
@@ -667,10 +669,10 @@ pub fn create_if(
         ti::Container::Cii => {
             fakt_core::convert::convert_ubl_to_cii_content(Path::new("test-invoice.xml"), &ubl)?.xml
         }
-        ti::Container::Pdf => fakt_core::facturx_pdf::convert_to_facturx(&ubl)?,
+        ti::Container::Pdf => fakt_core::facturx_pdf::convert_to_facturx_in(&ubl, lang.of_pages())?,
     };
 
-    let file = place.staged(&bytes)?;
+    let file = place.staged(lang, &bytes)?;
     let path = place.publish(lang, file, may_write)?;
     let announce = lang.format(
         "saved.the.test.invoice.as.format",
@@ -680,6 +682,7 @@ pub fn create_if(
         path,
         announce,
         profile: format.validation_profile(),
+        bytes,
     })
 }
 

@@ -1,5 +1,5 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { Link, Value, Scroll, Hint } from "controls.slint";
+import { FlatButton, Value, Scroll, Hint } from "controls.slint";
 
 export struct OverviewRow {
     label: string,
@@ -7,6 +7,8 @@ export struct OverviewRow {
     strong: bool,
     // Explains the value.
     hint: string,
+    // The longest word of the value, where it is not to be broken.
+    word: string,
 }
 
 export struct PartyCard {
@@ -25,10 +27,15 @@ export struct PartyCard {
 // What the invoice says about itself.
 export global Overview {
     in property <[OverviewRow]> invoice;
+    // All labels, and the words in them: the labels have the room for the longest word at least.
+    in property <[string]> labels;
+    in property <[string]> words;
     in property <[OverviewRow]> amounts;
     in property <PartyCard> seller;
     in property <PartyCard> buyer;
     in property <[OverviewRow]> format;
+    // The language is not English: Java gives its labels less room, and the button by a party a line of its own.
+    in property <bool> translated;
     // The text cannot be read now; the rest is as it last was.
     in property <bool> outdated;
     // Looks up the seller, or the buyer.
@@ -38,7 +45,7 @@ export global Overview {
 component Title inherits HorizontalLayout {
     in property <string> icon;
     in property <string> text;
-    height: 24px;
+    height: 16px;
     spacing: 8px;
     VerticalLayout {
         alignment: center;
@@ -51,28 +58,41 @@ component Title inherits HorizontalLayout {
 component Rows inherits VerticalLayout {
     in property <[OverviewRow]> rows;
     in property <length> label-width;
-    spacing: 5px;
-    for row in root.rows : HorizontalLayout {
-        spacing: 8px;
-        Text { width: root.label-width; text: row.label; color: Theme.text-soft; wrap: word-wrap; accessible-role: none; }
-        Rectangle {
-            horizontal-stretch: 1;
-            VerticalLayout {
-                Value { text: row.value; label: row.label + ": " + row.value; font-weight: row.strong ? 700 : 400; }
+    // What label and value share.
+    in property <length> room;
+    spacing: 4px;
+    for row in root.rows : line := VerticalLayout {
+        // A word that has no room beside the label takes the value to a line of its own.
+        property <bool> below: row.word != "" && word.preferred-width + 2px > root.room - root.label-width - 9px;
+        spacing: line.below ? 3px : 0px;
+        if line.below : Text { text: row.label; color: Theme.text-soft; wrap: word-wrap; accessible-role: none; }
+        HorizontalLayout {
+            spacing: 9px;
+            if !line.below : Text { width: root.label-width; text: row.label; color: Theme.text-soft; wrap: word-wrap; accessible-role: none; }
+            Rectangle {
+                horizontal-stretch: 1;
+                min-height: 18px;
+                word := Text { visible: false; text: row.word; font-weight: row.strong ? 700 : 400; accessible-role: none; }
+                VerticalLayout {
+                    padding-top: 1px;
+                    padding-bottom: 1px;
+                    alignment: start;
+                    Value { text: row.value; label: row.label + ": " + row.value; font-weight: row.strong ? 700 : 400; }
+                }
+                Hint { text: row.hint; }
             }
-            Hint { text: row.hint; }
         }
     }
 }
 
 component Section inherits Rectangle {
     background: transparent;
-    border-radius: 12px;
+    border-radius: Theme.note-corner;
     VerticalLayout {
-        padding: 6px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        spacing: 5px;
+        padding: 7px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        spacing: 6px;
         @children
     }
 }
@@ -82,52 +102,98 @@ component Party inherits Section {
     in property <string> title;
     in property <PartyCard> card;
     in property <length> label-width;
+    in property <length> room;
     callback look-up;
     background: root.card.active ? Theme.active : transparent;
-    Title {
-        icon: root.icon;
-        text: root.title;
-        if root.card.button != "" : Rectangle {
-            horizontal-stretch: 0;
-            Link { icon: Icons.search; text: root.card.button; label: root.title + ": " + root.card.button; tip: root.card.tip; enabled: root.card.enabled; ink: self.enabled ? Theme.link : Theme.disabled; ground: root.card.active ? Theme.active-link : transparent; pad: 6px; clicked => { root.look-up(); } }
+    Rectangle {
+        // The words of the button are never cut in another language: it takes a line of its own instead.
+        property <bool> below: Overview.translated && button.visible && root.label-width + 3px + button.min-width > root.room;
+        height: self.below ? 40px : 22px;
+        title := Title {
+            x: 0;
+            y: 0;
+            height: parent.below ? 16px : 22px;
+            width: self.preferred-width;
+            icon: root.icon;
+            text: root.title;
         }
-        Rectangle { horizontal-stretch: 1; }
+        button := FlatButton {
+            visible: root.card.button != "";
+            // It begins where the values do, if there is the room, and may go on over the empty edge at the right.
+            x: parent.below ? -6px : max(title.width + 8px, min(root.label-width + 1px, parent.width + 14px - self.width));
+            y: parent.below ? 18px : 0px;
+            height: 22px;
+            width: min(self.min-width, parent.width + 14px - (parent.below ? -6px : title.width + 8px));
+            icon: Icons.search;
+            gap: 6px;
+            pad-left: 7px;
+            pad: 8px;
+            text: root.card.button;
+            font-size: Theme.small;
+            label: root.title + ": " + root.card.button;
+            tip: root.card.tip;
+            enabled: root.card.enabled;
+            ink: self.hovered || root.card.active ? Theme.link-hover : Theme.link;
+            ink-off: Theme.disabled;
+            ground: root.card.active ? Theme.active-link : transparent;
+            ground-off: transparent;
+            ground-hover: Theme.accent-soft;
+            ground-armed: Theme.accent-soft;
+            clicked => { root.look-up(); }
+        }
     }
-    Rows { rows: root.card.rows; label-width: root.label-width; }
+    Rows { rows: root.card.rows; label-width: root.label-width; room: root.room; }
     if root.card.reason != "" : HorizontalLayout {
         spacing: 6px;
-        VerticalLayout {
+        if root.card.warning : VerticalLayout {
             alignment: center;
-            Icon { size: 14px; commands: root.card.warning ? Icons.warning : Icons.info; fill: root.card.warning ? Theme.warning-icon : Theme.text-soft; }
+            Icon { size: 14px; commands: Icons.warning; fill: Theme.warning-icon; }
         }
-        Text { text: root.card.reason; font-size: 12px; color: root.card.warning ? Theme.finding-warning : Theme.text-soft; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+        Text { text: root.card.reason; font-size: Theme.small; color: root.card.warning ? Theme.warning : Theme.text-soft; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
     }
 }
 
 export component OverviewCard inherits Rectangle {
-    property <length> label-width: max(97px, min(110px, (root.width - 40px) * 43%));
+    // Hidden, to measure.
+    labels := VerticalLayout {
+        visible: false;
+        for label in Overview.labels : Text { text: label; accessible-role: none; }
+    }
+    words := VerticalLayout {
+        visible: false;
+        for word in Overview.words : Text { text: word; accessible-role: none; }
+    }
+    property <length> room: root.width - 48px;
+    property <length> label-width: ceil(max(words.preferred-width + 2px, min(max(90px, labels.preferred-width + 2px), root.width * (Overview.translated ? 40% : 43%))) / 1px) * 1px;
     accessible-role: groupbox;
     accessible-label: @tr("Overview");
     Scroll {
-        pad: 6px;
-        Rectangle {
-            height: 32px;
-            Text { x: 7px; text: @tr("Overview"); font-size: 16px; font-weight: 700; color: Theme.text; vertical-alignment: center; }
-        }
-        if Overview.outdated : Text { text: @tr("The XML cannot be read now. This is what it said last."); font-size: 12px; color: Theme.warning; wrap: word-wrap; }
-        Section {
-            Title { icon: Icons.invoice; text: @tr("Invoice"); }
-            Rows { rows: Overview.invoice; label-width: root.label-width; }
-        }
-        Section {
-            Title { icon: Icons.amount; text: @tr("Amounts"); }
-            Rows { rows: Overview.amounts; label-width: root.label-width; }
-        }
-        Party { icon: Icons.seller; title: @tr("Seller"); card: Overview.seller; label-width: root.label-width; look-up => { Overview.look-up(true); } }
-        Party { icon: Icons.buyer; title: @tr("Buyer"); card: Overview.buyer; label-width: root.label-width; look-up => { Overview.look-up(false); } }
-        Section {
-            Title { icon: Icons.format; text: @tr("Format and profile"); }
-            Rows { rows: Overview.format; label-width: root.label-width; }
+        pad-right: 24px;
+        pad-bottom: 8px;
+        HorizontalLayout {
+            padding-left: 9px;
+            VerticalLayout {
+                Rectangle {
+                    height: 40px;
+                    title := Text { x: 6px; y: 13px; text: @tr("Overview"); font-size: Theme.title-font; font-weight: 700; color: Theme.text; }
+                    if Theme.christmas : Image { x: title.x + title.width + 8px; y: 18px; width: 26px; height: 10px; source: @image-url("../art/holly.svg"); }
+                }
+                if Overview.outdated : Text { text: @tr("The XML cannot be read now. This is what it said last."); font-size: Theme.small; color: Theme.warning; wrap: word-wrap; }
+                Section {
+                    Title { icon: Icons.invoice; text: @tr("Invoice"); }
+                    Rows { rows: Overview.invoice; label-width: root.label-width; room: root.room; }
+                }
+                Section {
+                    Title { icon: Icons.amount; text: @tr("Amounts"); }
+                    Rows { rows: Overview.amounts; label-width: root.label-width; room: root.room; }
+                }
+                Party { icon: Icons.seller; title: @tr("Seller"); card: Overview.seller; label-width: root.label-width; room: root.room; look-up => { Overview.look-up(true); } }
+                Party { icon: Icons.buyer; title: @tr("Buyer"); card: Overview.buyer; label-width: root.label-width; room: root.room; look-up => { Overview.look-up(false); } }
+                Section {
+                    Title { icon: Icons.format; text: @tr("Format and profile"); }
+                    Rows { rows: Overview.format; label-width: root.label-width; room: root.room; }
+                }
+            }
         }
     }
 }

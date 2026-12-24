@@ -9,6 +9,7 @@
 pub mod cii;
 pub mod data;
 pub mod format;
+mod i18n;
 pub mod jx;
 pub mod model;
 pub mod mustache;

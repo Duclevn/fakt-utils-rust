@@ -26,6 +26,7 @@ pub mod registry;
 pub mod sysfonts;
 pub mod encodings;
 pub mod report;
+pub mod target;
 pub mod test_invoice;
 pub mod validate;
 pub mod update_check;

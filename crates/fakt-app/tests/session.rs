@@ -8,6 +8,7 @@ use common::*;
 use fakt_app::{Arrived, Check, Document, Kind, Made, News, NotSaved, Original, Rules, Session, Showing, Task};
 use fakt_core::validate::ValidationProfile;
 use fakt_editor::{Command, Measure};
+use fakt_views::Language;
 use fakt_views::actions::Syntax;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
@@ -75,7 +76,7 @@ impl App {
                 self.s.show(*d);
                 Ok(())
             }
-            News::NotOpened { why, .. } => Err(why),
+            News::NotOpened { why, .. } => Err(why.to_string()),
             _ => panic!("something else arrived"),
         }
     }
@@ -104,7 +105,7 @@ impl App {
     /// Why there is no save to that file.
     fn refusal(&mut self, kind: Kind, to: &Path) -> String {
         match self.prepare(kind, Some(to)) {
-            News::NotSaved(_, NotSaved::Other(why)) => why,
+            News::NotSaved(_, NotSaved::Other(why)) => why.to_string(),
             _ => panic!("it was not refused"),
         }
     }
@@ -122,17 +123,18 @@ impl App {
                 News::Saved(_) | News::NothingToSave => return Ok(()),
                 News::NotSaved(_, NotSaved::Signed) => return Err("signed".into()),
                 News::NotSaved(_, NotSaved::Touched) => return Err("touched".into()),
-                News::NotSaved(_, NotSaved::Other(why)) => return Err(why),
+                News::NotSaved(_, NotSaved::Other(why)) => return Err(why.to_string()),
                 _ => panic!("something else arrived"),
             }
         }
     }
     fn validate(&mut self) {
         self.s.validate();
-        assert!(matches!(self.next(), News::Validated));
+        assert!(matches!(self.next(), News::Validated(_)));
     }
     fn codes(&self) -> Vec<String> {
-        self.s.document().unwrap().findings().unwrap().items.iter().map(|f| f.code.to_string()).collect()
+        let findings = self.s.document().unwrap().findings().unwrap();
+        (0..findings.items.len()).map(|i| findings.issue(i).code.clone()).collect()
     }
 }
 
@@ -144,13 +146,24 @@ fn lines_invoice(lines: usize) -> Vec<u8> {
     .into_bytes()
 }
 
+/// An invoice without its type, which the schema allows and the rules do not.
+fn incomplete_invoice() -> String {
+    let xml = String::from_utf8(ubl("7")).unwrap();
+    let from = xml.find("<cbc:InvoiceTypeCode>").unwrap();
+    let to = xml.find("</cbc:InvoiceTypeCode>").unwrap() + "</cbc:InvoiceTypeCode>".len();
+    xml[..from].to_string() + &xml[to..]
+}
+
 /// A hybrid PDF no rule finds fault with.
 fn invoice_pdf(id: &str) -> Vec<u8> {
+    fakt_core::facturx_pdf::convert_to_facturx(&ubl(id)).unwrap()
+}
+fn ubl(id: &str) -> Vec<u8> {
     use fakt_core::test_invoice::*;
     let (country, format) = (Country::France, Format::FacturxEn16931);
     let day = fakt_core::date::Date::new(2026, 12, 8);
     let invoice = TestInvoice::new(country, format, Process::S1, false, id, day, "", None, country.sample_lines(), vec![]).unwrap();
-    fakt_core::facturx_pdf::convert_to_facturx(&invoice.to_ubl()).unwrap()
+    invoice.to_ubl()
 }
 
 fn embedded(path: &Path) -> String {
@@ -293,8 +306,8 @@ fn what_the_encoding_cannot_hold_is_not_saved() {
     assert!(app.d().is_changed());
     assert_eq!(folder.names(), ["in.xml"]);
     app.s.validate();
-    assert!(matches!(app.next(), News::Validated));
-    assert!(app.d().failure().unwrap().starts_with("Line 2"));
+    assert!(matches!(app.next(), News::Validated(_)));
+    assert!(app.d().failure().unwrap().to_string().starts_with("Line 2"));
     app.write("x");
     assert_eq!(app.d().failure(), None, "that was about another text");
 }
@@ -383,7 +396,11 @@ fn a_result_for_other_rules_does_not_count() {
     assert_eq!(app.d().check(), Check::Current);
     app.s.set_rules(Rules::default());
     assert_eq!(app.d().check(), Check::OutOfDate);
-    assert!(app.s.is_validation_due());
+    assert!(app.d().is_checked_text(), "the text is the same, the rules are not");
+    app.write(" ");
+    assert!(!app.d().is_checked_text());
+    app.command(Command::Undo);
+    assert!(app.d().is_checked_text() && app.s.is_validation_due());
     app.s.set_rules(france);
     assert_eq!(app.d().check(), Check::Current, "these findings were made by these rules");
 }
@@ -415,7 +432,7 @@ fn converting_adds_a_document_made_from_the_text_on_screen() {
     // Half a tag: what the invoice was stays on view, and there is nothing to convert.
     app.write("<");
     app.s.analyze();
-    assert!(matches!(app.next(), News::Analyzed));
+    assert!(matches!(app.next(), News::Analyzed(_)));
     assert!(app.d().facts().is_broken && app.d().facts().analysis.is_some());
     assert!(!app.s.convert(Syntax::Cii));
     app.command(Command::Undo);
@@ -453,7 +470,7 @@ fn what_is_known_of_a_text_is_brought_up_to_date_after_a_switch() {
     app.s.switch(invoice);
     assert!(app.s.is_analysis_due(), "it was not done meanwhile");
     app.s.analyze();
-    assert!(matches!(app.next(), News::Analyzed));
+    assert!(matches!(app.next(), News::Analyzed(_)));
     assert!(!app.s.is_analysis_due());
     app.command(Command::Undo);
     assert!(app.s.is_analysis_due());
@@ -514,7 +531,20 @@ fn a_result_is_not_saved_over_the_invoice_through_a_link() {
     let id = app.d().id();
     assert!(app.s.prepare_save(id, Kind::Invoice, None));
     let News::NotSaved(_, NotSaved::Other(why)) = app.next() else { panic!("the link leads to the open invoice now") };
-    assert!(why.contains("is open in Fakt-utils"), "{why}");
+    assert!(why.to_string().contains("is open in Fakt-utils"), "{why}");
+}
+
+/// As when one folder is mounted at two places: no name tells that they are one file.
+#[test]
+fn a_result_is_not_saved_over_the_invoice_under_another_name() {
+    let folder = Folder::new("result-name");
+    let source = folder.file("in.xml", convertible_invoice_xml("SOURCE"));
+    let other = folder.0.join("other.xml");
+    std::fs::hard_link(&source, &other).unwrap();
+    let mut app = App::new();
+    app.open(&source).unwrap();
+    app.s.add(Document::generated(made("Copy"), "<a>1</a>".into()));
+    assert!(app.refusal(Kind::Invoice, &other).contains("is open in Fakt-utils"));
 }
 
 #[test]
@@ -544,7 +574,7 @@ fn copies_are_files_of_their_own() {
         let to = folder.0.join(to);
         if to.extension().is_some() { app.s.anonymize(false, &to) } else { app.s.anonymize(true, &to) };
         let News::NotConverted(Task::Anonymizing, told) = app.next() else { panic!("{} is taken", to.display()) };
-        assert!(told.contains(why), "{told}");
+        assert!(told.to_string().contains(why), "{told}");
     }
     // Given up, it leaves nothing behind.
     let names = folder.names();
@@ -559,7 +589,7 @@ fn a_test_invoice_is_written_beside_what_is_open() {
     let folder = Folder::new("test-invoice");
     let mut app = App::new();
     assert!(app.s.create_test_invoice(Default::default(), &folder.0.join("test")));
-    let News::Created(created) = app.next() else { panic!("the form is complete as it is") };
+    let News::Created(created, file) = app.next() else { panic!("the form is complete as it is") };
     assert!(app.s.documents().is_empty());
     // Given up, it writes nothing; or it was too late for that, and then it is told.
     let names = folder.names();
@@ -568,6 +598,11 @@ fn a_test_invoice_is_written_beside_what_is_open() {
     assert_eq!(folder.names(), names);
     app.open(&created.path).unwrap();
     assert!(app.d().pdf().is_some(), "France's first format is Factur-X");
+    assert!(app.d().is_of(&file));
+    // Another file under its name has nothing to do with the rules it is checked by.
+    std::fs::write(&created.path, invoice_pdf("OTHER")).unwrap();
+    app.open(&created.path).unwrap();
+    assert!(!app.d().is_of(&file));
 }
 
 #[test]
@@ -584,7 +619,7 @@ fn each_open_document_keeps_its_own_results_and_file() {
     app.s.validate();
     app.s.switch(invoice);
     assert!(!app.s.is_validating());
-    assert!(matches!(app.next(), News::Validated));
+    assert!(matches!(app.next(), News::Validated(_)));
     assert_eq!(app.d().check(), Check::Never);
     app.s.switch(output);
     assert_eq!(app.codes(), ["XML-MALFORMED"]);
@@ -830,6 +865,26 @@ fn the_picture_is_of_the_text_as_it_is_now() {
 }
 
 #[test]
+fn another_language_draws_the_picture_anew() {
+    let folder = Folder::new("language");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", convertible_invoice_xml("LANGUAGE"))).unwrap();
+    app.s.visualize();
+    assert!(matches!(app.next(), News::Visualized));
+    let english = app.d().visual().unwrap().unwrap().clone();
+    app.s.set_language(Language::De);
+    assert!(app.d().visual().is_none(), "the English one is gone");
+    app.s.visualize();
+    let late = app.arrived();
+    app.s.set_language(Language::Fr);
+    assert!(matches!(app.s.accept(late), News::Nothing), "a German one that comes now is not wanted");
+    assert!(app.d().visual().is_none());
+    app.s.visualize();
+    assert!(matches!(app.next(), News::Visualized));
+    assert_ne!(*app.d().visual().unwrap().unwrap(), english);
+}
+
+#[test]
 fn a_life_cycle_message_has_its_own_rules_and_no_picture() {
     let folder = Folder::new("cdar");
     let mut app = App::new();
@@ -842,18 +897,171 @@ fn a_life_cycle_message_has_its_own_rules_and_no_picture() {
     app.command(Command::SelectAll);
     app.write(&cdar_xml());
     app.s.analyze();
-    assert!(matches!(app.next(), News::Analyzed));
+    assert!(matches!(app.next(), News::Analyzed(_)));
     assert_eq!((app.d().showing, app.d().rules().profile, app.d().profile()), (Showing::Xml, ValidationProfile::FranceCtc, "France CTC CDAR"));
     // "Auto" is no choice that would stay when the invoice becomes such a message.
     app.s.set_rules(Rules::default());
     assert_eq!(app.d().rules().profile, ValidationProfile::FranceCtc);
     app.s.analyze();
-    assert!(matches!(app.next(), News::Analyzed));
+    assert!(matches!(app.next(), News::Analyzed(_)));
     assert_eq!(app.d().rules().profile, ValidationProfile::FranceCtc);
     // What the user chose stays, whatever comes to light about the text.
     app.open(&folder.file("3.xml", convertible_invoice_xml("CHOSEN"))).unwrap();
     app.s.set_rules(Rules { profile: ValidationProfile::FranceCtc, ..Rules::default() });
     app.s.analyze();
-    assert!(matches!(app.next(), News::Analyzed));
+    assert!(matches!(app.next(), News::Analyzed(_)));
     assert_eq!(app.d().rules().profile, ValidationProfile::FranceCtc);
+}
+
+// Formatting.
+
+#[test]
+fn formatting_is_one_step_and_keeps_the_caret_and_the_line_ends() {
+    let folder = Folder::new("format");
+    let source = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\r\n<a><b>1</b><c x=\"1\"><d>two words</d></c></a>";
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", source)).unwrap();
+    let at = source.find("words").unwrap();
+    app.d().view.buffer.set_caret(at, false);
+    assert!(app.s.format());
+    assert!(!app.s.format(), "one at a time");
+    assert!(matches!(app.next(), News::Formatted));
+    let d = app.d();
+    let text = d.view.buffer.text().to_string();
+    assert!(text.contains("\r\n   <b>1</b>\r\n   <c x=\"1\">\r\n      <d>two words</d>"), "{text}");
+    assert!(!text.replace("\r\n", "").contains('\n'));
+    assert!(text[d.view.buffer.caret()..].starts_with("words"));
+    assert!(d.is_changed());
+    app.command(Command::Undo);
+    assert_eq!(app.d().view.buffer.text(), source);
+    assert!(!app.d().is_changed());
+    // What is not well-formed stays as it is, and the user hears why.
+    app.write("<");
+    app.s.format();
+    let News::NotConverted(Task::Formatting, why) = app.next() else { panic!("it is broken") };
+    assert!(why.to_string().starts_with("Could not format XML"), "{why}");
+    assert!(why.say(fakt_views::Language::De) != why.to_string());
+}
+
+#[test]
+fn a_formatted_text_goes_nowhere_but_to_the_one_it_was_made_from() {
+    let folder = Folder::new("format-late");
+    let mut app = App::new();
+    let first = folder.file("1.xml", "<a><b/></a>");
+    app.open(&first).unwrap();
+    app.s.format();
+    let late = app.arrived();
+    assert!(app.s.stop_task());
+    app.write("x");
+    assert!(matches!(app.s.accept(late), News::Nothing));
+    assert_eq!(app.d().view.buffer.text(), "x<a><b/></a>");
+    app.command(Command::Undo);
+    app.s.format();
+    let late = app.arrived();
+    app.s.stop_task();
+    app.open(&first).unwrap();
+    assert!(matches!(app.s.accept(late), News::Nothing));
+    assert_eq!(app.d().view.buffer.text(), "<a><b/></a>");
+}
+
+#[test]
+fn a_formatted_utf_16_file_still_says_what_it_is() {
+    let folder = Folder::new("format-16");
+    let source: Vec<u8> = "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-16\"?><a><b>\u{e9}</b></a>".encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", source)).unwrap();
+    app.s.format();
+    assert!(matches!(app.next(), News::Formatted));
+    let out = folder.0.join("out.xml");
+    app.save(Kind::Invoice, Some(&out)).unwrap();
+    app.open(&out).unwrap();
+    assert!(app.d().view.buffer.text().contains("encoding=\"UTF-16\"?>\n<a>\n   <b>\u{e9}</b>"), "{}", app.d().view.buffer.text());
+}
+
+// Missing elements, and one set at a time.
+
+#[test]
+fn a_missing_element_has_its_place_until_the_text_changes() {
+    let folder = Folder::new("missing");
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", incomplete_invoice())).unwrap();
+    app.validate();
+    let missing = |d: &Document| d.findings().unwrap().items.iter().position(|f| f.missing.is_some());
+    let Some(i) = missing(app.d()) else { panic!("{:?}", app.codes()) };
+    assert!(!app.d().view.ghosts().is_empty());
+    assert!(app.d().select(Some(i)));
+    app.write("\n");
+    assert!(app.d().view.ghosts().is_empty() && app.d().place_of(i).is_none());
+    app.command(Command::Undo);
+    assert!(app.d().place_of(i).is_some() && !app.d().view.ghosts().is_empty());
+    let english = app.d().view.ghosts()[0].reason.clone();
+    app.s.set_language(fakt_views::Language::Nl);
+    let dutch = app.d().view.ghosts()[0].reason.clone();
+    assert_ne!(dutch, english);
+
+    // The language changes while the findings are of an earlier text, which then comes back.
+    app.write("\n");
+    app.s.set_language(fakt_views::Language::En);
+    app.command(Command::Undo);
+    assert_eq!(app.d().view.ghosts()[0].reason, english);
+    // It changes while the validation is under way.
+    app.s.set_rules(Rules { profile: ValidationProfile::FranceCtc, version: String::new() });
+    app.s.validate();
+    app.s.set_language(fakt_views::Language::Nl);
+    assert!(matches!(app.next(), News::Validated(_)));
+    assert!(app.d().view.ghosts().iter().any(|g| g.reason == dutch));
+}
+
+#[test]
+fn a_report_names_the_file_as_it_is_called_after_the_save() {
+    let folder = Folder::new("report-name");
+    let mut app = App::new();
+    let named = |app: &mut App| {
+        let report = &app.d().findings().unwrap().report;
+        report.issues().iter().map(|i| i.details.source_location.clone()).filter(|s| !s.is_empty()).collect::<Vec<_>>()
+    };
+    app.open(&folder.file("A.xml", incomplete_invoice())).unwrap();
+    app.validate();
+    assert!(named(&mut app).iter().any(|name| name == "A.xml"), "{:?}", named(&mut app));
+    app.save(Kind::Invoice, Some(&folder.0.join("B.xml"))).unwrap();
+    assert!(app.d().check() == Check::Current && named(&mut app).iter().all(|name| name == "B.xml"), "{:?}", named(&mut app));
+
+    app.open(&folder.file("in.pdf", invoice_pdf("7"))).unwrap();
+    app.change(">7<", ">8<");
+    app.save(Kind::Invoice, Some(&folder.0.join("out.pdf"))).unwrap();
+    assert!(named(&mut app).iter().all(|name| !name.contains(".facturx-save-")), "{:?}", named(&mut app));
+}
+
+#[test]
+fn a_formatted_text_too_large_for_the_editor_is_refused() {
+    let folder = Folder::new("format-large");
+    // Two bytes a letter, and three blanks before every element.
+    let source: Vec<u8> = format!("\u{feff}<a>{}</a>", "<b/>".repeat(1_100_000)).encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let mut app = App::new();
+    app.open(&folder.file("in.xml", source)).unwrap();
+    let before = app.d().view.buffer.text().len();
+    app.s.format();
+    assert!(matches!(app.next(), News::NotConverted(Task::Formatting, _)));
+    assert_eq!((app.d().view.buffer.text().len(), app.d().is_changed()), (before, false));
+}
+
+#[test]
+fn a_filter_lists_one_set() {
+    let folder = Folder::new("filter");
+    let mut app = App::new();
+    let long = format!("<cbc:ID>{}</cbc:ID>", "x".repeat(60));
+    app.open(&folder.file("in.xml", incomplete_invoice().replacen("<cbc:ID>7</cbc:ID>", &long, 1))).unwrap();
+    app.s.set_rules(Rules { profile: ValidationProfile::FranceCtc, version: String::new() });
+    app.validate();
+    let d = app.d();
+    let sets: Vec<_> = d.findings().unwrap().sets.iter().map(|s| (s.group.set, s.items.clone())).collect();
+    assert!(sets.len() > 1, "{sets:?}");
+    let (set, items) = sets[1].clone();
+    d.set_filter(Some(set));
+    assert_eq!((d.listed(), d.step(true), d.step(false)), (items.clone(), Some(items.start), Some(items.end - 1)));
+    d.select(Some(items.end - 1));
+    assert_eq!(d.step(true), Some(items.start), "around its end");
+    // A finding of another set is not hidden when it is asked for.
+    d.select(Some(sets[0].1.start));
+    assert_eq!(d.filter(), None);
 }

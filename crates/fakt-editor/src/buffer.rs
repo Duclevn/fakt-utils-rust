@@ -592,6 +592,18 @@ impl Buffer {
     pub fn next_visible(&self, r: usize) -> usize {
         self.folds.binary_search_by(|f| f.start.cmp(&(r + 1))).map_or(r + 1, |i| self.folds[i].end)
     }
+    /// How many rows show down to each of these rows, which are in order; nothing where a fold begins below the
+    /// row, or hides it.
+    pub(crate) fn shown_down_to(&self, rows: impl Iterator<Item = usize>) -> Vec<Option<usize>> {
+        let (mut folds, mut hidden) = (self.folds.iter().peekable(), 0);
+        rows.map(|r| {
+            while let Some(f) = folds.next_if(|f| f.end <= r) {
+                hidden += f.len();
+            }
+            folds.peek().is_none_or(|f| f.start > r + 1).then_some(r + 1 - hidden)
+        })
+        .collect()
+    }
     /// Whether the element that starts on row `r` is folded.
     pub fn folded(&self, r: usize) -> bool {
         self.folds.binary_search_by(|f| f.start.cmp(&(r + 1))).is_ok()
@@ -619,15 +631,34 @@ impl Buffer {
         if self.folded(r) || self.fold_range(r).is_some() {
             return Some(r);
         }
+        self.around(r).filter(|r| self.fold_range(*r).is_some())
+    }
+    /// The row on which the element around the one on row `r` starts.
+    fn around(&self, r: usize) -> Option<usize> {
         let mut needed = xml::balance(self.states[r], self.row(r)).1.max(1);
         for i in (0..r).rev() {
             let (opened, ended) = xml::balance(self.states[i], self.row(i));
             if opened >= needed {
-                return self.fold_range(i).map(|_| i);
+                return Some(i);
             }
             needed = needed - opened + ended;
         }
         None
+    }
+    /// Folds the innermost element around the caret that is not folded yet: again and again, further out.
+    pub fn fold_at_caret(&mut self) {
+        let mut row = Some(self.row_at(self.caret));
+        while let Some(r) = row {
+            if !self.folded(r) && self.fold_range(r).is_some() {
+                return self.fold(r);
+            }
+            row = self.around(r);
+        }
+    }
+    /// Whether a fold hides the place `at`.
+    pub fn is_hidden(&self, at: usize) -> bool {
+        let r = self.row_at(at.min(self.text.len()));
+        self.folds.iter().any(|f| f.contains(&r))
     }
     pub fn fold(&mut self, r: usize) {
         if self.folded(r) {
@@ -924,9 +955,20 @@ mod tests {
         assert_eq!(b.visible_rows(), 6);
         b.set_caret(b.row_start(3), false);
         assert_eq!(b.visible_rows(), 8, "the caret opens its fold");
+        // Again, from inside: the next one around it.
+        b.unfold_all();
+        b.set_caret(b.row_start(3), false);
+        b.fold_at_caret();
+        assert!(b.folded(1) && !b.folded(0) && b.is_hidden(b.row_start(3)) && !b.is_hidden(b.row_start(1)));
+        b.fold_at_caret();
+        assert!(b.folded(0) && b.is_hidden(b.row_start(1)));
+        b.fold_at_caret();
+        assert!(b.folded(0));
+        b.unfold_all();
         assert_eq!(b.fold_owner(3), Some(1));
         assert_eq!(b.fold_owner(4), Some(1));
         assert_eq!(b.fold_owner(8), Some(0));
+        b.set_caret(b.row_start(3), false);
         b.fold(1);
         assert_eq!(b.caret, b.row_range(1).end, "a caret in hidden rows goes to the start tag");
     }

@@ -2,7 +2,7 @@
 
 use crate::app::App;
 use crate::rows::fill;
-use crate::{About, AboutFact, LibraryRow, Page, ReleaseView, clipboard, words};
+use crate::{About, AboutFact, LibraryRow, Page, ReleaseView, clipboard};
 use fakt_views::change_log;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -10,8 +10,8 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 const CRATES: &str = include_str!("../libraries.tsv");
 /// What else ships inside the program, and comes from others.
 const OTHERS: [[&str; 3]; 4] = [
-    ["Cascadia Mono, font", "", "OFL-1.1"],
-    ["Source Sans Pro, font", "", "OFL-1.1"],
+    ["Cascadia Mono", "", "OFL-1.1"],
+    ["Source Sans Pro", "", "OFL-1.1"],
     ["PDFium fonts, in hayro-font", "", "BSD-3-Clause"],
     ["Adobe character maps, in hayro-cmap", "", "BSD-3-Clause"],
 ];
@@ -29,33 +29,45 @@ fn version_of(library: &str) -> &'static str {
 
 impl App {
     pub fn open_about(self: &std::rc::Rc<Self>) {
-        let lang = self.language;
         let global = self.ui.global::<About>();
         if global.get_version().is_empty() {
-            global.set_version(fakt_core::DISPLAY_VERSION.into());
-            let system = match std::env::consts::OS {
-                "windows" => "Windows",
-                "macos" => "macOS",
-                "linux" => "Linux",
-                other => other,
-            };
-            global.set_runtime(slint::format!("{system} {}, Rust {}, Slint {}", std::env::consts::ARCH, env!("FAKT_RUST"), version_of("slint")));
-            let releases = change_log::load().into_iter().map(|r| {
-                let changes = r.changes.into_iter().map(|c| AboutFact { name: c.title.into(), text: c.description.into() }).collect::<Vec<_>>();
-                ReleaseView { version: r.version.into(), changes: ModelRc::new(VecModel::from(changes)) }
-            });
-            global.set_releases(ModelRc::new(VecModel::from(releases.collect::<Vec<_>>())));
-            global.set_note(lang.format("the.libraries.bundled.in.format", &["Fakt-utils", fakt_core::DISPLAY_VERSION]).into());
-            global.set_font_licence(include_str!("../fonts/CascadiaMono-LICENSE.txt").into());
+            self.fill_about();
         }
         global.set_filter_text(SharedString::default());
         self.filter_libraries("");
         self.open_page(Page::About);
-        self.ui.set_status(lang.text("about.is.open.esc.closes.it").into());
+        self.ui.set_status(self.language().text("about.is.open.esc.closes.it").into());
+    }
+
+    fn fill_about(&self) {
+        let (lang, global) = (self.language(), self.ui.global::<About>());
+        global.set_version(fakt_core::DISPLAY_VERSION.into());
+        let system = match std::env::consts::OS {
+            "windows" => "Windows",
+            "macos" => "macOS",
+            "linux" => "Linux",
+            other => other,
+        };
+        global.set_runtime(slint::format!("{system} {}, Rust {}, Slint {}", std::env::consts::ARCH, env!("FAKT_RUST"), version_of("slint")));
+        let releases = change_log::load().into_iter().map(|r| {
+            let changes = r.changes.into_iter().map(|c| AboutFact { name: c.title.into(), text: c.description.into() }).collect::<Vec<_>>();
+            ReleaseView { version: r.version.into(), changes: ModelRc::new(VecModel::from(changes)) }
+        });
+        global.set_releases(ModelRc::new(VecModel::from(releases.collect::<Vec<_>>())));
+        global.set_note(lang.format("the.libraries.bundled.in.format", &["Fakt-utils", fakt_core::DISPLAY_VERSION]).into());
+        global.set_font_licence(include_str!("../fonts/CascadiaMono-LICENSE.txt").into());
+    }
+
+    pub fn translate_about(&self) {
+        let global = self.ui.global::<About>();
+        if !global.get_version().is_empty() {
+            self.fill_about();
+            self.filter_libraries(&global.get_filter_text());
+        }
     }
 
     pub fn filter_libraries(&self, text: &str) {
-        let (lang, text) = (self.language, text.trim().to_lowercase());
+        let (lang, text) = (self.language(), text.trim().to_lowercase());
         let global = self.ui.global::<About>();
         let found: Vec<LibraryRow> = libraries()
             .filter(|l| l.iter().any(|part| part.to_lowercase().contains(&text)))
@@ -70,7 +82,7 @@ impl App {
         let lines: Vec<String> = libraries().map(|l| l.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\t")).collect();
         let is_copied = clipboard::copy(self.ui.window(), &lines.join("\n"));
         if !is_copied {
-            self.ui.set_status(SharedString::from(words::NOT_COPIED));
+            self.ui.set_status(self.language().text("app.not.copied").into());
         }
         is_copied
     }

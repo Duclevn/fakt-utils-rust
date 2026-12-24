@@ -109,10 +109,11 @@ fn state(app: &App) -> String {
         };
         let near = format!("{}|{}", &line[cut(at.saturating_sub(40))..at], &line[at..cut((at + 40).min(line.len()))]);
         format!(
-            "bytes={} rows={} shown={} caret=[{near}] selected={:?} marks={} composing={} path={}",
+            "bytes={} rows={} shown={} ghosts={} caret=[{near}] selected={:?} marks={} composing={} path={}",
             b.text().len(),
             b.row_count(),
             b.visible_rows(),
+            d.view.ghosts().len(),
             b.selection(),
             b.marks().len(),
             d.view.is_composing(),
@@ -139,7 +140,8 @@ fn state(app: &App) -> String {
     let more = {
         let state = app.state.borrow();
         let tabs: Vec<String> = ui.get_tabs().iter().map(|t| format!("{}{}", t.title, if t.changed_text { "*" } else { "" })).collect();
-        format!("page-open={:?} lookup={} palette={} menu={:?} tabs={tabs:?} tab={} drawer={} task={} looking={} searching={} details={:?}", ui.get_page(), ui.get_lookup_open(), ui.get_palette_open(), ui.get_menu(), ui.get_tab(), ui.get_drawer_open(), state.session.task().is_some(), state.lookups.is_looking_up(), state.lookups.is_searching(), ui.get_question_details())
+        let look = app.look();
+        format!("theme={:?} snow={} zoom={} text-zoom={} language={} rules={:?} rules-chosen={:?} versions={:?} version={} sets={:?} set={} maximized={} in-list={} own-title={} moving={} page-open={:?} lookup={} palette={} menu={:?} tabs={tabs:?} tab={} drawer={} task={} looking={} searching={} details={:?}", look.theme, look.snow, look.zoom, state.painter.zoom(), app.language().code(), ui.get_rules(), ui.get_rules_chosen(), ui.get_versions().iter().collect::<Vec<_>>(), ui.get_version(), ui.get_sets().iter().collect::<Vec<_>>(), ui.get_set(), ui.get_results_maximized(), (ui.get_finding_row() >= 0), ui.get_own_title(), app.glide.is_on(), ui.get_page(), ui.get_lookup_open(), ui.get_palette_open(), ui.get_menu(), ui.get_tab(), ui.get_drawer_open(), state.session.task().is_some(), state.lookups.is_looking_up(), state.lookups.is_searching(), ui.get_question_details())
     };
     let text = more + " " + &format!(
         "showing={:?} profile={:?} waiting={:?} status={:?} page={} count={} page-zoom={:?} message={:?} tiles={tiles} pixels={pixels} done={done} question={question} title={:?} says={:?} {}",
@@ -286,6 +288,28 @@ fn run(app: &Rc<App>, line: &str) {
             "palette" => Action::Palette,
             "updates" => Action::Updates,
             "close-page" => Action::ClosePage,
+            "auto" => Action::ValidateAuto,
+            "france" => Action::ValidateFrance,
+            "rule-set" => Action::RuleSet,
+            "fold" => Action::Fold,
+            "unfold" => Action::Unfold,
+            "format" => Action::PrettyPrint,
+            "copy-xml" => Action::CopyXml,
+            "copy-report" => Action::CopyReport,
+            "maximize" => Action::MaximizeResults,
+            "larger" => Action::Larger,
+            "smaller" => Action::Smaller,
+            "usual-size" => Action::UsualSize,
+            "light" => Action::Light,
+            "dark" => Action::Dark,
+            "dimmed" => Action::Dimmed,
+            "christmas" => Action::Christmas,
+            "snow" => Action::FallingSnow,
+            "en" => Action::English,
+            "fr" => Action::French,
+            "de" => Action::German,
+            "es" => Action::Spanish,
+            "nl" => Action::Dutch,
             _ => return say("?"),
         }),
         "answer" => ui.invoke_answer(match rest {
@@ -411,6 +435,12 @@ fn run(app: &Rc<App>, line: &str) {
             ui.window().dispatch_event(WindowEvent::PointerPressed { position, button });
             ui.window().dispatch_event(WindowEvent::PointerReleased { position, button });
         }
+        // Moves the pointer, and tells what a row of the text then says beside its number.
+        "hover" => {
+            let n = numbers();
+            ui.window().dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(n[0], n[1]) });
+        }
+        "tip" => return say(&format!("tip {:?}", ui.get_gutter_tip().as_str())),
         "gutter" => {
             let n = numbers();
             ui.invoke_gutter_press(n[0], n[1] > 0.);
@@ -433,7 +463,21 @@ fn run(app: &Rc<App>, line: &str) {
             ui.invoke_find_replace(true);
         }
         "choose" => ui.invoke_choose_finding(rest.parse().unwrap_or(0)),
+        "version" => ui.invoke_choose_version(rest.parse().unwrap_or(0)),
+        "set" => ui.invoke_choose_set(rest.parse().unwrap_or(0)),
+        "focused" => {
+            app.christmas.set_focused(rest == "yes");
+            app.decorate();
+        }
         "drawer" => ui.set_drawer_open(rest == "open"),
+        // Where the text is, and a menu's entries with their keys and why they cannot be used.
+        "top" => return say(&format!("top {:.1}", ui.get_first() as f32 * ui.get_line_height() + ui.get_shift())),
+        "menu" => {
+            let entries: Vec<String> = ui.get_menu_entries().iter().map(|e| format!("{}{}{}", e.text, if e.enabled { "" } else { " [off]" }, if e.marked { " [x]" } else { "" })).collect();
+            return say(&format!("menu {:?} {entries:?}", ui.get_menu()));
+        }
+        #[cfg(windows)]
+        "dpi" => crate::frame::tell_dpi(&ui, rest.parse().unwrap_or(96)),
         "size" => {
             let n = numbers();
             ui.window().set_size(slint::LogicalSize::new(n[0], n[1]));
@@ -445,6 +489,9 @@ fn run(app: &Rc<App>, line: &str) {
             std::thread::sleep(Duration::from_millis(rest.parse().unwrap_or(0)));
         }
         "state" => return say(&state(app)),
+        "clipboard" => return say(&format!("{:?}", crate::clipboard::paste(ui.window()).unwrap_or_default())),
+        // `\r` and `\n` in it stand for line ends.
+        "clipboard-set" => crate::clipboard::system::write(ui.window(), &rest.replace("\\r", "\r").replace("\\n", "\n")),
         "text" => return say(&app.with_document(|d| format!("{:?}", d.view.buffer.text())).unwrap_or_default()),
         "sizes" => {
             return say(&format!("scale {} window {:?} text {} x {} line {}", ui.window().scale_factor(), ui.window().size(), ui.get_text_width(), ui.get_text_height(), ui.get_line_height()));

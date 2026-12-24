@@ -144,12 +144,14 @@ pub fn copy_report(
     let body = validation::format_validation_details(lang, report);
     match outdated_reason {
         None => body,
-        Some(reason) => core_messages::format(
-            lang,
-            "out.of.date.format",
-            &[reason, if cfg!(windows) { "\r\n" } else { "\n" }, &body],
-        ),
+        Some(reason) => out_of_date(lang, reason, &body),
     }
+}
+
+/// What a finding or a report says once the text or the rules have changed, with the reason before it.
+pub fn out_of_date(lang: Language, reason: &str, body: &str) -> String {
+    let new_line = if cfg!(windows) { "\r\n" } else { "\n" };
+    core_messages::format(lang, "out.of.date.format", &[reason, new_line, body])
 }
 
 #[cfg(test)]

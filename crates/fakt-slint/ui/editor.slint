@@ -1,5 +1,6 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { SlateButton, FlatButton, SlateField, SlateScrollBar, Action } from "controls.slint";
+import { SlateButton, SlateField, SlateScrollBar, Action, Hint } from "controls.slint";
+import { FindingView, FindingCard } from "finding.slint";
 
 export enum RowFold { none, open, closed }
 
@@ -20,161 +21,43 @@ export struct EditorRow {
     selected-x: length,
     selected-width: length,
     marked: [RowPart],
-}
-
-export struct FindingView {
-    code: string,
-    error: bool,
-    // "Error · Invoice profile rules"
-    kind: string,
-    position: string,
-    message: string,
-    element: string,
-    guidance: string,
-    // Why it has no place in the text; empty when it has one.
-    no-place: string,
-    summary: string,
-    test: string,
-    context: string,
-    artefact: string,
-    source: string,
-    role: string,
-}
-
-component Fact inherits HorizontalLayout {
-    in property <string> name;
-    in property <string> value;
-    spacing: 10px;
-    Text { width: 130px; text: root.name; color: Theme.text-soft; font-size: 12px; }
-    Text { text: root.value; color: Theme.text; font-size: 12px; wrap: word-wrap; horizontal-stretch: 1; }
-}
-
-component FindingCard inherits Rectangle {
-    in property <FindingView> finding;
-    in property <bool> out-of-date;
-    in property <length> notch-x: 22px;
-    in property <bool> above;
-    in property <length> most-height;
-    in-out property <bool> details;
-    callback run(Action);
-    property <color> ink: root.finding.error ? Theme.error : Theme.finding-warning;
-
-    height: min(body.preferred-height, root.most-height);
-    background: Theme.finding;
-    border-radius: 12px;
-    drop-shadow-blur: 22px;
-    drop-shadow-offset-y: 7px;
-    drop-shadow-color: #10182852;
-    accessible-role: groupbox;
-    accessible-label: root.finding.code + ", " + root.finding.kind + ", " + root.finding.position + ". " + root.finding.message;
-
-    // Clicks and the wheel on the card are not for the text under it.
-    TouchArea { }
-    if root.finding.no-place == "" : Path {
-        x: root.notch-x;
-        y: root.above ? root.height : -8px;
-        width: 16px;
-        height: 8px;
-        viewbox-width: 16;
-        viewbox-height: 8;
-        commands: root.above ? "M 0 0 L 16 0 L 8 8 Z" : "M 0 8 L 16 8 L 8 0 Z";
-        fill: Theme.finding;
-    }
-    Rectangle {
-        clip: true;
-        border-radius: 12px;
-        Rectangle { x: 0; width: 4px; background: root.finding.error ? Theme.finding-error-bar : Theme.finding-warning-bar; }
-        body := VerticalLayout {
-            y: 0;
-            padding: 8px;
-            padding-left: 16px;
-            padding-bottom: 10px;
-            spacing: 6px;
-            HorizontalLayout {
-                spacing: 8px;
-                VerticalLayout {
-                    alignment: center;
-                    Icon { commands: root.finding.error ? Icons.error : Icons.warning; fill: root.ink; }
-                }
-                Text { text: root.finding.code; font-weight: 700; color: root.ink; vertical-alignment: center; overflow: elide; }
-                Text {
-                    text: root.out-of-date ? @tr("{} · out of date, the element may have moved", root.finding.kind) : root.finding.kind;
-                    font-size: 12px;
-                    color: Theme.text-soft;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-                FlatButton { icon: Icons.up; icon-size: 14px; label: @tr("Previous finding (Shift+F8)"); clicked => { root.run(Action.previous-finding); } }
-                Text { text: root.finding.position; font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
-                FlatButton { icon: Icons.down; icon-size: 14px; label: @tr("Next finding (F8)"); clicked => { root.run(Action.next-finding); } }
-                FlatButton { icon: Icons.close; icon-size: 14px; label: @tr("Close (Esc)"); clicked => { root.run(Action.close-finding); } }
-            }
-            Text { text: root.finding.message; color: Theme.text; wrap: word-wrap; }
-            if root.finding.no-place != "" : Text { text: root.finding.no-place; font-size: 12px; color: Theme.text-soft; wrap: word-wrap; }
-            if root.finding.element != "" : HorizontalLayout {
-                spacing: 8px;
-                Text { text: @tr("Element"); font-size: 12px; color: Theme.text-soft; vertical-alignment: center; }
-                Text { text: root.finding.element; font-size: 12px; font-family: Theme.mono-font; color: Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-            }
-            if root.finding.guidance != "" : Text { text: @tr("Expected / allowed values: {}", root.finding.guidance); font-size: 12px; color: Theme.text; wrap: word-wrap; }
-            HorizontalLayout {
-                spacing: 8px;
-                FlatButton {
-                    icon: root.details ? Icons.down : Icons.next;
-                    icon-size: 14px;
-                    text: @tr("Technical details");
-                    pad: 4px;
-                    clicked => { root.details = !root.details; }
-                }
-                Text {
-                    text: root.details ? "" : root.finding.summary;
-                    font-size: 12px;
-                    color: Theme.text-soft;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                }
-                FlatButton { icon: Icons.copy; icon-size: 14px; text: @tr("Copy"); pad: 6px; clicked => { root.run(Action.copy-finding); } }
-            }
-            if root.details : VerticalLayout {
-                spacing: 4px;
-                if root.finding.test != "" : Fact { name: @tr("Validator test"); value: root.finding.test; }
-                if root.finding.artefact != "" : Fact { name: @tr("Rule artefact"); value: root.finding.artefact; }
-                if root.finding.context != "" : Fact { name: @tr("Context"); value: root.finding.context; }
-                if root.finding.source != "" : Fact { name: @tr("Source document"); value: root.finding.source; }
-                if root.finding.role != "" : Fact { name: @tr("Validator flag / role"); value: root.finding.role; }
-            }
-        }
-    }
+    // The row stands for an element that is missing: its tag, and which rule wants it.
+    ghost: bool,
+    ghost-tag: string,
+    ghost-reason: string,
+    // The row belongs to the element something is missing from: 1 for a warning, 2 for an error.
+    scope: int,
 }
 
 component FindBar inherits Rectangle {
     in-out property <string> what;
     in-out property <string> with;
     in property <string> status;
-    in property <bool> replacing;
+    in-out property <bool> replacing;
     callback edited;
     callback step(bool);
     callback replace(bool);
     callback left;
     public function take-focus() { what-field.take-focus(); }
 
-    width: 400px;
+    in property <length> room: 500px;
+    width: min(500px, root.room);
     height: rows.preferred-height;
     background: Theme.find-ground;
-    border-radius: 8px;
+    border-radius: Theme.card-corner;
     border-width: 1px;
     border-color: Theme.find-edge;
     drop-shadow-blur: 12px;
     drop-shadow-offset-y: 3px;
-    drop-shadow-color: #00000050;
+    drop-shadow-color: Theme.card-shadow;
     TouchArea { }
     rows := VerticalLayout {
-        padding: 6px;
-        spacing: 5px;
+        padding: 9px;
+        padding-right: 11px;
+        spacing: 6px;
         HorizontalLayout {
-            spacing: 4px;
+            spacing: 8px;
+            SlateButton { width: 34px; icon: root.replacing ? Icons.down : Icons.next; icon-size: 18px; label: @tr("Replace"); accessible-expandable: true; accessible-expanded: root.replacing; clicked => { root.replacing = !root.replacing; } }
             what-field := SlateField {
                 horizontal-stretch: 1;
                 placeholder: @tr("Find");
@@ -183,36 +66,41 @@ component FindBar inherits Rectangle {
                 entered(back) => { root.step(!back); }
                 left => { root.left(); }
             }
-            Text { width: 74px; text: root.status; font-size: 12px; color: Theme.slate-soft; vertical-alignment: center; horizontal-alignment: center; overflow: elide; }
-            SlateButton { icon: Icons.up; label: @tr("Previous match (Shift+Enter)"); clicked => { root.step(false); } }
-            SlateButton { icon: Icons.down; label: @tr("Next match (Enter)"); clicked => { root.step(true); } }
-            SlateButton { icon: Icons.close; icon-size: 14px; label: @tr("Close (Esc)"); clicked => { root.left(); } }
+            Text { min-width: self.preferred-width; horizontal-stretch: 0; text: root.status; color: Theme.card-soft; vertical-alignment: center; horizontal-alignment: right; }
+            SlateButton { width: 34px; icon: Icons.up; icon-size: 18px; label: @tr("Previous match (Shift+Enter)"); clicked => { root.step(false); } }
+            SlateButton { width: 34px; icon: Icons.down; icon-size: 18px; label: @tr("Next match (Enter)"); clicked => { root.step(true); } }
+            SlateButton { width: 34px; icon: Icons.close; icon-size: 18px; label: @tr("Close (Esc)"); clicked => { root.left(); } }
         }
         if root.replacing : HorizontalLayout {
-            spacing: 4px;
+            padding-left: 42px;
+            spacing: 8px;
+            // Under the other one; narrower where the words beside it need the room.
             SlateField {
-                horizontal-stretch: 1;
+                min-width: 60px;
+                preferred-width: what-field.width;
+                horizontal-stretch: 0;
                 placeholder: @tr("Replace");
                 text <=> root.with;
                 entered(back) => { root.replace(false); }
                 left => { root.left(); }
             }
-            SlateButton { text: @tr("Replace"); label: @tr("Replace this match"); clicked => { root.replace(false); } }
-            SlateButton { text: @tr("Replace all"); clicked => { root.replace(true); } }
+            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace"); label: @tr("Replace this match"); clicked => { root.replace(false); } }
+            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace all"); clicked => { root.replace(true); } }
+            Rectangle { horizontal-stretch: 1; }
         }
     }
 }
 
 export component XmlEditor inherits Rectangle {
     in property <length> font-size: 12.6px;
-    in property <length> line-height: 18px;
+    in property <length> line-height: 17px;
 
     // What the program computed to be on screen.
     in property <[EditorRow]> rows;
     in property <int> first;
     in property <length> shift;
     in property <length> left;
-    in property <length> gutter: 60px;
+    in property <length> gutter: 68.5px;
     in property <int> caret-view: -1;
     in property <length> caret-x;
     in property <bool> composing;
@@ -227,7 +115,8 @@ export component XmlEditor inherits Rectangle {
 
     in property <FindingView> finding;
     in property <bool> finding-shown;
-    in property <bool> out-of-date;
+    // Open in one card, open in all.
+    in-out property <bool> details;
     // The row of the shown finding; -1 when it has none in sight of the folds.
     in property <int> finding-view: -1;
     in property <length> finding-x;
@@ -241,7 +130,7 @@ export component XmlEditor inherits Rectangle {
     // Rust asks here how wide a text is; it is not on screen.
     in property <string> probe;
     out property <length> probe-width: probe-text.preferred-width;
-    out property <length> text-width: max(0px, pane.width - root.gutter - 14px);
+    out property <length> text-width: max(0px, pane.width - root.gutter - 16px);
     out property <length> text-height: max(0px, pane.height);
     out property <bool> text-focused: input.has-focus;
     out property <length> finding-height: card.height;
@@ -255,6 +144,11 @@ export component XmlEditor inherits Rectangle {
     // Puts the caret there, unless that is in the selected text.
     callback right-press(length, length);
     callback gutter-press(length, bool);
+    // The pointer rests on a row's number, or on none (-1): what was found there goes to `gutter-tip`.
+    callback gutter-hover(int, length);
+    in property <string> gutter-tip;
+    // The marks are of the text before its last change.
+    in property <bool> marks-old;
     callback fold(int);
     // The right button, in the window's own coordinates.
     callback menu(length, length);
@@ -281,7 +175,8 @@ export component XmlEditor inherits Rectangle {
     // The caret shows at once and blinks from here on.
     public function awake() {
         root.caret-on = true;
-        blink.restart();
+        // Started again it would run without the focus too.
+        if input.has-focus { blink.restart(); }
     }
     property <bool> caret-on: true;
 
@@ -306,11 +201,13 @@ export component XmlEditor inherits Rectangle {
         clip: true;
         pure function y-of(view: int) -> length { return (view - root.first) * root.line-height - root.shift; }
 
-        if root.caret-view >= 0 : Rectangle { y: pane.y-of(root.caret-view); height: root.line-height; background: Theme.caret-row; }
         if root.finding-shown && root.finding-view >= 0 : Rectangle {
-            y: pane.y-of(root.finding-view);
-            height: root.line-height;
-            background: root.finding.error ? Theme.error-band : Theme.warning-band;
+            // The first row has the room above it too.
+            y: root.finding-view == 0 ? min(0px, self.end - root.line-height) : self.end - root.line-height;
+            height: self.end - self.y;
+            property <length> end: pane.y-of(root.finding-view) + root.line-height;
+            background: root.finding.error ? Theme.error-line : Theme.warning-line;
+            if Theme.contrast : Rectangle { x: -1px; width: parent.width + 2px; border-width: 1px; border-color: Theme.cream; }
         }
 
         text-area := Rectangle {
@@ -321,8 +218,24 @@ export component XmlEditor inherits Rectangle {
                 y: pane.y-of(row.view);
                 height: root.line-height;
                 visible: row.view >= 0;
+                if row.ghost : Rectangle {
+                    background: row.level == 2 ? Theme.ghost-error-ground : Theme.ghost-warning-ground;
+                    accessible-role: text;
+                    accessible-label: @tr("Missing: {}", row.ghost-tag) + ". " + row.ghost-reason;
+                    missing := Rectangle {
+                        x: row.x - root.left;
+                        y: 1px;
+                        width: missing-tag.preferred-width + 8px;
+                        height: root.line-height - 2px;
+                        border-radius: 3px;
+                        border-width: 1px;
+                        border-color: row.level == 2 ? Theme.mark-error : Theme.dots-warning;
+                        missing-tag := Text { x: 4px; text: row.ghost-tag; font-family: Theme.mono-font; font-size: root.font-size; font-italic: true; color: row.level == 2 ? Theme.ghost-error : Theme.ghost-warning; vertical-alignment: center; accessible-role: none; }
+                    }
+                    Text { x: missing.x + missing.width + 8px; text: row.ghost-reason; font-family: Theme.mono-font; font-size: root.font-size * 0.85; color: row.level == 2 ? Theme.ghost-error : Theme.ghost-warning; vertical-alignment: center; accessible-role: none; }
+                }
                 if row.selected-width > 0 : Rectangle { x: row.selected-x - root.left; width: row.selected-width; background: Theme.selection; }
-                if !(root.composing && row.view == root.caret-view) : StyledText {
+                if !row.ghost && !(root.composing && row.view == root.caret-view) : StyledText {
                     x: row.x - root.left;
                     width: 20000px;
                     height: root.line-height;
@@ -335,12 +248,18 @@ export component XmlEditor inherits Rectangle {
                     // The caret's row is the input's to tell.
                     accessible-label: row.view == root.caret-view ? "" : row.plain;
                 }
-                for part in row.marked : Rectangle {
-                    x: part.x - root.left;
-                    y: root.line-height - 2px;
-                    width: part.width;
-                    height: 1px;
-                    background: part.error ? Theme.slate-error : Theme.slate-warning;
+                // Dots under the place of the finding on screen.
+                for part in row.marked : place := Rectangle {
+                    property <int> cut: floor(max(0px, root.left - part.x) / 4.5px);
+                    for i in root.finding-shown && row.view == root.finding-view && part.x == root.finding-x ? min(400, floor(min(part.width - place.cut * 4.5px, text-area.width) / 4.5px) + 1) : 0 : Rectangle {
+                        x: part.x + (place.cut + i) * 4.5px - root.left - 0.9px;
+                        y: root.line-height - 2.9px;
+                        width: 1.8px;
+                        height: 1.8px;
+                        border-radius: 0.9px;
+                        background: part.error ? Theme.mark-error : Theme.dots-warning;
+                        opacity: 0.85;
+                    }
                 }
             }
 
@@ -388,31 +307,43 @@ export component XmlEditor inherits Rectangle {
             width: root.gutter;
             height: root.line-height;
             visible: row.view >= 0;
+            if row.ghost : Rectangle { background: row.level == 2 ? Theme.ghost-error-ground : Theme.ghost-warning-ground; }
+            if row.ghost || row.scope > 0 : Rectangle {
+                x: parent.width - 6px;
+                width: 2px;
+                background: row.ghost ? (row.level == 2 ? Theme.mark-error : Theme.dots-warning) : row.scope == 2 ? Theme.ghost-error-edge : Theme.dots-warning;
+            }
             if row.level > 0 && row.line != "" : Rectangle {
                 x: 0;
-                width: 3px;
-                background: row.level == 2 ? Theme.slate-error : Theme.slate-warning;
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: root.marks-old ? transparent : row.level == 2 ? Theme.mark-error : Theme.mark-warning;
+                border-width: root.marks-old ? 1.5px : 0px;
+                border-color: Theme.mark-stale;
             }
             Text {
                 x: 0;
-                width: parent.width - 20px;
+                width: parent.width - 26.4px;
                 text: row.line;
                 horizontal-alignment: right;
                 vertical-alignment: center;
                 font-family: Theme.mono-font;
                 font-size: root.font-size;
-                color: row.level == 2 ? Theme.slate-error : row.level == 1 ? Theme.slate-warning : Theme.slate-soft;
+                color: Theme.card-soft;
                 accessible-role: none;
             }
             if row.fold != RowFold.none : Path {
-                x: parent.width - 15px;
+                property <bool> closed: row.fold == RowFold.closed;
+                x: parent.width - 13px - self.width / 2;
                 y: (parent.height - self.height) / 2;
-                width: 8px;
-                height: 8px;
-                viewbox-width: 8;
-                viewbox-height: 8;
-                commands: row.fold == RowFold.closed ? "M 2 0 L 6 4 L 2 8 Z" : "M 0 2 L 8 2 L 4 6 Z";
-                fill: Theme.slate-soft;
+                width: root.font-size * (self.closed ? 0.4 : 0.667);
+                height: root.font-size * (self.closed ? 0.667 : 0.4);
+                viewbox-width: self.closed ? 6 : 10;
+                viewbox-height: self.closed ? 10 : 6;
+                commands: self.closed ? "M1 0 L0 1 L4 5 L0 9 L1 10 L6 5 Z" : "M0 1 L1 0 L5 4 L9 0 L10 1 L5 6 Z";
+                stroke-width: 0px;
+                fill: touch.mouse-x >= root.gutter - 22px && touch.mouse-x < root.gutter && touch.has-hover && touch.mouse-y >= pane.y-of(row.view) && touch.mouse-y < pane.y-of(row.view + 1) ? Theme.cream : Theme.card-soft;
                 accessible-role: button;
                 accessible-label: row.fold == RowFold.closed ? @tr("Expand the element on line {}", row.line) : @tr("Collapse the element on line {}", row.line);
                 accessible-action-default => { root.fold(row.view); }
@@ -420,17 +351,19 @@ export component XmlEditor inherits Rectangle {
         }
 
         touch := TouchArea {
-            width: parent.width - 14px;
+            width: parent.width - 16px;
             mouse-cursor: self.mouse-x < root.gutter ? default : text;
             property <bool> in-text;
+            property <int> over: self.has-hover && !self.pressed && self.mouse-x < root.gutter - 22px ? root.first + floor((self.mouse-y + root.shift) / root.line-height) : -1;
+            changed over => { root.gutter-hover(self.over, self.mouse-y); }
             pointer-event(event) => {
                 if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
                     input.focus();
-                    self.in-text = self.mouse-x >= root.gutter - 2px;
+                    self.in-text = self.mouse-x >= root.gutter - 4px;
                     if self.in-text {
                         root.press(self.mouse-x - root.gutter, self.mouse-y, event.modifiers.shift);
                     } else {
-                        root.gutter-press(self.mouse-y, self.mouse-x > root.gutter - 20px);
+                        root.gutter-press(self.mouse-y, self.mouse-x > root.gutter - 22px);
                     }
                 }
                 if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
@@ -449,13 +382,22 @@ export component XmlEditor inherits Rectangle {
                 if self.in-text { root.double-press(self.mouse-x - root.gutter, self.mouse-y); }
             }
             scroll-event(event) => {
-                if event.modifiers.shift && event.delta-x == 0 {
+                if event.modifiers.control {
+                    if event.delta-y != 0 { root.run(event.delta-y > 0 ? Action.zoom-in : Action.zoom-out); }
+                } else if event.modifiers.shift && event.delta-x == 0 {
                     root.wheel(event.delta-y, 0px);
                 } else {
                     root.wheel(event.delta-x, event.delta-y);
                 }
                 return accept;
             }
+        }
+        if root.gutter-tip != "" && touch.over >= 0 : Rectangle {
+            x: 0;
+            y: pane.y-of(touch.over);
+            width: root.gutter - 22px;
+            height: root.line-height;
+            Hint { text: root.gutter-tip; }
         }
         // Goes on selecting while the pointer rests above or below the pane.
         Timer {
@@ -464,12 +406,14 @@ export component XmlEditor inherits Rectangle {
             triggered => { root.drag(touch.mouse-x - root.gutter, touch.mouse-y); }
         }
 
-        SlateScrollBar { x: parent.width - 14px; width: 14px; at: root.thumb-at; size: root.thumb-size; go-to(at) => { root.scroll-to(at); } }
+        SlateScrollBar { x: parent.width - 16px; width: 16px; reach: pane.width; shown: input.has-focus; at: root.thumb-at; size: root.thumb-size; go-to(at) => { root.scroll-to(at); } }
         if root.across-size < 1 : SlateScrollBar {
             across: true;
             x: root.gutter;
-            y: parent.height - 12px;
-            height: 12px;
+            y: parent.height - 16px;
+            height: 16px;
+            reach: pane.height;
+            shown: input.has-focus;
             width: root.text-width;
             at: root.across-at;
             size: root.across-size;
@@ -482,25 +426,28 @@ export component XmlEditor inherits Rectangle {
             property <bool> has-row: root.finding-view >= 0;
             property <length> under: self.row-y + root.line-height + 8px;
             visible: root.finding-shown && (!self.has-row || (self.row-y + root.line-height > 0px && self.row-y < pane.height));
-            x: root.gutter + 4px;
-            y: !self.has-row ? 12px : self.above ? self.row-y - 8px - self.height : self.under;
-            width: min(pane.width - self.x - 24px, 700px);
-            most-height: max(120px, pane.height - 24px);
-            above: self.has-row && self.under + self.height + 6px > pane.height && self.row-y - 8px - self.height > 0px;
-            notch-x: max(14px, min(root.finding-x - root.left + 12px, self.width - 30px));
+            x: 56px;
+            property <length> room-above: self.row-y - 14px;
+            property <length> room-under: pane.height - self.under - 6px;
+            // In a very low pane it covers its row rather than its own buttons.
+            y: !self.has-row ? 12px : max(4px, min(pane.height - self.height - 4px, self.above ? self.row-y - 8px - self.height : self.under));
+            width: min(pane.width - self.x - 18px, 700px);
+            most-height: max(min(120px, pane.height - 8px), self.has-row ? max(self.room-above, self.room-under) : pane.height - 24px);
+            above: self.has-row && self.height > self.room-under && self.room-above > self.room-under;
             finding: root.finding;
-            out-of-date: root.out-of-date;
+            details <=> root.details;
             run(action) => { root.run(action); }
         }
 
         find-bar := FindBar {
+            room: parent.width - 26px;
             x: max(0px, parent.width - self.width - 22px);
             y: 8px;
             visible: root.find-shown;
             what <=> root.find-what;
             with <=> root.find-with;
             status: root.find-status;
-            replacing: root.replace-shown;
+            replacing <=> root.replace-shown;
             edited => { root.find-edited(); }
             step(forward) => { root.find-step(forward); }
             replace(all) => { root.find-replace(all); }

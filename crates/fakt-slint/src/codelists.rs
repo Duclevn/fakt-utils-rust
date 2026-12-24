@@ -3,7 +3,7 @@
 
 use crate::app::App;
 use crate::rows::fill;
-use crate::{CodeColumn, CodeDetail, CodeLists as Global, CodeRow, Page, clipboard, words};
+use crate::{CodeColumn, CodeDetail, CodeLists as Global, CodeRow, Page, clipboard};
 use fakt_views::Language;
 use fakt_views::code_lists::{self, CodeList, Detail, Entry, ListId, RELEASE_DATE, SOURCE_URL, State, VERSION};
 use slint::{ComponentHandle, Model, ModelRc, ModelTracker, SharedString, VecModel};
@@ -135,14 +135,14 @@ impl App {
     pub fn open_code_lists(self: &Rc<Self>, show: Option<(ListId, &str)>) {
         {
             let lists = &mut self.state.borrow_mut().lists;
-            lists.load(self.language);
+            lists.load(self.language());
             if let Some((id, code)) = show {
                 lists.show(id, code);
             }
         }
         self.show_code_lists(true);
         self.open_page(Page::CodeLists);
-        self.ui.set_status(self.language.text("peppol.code.lists.are.open.esc.closes").into());
+        self.ui.set_status(self.language().text("peppol.code.lists.are.open.esc.closes").into());
         if show.is_some() {
             self.reveal_code();
         }
@@ -150,7 +150,7 @@ impl App {
 
     /// Shows the page's state. `all`: another list than before.
     fn show_code_lists(&self, all: bool) {
-        let lang = self.language;
+        let lang = self.language();
         let global = self.ui.global::<Global>();
         let state = &mut *self.state.borrow_mut();
         let lists = &mut state.lists;
@@ -186,6 +186,19 @@ impl App {
         global.set_count(if tab.is_filtered() { lang.format("rows.filtered", &[&shown, &whole]) } else { lang.format("rows", &[&whole]) }.into());
         global.set_rows(ModelRc::new(Rows { language: lang, lists: loaded.clone(), at, rows: tab.rows.clone() }));
         show_entry(lang, &global, list, tab);
+    }
+
+    /// Shows the page in the language chosen now.
+    pub fn translate_code_lists(&self) {
+        {
+            let lists = &mut self.state.borrow_mut().lists;
+            lists.give_back();
+            lists.failure.clear();
+        }
+        if self.ui.get_page() == Page::CodeLists {
+            self.state.borrow_mut().lists.load(self.language());
+            self.show_code_lists(true);
+        }
     }
 
     /// Gives the lists back. The window's rows hold them too.
@@ -249,7 +262,7 @@ impl App {
             && let Some(i) = tab.rows.get(row.max(0) as usize)
         {
             tab.selected = list.entries[*i].code.clone();
-            show_entry(self.language, &self.ui.global::<Global>(), list, tab);
+            show_entry(self.language(), &self.ui.global::<Global>(), list, tab);
         }
     }
     /// A link in the details: goes to the entry it names, in its list.
@@ -275,7 +288,7 @@ impl App {
     }
     pub fn copy_code(&self, value: &str) -> bool {
         let is_copied = clipboard::copy(self.ui.window(), value);
-        self.ui.set_status(if is_copied { self.language.format("copied.value", &[value]).into() } else { words::NOT_COPIED.into() });
+        self.ui.set_status(if is_copied { self.language().format("copied.value", &[value]).into() } else { self.language().text("app.not.copied").into() });
         is_copied
     }
 }

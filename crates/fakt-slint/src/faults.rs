@@ -32,7 +32,7 @@ impl App {
                 let app = Rc::downgrade(self);
                 slint::Timer::single_shot(Duration::ZERO, move || {
                     if let Some(app) = app.upgrade() {
-                        let _ = catch_unwind(AssertUnwindSafe(|| app.tell(words::failed(app.language, LAST.take()))));
+                        let _ = catch_unwind(AssertUnwindSafe(|| app.tell(words::failed(app.language(), LAST.take()))));
                     }
                     IS_TELLING.set(false);
                 });

@@ -10,11 +10,81 @@ access.point.prefix	Access Point {0}	Point d’accès {0}	Zugangspunkt {0}	Punto
 active.as4.v2.endpoint.metadata.available	Active AS4 v2 endpoint metadata available	Métadonnées AS4 v2 actives disponibles	Aktive AS4-v2-Endpunktdaten verfügbar	Metadatos AS4 v2 activos disponibles	Actieve AS4 v2-eindpuntgegevens beschikbaar
 active.as4.v2.endpoint.metadata.available.choose	Active AS4 v2 endpoint metadata available; choose a process	AS4 v2 actif, choisissez un processus	AS4 v2 aktiv, Prozess wählen	AS4 v2 activo, elija un proceso	AS4 v2 actief, kies een proces
 active.from.format	active from {0}	actif depuis {0}	aktiv ab {0}	activo desde {0}	actief vanaf {0}
+adds.the.france.ctc.rule.set.in	Adds the France CTC rule set in force; an older release can be chosen after the run	Ajoute les règles France CTC en vigueur. Une version antérieure peut ensuite être choisie.	Gültige France-CTC-Regeln hinzufügen. Danach ist eine ältere Version wählbar.	Añade las reglas France CTC vigentes. Después puede elegir una versión anterior.	Voegt geldende France CTC-regels toe. Daarna kunt u een oudere versie kiezen.
+all.sets	All sets	Tous les domaines	Alle Prüfbereiche	Todos los conjuntos	Alle sets
 all.states	All states	Tous les états	Alle Status	Todos los estados	Alle statussen
 an.operation.is.still.in.progress	An operation is still in progress.	Une opération est en cours.	Ein Vorgang läuft noch.	Hay una operación en curso.	Er loopt nog een bewerking.
 and.receives.billing.invoices	\sand receives Billing invoices.	\set reçoit les factures Billing.	\sund empfängt Billing-Rechnungen.	\sque reciba facturas Billing.	\sdie Billing-facturen ontvangt.
 anonymize	Anonymize	Anonymiser	Anonymisieren	Anonimizar	Anonimiseren
 anonymizing.invoice	Anonymizing invoice...	Anonymisation…	Anonymisierung…	Anonimizando…	Anonimiseren…
+app.bytes.do.not.fit	The file has bytes that do not fit its encoding, so it could not be saved again as it is.	Le fichier contient des octets qui ne correspondent pas à son encodage : il ne pourrait pas être réenregistré tel quel.	Die Datei enthält Bytes, die nicht zu ihrer Kodierung passen. Sie ließe sich nicht unverändert wieder speichern.	El archivo tiene bytes que no corresponden a su codificación, por lo que no se podría volver a guardar tal cual.	Het bestand bevat bytes die niet bij de codering passen, dus het zou niet ongewijzigd kunnen worden opgeslagen.
+app.changed.meanwhile	Not saved: the text changed meanwhile. Save again.	Non enregistré : le texte a changé entre-temps. Enregistrez à nouveau.	Nicht gespeichert: Der Text hat sich inzwischen geändert. Speichern Sie erneut.	No guardado: el texto cambió entretanto. Guarde de nuevo.	Niet opgeslagen: de tekst is intussen gewijzigd. Sla opnieuw op.
+app.checking.before.save	Checking the invoice before it is saved…	Vérification de la facture avant l’enregistrement…	Rechnung wird vor dem Speichern geprüft…	Comprobando la factura antes de guardarla…	Factuur controleren vóór het opslaan…
+app.choose.a.name.ending	Choose a name that ends in .{0}.	Choisissez un nom qui se termine par .{0}.	Wählen Sie einen Namen, der auf .{0} endet.	Elija un nombre que termine en .{0}.	Kies een naam die eindigt op .{0}.
+app.command.palette	Command palette	Palette de commandes	Befehlspalette	Paleta de comandos	Opdrachtenpalet
+app.create.repaired	Create repaired copy…	Créer une copie réparée…	Reparierte Kopie erstellen…	Crear copia reparada…	Herstelde kopie maken…
+app.drawing	Drawing the invoice…	Création de l’aperçu de la facture…	Rechnung wird dargestellt…	Dibujando la factura…	Factuur tekenen…
+app.file.is.open	Choose another file name: that file is open in Fakt-utils, and a copy is never saved over it.	Choisissez un autre nom : ce fichier est ouvert dans Fakt-utils et une copie ne l’écrase jamais.	Wählen Sie einen anderen Dateinamen: Diese Datei ist in Fakt-utils geöffnet, und eine Kopie überschreibt sie nie.	Elija otro nombre: ese archivo está abierto en Fakt-utils y una copia nunca lo sobrescribe.	Kies een andere bestandsnaam: dat bestand is geopend in Fakt-utils en een kopie wordt er nooit overheen opgeslagen.
+app.files.all	All files	Tous les fichiers	Alle Dateien	Todos los archivos	Alle bestanden
+app.files.invoices	Invoice files	Factures	Rechnungsdateien	Archivos de factura	Factuurbestanden
+app.files.pdf	PDF invoice	Facture PDF	PDF-Rechnung	Factura PDF	Pdf-factuur
+app.files.xml	XML invoice	Facture XML	XML-Rechnung	Factura XML	XML-factuur
+app.in.viewer	The PDF opens in your PDF viewer. Print it from there.	Le PDF s’ouvre dans votre lecteur PDF. Imprimez-le depuis celui-ci.	Die PDF-Datei wird in Ihrem PDF-Programm geöffnet. Drucken Sie sie von dort.	El PDF se abre en su visor de PDF. Imprímalo desde allí.	De pdf wordt geopend in uw pdf-lezer. Druk hem daar af.
+app.internal.error	The app met an internal error: {0}	L’application a rencontré une erreur interne : {0}	In der App ist ein interner Fehler aufgetreten: {0}	La aplicación encontró un error interno: {0}	Er is een interne fout in de app opgetreden: {0}
+app.invoice.not.saved	The invoice was not saved	La facture n’a pas été enregistrée	Die Rechnung wurde nicht gespeichert	La factura no se guardó	De factuur is niet opgeslagen
+app.language.is	The language is English now.	La langue est désormais le français.	Die Sprache ist jetzt Deutsch.	El idioma es ahora el español.	De taal is nu Nederlands.
+app.menu.convert	Convert	Convertir	Konvertieren	Convertir	Converteren
+app.menu.file	File	Fichier	Datei	Archivo	Bestand
+app.menu.finding	Finding	Anomalie	Meldung	Incidencia	Melding
+app.menu.letters	FTAL	FOPL	DEIL	AHCL	BEOL
+app.menu.more	More actions	Autres actions	Weitere Aktionen	Más acciones	Meer acties
+app.menu.rules	Rules to validate with	Règles de validation	Regeln für die Validierung	Reglas de validación	Regels voor de validatie
+app.menu.tools	Tools	Outils	Extras	Herramientas	Extra
+app.menu.xml	XML text	Texte XML	XML-Text	Texto XML	XML-tekst
+app.name.copy	copy	copie	Kopie	copia	kopie
+app.name.repaired	repaired	réparée	repariert	reparada	hersteld
+app.name.taken	{0} exists already. Choose that name to replace it.	{0} existe déjà. Choisissez ce nom pour le remplacer.	{0} ist bereits vorhanden. Wählen Sie diesen Namen, um die Datei zu ersetzen.	{0} ya existe. Elija ese nombre para reemplazarlo.	{0} bestaat al. Kies die naam om het te vervangen.
+app.name.unsigned	unsigned	non-signée	unsigniert	sin-firma	niet-ondertekend
+app.name.visualization	visualization	aperçu	Darstellung	visualización	weergave
+app.next.page	Next page	Page suivante	Nächste Seite	Página siguiente	Volgende pagina
+app.no.backup	No backup is made. To keep the original, choose Save as.	Aucune sauvegarde n’est créée. Pour garder l’original, choisissez Enregistrer sous.	Es wird keine Sicherung angelegt. Um das Original zu behalten, wählen Sie „Speichern unter“.	No se crea ninguna copia de seguridad. Para conservar el original, elija Guardar como.	Er wordt geen back-up gemaakt. Kies Opslaan als om het origineel te behouden.
+app.no.viewer	No PDF viewer could be opened: {0}	Aucun lecteur PDF n’a pu être ouvert : {0}	Es konnte kein PDF-Programm geöffnet werden: {0}	No se pudo abrir ningún visor de PDF: {0}	Er kon geen pdf-lezer worden geopend: {0}
+app.not.copied	The text could not be put on the clipboard. Another program may be using it; try again.	Le texte n’a pas pu être placé dans le presse-papiers. Un autre programme l’utilise peut-être ; réessayez.	Der Text konnte nicht in die Zwischenablage gelegt werden. Vielleicht verwendet sie gerade ein anderes Programm; versuchen Sie es erneut.	No se pudo copiar el texto al portapapeles. Puede que otro programa lo esté usando; inténtelo de nuevo.	De tekst kon niet op het klembord worden gezet. Mogelijk gebruikt een ander programma het; probeer het opnieuw.
+app.not.drawn	The invoice could not be drawn from its XML.	La facture n’a pas pu être représentée à partir de son XML.	Die Rechnung konnte nicht aus ihrem XML dargestellt werden.	No se pudo dibujar la factura a partir de su XML.	De factuur kon niet uit de XML worden getekend.
+app.not.in.the.encoding	Line {0} has the character "{1}", which {2} does not have. Replace it, or change the encoding in the first line to UTF-8.	La ligne {0} contient le caractère « {1} », absent de {2}. Remplacez-le ou indiquez UTF-8 comme encodage dans la première ligne.	Zeile {0} enthält das Zeichen „{1}“, das es in {2} nicht gibt. Ersetzen Sie es oder geben Sie in der ersten Zeile UTF-8 als Kodierung an.	La línea {0} tiene el carácter «{1}», que no existe en {2}. Sustitúyalo o indique UTF-8 como codificación en la primera línea.	Regel {0} bevat het teken "{1}", dat {2} niet kent. Vervang het of zet de codering in de eerste regel op UTF-8.
+app.not.opened	{0} was not opened	{0} n’a pas été ouvert	{0} wurde nicht geöffnet	{0} no se abrió	{0} is niet geopend
+app.not.saved	{0} was not saved	{0} n’a pas été enregistré	{0} wurde nicht gespeichert	{0} no se guardó	{0} is niet opgeslagen
+app.only.christmas	only with the Christmas theme	uniquement avec le thème Noël	nur mit dem Design „Weihnachten“	solo con el tema Navidad	alleen met het thema Kerstmis
+app.opened	Opened {0}.	{0} ouvert.	{0} geöffnet.	{0} abierto.	{0} geopend.
+app.opening	Opening {0}…	Ouverture de {0}…	{0} wird geöffnet…	Abriendo {0}…	{0} openen…
+app.page.not.shown	A page of the PDF could not be shown.	Une page du PDF n’a pas pu être affichée.	Eine Seite der PDF-Datei konnte nicht angezeigt werden.	No se pudo mostrar una página del PDF.	Een pagina van de pdf kon niet worden getoond.
+app.pdf.by.another.name	This file is a PDF, but its name does not end in .pdf. Rename it, then open it again.	Ce fichier est un PDF, mais son nom ne se termine pas par .pdf. Renommez-le, puis ouvrez-le à nouveau.	Diese Datei ist eine PDF-Datei, aber ihr Name endet nicht auf .pdf. Benennen Sie sie um und öffnen Sie sie erneut.	Este archivo es un PDF, pero su nombre no termina en .pdf. Cámbiele el nombre y vuelva a abrirlo.	Dit bestand is een pdf, maar de naam eindigt niet op .pdf. Wijzig de naam en open het opnieuw.
+app.pdf.lost.the.invoice	The new PDF would not give back this invoice, so nothing was written.	Le nouveau PDF ne restituerait pas cette facture : rien n’a été écrit.	Die neue PDF-Datei würde diese Rechnung nicht wiedergeben, deshalb wurde nichts geschrieben.	El nuevo PDF no devolvería esta factura, así que no se escribió nada.	De nieuwe pdf zou deze factuur niet teruggeven, daarom is er niets geschreven.
+app.pdf.not.shown	The pages of this PDF cannot be shown here. The invoice in it can still be edited and validated.	Les pages de ce PDF ne peuvent pas être affichées ici. La facture qu’il contient peut tout de même être modifiée et validée.	Die Seiten dieser PDF-Datei lassen sich hier nicht anzeigen. Die enthaltene Rechnung kann trotzdem bearbeitet und validiert werden.	Las páginas de este PDF no se pueden mostrar aquí. La factura que contiene sí se puede editar y validar.	De pagina’s van deze pdf kunnen hier niet worden getoond. De factuur erin kan wel worden bewerkt en gevalideerd.
+app.pdf.xml.unreadable	The invoice in the PDF is not readable as XML text: {0}	La facture contenue dans le PDF n’est pas un texte XML lisible : {0}	Die Rechnung in der PDF-Datei ist nicht als XML-Text lesbar: {0}	La factura del PDF no se puede leer como texto XML: {0}	De factuur in de pdf is niet leesbaar als XML-tekst: {0}
+app.position	Ln {0}, Col {1}	Lig. {0}, col. {1}	Z. {0}, Sp. {1}	Lín. {0}, col. {1}	Rg {0}, kol. {1}
+app.previous.page	Previous page	Page précédente	Vorherige Seite	Página anterior	Vorige pagina
+app.print.from.viewer	Print from the PDF viewer	Imprimer depuis le lecteur PDF	Im PDF-Programm drucken	Imprimir desde el visor de PDF	Afdrukken vanuit de pdf-lezer
+app.repair.text	The invoice in the PDF stays as it is. Its Factur-X metadata and attachment are built anew, the new PDF is validated, and it is written to a separate file. The original is not changed.	La facture contenue dans le PDF reste inchangée. Ses métadonnées Factur-X et sa pièce jointe sont reconstruites, le nouveau PDF est validé puis écrit dans un fichier séparé. L’original n’est pas modifié.	Die Rechnung in der PDF-Datei bleibt, wie sie ist. Ihre Factur-X-Metadaten und der Anhang werden neu aufgebaut, die neue PDF-Datei wird validiert und in eine eigene Datei geschrieben. Das Original wird nicht geändert.	La factura del PDF no cambia. Sus metadatos Factur-X y su adjunto se crean de nuevo, el nuevo PDF se valida y se escribe en un archivo aparte. El original no se modifica.	De factuur in de pdf blijft zoals die is. De Factur-X-metadata en de bijlage worden opnieuw opgebouwd, de nieuwe pdf wordt gevalideerd en in een apart bestand geschreven. Het origineel verandert niet.
+app.save.as	Save as…	Enregistrer sous…	Speichern unter…	Guardar como…	Opslaan als…
+app.save.copy	Save invoice copy	Enregistrer une copie de la facture	Rechnungskopie speichern	Guardar copia de la factura	Kopie van de factuur opslaan
+app.save.pdf.as	Save PDF as	Enregistrer le PDF sous	PDF speichern unter	Guardar PDF como	Pdf opslaan als
+app.save.unsigned	Save unsigned test copy…	Enregistrer une copie de test non signée…	Unsignierte Testkopie speichern…	Guardar copia de prueba sin firma…	Niet-ondertekende testkopie opslaan…
+app.saving	Saving {0}…	Enregistrement de {0}…	{0} wird gespeichert…	Guardando {0}…	{0} opslaan…
+app.saving.into.pdf	Saving puts the edited invoice into {0}.	L’enregistrement place la facture modifiée dans {0}.	Beim Speichern wird die bearbeitete Rechnung in {0} eingesetzt.	Al guardar, la factura editada se coloca en {0}.	Bij het opslaan komt de bewerkte factuur in {0}.
+app.saving.replaces	Saving replaces {0}.	L’enregistrement remplace {0}.	Beim Speichern wird {0} ersetzt.	Al guardar se reemplaza {0}.	Bij het opslaan wordt {0} vervangen.
+app.signed.short	The PDF is signed.	Le PDF est signé.	Die PDF-Datei ist signiert.	El PDF está firmado.	De pdf is ondertekend.
+app.signed.text	The PDF is signed, and a signature is only good for the file as it was. You can save a separate copy without any signatures. It is meant for tests, and has to be signed again before real use. The signed invoice stays as it is.	Le PDF est signé, et une signature ne vaut que pour le fichier d’origine. Vous pouvez enregistrer une copie séparée sans signature. Elle est destinée aux tests et doit être signée à nouveau avant tout usage réel. La facture signée reste inchangée.	Die PDF-Datei ist signiert, und eine Signatur gilt nur für die Datei, wie sie war. Sie können eine getrennte Kopie ohne Signaturen speichern. Sie ist für Tests gedacht und muss vor der echten Verwendung neu signiert werden. Die signierte Rechnung bleibt unverändert.	El PDF está firmado, y una firma solo vale para el archivo tal como era. Puede guardar una copia aparte sin firmas. Es para pruebas y hay que volver a firmarla antes de usarla de verdad. La factura firmada no cambia.	De pdf is ondertekend, en een handtekening geldt alleen voor het bestand zoals het was. U kunt een aparte kopie zonder handtekeningen opslaan. Die is voor tests bedoeld en moet voor echt gebruik opnieuw worden ondertekend. De ondertekende factuur blijft zoals die is.
+app.signed.title	The PDF’s signature cannot survive the change	La signature du PDF ne peut pas survivre à la modification	Die Signatur der PDF-Datei übersteht die Änderung nicht	La firma del PDF no puede sobrevivir al cambio	De handtekening van de pdf overleeft de wijziging niet
+app.theme.is	Theme: {0}.	Thème : {0}.	Design: {0}.	Tema: {0}.	Thema: {0}.
+app.too.long	Not inserted: the XML would be larger than the 10 MB limit.	Non inséré : le XML dépasserait la limite de 10 Mo.	Nicht eingefügt: Das XML würde die Grenze von 10 MB überschreiten.	No insertado: el XML superaría el límite de 10 MB.	Niet ingevoegd: de XML zou groter worden dan de limiet van 10 MB.
+app.touched.by.another	Another program changed this file since Fakt-utils read it. Those changes would be lost.	Un autre programme a modifié ce fichier depuis que Fakt-utils l’a lu. Ces modifications seraient perdues.	Ein anderes Programm hat diese Datei geändert, seit Fakt-utils sie gelesen hat. Diese Änderungen gingen verloren.	Otro programa cambió este archivo desde que Fakt-utils lo leyó. Esos cambios se perderían.	Een ander programma heeft dit bestand gewijzigd sinds Fakt-utils het las. Die wijzigingen zouden verloren gaan.
+app.touched.just.now	Another program changed the file just now. Nothing was written over it. Save again to decide what to do.	Un autre programme vient de modifier le fichier. Rien n’a été écrasé. Enregistrez à nouveau pour décider de la suite.	Ein anderes Programm hat die Datei gerade geändert. Nichts wurde überschrieben. Speichern Sie erneut, um zu entscheiden, was geschehen soll.	Otro programa acaba de cambiar el archivo. No se sobrescribió nada. Guarde de nuevo para decidir qué hacer.	Een ander programma heeft het bestand zojuist gewijzigd. Er is niets overschreven. Sla opnieuw op om te bepalen wat u wilt doen.
+app.validate.first	Validate the invoice first	Validez d’abord la facture	Zuerst die Rechnung validieren	Valide primero la factura	Valideer eerst de factuur
+app.xml.line	XML, line {0}	XML, ligne {0}	XML, Zeile {0}	XML, línea {0}	XML, regel {0}
+app.xml.too.large	The XML is larger than the {0} MB limit.	Le XML dépasse la limite de {0} Mo.	Das XML ist größer als die Grenze von {0} MB.	El XML supera el límite de {0} MB.	De XML is groter dan de limiet van {0} MB.
+app.xml.unreadable	The file is not readable as XML text: {0}	Le fichier n’est pas un texte XML lisible : {0}	Die Datei ist nicht als XML-Text lesbar: {0}	El archivo no se puede leer como texto XML: {0}	Het bestand is niet leesbaar als XML-tekst: {0}
+appearance	Appearance	Apparence	Erscheinungsbild	Apariencia	Uiterlijk
 asked.to.wait	Asked to wait	Délai demandé	Bitte warten	Espere	Even wachten
 asked.to.wait.in	asked to wait in {0}	attente demandée en {0}	in {0} zum Warten aufgefordert	espera en {0}	wachttijd gevraagd in {0}
 billing.invoice	Billing invoice	Facture Billing	Billing-Rechnung	Factura Billing	Billing-factuur
@@ -38,6 +108,8 @@ checking.process.and.endpoints	Checking process and endpoints	Vérification du p
 checking.production.and.test	checking Production and Test…	vérification en production et en test…	Prüfung in Produktion und Test…	consultando producción y pruebas…	productie en test controleren…
 checking.smp.publication	Checking SMP publication	Vérification de la publication SMP	SMP-Veröffentlichung wird geprüft	Comprobando publicación SMP	SMP-publicatie controleren
 choose.save.to.select.an.output.file	Choose Save to select an output file, then close the tab after the save completes. Discarding cannot be undone.	Enregistrez dans un fichier, puis fermez l’onglet. L’abandon est définitif.	Datei speichern und danach Tab schließen. Verwerfen ist endgültig.	Guarde en un archivo y cierre la pestaña. Descartar es irreversible.	Sla op in een bestand en sluit het tabblad. Verwerpen is definitief.
+christmas	Christmas	Noël	Weihnachten	Navidad	Kerstmis
+cii.to.ubl	CII to UBL	CII vers UBL	CII in UBL	CII a UBL	CII naar UBL
 cii.to.ubl.failed	CII to UBL failed	Échec de conversion CII vers UBL	Konvertierung CII in UBL fehlgeschlagen	Error al convertir CII a UBL	Conversie CII naar UBL mislukt
 close	Close	Fermer	Schließen	Cerrar	Sluiten
 close.invoice	Close invoice	Fermer la facture	Rechnung schließen	Cerrar factura	Factuur sluiten
@@ -46,6 +118,8 @@ close.this.generated.xml.without.saving	Close this generated XML without saving?
 closing.format	Save changes before closing {0}?	Enregistrer les modifications avant de fermer {0} ?	Änderungen vor dem Schließen von {0} speichern?	¿Guardar los cambios antes de cerrar {0}?	Wijzigingen opslaan voordat u {0} sluit?
 closing.the.invoice	Save changes before closing the invoice?	Enregistrer les modifications avant de fermer la facture ?	Änderungen vor dem Schließen der Rechnung speichern?	¿Guardar los cambios antes de cerrar la factura?	Wijzigingen opslaan voordat u de factuur sluit?
 collapse.all.elements	Collapse all elements	Tout replier	Alle Elemente einklappen	Contraer todo	Alles invouwen
+collapse.element	Collapse element	Replier l’élément	Element einklappen	Contraer elemento	Element invouwen
+context	Context	Contexte	Kontext	Contexto	Context
 convert.cii.to.ubl	Convert CII to UBL	Convertir CII vers UBL	CII in UBL konvertieren	Convertir CII a UBL	CII naar UBL converteren
 convert.ubl.to.cii	Convert UBL to CII	Convertir UBL vers CII	UBL in CII konvertieren	Convertir UBL a CII	UBL naar CII converteren
 converted.from.format	Converted from {0}	Conversion depuis {0}	Konvertiert aus {0}	Convertido desde {0}	Geconverteerd van {0}
@@ -54,27 +128,36 @@ converting.cii.to.ubl	Converting CII to UBL...	Conversion CII vers UBL…	Konver
 converting.to.a.factur.x.zugferd.pdf	Converting to a Factur-X / ZUGFeRD PDF...	Conversion en PDF Factur-X / ZUGFeRD…	Konvertierung in Factur-X-/ZUGFeRD-PDF…	Convirtiendo a PDF Factur-X / ZUGFeRD…	Converteren naar Factur-X / ZUGFeRD-pdf…
 converting.to.a.zugferd.xrechnung.pdf	Converting to a ZUGFeRD XRECHNUNG PDF...	Conversion en PDF ZUGFeRD XRECHNUNG…	Konvertierung in ZUGFeRD-XRECHNUNG-PDF…	Convirtiendo a PDF ZUGFeRD XRECHNUNG…	Converteren naar ZUGFeRD XRECHNUNG-pdf…
 converting.ubl.to.cii	Converting UBL to CII...	Conversion UBL vers CII…	Konvertierung von UBL in CII…	Convirtiendo UBL a CII…	UBL naar CII converteren…
+copied.the.format	Copied the {0} finding to the clipboard.	Anomalie {0} copiée.	Meldung {0} kopiert.	Incidencia {0} copiada.	Melding {0} gekopieerd.
+copied.the.previous.validation.report.out.of	Copied the previous validation report (out of date).	Rapport précédent copié (périmé).	Vorheriger Bericht kopiert (veraltet).	Informe anterior copiado (obsoleto).	Vorig rapport gekopieerd (verouderd).
+copied.the.validation.report.to.the.clipboard	Copied the validation report to the clipboard.	Rapport de validation copié.	Validierungsbericht kopiert.	Informe de validación copiado.	Validatierapport gekopieerd.
 copied.value	Copied {0}	Copié : {0}	{0} kopiert	Copiado {0}	{0} gekopieerd
 copy.action	Copy	Copier	Kopieren	Copiar	Kopiëren
-count.hours.zero	in 0 hours	dans 0 heure	in 0 Stunden	en 0 horas	over 0 uur
-count.hours.one	in 1 hour	dans 1 heure	in 1 Stunde	en 1 hora	over 1 uur
+copy.finding.ctrl.c	Copy finding (Ctrl+C)	Copier l’anomalie (Ctrl+C)	Meldung kopieren (Strg+C)	Copiar incidencia (Ctrl+C)	Melding kopiëren (Ctrl+C)
+copy.previous.report	Copy previous report	Copier le rapport précédent	Vorigen Bericht kopieren	Copiar informe anterior	Vorig rapport kopiëren
+copy.report	Copy report	Copier le rapport	Bericht kopieren	Copiar informe	Rapport kopiëren
+copy.xml	Copy XML	Copier le XML	XML kopieren	Copiar XML	XML kopiëren
 count.hours.many	in {0} hours	dans {0} heures	in {0} Stunden	en {0} horas	over {0} uur
-count.libraries.zero	0 libraries	0 bibliothèque	0 Bibliotheken	0 bibliotecas	0 bibliotheken
-count.libraries.one	1 library	1 bibliothèque	1 Bibliothek	1 biblioteca	1 bibliotheek
+count.hours.one	in 1 hour	dans 1 heure	in 1 Stunde	en 1 hora	over 1 uur
+count.hours.zero	in 0 hours	dans 0 heure	in 0 Stunden	en 0 horas	over 0 uur
 count.libraries.many	{0} libraries	{0} bibliothèques	{0} Bibliotheken	{0} bibliotecas	{0} bibliotheken
-count.minutes.zero	in 0 minutes	dans 0 minute	in 0 Minuten	en 0 minutos	over 0 minuten
-count.minutes.one	in 1 minute	dans 1 minute	in 1 Minute	en 1 minuto	over 1 minuut
+count.libraries.one	1 library	1 bibliothèque	1 Bibliothek	1 biblioteca	1 bibliotheek
+count.libraries.zero	0 libraries	0 bibliothèque	0 Bibliotheken	0 bibliotecas	0 bibliotheken
 count.minutes.many	in {0} minutes	dans {0} minutes	in {0} Minuten	en {0} minutos	over {0} minuten
-count.results.zero	0 results	0 résultat	0 Treffer	0 resultados	0 resultaten
-count.results.one	1 result	1 résultat	1 Treffer	1 resultado	1 resultaat
+count.minutes.one	in 1 minute	dans 1 minute	in 1 Minute	en 1 minuto	over 1 minuut
+count.minutes.zero	in 0 minutes	dans 0 minute	in 0 Minuten	en 0 minutos	over 0 minuten
 count.results.many	{0} results	{0} résultats	{0} Treffer	{0} resultados	{0} resultaten
-count.seconds.zero	in 0 seconds	dans 0 seconde	in 0 Sekunden	en 0 segundos	over 0 seconden
-count.seconds.one	in 1 second	dans 1 seconde	in 1 Sekunde	en 1 segundo	over 1 seconde
+count.results.one	1 result	1 résultat	1 Treffer	1 resultado	1 resultaat
+count.results.zero	0 results	0 résultat	0 Treffer	0 resultados	0 resultaten
 count.seconds.many	in {0} seconds	dans {0} secondes	in {0} Sekunden	en {0} segundos	over {0} seconden
+count.seconds.one	in 1 second	dans 1 seconde	in 1 Sekunde	en 1 segundo	over 1 seconde
+count.seconds.zero	in 0 seconds	dans 0 seconde	in 0 Sekunden	en 0 segundos	over 0 seconden
 country.filter	\sin {0}	\sen {0}	\sin {0}	\sen {0}	\sin {0}
 creating.the.test.invoice	Creating the test invoice...	Création de la facture de test…	Testrechnung wird erstellt…	Creando factura de prueba…	Testfactuur maken…
+dark	Dark	Sombre	Dunkel	Oscuro	Donker
 date.expires	expires {0}	expire le {0}	läuft ab am {0}	caduca el {0}	verloopt op {0}
 details	Details	Détails	Details	Detalles	Details
+dimmed	Dimmed	Tamisé	Gedimmt	Atenuado	Gedimd
 directory.query	Search the Peppol Directory for {0}	Rechercher dans l’annuaire Peppol : {0}	Peppol-Verzeichnis durchsuchen nach {0}	Buscar en el directorio Peppol: {0}	Zoeken in de Peppol-gids naar {0}
 directory.results.for.format	Directory results for {0}	Résultats d’annuaire pour {0}	Verzeichnisergebnisse für {0}	Resultados del directorio para {0}	Gidsresultaten voor {0}
 discard	Discard	Ne pas enregistrer	Verwerfen	Descartar	Verwerpen
@@ -95,18 +178,32 @@ exit	Exit	Quitter	Beenden	Salir	Afsluiten
 exit.and.cancel	Exit and cancel	Quitter et annuler	Beenden und abbrechen	Salir y cancelar	Afsluiten en annuleren
 exiting.cancels.the.operation.any.unsaved.changes	Exiting cancels the operation. Any unsaved changes remain unsaved.	Quitter annule l’opération sans enregistrer les modifications.	Beenden bricht den Vorgang ab und speichert keine Änderungen.	Salir cancela la operación sin guardar cambios.	Afsluiten annuleert de bewerking zonder wijzigingen op te slaan.
 expand.all.elements	Expand all elements	Tout déplier	Alle Elemente ausklappen	Expandir todo	Alles uitvouwen
+expand.element	Expand element	Déplier l’élément	Element ausklappen	Expandir elemento	Element uitvouwen
+factur.x.container.kaltblut	Factur-X container (Kaltblut)	Conteneur Factur-X (Kaltblut)	Factur-X-Container (Kaltblut)	Contenedor Factur-X (Kaltblut)	Factur-X-container (Kaltblut)
 factur.x.pdf.pages.drawn.from.the	Factur-X PDF, pages drawn from the anonymized XML (*.pdf)	PDF Factur-X issu du XML anonymisé (*.pdf)	Factur-X-PDF aus anonymisiertem XML (*.pdf)	PDF Factur-X desde XML anonimizado (*.pdf)	Factur-X-pdf uit geanonimiseerde XML (*.pdf)
 failed.in	failed in {0}	échec en {0}	Fehler in {0}	error en {0}	mislukt in {0}
 fakt.utils.ran.into.an.internal.error	Fakt-utils ran into an internal error and could not finish.	Une erreur interne a interrompu Fakt-utils.	Interner Fehler in Fakt-utils.	Error interno de Fakt-utils.	Interne fout in Fakt-utils.
+falling.snow	Falling snow	Chute de neige	Schneefall	Nevada	Sneeuwval
 file	_File	_Fichier	_Datei	_Archivo	_Bestand
 find	Find	Rechercher	Suchen	Buscar	Zoeken
 find.in.xml	Find in XML	Rechercher dans le XML	In XML suchen	Buscar en XML	Zoeken in XML
+finding.accessible	{0} {1}, {2}, finding {3} of {4}. {5}	{0} {1}, {2}, anomalie {3} sur {4}. {5}	{0} {1}, {2}, Meldung {3} von {4}. {5}	{0} {1}, {2}, incidencia {3} de {4}. {5}	{0} {1}, {2}, melding {3} van {4}. {5}
+finding.info	Information	Information	Information	Información	Informatie
+high.contrast.is.on.in.windows	High Contrast is on in Windows	Contraste élevé activé dans Windows	Hoher Kontrast in Windows aktiv	Contraste alto activo en Windows	Hoog contrast actief in Windows
 identifier	Identifier	Identifiant	Kennung	Identificador	Identificatie
 in.a.moment	in a moment	dans un instant	in Kürze	en breve	over een ogenblik
+in.use	In use	Actif	Aktiv	En uso	In gebruik
+input.checks	Input checks	Contrôles d’entrée	Eingabeprüfung	Controles de entrada	Invoercontroles
+interface.zoom.format	Interface zoom {0}%. Ctrl+= / Ctrl+- change it, Ctrl+0 resets.	Zoom de l’interface {0} %. Ctrl+= / Ctrl+- pour modifier, Ctrl+0 pour réinitialiser.	Oberflächenzoom {0}%. Strg+= / Strg+- zum Ändern, Strg+0 zum Zurücksetzen.	Zoom de interfaz {0} %. Ctrl+= / Ctrl+- para cambiar, Ctrl+0 para restablecer.	Interfacezoom {0}%. Ctrl+= / Ctrl+- wijzigen, Ctrl+0 herstellen.
 invoice.closed	Invoice closed.	Facture fermée.	Rechnung geschlossen.	Factura cerrada.	Factuur gesloten.
+invoice.rules.phive	Invoice rules (phive)	Règles de la facture (phive)	Rechnungsregeln (phive)	Reglas de facturación (phive)	Factuurregels (phive)
+issue.source	{0}: {1}.	{0} : {1}.	{0}: {1}.	{0}: {1}.	{0}: {1}.
+issue.source.stale	{0}: {1}. The results are out of date, so the element may have moved.	{0} : {1}. Résultats périmés, l’élément a pu changer de place.	{0}: {1}. Ergebnisse veraltet, Element möglicherweise verschoben.	{0}: {1}. Resultados obsoletos, el elemento puede haberse movido.	{0}: {1}. Verouderde resultaten, element mogelijk verplaatst.
 issuer	Issuer	Émetteur	Aussteller	Emisor	Verlener
 keep.working	Keep working	Continuer	Weiterarbeiten	Seguir trabajando	Verder werken
+language	Language	Langue	Sprache	Idioma	Taal
 language.bg	Bulgarian	bulgare	Bulgarisch	búlgaro	Bulgaars
+language.command	Language: {0}	Langue : {0}	Sprache: {0}	Idioma: {0}	Taal: {0}
 language.cs	Czech	tchèque	Tschechisch	checo	Tsjechisch
 language.da	Danish	danois	Dänisch	danés	Deens
 language.de	German	allemand	Deutsch	alemán	Duits
@@ -138,8 +235,13 @@ language.sv	Swedish	suédois	Schwedisch	sueco	Zweeds
 language.tr	Turkish	turc	Türkisch	turco	Turks
 language.uk	Ukrainian	ukrainien	Ukrainisch	ucraniano	Oekraïens
 language.zh	Chinese	chinois	Chinesisch	chino	Chinees
+layer.engine	Layer / engine	Couche / moteur	Ebene / Engine	Capa / motor	Laag / module
 libraries.filtered	{0} of {1}	{0} sur {1}	{0} von {1}	{0} de {1}	{0} van {1}
+light	Light	Clair	Hell	Claro	Licht
+line.format	Line {0}	Ligne {0}	Zeile {0}	Línea {0}	Regel {0}
+line.stale	Line {0} (out of date: the XML changed after the last validation)	Ligne {0} (périmé : XML modifié depuis la validation)	Zeile {0} (veraltet: XML seit Validierung geändert)	Línea {0} (obsoleto: XML modificado tras validar)	Regel {0} (verouderd: XML gewijzigd na validatie)
 lists.billing.invoice	lists Billing invoice	facture Billing publiée	Billing-Rechnung aufgeführt	factura Billing publicada	Billing-factuur vermeld
+ln.format	Ln {0}	L. {0}	Z. {0}	Lín. {0}	R. {0}
 loading.status	Loading…	Chargement…	Laden…	Cargando…	Laden…
 look.up.format	Look up {0} live on Production and Test	Vérifier {0} en direct en production et en test	Live-Suche nach {0} in Produktion und Test	Consultar {0} en producción y pruebas	{0} live opzoeken in productie en test
 looking.up.format	Looking up {0} live in Production and Test…	Recherche de {0} en production et en test…	Live-Suche nach {0} in Produktion und Test…	Consultando {0} en producción y pruebas…	Zoeken naar {0} in productie en test…
@@ -149,7 +251,9 @@ lookup.party.command	Peppol lookup: {0}	Recherche Peppol : {0}	Peppol-Suche: {0
 lookup.selection	Peppol lookup {0}	Recherche Peppol {0}	Peppol-Suche {0}	Búsqueda Peppol: {0}	{0} opzoeken in Peppol
 lookup.summary	{0} environment, {1}, Document type {2}, {3}	Environnement {0}, {1}, type de document {2}, {3}	Umgebung {0}, {1}, Dokumenttyp {2}, {3}	Entorno {0}, {1}, tipo de documento {2}, {3}	Omgeving {0}, {1}, documenttype {2}, {3}
 matched.registration	Matched registration	Inscription trouvée	Passende Registrierung	Registro coincidente	Gevonden registratie
+missing	Missing	Manquant	Fehlt	Ausente	Ontbreekt
 more.results.could.not.be.loaded.format	More results could not be loaded. {0}	Chargement impossible. {0}	Weitere Ergebnisse nicht geladen. {0}	Error al cargar más resultados. {0}	Meer resultaten laden mislukt. {0}
+more.validation.actions	More validation actions	Autres actions de validation	Weitere Validierungsaktionen	Más acciones de validación	Meer validatieacties
 name.language	Name ({0})	Nom ({0})	Name ({0})	Nombre ({0})	Naam ({0})
 new.test.invoice.beta	New test invoice (beta)	Nouvelle facture de test (bêta)	Neue Testrechnung (Beta)	Nueva factura de prueba (beta)	Nieuwe testfactuur (bèta)
 new.test.invoice.failed	New test invoice failed	Échec de la création de la facture de test	Testrechnung konnte nicht erstellt werden	Error al crear la factura de prueba	Testfactuur maken mislukt
@@ -160,8 +264,12 @@ no.business.card.information.was.returned	No Business Card information was retur
 no.code.matches.in.the.peppol.code	No code matches in the Peppol code lists.	Aucun code Peppol trouvé.	Kein Peppol-Code gefunden.	No se encontró ningún código Peppol.	Geen Peppol-code gevonden.
 no.command.matches.start.with.for.a	No command matches. Start with # for a Peppol code, or @ to search Peppol.	Aucune commande trouvée. # pour un code Peppol, @ pour rechercher sur Peppol.	Kein Befehl. # für Codes, @ für Peppol.	Sin comandos. # para códigos, @ para Peppol.	Geen overeenkomende opdracht. # voor codes, @ voor Peppol.
 no.document.type.details.returned	No document type details returned.	Aucun détail sur les types.	Keine Details zu Dokumenttypen.	Sin detalles de tipos.	Geen details over documenttypen.
+no.element.reported	No element reported	Aucun élément indiqué	Kein Element gemeldet	Sin elemento indicado	Geen element gemeld
+no.errors.or.warnings	No errors or warnings.	Aucune erreur ni avertissement.	Keine Fehler oder Warnungen.	Sin errores ni advertencias.	Geen fouten of waarschuwingen.
+no.matches	No matches	Aucune occurrence	Keine Treffer	Sin coincidencias	Geen treffers
 no.matching.active.endpoint	No matching active endpoint	Aucun point actif correspondant	Kein passender aktiver Endpunkt	Sin punto final activo coincidente	Geen passend actief eindpunt
 no.name.published	No name published	Aucun nom publié	Kein Name veröffentlicht	Sin nombre publicado	Geen naam gepubliceerd
+no.place.in.the.xml.format	No place in the XML: {0}	Aucun emplacement XML : {0}	Keine XML-Position: {0}	Sin ubicación XML: {0}	Geen XML-locatie: {0}
 no.result.tab.is.selected	No result tab is selected	Aucun onglet de résultat sélectionné	Kein Ergebnistab ausgewählt	Ninguna pestaña de resultado seleccionada	Geen resultaattabblad geselecteerd
 no.sml.smp.metadata.was.returned	No SML/SMP metadata was returned.	Aucune métadonnée SML/SMP reçue.	Keine SML/SMP-Metadaten erhalten.	Sin metadatos SML/SMP.	Geen SML/SMP-metadata ontvangen.
 not.every.peppol.participant.publishes.its.details	Not every Peppol participant publishes its details to the Directory. If you know the participant ID, look it up directly.	Tous les participants ne figurent pas dans l’annuaire. Vérifiez directement l’identifiant si vous le connaissez.	Nicht alle Teilnehmer stehen im Verzeichnis. Bekannte ID direkt abfragen.	No todos los participantes figuran en el directorio. Consulte el ID directamente si lo conoce.	Niet alle deelnemers staan in de gids. Zoek direct op ID als u die kent.
@@ -173,14 +281,17 @@ on.line	on line {0}	sur la ligne {0}	für Position {0}	en línea {0}	op regel {0
 on.the.whole.invoice	on the whole invoice	sur toute la facture	für gesamte Rechnung	en toda la factura	op hele factuur
 only.a.factur.x.file.has.one	Only a Factur-X file has one	Réservé aux fichiers Factur-X	Nur bei Factur-X-Dateien	Solo para archivos Factur-X	Alleen voor Factur-X-bestanden
 open	Open\s	Ouvrir\s	Öffnen\s	Abrir\s	Openen\s
+open.action	Open	Ouvrir	Öffnen	Abrir	Openen
 open.an.invoice.first	Open an invoice first	Ouvrez d’abord une facture	Zuerst eine Rechnung öffnen	Abra primero una factura	Open eerst een factuur
 open.failed	Open failed	Échec de l’ouverture	Öffnen fehlgeschlagen	Error al abrir	Openen mislukt
 open.invoice	Open invoice	Ouvrir une facture	Rechnung öffnen	Abrir factura	Factuur openen
 open.the.address.from.your.browser.instead	Open the address from your browser instead.	Ouvrez l’adresse dans le navigateur.	Adresse im Browser öffnen.	Abra la dirección en el navegador.	Open het adres in de browser.
 open.the.pdf	Open the PDF	Ouvrir le PDF	PDF öffnen	Abrir PDF	Pdf openen
 opening.another.invoice	Save changes before opening another invoice?	Enregistrer les modifications avant d’ouvrir une autre facture ?	Änderungen vor dem Öffnen einer anderen Rechnung speichern?	¿Guardar los cambios antes de abrir otra factura?	Wijzigingen opslaan voordat u een andere factuur opent?
+opening.the.pdf	Opening the PDF…	Ouverture du PDF…	PDF wird geöffnet…	Abriendo PDF…	Pdf openen…
 operation.failed	{0} failed	Échec de {0}	{0} fehlgeschlagen	Error de {0}	{0} mislukt
 operation.in.progress	Operation in progress	Opération en cours	Laufender Vorgang	Operación en curso	Bewerking bezig
+out.of.date.the.element.may.have.format	{0} · out of date, the element may have moved	{0} · périmé, emplacement incertain	{0} · veraltet, Position unsicher	{0} · obsoleto, posición incierta	{0} · verouderd, positie onzeker
 page	Page\s	Page\s	Seite\s	Página\s	Pagina\s
 paste	Paste	Coller	Einfügen	Pegar	Plakken
 peppol.code.lists	Peppol code lists	Listes de codes Peppol	Peppol-Codelisten	Listas de códigos Peppol	Peppol-codelijsten
@@ -192,36 +303,59 @@ peppol.lookup.is.open.in.place.of.format	Peppol lookup is open in place of the D
 peppol.lookup.select.one.line.up.to.format	Peppol lookup (select one line, up to {0} characters)	Recherche Peppol (une ligne, maximum {0} caractères)	Peppol-Suche (eine Zeile, maximal {0} Zeichen)	Búsqueda Peppol (una línea, máximo {0} caracteres)	Peppol-zoekactie (één regel, maximaal {0} tekens)
 peppol.lookup.selected.xml.text	Peppol lookup: selected XML text	Recherche Peppol : sélection XML	Peppol-Suche: XML-Auswahl	Búsqueda Peppol: selección XML	Peppol-zoekactie: XML-selectie
 press.enter.or.search.to.search.the	Press Enter or Search to search the Peppol Directory for this name. Nothing is sent before that.	Enter ou Rechercher lance la recherche dans l’annuaire. Rien n’est envoyé avant.	Mit der Taste Enter oder mit Suchen wird das Peppol-Verzeichnis nach diesem Namen durchsucht. Vorher wird nichts gesendet.	Enter o Buscar envía el nombre al directorio. Antes no se envía nada.	Pas met Enter of Zoeken wordt de naam naar de Peppol-gids gestuurd.
+pretty.print.failed	Pretty print failed	Échec du formatage	Formatierung fehlgeschlagen	Error de formato	Opmaken mislukt
+pretty.print.xml	Pretty print XML	Formater le XML	XML formatieren	Formatear XML	XML opmaken
+pretty.printed.the.xml	Pretty printed the XML.	XML formaté.	XML formatiert.	XML formateado.	XML opgemaakt.
+pretty.printing.xml	Pretty printing XML...	Formatage XML…	XML wird formatiert…	Formateando XML…	XML opmaken…
 print	Print	Imprimer	Drucken	Imprimir	Afdrukken
 process	Process	Processus	Prozess	Proceso	Proces
 process.and.endpoint.unresolved	Process and endpoint unresolved	Processus et point de terminaison non déterminés	Prozess und Endpunkt ungeklärt	Proceso y punto final sin determinar	Proces en eindpunt onbekend
 process.endpoint	Process / endpoint	Processus / point de terminaison	Prozess / Endpunkt	Proceso / punto final	Proces / eindpunt
 production	Production	Production	Produktion	Producción	Productie
+profile.detection.ddd	Profile detection (DDD)	Détection du profil (DDD)	Profilerkennung (DDD)	Detección de perfil (DDD)	Profieldetectie (DDD)
 public.key	Public key	Clé publique	Öffentlicher Schlüssel	Clave pública	Openbare sleutel
 publication.unknown	Publication unknown	Publication inconnue	Veröffentlichung unbekannt	Publicación desconocida	Publicatie onbekend
 published.by.smp	Published by SMP	Publié par le SMP	Vom SMP veröffentlicht	Publicado por el SMP	Gepubliceerd door SMP
+rebuild.the.hybrid.pdf.container	Rebuild the hybrid PDF container?	Reconstruire le conteneur PDF hybride ?	Hybrid-PDF-Container neu erstellen?	¿Reconstruir el contenedor PDF híbrido?	Hybride pdf-container opnieuw maken?
 receives.billing.invoices	receives Billing invoices	reçoit les factures Billing	empfängt Billing-Rechnungen	recibe facturas Billing	ontvangt Billing-facturen
 registered	Registered	Inscrit	Registriert	Registrado	Geregistreerd
 registered.in.neither.network.under.this.identifier	Registered in neither network under this identifier.	Cet identifiant n’est inscrit sur aucun des deux réseaux.	ID in keinem Netz registriert.	ID no registrado en ninguna red.	ID in geen van beide netwerken geregistreerd.
 registration	Registration	Inscription	Registrierung	Registro	Registratie
 registration.date	Registration date	Date d’inscription	Registrierungsdatum	Fecha de registro	Registratiedatum
+repair.pdf.container	Repair PDF container	Réparer le conteneur PDF	PDF-Container reparieren	Reparar contenedor PDF	Pdf-container herstellen
 replace	Replace	Remplacer	Ersetzen	Reemplazar	Vervangen
 replace.in.xml	Replace in XML	Remplacer dans le XML	In XML ersetzen	Reemplazar en XML	Vervangen in XML
+replace.the.original.invoice	Replace the original invoice?	Remplacer la facture originale ?	Originalrechnung ersetzen?	¿Reemplazar la factura original?	Originele factuur vervangen?
 requested.process	Requested process	Processus demandé	Angeforderter Prozess	Proceso solicitado	Aangevraagd proces
 reset.zoom	Reset zoom	Réinitialiser le zoom	Zoom zurücksetzen	Restablecer zoom	Zoom herstellen
 result	Result	Résultat	Ergebnis	Resultado	Resultaat
+review.findings	Review findings	Examiner les anomalies	Meldungen prüfen	Revisar incidencias	Meldingen bekijken
 review.the.technical.details.if.you.need	Review the technical details if you need them, then try again.	Consultez les détails techniques, puis réessayez.	Technische Details prüfen und erneut versuchen.	Revise los detalles técnicos y vuelva a intentarlo.	Bekijk de technische details en probeer opnieuw.
 rows	{0} rows	{0} lignes	{0} Zeilen	{0} filas	{0} rijen
 rows.filtered	{0} of {1} rows	{0} lignes sur {1}	{0} von {1} Zeilen	{0} de {1} filas	{0} van {1} rijen
+rule.set	Rule set	Jeu de règles	Regelwerk	Conjunto de reglas	Regelset
+rule.set.newer	Rule set (newer)	Jeu de règles (récent)	Regelwerk (neuer)	Conjunto de reglas (posterior)	Regelset (nieuwer)
+rule.set.older	Rule set (older)	Jeu de règles (ancien)	Regelwerk (älter)	Conjunto de reglas (anterior)	Regelset (ouder)
+rules.not.run.business	The business rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.	Les règles métier n’ont pas été exécutées, car le XML n’est pas conforme au schéma. Corrigez les erreurs XSD et validez à nouveau.	Die Geschäftsregeln wurden nicht ausgeführt, weil das XML nicht dem Schema entspricht. XSD-Fehler beheben und erneut validieren.	Las reglas de negocio no se han ejecutado porque el XML no cumple el esquema. Corrija los errores XSD y vuelva a validar.	De bedrijfsregels zijn niet uitgevoerd omdat de XML niet aan het schema voldoet. Corrigeer de XSD-fouten en valideer opnieuw.
+rules.not.run.ctc	The France CTC rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.	Les règles France CTC n’ont pas été exécutées, car le XML n’est pas conforme au schéma. Corrigez les erreurs XSD et validez à nouveau.	Die France-CTC-Regeln wurden nicht ausgeführt, weil das XML nicht dem Schema entspricht. XSD-Fehler beheben und erneut validieren.	Las reglas France CTC no se han ejecutado porque el XML no cumple el esquema. Corrija los errores XSD y vuelva a validar.	De France CTC-regels zijn niet uitgevoerd omdat de XML niet aan het schema voldoet. Corrigeer de XSD-fouten en valideer opnieuw.
 save	Save	Enregistrer	Speichern	Guardar	Opslaan
 save.anonymized.copy	Save anonymized copy	Enregistrer une copie anonymisée	Anonymisierte Kopie speichern	Guardar copia anonimizada	Geanonimiseerde kopie opslaan
 save.anonymized.copy.failed	Save anonymized copy failed	Échec de la copie anonymisée	Anonymisierte Kopie nicht gespeichert	Error de copia anonimizada	Geanonimiseerde kopie mislukt
+save.anyway	Save anyway	Enregistrer quand même	Trotzdem speichern	Guardar de todos modos	Toch opslaan
 save.as	Save as	Enregistrer sous	Speichern unter	Guardar como	Opslaan als
 save.changes	Save changes	Enregistrer les modifications	Änderungen speichern	Guardar cambios	Wijzigingen opslaan
 save.converted.format	Save Converted {0} XML	Enregistrer le XML {0} converti	Konvertiertes {0}-XML speichern	Guardar XML {0} convertido	Geconverteerde {0}-XML opslaan
 save.failed	Save failed	Échec de l’enregistrement	Speichern fehlgeschlagen	Error al guardar	Opslaan mislukt
+save.invalid.invoice	Save invalid invoice?	Enregistrer la facture invalide ?	Ungültige Rechnung speichern?	¿Guardar factura no válida?	Ongeldige factuur opslaan?
+save.pdf.visualization	Save PDF visualization	Enregistrer le rendu PDF	PDF-Darstellung speichern	Guardar visualización PDF	Pdf-weergave opslaan
+save.repaired.factur.x.pdf	Save repaired Factur-X PDF	Enregistrer le PDF Factur-X réparé	Repariertes Factur-X-PDF speichern	Guardar PDF Factur-X reparado	Herstelde Factur-X-pdf opslaan
 save.test.invoice	Save test invoice	Enregistrer la facture de test	Testrechnung speichern	Guardar factura de prueba	Testfactuur opslaan
+save.unsigned.factur.x.test.copy	Save unsigned Factur-X test copy	Enregistrer une copie de test non signée	Unsignierte Testkopie speichern	Guardar copia de prueba sin firma	Niet-ondertekende testkopie opslaan
+saved.file	Saved {0}.	Fichier enregistré : {0}.	Gespeichert: {0}.	Guardado: {0}.	Opgeslagen: {0}.
+saved.format	Saved {0}. {1}.	Fichier enregistré : {0}. {1}.	Gespeichert: {0}. {1}.	Guardado: {0}. {1}.	Opgeslagen: {0}. {1}.
 saved.target	Saved {0}	Fichier enregistré : {0}	Gespeichert: {0}	Guardado: {0}	Opgeslagen: {0}
+saving.anyway.allows.xml.schema.profile.or	Saving anyway allows XML schema, profile, or business-rule findings. The embedded XML must still be readable and the Factur-X attachment, XMP, PDF/A-3, and other PDF safety checks must pass.	Les anomalies de schéma, profil ou règles métier sont tolérées. Le XML doit rester lisible et les contrôles de pièce jointe Factur-X, XMP, PDF/A-3 et de sécurité PDF doivent réussir.	Schema-, Profil- und Geschäftsregelfehler sind zulässig. XML muss lesbar bleiben. Factur-X-Anhang, XMP, PDF/A-3 und PDF-Sicherheitsprüfungen müssen bestehen.	Se admiten incidencias de esquema, perfil o reglas de negocio. El XML debe ser legible y superar los controles de adjunto Factur-X, XMP, PDF/A-3 y seguridad PDF.	Meldingen over schema, profiel of bedrijfsregels zijn toegestaan. XML moet leesbaar blijven. Controles van Factur-X-bijlage, XMP, PDF/A-3 en pdf-veiligheid moeten slagen.
+saving.anyway.writes.the.edited.standalone.xml	Saving anyway writes the edited standalone XML even when its syntax, schema, profile, or business-rule validation reports findings. Use this low-level option only when you intentionally need an invalid XML file for testing.	Le XML autonome sera enregistré malgré les erreurs de syntaxe, de schéma, de profil ou de règles métier. Réservé aux tests avec un XML volontairement invalide.	Eigenständiges XML wird trotz Syntax-, Schema-, Profil- oder Geschäftsregelfehlern gespeichert. Nur für Tests mit absichtlich ungültigem XML.	Se guardará el XML incluso con errores de sintaxis, esquema, perfil o reglas de negocio. Solo para pruebas con XML inválido intencionadamente.	Losse XML wordt ondanks meldingen over syntaxis, schema, profiel of bedrijfsregels opgeslagen. Alleen voor tests met opzettelijk ongeldige XML.
 search	Search\s	Rechercher\s	Suchen\s	Buscar\s	Zoeken\s
 search.all.countries	Search all countries	Tous les pays	Alle Länder durchsuchen	Buscar en todos los países	Alle landen doorzoeken
 search.directory	Search Directory	Rechercher dans l’annuaire	Verzeichnissuche	Buscar en directorio	Gids doorzoeken
@@ -245,6 +379,7 @@ show.list	Show in {0}	Afficher dans {0}	In {0} anzeigen	Mostrar en {0}	Tonen in 
 show.the.original.pdf	Show the original PDF	Afficher le PDF d’origine	Original-PDF anzeigen	Mostrar PDF original	Originele pdf tonen
 show.the.xml	Show the XML	Afficher le XML	XML anzeigen	Mostrar XML	XML tonen
 showing.format	Showing {0} of {1}	Affichage : {0} sur {1}	{0} / {1}	Mostrando {0} de {1}	Getoond: {0} van {1}
+showing.where.format	Showing where {0} would go in the XML editor. {1}.	Emplacement prévu pour {0} dans l’éditeur XML. {1}.	Vorgesehene Position für {0} im XML-Editor. {1}.	Posición prevista de {0} en el editor XML. {1}.	Verwachte positie van {0} in de XML-editor. {1}.
 signature.algorithm	Signature algorithm	Algorithme de signature	Signaturalgorithmus	Algoritmo de firma	Algoritme voor ondertekening
 signing.certificate.details.format	SMP {0}, signing certificate details	SMP {0}, détails du certificat de signature	SMP {0}, Details zum Signaturzertifikat	SMP {0}, detalles del certificado de firma	SMP {0}, details ondertekeningscertificaat
 sml.smp.metadata.returned	SML/SMP metadata returned.	Métadonnées SML/SMP reçues.	SML/SMP-Metadaten erhalten.	Metadatos SML/SMP recibidos.	SML/SMP-metadata ontvangen.
@@ -260,27 +395,52 @@ technical.contact	Technical contact	Contact technique	Technischer Kontakt	Contac
 technical.information	Technical information	Informations techniques	Technische Informationen	Información técnica	Technische informatie
 test	Test	Test	Test	Pruebas	Test
 the.code.lists.could.not.be.read.format	The code lists could not be read: {0}	Lecture des listes impossible : {0}	Codelisten nicht lesbar: {0}	No se pudieron leer las listas: {0}	Codelijsten niet leesbaar: {0}
+the.element.was.not.found.in.the	the element was not found in the validated XML.	élément absent du XML validé.	Element im validierten XML nicht gefunden.	elemento ausente del XML validado.	element niet gevonden in gevalideerde XML.
+the.latest.rules.for.the.detected.syntax	The latest rules for the detected syntax and profile	Dernières règles pour la syntaxe et le profil détectés	Aktuelle Regeln für erkannte Syntax und Profil	Últimas reglas para sintaxis y perfil detectados	Nieuwste regels voor herkende syntaxis en profiel
 the.libraries.bundled.in.format	The libraries bundled in {0} {1}, listed when this version was built.	Bibliothèques incluses dans {0} {1}, recensées à la compilation.	Bibliotheken in {0} {1}, beim Erstellen erfasst.	Bibliotecas incluidas en {0} {1}, registradas al compilar.	Bibliotheken in {0} {1}, vastgelegd bij het bouwen.
 the.lookup.supports.iso.6523.participant.identifiers	The lookup supports ISO 6523 participant identifiers only	Seuls les identifiants ISO 6523 sont acceptés	Nur Teilnehmer-IDs nach ISO 6523	Solo identificadores ISO 6523	Alleen deelnemers-ID’s volgens ISO 6523
 the.peppol.directory.asks.to.wait.before.format	The Peppol Directory asks to wait before it sends more results. Try again {0}.	L’annuaire demande de patienter. Réessayez {0}.	Das Verzeichnis fordert eine Pause. Erneuter Versuch {0}.	El directorio pide esperar. Reintente {0}.	De gids vraagt te wachten. Probeer opnieuw {0}.
 the.peppol.directory.serves.the.first.format	The Peppol Directory serves the first {0} results only. Add words or a country to narrow the search.	L’annuaire limite l’affichage aux {0} premiers résultats. Précisez le texte ou le pays.	Das Verzeichnis zeigt nur die ersten {0} Ergebnisse. Suche mit Begriffen oder Land eingrenzen.	El directorio solo ofrece los primeros {0} resultados. Añada palabras o un país.	De gids toont alleen de eerste {0} resultaten. Voeg woorden of een land toe om te verfijnen.
+the.validator.reported.format	the validator reported “{0}”, which is not an XML element.	le validateur indique « {0} », qui n’est pas un élément XML.	Validator meldet „{0}“, kein XML-Element.	el validador indicó «{0}», que no es un elemento XML.	validator meldde ‘{0}’, geen XML-element.
+the.validator.reported.no.element.for.this	the validator reported no element for this finding.	aucun élément indiqué.	kein Element gemeldet.	no se indicó ningún elemento.	geen element gemeld.
+theme.format	Theme: {0}	Thème : {0}	Design: {0}	Tema: {0}	Thema: {0}
 there.are.no.unsaved.changes	There are no unsaved changes	Aucune modification à enregistrer	Keine ungespeicherten Änderungen	No hay cambios sin guardar	Geen niet-opgeslagen wijzigingen
+this.finding.is.about.the.pdf	this finding is about the PDF.	cette anomalie concerne le PDF.	diese Meldung betrifft das PDF.	esta incidencia afecta al PDF.	deze melding betreft de pdf.
 this.invoice	This invoice	Cette facture	Diese Rechnung	Esta factura	Deze factuur
+to.factur.x.zugferd.pdf	To Factur-X / ZUGFeRD PDF	Vers PDF Factur-X / ZUGFeRD	In Factur-X-/ZUGFeRD-PDF	A PDF Factur-X / ZUGFeRD	Naar Factur-X / ZUGFeRD-pdf
+to.zugferd.xrechnung.pdf	To ZUGFeRD XRECHNUNG PDF	Vers PDF ZUGFeRD XRECHNUNG	In ZUGFeRD-XRECHNUNG-PDF	A PDF ZUGFeRD XRECHNUNG	Naar ZUGFeRD XRECHNUNG-pdf
 transport.profile	Transport profile	Profil de transport	Transportprofil	Perfil de transporte	Transportprofiel
 try.again.if.it.keeps.failing.keep	Try again. If it keeps failing, keep working in the XML tab or review the Validation results, and report the technical details.	Réessayez. En cas d’échec répété, continuez dans l’onglet XML ou consultez les résultats de validation, et signalez les détails techniques.	Erneut versuchen oder im XML-Tab weiterarbeiten. Technische Details melden.	Reinténtelo o continúe en XML. Comunique los detalles técnicos.	Probeer het opnieuw. Lukt het niet, werk dan verder in het tabblad XML of bekijk de validatieresultaten, en meld de technische details.
 type	Type	Type	Typ	Tipo	Type
 type.a.code.or.a.name.from	Type a code or a name from the Peppol code lists, such as #0225 or #siret.	Saisissez un code ou un nom, par exemple #0225 ou #siret.	Code oder Namen eingeben, etwa #0225 oder #siret.	Escriba un código o nombre, como #0225 o #siret.	Typ een code of naam uit de Peppol-codelijsten, zoals #0225 of #siret.
 type.a.company.name.a.vat.number	Type a company name, a VAT number or a participant ID, such as 0208:0105477107. A participant ID is looked up live on the Peppol networks; other text searches the Peppol Directory.	Saisissez un nom, un numéro de TVA ou un identifiant (0208:0105477107). Un identifiant est vérifié en direct, le reste dans l’annuaire.	Name, USt-IdNr. oder ID eingeben (0208:0105477107). IDs werden live geprüft, andere Eingaben im Verzeichnis gesucht.	Escriba nombre, NIF-IVA o ID (0208:0105477107). Los ID se consultan en directo y el resto en el directorio.	Typ een bedrijfsnaam, btw-id of deelnemers-ID (bijv. 0208:0105477107). ID’s worden live gecontroleerd, overige tekst in de gids.
 type.a.participant.id.a.company.name	Type a participant ID, a company name or a VAT number. Nothing is sent until you press Enter.	ID, nom ou TVA. Rien n’est envoyé avant Enter.	ID, Name oder USt-IdNr. eingeben. Gesendet wird erst mit der Taste Enter.	ID, nombre o NIF-IVA. Solo se envía al pulsar Enter.	Typ een deelnemers-ID, bedrijfsnaam of btw-id. Er wordt pas iets verstuurd als u op Enter drukt.
+ubl.to.cii	UBL to CII	UBL vers CII	UBL in CII	UBL a CII	UBL naar CII
 ubl.to.cii.failed	UBL to CII failed	Échec de conversion UBL vers CII	Konvertierung UBL in CII fehlgeschlagen	Error al convertir UBL a CII	Conversie UBL naar CII mislukt
 unavailable.reason	unavailable: {0}	indisponible : {0}	nicht verfügbar: {0}	no disponible: {0}	niet beschikbaar: {0}
 unsaved.several	{0} have unsaved changes. Discarding them cannot be undone. Save saves one document, then asks about the rest.	{0} ont des modifications non enregistrées. Leur abandon est irréversible. Enregistrer enregistre un document, puis pose la question pour les autres.	{0} haben nicht gespeicherte Änderungen. Das Verwerfen kann nicht rückgängig gemacht werden. „Speichern“ speichert ein Dokument und fragt dann nach den übrigen.	{0} tienen cambios sin guardar. Descartarlos no se puede deshacer. Guardar guarda un documento y después pregunta por los demás.	{0} hebben niet-opgeslagen wijzigingen. Verwerpen kan niet ongedaan worden gemaakt. Opslaan slaat één document op en vraagt daarna naar de rest.
 unsaved.single	{0} has unsaved changes. Discarding them cannot be undone.	{0} contient des modifications non enregistrées. L’abandon est définitif.	{0} enthält ungespeicherte Änderungen. Verwerfen ist endgültig.	{0} tiene cambios sin guardar. Descartar es irreversible.	{0} bevat niet-opgeslagen wijzigingen. Verwerpen is definitief.
+updates.none	No published release yet	Aucune version publiée pour le moment	Noch keine veröffentlichte Version	Aún no hay versiones publicadas	Nog geen gepubliceerde versie
+updates.none.text	The releases of this app are not public yet, so there is nothing newer to report.	Les versions de cette application ne sont pas encore publiques. Il n’y a donc rien de plus récent à signaler.	Die Versionen dieser App sind noch nicht öffentlich, daher gibt es nichts Neueres zu melden.	Las versiones de esta aplicación aún no son públicas, así que no hay nada más reciente.	De versies van deze app zijn nog niet openbaar, dus er is niets nieuwers te melden.
 valid	Valid	Valide	Gültig	Válido	Geldig
 validate	Validate ·\s	Valider ·\s	Validieren ·\s	Validar ·\s	Valideren ·\s
+validate.an.invoice.with.several.rule.versions	Validate an invoice with several rule versions available	Validez une facture avec plusieurs versions des règles	Rechnung mit mehreren Regelversionen validieren	Valide una factura con varias versiones de reglas	Valideer een factuur met meerdere regelversies
 validate.format	Validate · {0}	Valider · {0}	Validieren · {0}	Validar · {0}	Valideren · {0}
+validation.finished.format	{0} validation finished: {1}.	Validation {0} terminée : {1}.	Validierung ({0}) abgeschlossen: {1}.	Validación {0} finalizada: {1}.	Validatie ({0}) voltooid: {1}.
+validation.found.format	Validation found {0}.	Résultat de validation : {0}.	Validierung ergab {0}.	Validación: {0}.	Validatieresultaat: {0}.
+validation.profile.changed	validation profile changed	profil de validation modifié	Validierungsprofil geändert	perfil de validación modificado	validatieprofiel gewijzigd
 visualize.from.xml	Visualize from XML	Visualiser depuis le XML	XML-Darstellung	Visualizar desde XML	Visualiseren vanuit XML
+xml.changed	XML changed	XML modifié	XML geändert	XML modificado	XML gewijzigd
+xml.copied.to.the.clipboard	XML copied to the clipboard.	XML copié dans le presse-papiers.	XML in die Zwischenablage kopiert.	XML copiado al portapapeles.	XML naar het klembord gekopieerd.
 xml.invoice.xml	XML invoice (*.xml)	Facture XML (*.xml)	XML-Rechnung (*.xml)	Factura XML (*.xml)	XML-factuur (*.xml)
 xml.is.not.currently.well.formed	XML is not currently well-formed.	XML mal formé.	XML nicht wohlgeformt.	XML mal formado.	XML niet correct opgebouwd.
+xml.is.well.formed.again	XML is well-formed again.	XML à nouveau bien formé.	XML wieder wohlgeformt.	XML bien formado de nuevo.	XML weer correct opgebouwd.
+xml.position	Line {0}, column {1}	Ligne {0}, colonne {1}	Zeile {0}, Spalte {1}	Línea {0}, columna {1}	Regel {0}, kolom {1}
+xml.structure	XML structure	Structure XML	XML-Struktur	Estructura XML	XML-structuur
+zoom.100	Zoom 100%	Zoom 100 %	Zoom 100%	Zoom 100 %	Zoom 100%
 zoom.in	Zoom in	Zoom avant	Vergrößern	Acercar	Inzoomen
+zoom.in.the.pdf.page	Zoom in the PDF page	Zoom avant	Vergrößern	Acercar	Inzoomen
+zoom.in.xml.editor.text	Zoom in XML editor text	Agrandir le texte XML	XML-Schrift vergrößern	Ampliar texto XML	XML-tekst vergroten
 zoom.out	Zoom out	Zoom arrière	Verkleinern	Alejar	Uitzoomen
+zoom.out.the.pdf.page	Zoom out the PDF page	Zoom arrière	Verkleinern	Alejar	Uitzoomen
+zoom.out.xml.editor.text	Zoom out XML editor text	Réduire le texte XML	XML-Schrift verkleinern	Reducir texto XML	XML-tekst verkleinen

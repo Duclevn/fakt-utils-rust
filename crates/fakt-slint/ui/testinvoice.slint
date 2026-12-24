@@ -24,6 +24,8 @@ export struct TotalRow { name: string, value: string, sum: bool }
 export enum FormField { number, issue-date, preceding-number, preceding-date }
 
 export global TestInvoice {
+    // The language is not English: names of fields need more room.
+    in property <bool> translated;
     in property <[string]> countries;
     in property <int> country;
     in property <[string]> formats;
@@ -85,12 +87,11 @@ export global TestInvoice {
 component Name inherits Text {
     color: Theme.text-soft;
     vertical-alignment: center;
-    height: 28px;
+    height: 25px;
     overflow: elide;
     accessible-role: none;
 }
 component Small inherits Text {
-    font-size: 12px;
     color: Theme.text-soft;
     overflow: elide;
 }
@@ -119,15 +120,15 @@ component Entry inherits Field {
 }
 component Card inherits Rectangle {
     background: Theme.surface;
-    border-radius: 8px;
+    border-radius: Theme.card-corner;
     border-width: 1px;
     border-color: Theme.line;
 }
 component PartyFacts inherits VerticalLayout {
     in property <string> title;
     in property <[AboutFact]> facts;
-    spacing: 4px;
-    Text { text: root.title; font-weight: 600; color: Theme.text; }
+    spacing: 5px;
+    Text { height: 17px; text: root.title; font-weight: 700; color: Theme.text; }
     for fact in root.facts : HorizontalLayout {
         spacing: 8px;
         Text { width: 60px; text: fact.name; color: Theme.text-soft; accessible-role: none; }
@@ -135,144 +136,214 @@ component PartyFacts inherits VerticalLayout {
     }
 }
 
-// The invoice a credit note is about.
-component Preceding inherits HorizontalLayout {
-    in property <length> names;
-    spacing: 12px;
-    Name { width: root.names; text: @tr("Preceding invoice"); }
-    Entry { number: 3; horizontal-stretch: 1; preferred-width: 40px; enabled: TestInvoice.credit-note; label: @tr("Preceding invoice"); value: TestInvoice.preceding-number; invalid: TestInvoice.preceding-number-wrong; edited(text) => { TestInvoice.edited(FormField.preceding-number, text); } }
-    Name { text: @tr("Its date"); }
-    Entry { number: 4; width: 96px; enabled: TestInvoice.credit-note; label: @tr("Date of the preceding invoice"); placeholder: @tr("YYYY-MM-DD"); value: TestInvoice.preceding-date; invalid: TestInvoice.preceding-date-wrong; edited(text) => { TestInvoice.edited(FormField.preceding-date, text); } }
+// A control and its name, beside it or above it.
+component Named inherits Rectangle {
+    in property <string> name;
+    in property <bool> above;
+    in property <length> name-width;
+    // A long name beside its control takes a second line.
+    property <length> name-height: root.above ? 16px : max(25px, words.preferred-height);
+    height: root.above ? root.name-height + 10px + content.preferred-height : max(root.name-height, content.preferred-height);
+    words := Text {
+        x: 0;
+        y: 0;
+        width: root.above ? root.width : root.name-width;
+        height: root.name-height;
+        text: root.name;
+        color: Theme.text-soft;
+        vertical-alignment: center;
+        wrap: root.above ? no-wrap : word-wrap;
+        overflow: elide;
+        accessible-role: none;
+    }
+    content := VerticalLayout {
+        x: root.above ? 0px : root.name-width + 12px;
+        y: root.above ? root.name-height + 10px : (root.name-height - 25px) / 2;
+        width: root.width - self.x;
+        height: self.preferred-height;
+        spacing: 3px;
+        @children
+    }
 }
 
 component Form inherits Card {
-    property <bool> wide: self.width >= 620px;
-    property <length> names: 106px;
-    property <length> half: self.wide ? (self.width - 36px - 2 * root.names - 36px) / 2 : self.width - 36px - root.names - 12px;
-    height: sheet.preferred-height;
+    preferred-height: sheet.preferred-height;
+    // Java's three arrangements: two pairs to a row, the same with each name above its control where translated
+    // names need the room, or all in one column.
+    property <bool> small: self.width < 630px;
+    property <bool> above: root.small || (TestInvoice.translated && self.width < 780px);
+    property <length> inner: self.width - 42px;
+    // Each column of names is as wide as its longest in the language chosen; the second one's fields are wider.
+    property <length> names: max(82px, number-name.preferred-width, process-name.preferred-width);
+    property <length> more-names: max(82px, date-name.preferred-width, min(120px, preceding-name.preferred-width));
+    property <length> first-width: root.small ? root.inner : root.above ? (root.inner - 12px) / 2
+        : root.names + 12px + (root.inner - 36px) * (TestInvoice.translated ? 30% : 33%);
+    property <length> second: root.small ? 0px : root.first-width + 12px;
+    number-name := Text { visible: false; text: @tr("Invoice number"); accessible-role: none; }
+    process-name := Text { visible: false; text: @tr("Process (BT-23)"); accessible-role: none; }
+    date-name := Text { visible: false; text: @tr("Issue date"); accessible-role: none; }
+    preceding-name := Text { visible: false; text: @tr("Preceding invoice"); accessible-role: none; }
     sheet := VerticalLayout {
-        padding: 18px;
-        spacing: 9px;
+        padding: 19px;
+        padding-left: 21px;
+        padding-right: 21px;
+        spacing: 10px;
         alignment: start;
-        HorizontalLayout {
-            spacing: 12px;
-            Name { width: root.names; text: @tr("Country"); }
-            first := Choice { width: root.half; label: @tr("Country"); entries: TestInvoice.countries; chosen: TestInvoice.country; choose(i) => { TestInvoice.choose-country(i); } }
-            if root.wide : Name { width: root.names; text: @tr("Format"); }
-            if root.wide : Choice { width: root.half; label: @tr("Format"); entries: TestInvoice.formats; chosen: TestInvoice.format; choose(i) => { TestInvoice.choose-format(i); } }
-        }
-        if !root.wide : HorizontalLayout {
-            spacing: 12px;
-            Name { width: root.names; text: @tr("Format"); }
-            Choice { width: root.half; label: @tr("Format"); entries: TestInvoice.formats; chosen: TestInvoice.format; choose(i) => { TestInvoice.choose-format(i); } }
-        }
-        HorizontalLayout {
-            spacing: 12px;
-            Name { width: root.names; text: @tr("Process (BT-23)"); }
-            Choice { horizontal-stretch: 1; label: @tr("Process (BT-23)"); entries: TestInvoice.processes; chosen: TestInvoice.process; enabled: TestInvoice.processes.length > 1; choose(i) => { TestInvoice.choose-process(i); } }
-        }
-        if TestInvoice.note != "" : HorizontalLayout {
-            spacing: 12px;
-            Rectangle { width: root.names; }
-            Small { text: TestInvoice.note; wrap: word-wrap; horizontal-stretch: 1; }
-        }
-        HorizontalLayout {
-            spacing: 12px;
-            Name { width: root.names; text: @tr("Type"); }
-            HorizontalLayout {
-                width: root.half;
-                spacing: 20px;
-                alignment: start;
-                accessible-role: radio-group;
-                accessible-label: @tr("Type");
-                Radio { text: @tr("Invoice"); checked: !TestInvoice.credit-note; clicked => { TestInvoice.choose-type(false); } }
-                Radio { text: @tr("Credit note"); checked: TestInvoice.credit-note; clicked => { TestInvoice.choose-type(true); } }
+        Rectangle {
+            height: date.y + max(date.height, number.height);
+            country := Named {
+                x: 0;
+                y: 0;
+                width: root.first-width;
+                above: root.above;
+                name-width: root.names;
+                name: @tr("Country");
+                first := Choice { label: @tr("Country"); entries: TestInvoice.countries; chosen: TestInvoice.country; choose(i) => { TestInvoice.choose-country(i); } }
             }
-            if root.wide : Preceding { visible: TestInvoice.credit-note; names: root.names; width: root.names + 12px + root.half; }
-        }
-        if !root.wide && TestInvoice.credit-note : Preceding { names: root.names; }
-        HorizontalLayout {
-            spacing: 12px;
-            VerticalLayout { alignment: start; Name { width: root.names; text: @tr("Invoice number"); } }
-            VerticalLayout {
-                width: root.half;
-                spacing: 3px;
+            format := Named {
+                x: root.second;
+                y: root.small ? country.height + 10px : 0px;
+                width: root.inner - self.x;
+                above: root.above;
+                name-width: root.more-names;
+                name: @tr("Format");
+                Choice { label: @tr("Format"); entries: TestInvoice.formats; chosen: TestInvoice.format; choose(i) => { TestInvoice.choose-format(i); } }
+            }
+            process := Named {
+                x: 0;
+                y: format.y + format.height + 10px;
+                width: root.inner;
+                above: root.above;
+                name-width: root.names;
+                name: @tr("Process (BT-23)");
+                Choice { label: @tr("Process (BT-23)"); entries: TestInvoice.processes; chosen: TestInvoice.process; enabled: TestInvoice.processes.length > 1; choose(i) => { TestInvoice.choose-process(i); } }
+                if TestInvoice.note != "" : VerticalLayout {
+                    padding-top: 7px;
+                    Small { text: TestInvoice.note; wrap: word-wrap; }
+                }
+            }
+            type := Named {
+                x: 0;
+                y: process.y + process.height + 10px + (root.small ? 0px : max(0px, preceding.height - self.height) / 2);
+                width: root.first-width;
+                above: root.above;
+                name-width: root.names;
+                name: @tr("Type");
+                HorizontalLayout {
+                    height: 25px;
+                    spacing: 18px;
+                    alignment: start;
+                    accessible-role: radio-group;
+                    accessible-label: @tr("Type");
+                    Radio { text: @tr("Invoice"); checked: !TestInvoice.credit-note; clicked => { TestInvoice.choose-type(false); } }
+                    Radio { text: @tr("Credit note"); checked: TestInvoice.credit-note; clicked => { TestInvoice.choose-type(true); } }
+                }
+            }
+            // The invoice a credit note is about has room that is always there: choosing Credit note moves nothing.
+            preceding := Named {
+                visible: TestInvoice.credit-note;
+                x: root.second;
+                y: root.small ? type.y + type.height + 10px : process.y + process.height + 10px;
+                width: root.inner - self.x;
+                above: root.above;
+                name-width: root.more-names;
+                name: @tr("Preceding invoice");
+                HorizontalLayout {
+                    spacing: 6px;
+                    Entry { number: 3; horizontal-stretch: 1; preferred-width: 40px; enabled: TestInvoice.credit-note; label: @tr("Preceding invoice"); value: TestInvoice.preceding-number; invalid: TestInvoice.preceding-number-wrong; edited(text) => { TestInvoice.edited(FormField.preceding-number, text); } }
+                    Entry { number: 4; width: 92px; enabled: TestInvoice.credit-note; label: @tr("Date of the preceding invoice"); placeholder: @tr("YYYY-MM-DD"); value: TestInvoice.preceding-date; invalid: TestInvoice.preceding-date-wrong; edited(text) => { TestInvoice.edited(FormField.preceding-date, text); } }
+                }
+            }
+            number := Named {
+                x: 0;
+                y: root.small && !TestInvoice.credit-note ? preceding.y : preceding.y + max(type.height, preceding.height) + 10px;
+                width: root.first-width;
+                above: root.above;
+                name-width: root.names;
+                name: @tr("Invoice number");
                 Entry { number: 1; label: @tr("Invoice number"); value: TestInvoice.number; invalid: TestInvoice.number-wrong; edited(text) => { TestInvoice.edited(FormField.number, text); } }
-                Small { text: TestInvoice.number-hint; color: Theme.error; }
+                if TestInvoice.number-hint != "" : Small { text: TestInvoice.number-hint; color: Theme.error; wrap: word-wrap; }
             }
-            if root.wide : VerticalLayout { alignment: start; Name { width: root.names; text: @tr("Issue date"); } }
-            if root.wide : VerticalLayout {
-                width: root.half;
-                spacing: 3px;
+            date := Named {
+                x: root.second;
+                y: root.small ? number.y + number.height + 10px : number.y;
+                width: root.inner - self.x;
+                above: root.above;
+                name-width: root.more-names;
+                name: @tr("Issue date");
                 Entry { number: 2; label: @tr("Issue date"); placeholder: @tr("YYYY-MM-DD"); value: TestInvoice.issue-date; invalid: TestInvoice.date-wrong; edited(text) => { TestInvoice.edited(FormField.issue-date, text); } }
-                Small { text: TestInvoice.date-hint; color: TestInvoice.date-wrong ? Theme.error : Theme.text-soft; }
+                Small { text: TestInvoice.date-hint; color: TestInvoice.date-wrong ? Theme.error : Theme.text-soft; wrap: word-wrap; }
             }
         }
-        if !root.wide : HorizontalLayout {
-            spacing: 12px;
-            VerticalLayout { alignment: start; Name { width: root.names; text: @tr("Issue date"); } }
-            VerticalLayout {
-                spacing: 3px;
-                Entry { number: 2; label: @tr("Issue date"); placeholder: @tr("YYYY-MM-DD"); value: TestInvoice.issue-date; invalid: TestInvoice.date-wrong; edited(text) => { TestInvoice.edited(FormField.issue-date, text); } }
-                Small { text: TestInvoice.date-hint; color: TestInvoice.date-wrong ? Theme.error : Theme.text-soft; }
-            }
-        }
-        Text { text: @tr("Lines"); font-weight: 700; color: Theme.text; }
-        HorizontalLayout {
-            spacing: 7px;
-            Small { horizontal-stretch: 1; text: @tr("Description"); }
-            Small { width: 72px; text: @tr("Quantity"); horizontal-alignment: right; }
-            Small { width: 104px; text: @tr("Net price ({})", TestInvoice.currency); horizontal-alignment: right; }
-            Small { width: 80px; text: @tr("VAT"); }
-            Small { width: 76px; text: @tr("Amount"); horizontal-alignment: right; }
-            Rectangle { width: 26px; }
-        }
-        for line[i] in TestInvoice.lines : HorizontalLayout {
-            property <string> name: @tr("Line {}", i + 1);
-            property <LineState> state: TestInvoice.line-states[i];
-            spacing: 7px;
-            Entry { number: 100 + i * 10; horizontal-stretch: 1; label: name + ", " + @tr("Description"); value: line.description; invalid: state.description; edited(text) => { TestInvoice.line-edited(i, 0, text); } }
-            Entry { number: 101 + i * 10; width: 72px; align: right; label: name + ", " + @tr("Quantity"); value: line.quantity; invalid: state.quantity; edited(text) => { TestInvoice.line-edited(i, 1, text); } }
-            Entry { number: 102 + i * 10; width: 104px; align: right; label: name + ", " + @tr("Net price"); value: line.price; invalid: state.price; edited(text) => { TestInvoice.line-edited(i, 2, text); } }
-            Choice { width: 80px; label: name + ", " + @tr("VAT rate"); entries: TestInvoice.rates; chosen: line.rate; choose(rate) => { TestInvoice.line-rate(i, rate); } }
-            Text { width: 76px; text: state.amount; color: Theme.text; horizontal-alignment: right; vertical-alignment: center; accessible-label: name + ", " + @tr("Amount") + " " + state.amount; }
+        VerticalLayout {
+            spacing: 9px;
+            Text { height: 27px; text: @tr("Lines"); font-weight: 700; color: Theme.text; vertical-alignment: bottom; }
             Rectangle {
-                width: 26px;
-                if TestInvoice.lines.length > 1 : FlatButton { icon: Icons.close; icon-size: 14px; ink: Theme.text-soft; label: @tr("Remove {}", name); clicked => { TestInvoice.remove-line(i); } }
+                height: 13px;
+                HorizontalLayout {
+                    y: -2px;
+                    height: 16px;
+                    spacing: 7px;
+                    Small { horizontal-stretch: 1; text: @tr("Description"); }
+                    Small { width: 78px; text: @tr("Quantity"); horizontal-alignment: right; }
+                    Small { width: 105px; text: @tr("Net price ({})", TestInvoice.currency); horizontal-alignment: right; }
+                    Small { width: 82px; text: @tr("VAT"); }
+                    Small { width: 66px; text: @tr("Amount"); horizontal-alignment: right; }
+                    Rectangle { width: 30px; }
+                }
             }
-        }
-        for adjustment[i] in TestInvoice.adjustments : HorizontalLayout {
-            property <string> name: adjustment.kind + " " + (i + 1);
-            property <AdjustmentState> state: TestInvoice.adjustment-states[i];
-            spacing: 7px;
-            Name { width: 88px; text: adjustment.kind; }
-            Choice { horizontal-stretch: 1; label: name + ", " + @tr("applies to"); entries: TestInvoice.targets; chosen: adjustment.target; choose(target) => { TestInvoice.adjustment-target(i, target); } }
-            Entry { number: 500 + i; width: 104px; align: right; label: name + ", " + @tr("Amount"); value: adjustment.amount; invalid: state.invalid; edited(text) => { TestInvoice.adjustment-edited(i, text); } }
-            Choice { width: 80px; label: name + ", " + @tr("VAT rate"); entries: TestInvoice.rates; chosen: adjustment.rate; enabled: state.has-rate; choose(rate) => { TestInvoice.adjustment-rate(i, rate); } }
-            Text { width: 76px; text: state.amount; color: Theme.text; horizontal-alignment: right; vertical-alignment: center; }
-            FlatButton { width: 26px; icon: Icons.close; icon-size: 14px; ink: Theme.text-soft; label: @tr("Remove {}", name); clicked => { TestInvoice.remove-adjustment(i); } }
+            for line[i] in TestInvoice.lines : HorizontalLayout {
+                property <string> name: @tr("Line {}", i + 1);
+                property <LineState> state: TestInvoice.line-states[i];
+                spacing: 7px;
+                Entry { number: 100 + i * 10; horizontal-stretch: 1; label: name + ", " + @tr("Description"); value: line.description; invalid: state.description; edited(text) => { TestInvoice.line-edited(i, 0, text); } }
+                Entry { number: 101 + i * 10; width: 78px; align: right; label: name + ", " + @tr("Quantity"); value: line.quantity; invalid: state.quantity; edited(text) => { TestInvoice.line-edited(i, 1, text); } }
+                Entry { number: 102 + i * 10; width: 105px; align: right; label: name + ", " + @tr("Net price"); value: line.price; invalid: state.price; edited(text) => { TestInvoice.line-edited(i, 2, text); } }
+                Choice { width: 82px; label: name + ", " + @tr("VAT rate"); entries: TestInvoice.rates; chosen: line.rate; choose(rate) => { TestInvoice.line-rate(i, rate); } }
+                Text { width: 66px; text: state.amount; color: Theme.text; horizontal-alignment: right; vertical-alignment: center; accessible-label: name + ", " + @tr("Amount") + " " + state.amount; }
+                Rectangle {
+                    width: 30px;
+                    if TestInvoice.lines.length > 1 : FlatButton { icon: Icons.close; icon-size: 18px; ink: Theme.text-soft; label: @tr("Remove {}", name); clicked => { TestInvoice.remove-line(i); } }
+                }
+            }
+            for adjustment[i] in TestInvoice.adjustments : HorizontalLayout {
+                property <string> name: adjustment.kind + " " + (i + 1);
+                property <AdjustmentState> state: TestInvoice.adjustment-states[i];
+                spacing: 7px;
+                Name { width: 88px; text: adjustment.kind; }
+                Choice { horizontal-stretch: 1; label: name + ", " + @tr("applies to"); entries: TestInvoice.targets; chosen: adjustment.target; choose(target) => { TestInvoice.adjustment-target(i, target); } }
+                Entry { number: 500 + i; width: 105px; align: right; label: name + ", " + @tr("Amount"); value: adjustment.amount; invalid: state.invalid; edited(text) => { TestInvoice.adjustment-edited(i, text); } }
+                Choice { width: 82px; label: name + ", " + @tr("VAT rate"); entries: TestInvoice.rates; chosen: adjustment.rate; enabled: state.has-rate; choose(rate) => { TestInvoice.adjustment-rate(i, rate); } }
+                Text { width: 66px; text: state.amount; color: Theme.text; horizontal-alignment: right; vertical-alignment: center; }
+                FlatButton { width: 30px; icon: Icons.close; icon-size: 18px; ink: Theme.text-soft; label: @tr("Remove {}", name); clicked => { TestInvoice.remove-adjustment(i); } }
+            }
         }
         HorizontalLayout {
             alignment: start;
-            spacing: 8px;
-            FlatButton { icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add line"); enabled: TestInvoice.can-add-line; clicked => { TestInvoice.add-line(); } }
-            FlatButton { icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add discount"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(false); } }
-            FlatButton { icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add charge"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(true); } }
+            spacing: 4px;
+            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add line"); enabled: TestInvoice.can-add-line; clicked => { TestInvoice.add-line(); } }
+            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add discount"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(false); } }
+            FlatButton { height: 30px; pad: 10px; pad-left: 8px; icon: Icons.plus; ink: Theme.text-soft; text: @tr("Add charge"); enabled: TestInvoice.can-add-adjustment; clicked => { TestInvoice.add-adjustment(true); } }
         }
     }
     public function take-focus() { first.take(); }
 }
 
 component Side inherits Card {
-    height: sheet.preferred-height;
+    preferred-height: sheet.preferred-height;
     sheet := VerticalLayout {
-        padding: 18px;
-        spacing: 14px;
+        padding: 19px;
+        padding-top: 18px;
+        padding-left: 21px;
+        padding-right: 21px;
+        spacing: 15px;
+        alignment: start;
         PartyFacts { title: @tr("Seller"); facts: TestInvoice.seller; }
         PartyFacts { title: @tr("Buyer"); facts: TestInvoice.buyer; }
         VerticalLayout {
+            padding-top: 5px;
             spacing: 5px;
-            Text { text: @tr("Totals"); font-weight: 600; color: Theme.text; }
+            Text { height: 22px; text: @tr("Totals"); font-weight: 700; color: Theme.text; }
             for total in TestInvoice.totals : HorizontalLayout {
                 spacing: 8px;
                 Text { text: total.name; color: Theme.text-soft; horizontal-stretch: 1; wrap: word-wrap; accessible-role: none; }
@@ -285,14 +356,13 @@ component Side inherits Card {
             Link { text: @tr("Go to field"); pad: 0px; clicked => { TestInvoice.go-to-field(); } }
         }
         FlatButton {
-            height: 30px;
+            height: Theme.field;
             text: @tr("Create and open");
             tip: @tr("Choose where to save the test invoice, then open it");
-            ink: Theme.surface;
+            ink: Theme.on-accent;
             ground: Theme.accent;
-            ground-hover: #24476b;
-            ground-armed: #1d3a57;
-            ring: Theme.amber;
+            ground-hover: Theme.accent-hover;
+            ground-armed: Theme.accent-armed;
             enabled: TestInvoice.can-create;
             clicked => { TestInvoice.create(); }
         }
@@ -301,7 +371,7 @@ component Side inherits Card {
 
 export component TestInvoicePage inherits Rectangle {
     callback closed;
-    property <bool> wide: root.width >= 900px;
+    property <bool> wide: root.width >= 976px;
     background: Theme.canvas;
     accessible-role: groupbox;
     accessible-label: @tr("New test invoice (beta)");
@@ -310,10 +380,10 @@ export component TestInvoicePage inherits Rectangle {
     changed asked => { form.take-focus(); }
     VerticalLayout {
         padding: 16px;
-        padding-top: 6px;
+        padding-top: 12px;
         padding-right: 0px;
         padding-bottom: 0px;
-        spacing: 8px;
+        spacing: 10px;
         HorizontalLayout {
             padding-right: 16px;
             PageHeader { title: @tr("New test invoice (beta)"); closed => { root.closed(); } }
@@ -330,14 +400,14 @@ export component TestInvoicePage inherits Rectangle {
                 form := Form {
                     x: 0;
                     y: 0;
-                    width: root.wide ? parent.width * 0.7 : parent.width;
-                    preferred-height: self.height;
+                    width: root.wide ? (parent.width - 8px) * 0.7 : parent.width;
+                    height: root.wide ? parent.height : self.preferred-height;
                 }
                 side := Side {
-                    x: root.wide ? form.width + 10px : 0px;
+                    x: root.wide ? form.width + 8px : 0px;
                     y: root.wide ? 0px : form.height + 10px;
                     width: parent.width - self.x;
-                    preferred-height: self.height;
+                    height: root.wide ? parent.height : self.preferred-height;
                 }
             }
         }

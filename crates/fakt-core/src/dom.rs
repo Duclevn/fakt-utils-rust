@@ -6,9 +6,51 @@
 //! indenting, the `XMLIndenter` (3 spaces, whitespace text replaced, attributes wrapped past 80
 //! characters). Attributes come out in the order the Xerces DOM keeps them: sorted by name.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+
+use crate::xml::MAX_XML_BYTES;
 
 const XML_NS: &str = "http://www.w3.org/XML/1998/namespace";
+
+/// A namespace or its prefix. Many elements have the same one, which can be long, so its copies share the text.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Shared(Arc<str>);
+
+impl Default for Shared {
+    fn default() -> Self {
+        Shared("".into())
+    }
+}
+impl std::ops::Deref for Shared {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+impl std::borrow::Borrow<str> for Shared {
+    fn borrow(&self) -> &str {
+        &self.0
+    }
+}
+impl From<&str> for Shared {
+    fn from(text: &str) -> Self {
+        Shared(text.into())
+    }
+}
+impl PartialEq<str> for Shared {
+    fn eq(&self, other: &str) -> bool {
+        &*self.0 == other
+    }
+}
+impl PartialEq<&str> for Shared {
+    fn eq(&self, other: &&str) -> bool {
+        &*self.0 == *other
+    }
+}
+
+/// The namespaces a place in a document knows, by prefix.
+type Scope = BTreeMap<Shared, Shared>;
 
 /// A node in element content.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,19 +64,19 @@ pub enum Node {
 /// An attribute; `prefix` and `ns` are empty for one in no namespace.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Attr {
-    pub prefix: String,
+    pub prefix: Shared,
     pub local: String,
-    pub ns: String,
+    pub ns: Shared,
     pub value: String,
 }
 
 impl Attr {
     pub fn plain(local: &str, value: &str) -> Attr {
-        Attr { prefix: String::new(), local: local.into(), ns: String::new(), value: value.into() }
+        Attr { prefix: Shared::default(), local: local.into(), ns: Shared::default(), value: value.into() }
     }
 
     pub fn qname(&self) -> String {
-        if self.prefix.is_empty() { self.local.clone() } else { format!("{}:{}", self.prefix, self.local) }
+        if self.prefix.is_empty() { self.local.clone() } else { format!("{}:{}", &*self.prefix, self.local) }
     }
 }
 
@@ -44,8 +86,8 @@ impl Attr {
 pub struct Element {
     pub prefix: String,
     pub local: String,
-    pub ns: String,
-    pub declarations: Vec<(String, String)>,
+    pub ns: Shared,
+    pub declarations: Vec<(Shared, Shared)>,
     pub attributes: Vec<Attr>,
     pub children: Vec<Node>,
 }
@@ -61,7 +103,19 @@ impl Element {
     }
 
     pub fn qname(&self) -> String {
-        if self.prefix.is_empty() { self.local.clone() } else { format!("{}:{}", self.prefix, self.local) }
+        if self.prefix.is_empty() { self.local.clone() } else { format!("{}:{}", &*self.prefix, self.local) }
+    }
+
+    /// The element without its children.
+    pub fn alone(&self) -> Element {
+        Element {
+            prefix: self.prefix.clone(),
+            local: self.local.clone(),
+            ns: self.ns.clone(),
+            declarations: self.declarations.clone(),
+            attributes: self.attributes.clone(),
+            children: Vec::new(),
+        }
     }
 
     /// Sets an attribute in no namespace, replacing one of the same name.
@@ -141,51 +195,80 @@ impl Document {
 
     /// Copies a parsed document. Namespace declarations are taken from the in-scope namespaces.
     pub fn from_roxmltree(doc: &roxmltree::Document) -> Document {
-        let mut children = Vec::new();
-        for n in doc.root().children() {
-            if let Some(node) = convert(n, &BTreeMap::new()) {
-                children.push(node);
-            }
-        }
-        Document { children }
+        let (mut names, mut scope) = (Names::default(), Scope::new());
+        Document { children: doc.root().children().filter_map(|n| convert(n, &mut scope, &mut names)).collect() }
     }
 }
 
-fn in_scope(node: roxmltree::Node) -> BTreeMap<String, String> {
-    node.namespaces()
-        .filter(|n| n.name() != Some("xml"))
-        .map(|n| (n.name().unwrap_or("").to_string(), n.uri().to_string()))
-        .collect()
+/// The prefixes and namespaces met so far. The parser keeps each text once, so where it lies tells it.
+#[derive(Default)]
+struct Names(HashMap<(*const u8, usize), Shared>);
+
+impl Names {
+    fn keep(&mut self, text: &str) -> Shared {
+        self.0.entry((text.as_ptr(), text.len())).or_insert_with(|| text.into()).clone()
+    }
 }
 
-fn convert(node: roxmltree::Node, parent_scope: &BTreeMap<String, String>) -> Option<Node> {
+/// Puts `declarations` in force, and gives what they took the place of. One scope serves the whole document:
+/// a copy for every element would be as many times as large as the document is deep.
+fn enter(scope: &mut Scope, declarations: impl IntoIterator<Item = (Shared, Option<Shared>)>) -> BTreeMap<Shared, Option<Shared>> {
+    let mut before = BTreeMap::new();
+    for (prefix, uri) in declarations {
+        let old = match uri {
+            Some(uri) => scope.insert(prefix.clone(), uri),
+            None => scope.remove(&prefix),
+        };
+        before.entry(prefix).or_insert(old);
+    }
+    before
+}
+fn leave(scope: &mut Scope, before: BTreeMap<Shared, Option<Shared>>) {
+    for (prefix, uri) in before {
+        match uri {
+            Some(uri) => scope.insert(prefix, uri),
+            None => scope.remove(&prefix),
+        };
+    }
+}
+
+/// `scope`: of the element around it.
+fn convert(node: roxmltree::Node, scope: &mut Scope, names: &mut Names) -> Option<Node> {
     match node.node_type() {
         roxmltree::NodeType::Element => {
-            let scope = in_scope(node);
-            let mut declarations: Vec<(String, String)> =
-                scope.iter().filter(|(p, u)| parent_scope.get(*p) != Some(u)).map(|(p, u)| (p.clone(), u.clone())).collect();
-            if parent_scope.get("").is_some_and(|u| !u.is_empty()) && !scope.contains_key("") {
-                declarations.push((String::new(), String::new()));
+            let mut declarations: Vec<(Shared, Shared)> = node
+                .namespaces()
+                .filter(|n| n.name() != Some("xml") && scope.get(n.name().unwrap_or("")).is_none_or(|u| **u != *n.uri()))
+                .map(|n| (names.keep(n.name().unwrap_or("")), names.keep(n.uri())))
+                .collect();
+            declarations.sort();
+            let mut new: Vec<_> = declarations.iter().map(|(p, u)| (p.clone(), Some(u.clone()))).collect();
+            if scope.contains_key("") && !node.namespaces().any(|n| n.name().is_none()) {
+                if scope.get("").is_some_and(|u| !u.is_empty()) {
+                    declarations.push(Default::default());
+                }
+                new.push((Shared::default(), None));
             }
+            let before = enter(scope, new);
             let tag = node.tag_name();
-            let ns = tag.namespace().unwrap_or("").to_string();
-            let prefix = if ns.is_empty() { String::new() } else { node.lookup_prefix(&ns).unwrap_or("").to_string() };
-            let prefix = prefix_of(node, &ns).unwrap_or(prefix);
+            let ns = names.keep(tag.namespace().unwrap_or(""));
+            let prefix = prefix_of(node).unwrap_or_default();
             let attributes = node
                 .attributes()
                 .map(|a| {
-                    let ans = a.namespace().unwrap_or("").to_string();
+                    let ans = names.keep(a.namespace().unwrap_or(""));
                     let ap = if ans.is_empty() {
-                        String::new()
+                        Shared::default()
                     } else if ans == XML_NS {
-                        "xml".to_string()
+                        names.keep("xml")
                     } else {
                         scope.iter().find(|(p, u)| !p.is_empty() && **u == ans).map(|(p, _)| p.clone()).unwrap_or_default()
                     };
                     Attr { prefix: ap, local: a.name().to_string(), ns: ans, value: a.value().to_string() }
                 })
                 .collect();
-            let children = node.children().filter_map(|c| convert(c, &scope)).collect();
+            let children = node.children().filter_map(|c| convert(c, scope, names)).collect();
+            leave(scope, before);
             Some(Node::Element(Element { prefix, local: tag.name().to_string(), ns, declarations, attributes, children }))
         }
         roxmltree::NodeType::Text => Some(Node::Text(node.text().unwrap_or("").to_string())),
@@ -205,19 +288,13 @@ fn normalize_newlines(s: &str) -> String {
 
 /// The prefix the element was written with: roxmltree keeps only the namespace, so the source
 /// text of the start tag tells.
-fn prefix_of(node: roxmltree::Node, ns: &str) -> Option<String> {
+fn prefix_of(node: roxmltree::Node) -> Option<String> {
     let text = node.document().input_text();
     let start = node.range().start;
     let tag = text.get(start + 1..)?;
     let end = tag.find(|c: char| c.is_whitespace() || c == '>' || c == '/')?;
     let qname = &tag[..end];
-    match qname.split_once(':') {
-        Some((p, _)) => Some(p.to_string()),
-        None => {
-            let _ = ns;
-            Some(String::new())
-        }
-    }
+    Some(qname.split_once(':').map_or(String::new(), |(p, _)| p.to_string()))
 }
 
 /// Serializes `doc` as Saxon does with the output properties of the Java `XmlSupport`
@@ -230,9 +307,9 @@ pub fn serialize(doc: &Document, indent: bool) -> String {
 /// indented text many times as large as the document.
 pub fn serialize_within(doc: &Document, indent: bool, limit: usize) -> Option<String> {
     let mut w = Writer { out: String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), indent, limit, st: IndentState::new(), open_start_tag: false };
-    let empty = BTreeMap::new();
+    let mut scope = Scope::new();
     for n in &doc.children {
-        w.node(n, &empty);
+        w.node(n, &mut scope);
     }
     if indent && w.st.after_end_tag {
         w.out.push('\n');
@@ -248,11 +325,13 @@ struct IndentState {
     pending: Option<String>,
     line: usize,
     column: usize,
+    /// The level of the element whose `xml:space` keeps all blanks in it as they are.
+    kept_at: Option<usize>,
 }
 
 impl IndentState {
     fn new() -> IndentState {
-        IndentState { level: 0, sameline: false, after_start_tag: false, after_end_tag: true, pending: None, line: 0, column: 0 }
+        IndentState { level: 0, sameline: false, after_start_tag: false, after_end_tag: true, pending: None, line: 0, column: 0, kept_at: None }
     }
 }
 
@@ -274,12 +353,12 @@ impl Writer {
         self.out.len() > self.limit
     }
 
-    fn node(&mut self, node: &Node, parent_scope: &BTreeMap<String, String>) {
+    fn node(&mut self, node: &Node, scope: &mut Scope) {
         if self.is_full() {
             return;
         }
         match node {
-            Node::Element(e) => self.element(e, parent_scope),
+            Node::Element(e) => self.element(e, scope),
             Node::Text(t) => self.characters(t),
             Node::Comment(c) => {
                 self.before_markup();
@@ -322,6 +401,9 @@ impl Writer {
     }
 
     fn do_indent(&mut self) {
+        if self.st.kept_at.is_some() {
+            return self.flush_pending();
+        }
         self.st.pending = None;
         let mut spaces = (self.st.level * 3) as isize;
         if self.st.line > 0 {
@@ -372,32 +454,20 @@ impl Writer {
         escape_text(text, &mut self.out);
     }
 
-    fn element(&mut self, e: &Element, parent_scope: &BTreeMap<String, String>) {
+    /// `scope`: of the element around it.
+    fn element(&mut self, e: &Element, scope: &mut Scope) {
         // DOMSender.gatherNamespaces, then NamespaceDifferencer.
-        let mut scope = parent_scope.clone();
-        let mut delta: Vec<(String, String)> = Vec::new();
-        delta.push((e.prefix.clone(), e.ns.clone()));
-        delta.extend(e.declarations.iter().cloned());
-        for a in &e.attributes {
-            if !a.prefix.is_empty() {
-                delta.push((a.prefix.clone(), a.ns.clone()));
+        let own = std::iter::once(((*e.prefix).into(), e.ns.clone())).chain(e.declarations.iter().cloned());
+        let of_attributes = e.attributes.iter().filter(|a| !a.prefix.is_empty()).map(|a| (a.prefix.clone(), a.ns.clone()));
+        let delta = own.chain(of_attributes).filter(|(p, _): &(Shared, Shared)| p != "xml");
+        let before = enter(scope, delta.map(|(p, u)| (p, (!u.is_empty()).then_some(u))));
+        let mut decls: Vec<(Shared, Shared)> = Vec::new();
+        for (prefix, old) in &before {
+            match scope.get(prefix) {
+                Some(now) if old.as_ref() != Some(now) => decls.push((prefix.clone(), now.clone())),
+                None if prefix.is_empty() && old.as_ref().is_some_and(|u| !u.is_empty()) => decls.push(Default::default()),
+                _ => {}
             }
-        }
-        for (p, u) in delta {
-            if p == "xml" {
-                continue;
-            }
-            if u.is_empty() {
-                scope.remove(&p);
-            } else {
-                scope.insert(p, u);
-            }
-        }
-        let mut decls: Vec<(String, String)> =
-            scope.iter().filter(|(p, u)| parent_scope.get(*p) != Some(*u)).map(|(p, u)| (p.clone(), u.clone())).collect();
-        if parent_scope.get("").is_some_and(|u| !u.is_empty()) && !scope.contains_key("") {
-            decls.push((String::new(), String::new()));
-            decls.sort();
         }
         let mut attrs: Vec<&Attr> = e.attributes.iter().filter(|a| !(a.prefix.is_empty() && a.local == "xmlns") && a.prefix != "xmlns").collect();
         attrs.sort_by(|a, b| java_cmp(&a.qname(), &b.qname()));
@@ -408,6 +478,9 @@ impl Writer {
                 self.do_indent();
             } else {
                 self.flush_pending();
+            }
+            if self.st.kept_at.is_none() && e.attributes.iter().any(|a| a.ns == XML_NS && a.local == "space" && a.value == "preserve") {
+                self.st.kept_at = Some(self.st.level);
             }
             self.st.level += 1;
             self.st.sameline = true;
@@ -421,7 +494,7 @@ impl Writer {
             for a in &attrs {
                 len += utf16_len(&a.local) + utf16_len(&a.value) + 4 + if a.prefix.is_empty() { 4 } else { utf16_len(&a.prefix) + 5 };
             }
-            if len > 80 {
+            if len > 80 && self.st.kept_at.is_none() {
                 attr_indent = Some((self.st.level - 1) * 3 + 2);
             }
         }
@@ -472,8 +545,9 @@ impl Writer {
         self.open_start_tag = true;
 
         for c in &e.children {
-            self.node(c, &scope);
+            self.node(c, scope);
         }
+        leave(scope, before);
 
         if self.indent {
             self.st.level -= 1;
@@ -492,6 +566,7 @@ impl Writer {
             self.out.push('>');
         }
         if self.indent {
+            self.st.kept_at.take_if(|level| *level == self.st.level);
             self.st.sameline = false;
             self.st.after_end_tag = true;
             self.st.after_start_tag = false;
@@ -551,8 +626,11 @@ pub fn reserialize(bytes: &[u8], indent: bool) -> crate::Result<String> {
     Ok(serialize(&Document::from_roxmltree(parsed.doc()), indent))
 }
 
-/// `FacturxService.prettyPrintXml`: the XML indented, as the editor's Format command shows it.
+/// `FacturxService.prettyPrintXml`: the XML indented, as the editor's Format command shows it. Unlike there,
+/// the result is held to the limit too: a long name before many attributes makes it many times as large.
 pub fn pretty_print_xml(bytes: &[u8]) -> crate::Result<String> {
     crate::document::require_xml_within_limit(bytes)?;
-    reserialize(bytes, true).map_err(|e| facturx!(FORMAT_XML, "Could not format XML: {}", e))
+    let parsed = crate::xml::XmlDocument::parse(bytes).map_err(|e| facturx!(FORMAT_XML, "Could not format XML: {}", e))?;
+    serialize_within(&Document::from_roxmltree(parsed.doc()), true, MAX_XML_BYTES)
+        .ok_or_else(|| facturx!(XML_LIMIT, "The formatted XML is larger than the {} MB limit.", MAX_XML_BYTES / (1024 * 1024)))
 }

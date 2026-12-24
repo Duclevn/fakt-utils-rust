@@ -1,0 +1,80 @@
+// What the Christmas theme adds. None of it takes the mouse or covers a control.
+
+export struct Flake {
+    x: length,
+    y: length,
+    size: length,
+    alpha: float,
+}
+
+// A lamp of the street, over its place in the picture.
+export struct Lamp {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    picture: image,
+    glow: float,
+}
+
+export global Christmas {
+    in property <[Flake]> bar-snow;
+    in property <[Flake]> start-snow;
+    // How bright the lights along the bottom of the window are, one after the other.
+    in property <[float]> lights;
+    // The evening sky over the start screen, with the market street at its foot.
+    in property <image> scene;
+    in property <[Lamp]> lamps;
+
+    // Where the start screen's content is; the snow stays clear of it.
+    in-out property <length> start-width;
+    in-out property <length> start-height;
+    in-out property <length> content-x;
+    in-out property <length> content-y;
+    in-out property <length> content-width;
+    in-out property <length> content-height;
+    in-out property <bool> start-shown;
+    callback moved;
+}
+
+export component Snow inherits Rectangle {
+    in property <[Flake]> flakes;
+    in property <color> colour: white;
+    clip: true;
+    for flake in root.flakes : Rectangle {
+        x: flake.x - flake.size / 2;
+        y: flake.y - flake.size / 2;
+        width: flake.size;
+        height: flake.size;
+        border-radius: flake.size / 2;
+        background: root.colour.with-alpha(flake.alpha);
+    }
+}
+
+// The street and the sky over it.
+export component Street inherits Rectangle {
+    clip: true;
+    Image { width: 100%; height: 100%; image-fit: fill; source: Christmas.scene; }
+    street := Rectangle {
+        y: root.height - self.height;
+        height: root.width * 420 / 1440;
+        for lamp in Christmas.lamps : Image { x: lamp.x; y: lamp.y; width: lamp.width; height: lamp.height; source: lamp.picture; opacity: lamp.glow; }
+    }
+    Snow { flakes: Christmas.start-snow; colour: #d9c2a2; }
+}
+
+// A wire with small lamps along the top of the status bar.
+export component Lights inherits Rectangle {
+    height: 10px;
+    clip: true;
+    for glow[i] in Christmas.lights : Rectangle {
+        property <color> colour: mod(i, 4) == 0 ? #ff5a5f : mod(i, 4) == 1 ? #f2c14e : mod(i, 4) == 2 ? #ffffff : #7fe0a8;
+        x: i * 34px;
+        width: 34px;
+        height: 10px;
+        Path { width: 34px; height: 10px; viewbox-width: 34; viewbox-height: 10; stroke: #0f3a28; stroke-width: 1px; commands: "M 0 1.5 Q 8.5 4.2 17 3.2 Q 25.5 4.2 34 1.5"; }
+        Rectangle { x: 13.6px; y: 3.2px; width: 6.8px; height: 6.8px; border-radius: 3.4px; background: parent.colour.with-alpha(glow * 25%); }
+        Rectangle { x: 14.9px; y: 3.7px; width: 4.2px; height: 5.8px; border-radius: 2.1px; background: parent.colour; }
+        Rectangle { x: 15.7px; y: 2.6px; width: 2.6px; height: 2px; background: #0f3a28; }
+    }
+}

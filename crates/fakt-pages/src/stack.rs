@@ -7,6 +7,9 @@ const PIXELS: f64 = 96.;
 /// Around the column, and between two pages.
 const PADDING: f64 = 20.;
 const GAP: f64 = 14.;
+/// The scroll bar takes this much at the view's right, which is not a part of the view. The pages stand in
+/// the middle of both.
+const BAR: f64 = 16.;
 /// A sheet leaves this much of the view's width free at 100%.
 const SIDES: f64 = 48.;
 /// The current page is the one under this share of the view's height.
@@ -144,7 +147,7 @@ impl Stack {
             self.sheets.push(sheet);
         }
         self.high = y - (GAP * self.scale).round() + (PADDING * self.scale).round();
-        self.wide += 2. * PADDING * self.scale;
+        self.wide += (2. * PADDING + BAR) * self.scale;
     }
 
     fn place(&self) -> Place {
@@ -186,8 +189,10 @@ impl Stack {
         self.scale = f64::from(scale);
         self.lay_out();
         self.restore(if first { Place { middle: 0.5, down: -1e-9, page: 0 } } else { place });
-        if first {
-            self.y = 0.;
+        // The first page starts at the top; the room above it is a turn of the wheel away.
+        if first && let Some(sheet) = self.sheets.first() {
+            self.y = sheet.top;
+            self.keep_inside();
         }
         true
     }
@@ -230,7 +235,7 @@ impl Stack {
     pub fn go_to(&mut self, page: usize) {
         let page = page.min(self.sheets.len().saturating_sub(1));
         if let Some(sheet) = self.sheets.get(page) {
-            self.y = if page == 0 { 0. } else { sheet.top - JUMP_MARGIN * self.scale };
+            self.y = sheet.top - JUMP_MARGIN * self.scale;
             self.keep_inside();
             self.gone_to = Some((page, self.y));
         }
@@ -255,7 +260,7 @@ impl Stack {
 
     fn left(&self, sheet: &Sheet) -> i32 {
         let column = self.wide.max(self.view.0);
-        ((column - f64::from(sheet.width)) / 2. - self.x).round() as i32
+        ((column - f64::from(sheet.width) + BAR * self.scale) / 2. - self.x).round() as i32
     }
 
     fn in_sight(&self) -> std::ops::Range<usize> {
@@ -341,7 +346,7 @@ mod tests {
     #[test]
     fn a_page_is_as_large_as_on_paper_and_no_wider_than_the_view() {
         let mut s = stack(2);
-        assert_eq!(s.shown()[0], Shown { page: 0, x: 204, y: 20, width: 793, height: 1122 });
+        assert_eq!(s.shown()[0], Shown { page: 0, x: 212, y: 0, width: 793, height: 1122 });
         s.set_view(600., 800., 1.);
         assert_eq!(s.shown()[0].width, 552);
         s.set_view(2400., 1600., 2.);

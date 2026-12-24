@@ -1,7 +1,6 @@
 //! Find and replace in the XML.
 
 use crate::app::{App, State};
-use crate::words;
 use fakt_editor::search::{Finder, Found};
 use fakt_editor::view::Applied;
 use slint::SharedString;
@@ -25,10 +24,21 @@ impl App {
         self.focus();
     }
 
+    /// Says how many there are in the language there is now.
+    pub fn translate_find(&self) {
+        let found = {
+            let State { session, finder, .. } = &mut *self.state.borrow_mut();
+            session.document().filter(|_| finder.is_active()).map(|d| finder.found(&d.view.buffer))
+        };
+        if let Some(found) = found {
+            self.show_found(&self.ui.get_find_what(), found);
+        }
+    }
+
     fn show_found(&self, what: &str, found: Found) {
         self.ui.set_find_status(match found {
             _ if what.is_empty() => SharedString::default(),
-            Found { count: 0, .. } => words::NO_MATCHES.into(),
+            Found { count: 0, .. } => self.language().text("no.matches").into(),
             Found { current, count } => slint::format!("{current} / {count}"),
         });
     }

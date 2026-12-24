@@ -265,6 +265,19 @@ impl ValidationReport {
         &self.issues
     }
 
+    /// The document has another name by now: the findings about the file that `is_it` tells by its name, in
+    /// whatever folder, are about `to` from here on.
+    pub fn rename_source(&mut self, is_it: impl Fn(&str) -> bool, to: &str) {
+        let is_it = |place: &str| std::path::Path::new(place).file_name().and_then(|name| name.to_str()).is_some_and(&is_it);
+        for issue in &mut self.issues {
+            for place in [&mut issue.location, &mut issue.details.source_location] {
+                if !place.starts_with("/*") && is_it(place) {
+                    *place = to.to_string();
+                }
+            }
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.issues.is_empty()
     }

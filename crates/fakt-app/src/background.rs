@@ -1,6 +1,7 @@
 //! Work off the window's thread.
 
 use crate::memory;
+use crate::why::Why;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -10,10 +11,10 @@ pub const STACK: usize = 16 << 20;
 
 /// Runs `f`. A fault in it, such as a damaged file can bring about in a library, ends as a message: the app
 /// and the text in it stay.
-pub fn guarded<T>(f: impl FnOnce() -> T) -> Result<T, String> {
+pub fn guarded<T>(f: impl FnOnce() -> T) -> Result<T, Why> {
     catch_unwind(AssertUnwindSafe(f)).map_err(|e| {
         let what = e.downcast_ref::<String>().map(String::as_str).or_else(|| e.downcast_ref::<&str>().copied()).unwrap_or("unknown");
-        format!("The app met an internal error: {what}")
+        Why::said("app.internal.error", &[what])
     })
 }
 

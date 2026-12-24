@@ -337,7 +337,10 @@ pub fn france_ctc_artifact_id_for(doc: &Document<'_>, extended: bool) -> String 
 }
 
 fn is_extended_profile(v: &str) -> bool {
-    v.to_lowercase().contains("extended")
+    let v = v.to_lowercase();
+    // Java takes any "extended" for a French one, and so sends Norway's EHF 2.0 ("urn:www.cenbii.eu:...:extended:
+    // ...:urn:www.difi.no:ehf:...") to the French CTC rules. Here the identifiers of CEN BII are left out.
+    v.contains("extended") && !v.contains("urn:www.cenbii.eu")
 }
 
 pub fn is_cii(doc: &Document<'_>, syntax_id: &str) -> bool {
@@ -347,4 +350,16 @@ pub fn is_cii(doc: &Document<'_>, syntax_id: &str) -> bool {
 pub fn is_cdar(doc: &Document<'_>, syntax_id: &str) -> bool {
     let name = doc.root_element().tag_name().name();
     syntax_id.eq_ignore_ascii_case("cdar") || name == "CrossDomainAcknowledgementAndResponse" || name.to_uppercase().contains("CDAR")
+}
+
+#[cfg(test)]
+mod extended_profile {
+    use super::is_extended_profile;
+
+    #[test]
+    fn a_cen_bii_identifier_that_says_extended_is_not_a_french_one() {
+        assert!(!is_extended_profile("urn:www.cenbii.eu:transaction:biitrns010:ver2.0:extended:urn:www.peppol.eu:bis:peppol4a:ver2.0:extended:urn:www.difi.no:ehf:faktura:ver2.0"));
+        assert!(is_extended_profile("urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"));
+        assert!(is_extended_profile("urn:cen.eu:en16931:2017#conformant#urn.cpro.gouv.fr:1p0:extended-ctc-fr"));
+    }
 }

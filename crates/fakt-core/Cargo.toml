@@ -21,6 +21,7 @@ helger-pdflayout.workspace = true
 java-compat.workspace = true
 roxmltree.workspace = true
 lopdf.workspace = true
+encoding_rs = "0.8"
 regex.workspace = true
 flate2 = "1"
 same-file = "1"

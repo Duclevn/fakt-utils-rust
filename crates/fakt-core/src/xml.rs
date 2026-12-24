@@ -32,11 +32,25 @@ pub fn decode(bytes: &[u8]) -> std::result::Result<String, String> {
     match encoding {
         "iso-8859-1" | "latin1" | "iso8859-1" | "us-ascii" | "ascii" => Ok(bytes.iter().map(|&b| b as char).collect()),
         "windows-1252" | "cp1252" => Ok(bytes.iter().map(|&b| cp1252(b)).collect()),
+        e if other_encoding(e).is_some() => other_encoding(e)
+            .and_then(|known| known.decode_without_bom_handling_and_without_replacement(bytes))
+            .map(|text| text.into_owned())
+            .ok_or_else(|| format!("The file holds bytes that are not {}.", e.to_uppercase())),
         _ => String::from_utf8(bytes.to_vec()).map_err(|e| {
             let at = e.utf8_error().valid_up_to();
             format!("Invalid byte {} of UTF-8 sequence at offset {at}.", bytes.get(at).copied().unwrap_or(0))
         }),
     }
+}
+
+/// The other encodings Java's parser reads, such as ISO-8859-15 and windows-1250. Latin-1, ASCII and
+/// windows-1252 are read above (the web's tables take Latin-1 for windows-1252), and every "utf" name as UTF-8.
+fn other_encoding(name: &str) -> Option<&'static encoding_rs::Encoding> {
+    if name.starts_with("utf") {
+        return None;
+    }
+    encoding_rs::Encoding::for_label(name.as_bytes())
+        .filter(|e| e.is_ascii_compatible() && *e != encoding_rs::UTF_8 && *e != encoding_rs::WINDOWS_1252)
 }
 
 /// The encoding named by the XML declaration at the start of `head`, which is in lower case.
@@ -127,6 +141,16 @@ pub fn encode(text: &str, mark: ByteOrderMark) -> std::result::Result<Vec<u8>, E
                 "windows-1252" | "cp1252" => single(cp1252_byte)?,
                 // `decode` reads these as UTF-8: .NET writes "utf-16" into files that are not.
                 e if e.starts_with("utf") || text.is_ascii() => text.as_bytes().to_vec(),
+                e if other_encoding(e).is_some() => {
+                    let known = other_encoding(e).expect("checked by the guard");
+                    let (bytes, _, unmappable) = known.encode(text);
+                    if unmappable {
+                        let mut one = [0; 4];
+                        let (at, character) = text.char_indices().find(|(_, c)| known.encode(c.encode_utf8(&mut one)).2).expect("one is unmappable");
+                        return Err(EncodeError::Character { character, at, encoding: encoding.to_uppercase() });
+                    }
+                    bytes.into_owned()
+                }
                 e => return Err(EncodeError::Encoding(e.to_uppercase())),
             }
         }
@@ -321,8 +345,12 @@ mod tests {
             Err(EncodeError::Character { character: '€', at: latin.find('€').unwrap(), encoding: "ISO-8859-1".into() })
         );
         assert_eq!(encode(latin, ByteOrderMark::Utf8).unwrap().len(), latin.len() + 3);
-        let other = "<?xml version=\"1.0\" encoding=\"ISO-8859-15\"?><a>é</a>";
-        assert_eq!(encode(other, ByteOrderMark::None), Err(EncodeError::Encoding("ISO-8859-15".into())));
+        let latin9 = "<?xml version=\"1.0\" encoding=\"ISO-8859-15\"?><a>é€</a>";
+        let bytes = encode(latin9, ByteOrderMark::None).unwrap();
+        assert!(bytes.windows(2).any(|w| w == [0xE9, 0xA4]));
+        assert_eq!(decode(&bytes).as_deref(), Ok(latin9));
+        let other = "<?xml version=\"1.0\" encoding=\"x-unknown\"?><a>é</a>";
+        assert_eq!(encode(other, ByteOrderMark::None), Err(EncodeError::Encoding("X-UNKNOWN".into())));
         assert_eq!(encode("<?xml version=\"1.0\" encoding=\"-\"?><a/>", ByteOrderMark::None), Err(EncodeError::Declaration));
         assert_eq!(encode("\u{feff}\u{feff}<a/>", ByteOrderMark::None), Err(EncodeError::Declaration));
     }

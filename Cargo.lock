@@ -1310,6 +1310,7 @@ version = "2.4.9-RC1"
 dependencies = [
  "aho-corasick",
  "chrono",
+ "encoding_rs",
  "fakt-xpath",
  "fakt-xsd",
  "flate2",

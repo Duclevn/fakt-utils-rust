@@ -46,6 +46,81 @@ fn identification(doc: &HybridDocument) -> Option<(String, Option<String>, Optio
     Some((part?, conformance, md_ref))
 }
 
+/// The namespaces whose schemas XMP 2005 and PDF/A define, so that a file need not describe them. A wrong
+/// property inside one of them is not told apart from a right one.
+const PREDEFINED_XMP: [&str; 17] = [
+    "http://purl.org/dc/elements/1.1/",
+    "http://ns.adobe.com/xap/1.0/",
+    "http://ns.adobe.com/xap/1.0/rights/",
+    "http://ns.adobe.com/xap/1.0/mm/",
+    "http://ns.adobe.com/xap/1.0/bj/",
+    "http://ns.adobe.com/xap/1.0/t/pg/",
+    "http://ns.adobe.com/xmp/1.0/DynamicMedia/",
+    "http://ns.adobe.com/pdf/1.3/",
+    "http://ns.adobe.com/photoshop/1.0/",
+    "http://ns.adobe.com/camera-raw-settings/1.0/",
+    "http://ns.adobe.com/tiff/1.0/",
+    "http://ns.adobe.com/exif/1.0/",
+    "http://ns.adobe.com/exif/1.0/aux/",
+    "http://www.aiim.org/pdfa/ns/id/",
+    "http://www.aiim.org/pdfa/ns/extension/",
+    "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "http://www.w3.org/XML/1998/namespace",
+];
+
+const PDFA_SCHEMA: &str = "http://www.aiim.org/pdfa/ns/schema#";
+const PDFA_PROPERTY: &str = "http://www.aiim.org/pdfa/ns/property#";
+
+/// The properties of the catalog's XMP that neither a predefined schema nor an extension schema has.
+fn undeclared_properties(doc: &HybridDocument) -> Vec<String> {
+    let d = &doc.doc;
+    let text = d.catalog().ok().and_then(|c| dict_get(d, c, b"Metadata")).and_then(|o| as_stream(d, o)).and_then(|s| decoded(s).ok()).and_then(|b| xml_text(&b));
+    let Some(x) = text.as_deref().and_then(|t| roxmltree::Document::parse(t).ok()) else { return Vec::new() };
+    let rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+    let value = |n: roxmltree::Node<'_, '_>, ns: &str, name: &str| -> Option<String> {
+        n.attribute((ns, name)).map(str::to_string).or_else(|| {
+            n.children().find(|c| c.has_tag_name((ns, name))).and_then(|c| c.text()).map(str::to_string)
+        })
+    };
+    // What the extension schemas describe: (namespace, name).
+    let mut declared = std::collections::HashSet::new();
+    for schema in x.descendants().filter(|n| n.is_element()) {
+        let Some(namespace) = value(schema, PDFA_SCHEMA, "namespaceURI") else { continue };
+        for property in schema.descendants().filter(|n| n.is_element()) {
+            if let Some(name) = value(property, PDFA_PROPERTY, "name") {
+                declared.insert((namespace.trim().to_string(), name.trim().to_string()));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    let descriptions = x.descendants().filter(|n| n.has_tag_name((rdf, "Description")) && n.parent().is_some_and(|p| p.has_tag_name((rdf, "RDF"))));
+    for description in descriptions {
+        let attributes = description.attributes().filter_map(|a| Some((a.namespace()?, a.name())));
+        let elements = description.children().filter(|c| c.is_element()).filter_map(|c| Some((c.tag_name().namespace()?, c.tag_name().name())));
+        for (ns, name) in attributes.chain(elements) {
+            if !PREDEFINED_XMP.contains(&ns) && !declared.contains(&(ns.to_string(), name.to_string())) {
+                out.push(format!("{{{ns}}}{name}"));
+            }
+        }
+    }
+    out
+}
+
+/// Whether the last `startxref` names a place where a cross-reference table or stream starts. Readers
+/// rebuild a wrong one without a word. The offset may also count from the header, after bytes before it.
+fn cross_reference_is_where_stated(bytes: &[u8]) -> bool {
+    let Some(at) = bytes.windows(9).rposition(|w| w == b"startxref") else { return false };
+    let digits: String = bytes[at + 9..].iter().skip_while(|b| b.is_ascii_whitespace()).take_while(|b| b.is_ascii_digit()).map(|&b| b as char).collect();
+    let Ok(offset) = digits.parse::<usize>() else { return false };
+    let header = bytes[..bytes.len().min(1024)].windows(5).position(|w| w == b"%PDF-").unwrap_or(0);
+    [offset, offset.saturating_add(header)].into_iter().any(|start| {
+        let Some(rest) = bytes.get(start..) else { return false };
+        let rest = &rest[rest.iter().take_while(|b| b.is_ascii_whitespace()).count()..];
+        // "xref", or the object number that starts a cross-reference stream.
+        rest.starts_with(b"xref") || rest.first().is_some_and(u8::is_ascii_digit) && rest[..rest.len().min(32)].windows(3).any(|w| w == b"obj")
+    })
+}
+
 pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
     let mut out = Vec::new();
     let id = identification(doc).filter(|(p, _, _)| matches!(p.as_str(), "1" | "2" | "3" | "4"));
@@ -148,6 +223,21 @@ pub fn validate_pdf_a3(doc: &HybridDocument) -> Vec<HybridFinding> {
             "The Catalog dictionary of a conforming file shall contain the Metadata key whose value is a metadata stream as defined in ISO 32000-1:2008, 14.3.2. The metadata stream dictionary shall contain entry Type with value /Metadata and entry Subtype with value /XML",
             Some("root/document[0]".into()),
         ));
+    }
+    // 6.6.2.3.1: every property is of a schema of XMP 2005 or PDF/A, or one an extension schema describes.
+    if part == "3" {
+        for property in undeclared_properties(doc) {
+            for test in ["6.6.2.3.1-1", "6.6.2.3.1-2"] {
+                out.push(crate::pdfa_content::rule(test, format!("root/document[0]/metadata[0]/XMPPackage[0]/{property}")));
+            }
+        }
+        if !cross_reference_is_where_stated(bytes) {
+            out.push(err(
+                "VERAPDF-ERROR",
+                "The cross-reference table is not where the end of the file says it is, so PDF/A-3 conformance was not confirmed.",
+                Some("root".into()),
+            ));
+        }
     }
     // The pages (their rules, actions, content, annotations and boxes), in veraPDF's walk order
     // (pages before the metadata).

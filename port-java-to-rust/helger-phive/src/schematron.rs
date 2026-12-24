@@ -273,7 +273,7 @@ impl CompiledSchematron {
         if !priority.is_finite() {
             return Err(SchematronError::Unsupported("non-finite template priority".into()));
         }
-        let pattern = xp(m, &self.ns)?;
+        let pattern = without_brackets(xp(m, &self.ns)?);
         let index_names = last_step_names(&pattern);
         let mut body = Vec::new();
         let mut context = m.to_string();
@@ -870,6 +870,43 @@ impl<'d> RunHost<'_, 'd> {
     }
 }
 
+
+/// Writes out the bracketed unions of a match pattern: `(a|b)/c` is `a/c | b/c`. Left as parsed, a
+/// bracketed step is matched as a selection from the document root, and `(a|b)` alone selects nothing there:
+/// its rules would never run.
+fn without_brackets(e: Expr) -> Expr {
+    use fakt_xpath::ast::Step;
+    match e {
+        Expr::Seq(mut v) if v.len() == 1 => without_brackets(v.remove(0)),
+        Expr::Union(a, b) => Expr::Union(Box::new(without_brackets(*a)), Box::new(without_brackets(*b))),
+        Expr::Path(PathStart::Relative, mut steps) => {
+            if !matches!(steps.first(), Some(Step::Filter { preds, .. }) if preds.is_empty()) {
+                return Expr::Path(PathStart::Relative, steps);
+            }
+            let Step::Filter { primary, .. } = steps.remove(0) else { unreachable!() };
+            followed_by(without_brackets(*primary), &steps)
+        }
+        other => other,
+    }
+}
+
+/// `head/steps`, for each path of the union `head`.
+fn followed_by(head: Expr, steps: &[fakt_xpath::ast::Step]) -> Expr {
+    use fakt_xpath::ast::Step;
+    match head {
+        _ if steps.is_empty() => head,
+        Expr::Union(a, b) => Expr::Union(Box::new(followed_by(*a, steps)), Box::new(followed_by(*b, steps))),
+        Expr::Path(start, mut first) => {
+            first.extend_from_slice(steps);
+            Expr::Path(start, first)
+        }
+        other => {
+            let mut all = vec![Step::Filter { primary: Box::new(other), preds: Vec::new() }];
+            all.extend_from_slice(steps);
+            Expr::Path(PathStart::Relative, all)
+        }
+    }
+}
 
 /// Local names the last step of a pattern requires, or `None` if it can match any name.
 fn last_step_names(p: &Expr) -> Option<Vec<Rc<str>>> {

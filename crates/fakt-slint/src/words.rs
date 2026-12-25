@@ -283,7 +283,7 @@ mod tests {
         assert!(told.starts_with("Validation could not run: Line ") && told.contains("US-ASCII"), "{told}");
 
         let tip = validate_tip(Language::En, session.document().unwrap());
-        assert!(tip.starts_with("Validate the current XML with the latest version of the rules for its detected syntax and profile (F5 or Ctrl+Enter). Choosing "), "{tip}");
+        assert!(tip.starts_with("Validate the current XML with the latest version of the rules for its detected syntax and profile (F5 or ") && tip.contains("+Enter). Choosing "), "{tip}");
 
         // What Save does to a converted invoice that was saved before is said by the name of its file, whatever
         // makes the user leave it.

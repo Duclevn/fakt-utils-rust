@@ -181,13 +181,20 @@ fn get(name: &str) -> Option<FontFile> {
 
 /// `FontMapperImpl.findFont` for a TrueType font.
 pub fn find(postscript_name: &str) -> Option<FontFile> {
-    if let Some(f) = get(postscript_name).or_else(|| get(&postscript_name.replace('-', ""))) {
-        return Some(f);
+    let named = get(postscript_name).or_else(|| get(&postscript_name.replace('-', "")));
+    // A Mac has Helvetica, Times and Courier in collections, which cannot be embedded; Arial and its like can.
+    // PDFBox gives up there.
+    let of_collection = named.as_ref().is_some_and(|f| f.collection);
+    if named.is_some() && !of_collection {
+        return named;
     }
     for s in substitutes(postscript_name) {
-        if let Some(f) = get(s) {
+        if let Some(f) = get(s).filter(|f| !(of_collection && f.collection)) {
             return Some(f);
         }
+    }
+    if named.is_some() {
+        return named;
     }
     if let Some(f) = get(&postscript_name.replace(',', "-")) {
         return Some(f);

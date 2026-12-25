@@ -259,10 +259,10 @@ fn require_attachments_within_limits(doc: &Document) -> Result<()> {
             seen.push(stream);
             let xml = filename.to_lowercase().ends_with(".xml")
                 || get_name_as_string(doc, &stream.dict, b"Subtype").unwrap_or_else(|| "null".into()).to_lowercase().contains("xml");
-            let Ok(b) = decoded(stream) else { continue };
             let (max, what) = if xml { (MAX_XML_BYTES as u64, "embedded XML attachment") } else { (MAX_SOURCE_FILE_BYTES, "embedded attachment") };
-            if b.len() as u64 > max {
-                return Err(facturx!(PDF_LIMIT, "{} exceeds the {} MiB limit.", what, max / (1024 * 1024)));
+            // One that cannot be read is not this check's matter.
+            if let Err(too_large @ FaktError::Facturx(_)) = bounded(stream, max, what) {
+                return Err(too_large);
             }
         }
         Ok(())

@@ -110,11 +110,6 @@ component Words inherits Card {
             }
             Section {
                 title: @tr("Built with");
-                HorizontalLayout {
-                    alignment: start;
-                    // The attribution Slint's royalty-free licence asks for.
-                    AboutSlint { width: 220px; }
-                }
                 Web { text: @tr("Slint: the window and its controls"); url: "https://slint.dev/"; }
                 Web { text: @tr("hayro: PDF pages on the screen"); url: "https://github.com/LaurenzV/hayro"; }
                 Web { text: @tr("Kaltblut: hybrid Factur-X / ZUGFeRD extraction and checks, the model for this app's own"); url: "https://github.com/phax/kaltblut"; }
@@ -127,6 +122,12 @@ component Words inherits Card {
                     Link { icon: root.licence-shown ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Font licence"); clicked => { root.licence-shown = !root.licence-shown; } }
                 }
                 if root.licence-shown : Text { text: About.font-licence; font-size: Theme.small; color: Theme.text-soft; wrap: word-wrap; }
+                // The attribution Slint's royalty-free licence asks for, no larger than its words need. It has
+                // room of its own on all sides.
+                Rectangle {
+                    height: slint-mark.height - 16px;
+                    slint-mark := AboutSlint { x: -12px; y: -8px; width: 112px; height: self.min-height; }
+                }
             }
         }
     }

@@ -1297,7 +1297,7 @@ dependencies = [
 
 [[package]]
 name = "fakt-cli"
-version = "2.4.9"
+version = "2.4.9-Alpha1"
 dependencies = [
  "fakt-core",
  "java-compat",
@@ -1306,7 +1306,7 @@ dependencies = [
 
 [[package]]
 name = "fakt-core"
-version = "2.4.9"
+version = "2.4.9-Alpha1"
 dependencies = [
  "aho-corasick",
  "chrono",
@@ -1358,6 +1358,7 @@ dependencies = [
  "fakt-pages",
  "fakt-views",
  "i-slint-backend-testing",
+ "i-slint-renderer-software",
  "open",
  "resvg",
  "rfd",
@@ -2396,8 +2397,6 @@ dependencies = [
 [[package]]
 name = "i-slint-renderer-software"
 version = "1.19.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ec483856c0dc16a6ad3d9048162231db2e018a389625967ce975ad8025d9b33"
 dependencies = [
  "bytemuck",
  "clru",

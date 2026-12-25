@@ -10,6 +10,7 @@ use std::cell::{Cell, RefCell};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DwmSetWindowAttribute};
 use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
+use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
@@ -48,6 +49,7 @@ fn handle(ui: &AppWindow) -> Option<HWND> {
 pub fn install(ui: &AppWindow) -> bool {
     let Some(window) = handle(ui) else { return false };
     UI.set(ui.as_weak());
+    set_icons(window);
     // SAFETY: the window is this thread's own, and lives until it says WM_NCDESTROY.
     unsafe {
         if SetWindowSubclass(window, Some(on_message), 1, 0) == 0 {
@@ -56,6 +58,26 @@ pub fn install(ui: &AppWindow) -> bool {
         SetWindowPos(window, std::ptr::null_mut(), 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
     true
+}
+
+/// Gives the window the pictures of the .exe file's icon that have as many pixels as Windows shows: one for its
+/// title and lists, one for the taskbar. Slint gives it a single large one, and Windows makes that smaller badly.
+fn set_icons(window: HWND) {
+    /// The width at 100% on the taskbar of Windows 11.
+    const ON_TASKBAR: u32 = 24;
+    // SAFETY: 1 is the icon's number in the file, see build.rs. The icon before is one of these: the window gets
+    // none from Slint, see app.rs.
+    unsafe {
+        let dpi = GetDpiForWindow(window);
+        let small = GetSystemMetricsForDpi(SM_CXSMICON, dpi);
+        for (which, width) in [(ICON_SMALL, small), (ICON_BIG, (ON_TASKBAR * dpi / 96) as i32)] {
+            let icon = LoadImageW(GetModuleHandleW(std::ptr::null()), 1 as *const u16, IMAGE_ICON, width, width, LR_DEFAULTCOLOR);
+            if !icon.is_null() {
+                let before = SendMessageW(window, WM_SETICON, which as WPARAM, icon as LPARAM);
+                DestroyIcon(before as HICON);
+            }
+        }
+    }
 }
 
 /// Tells the window that it is on another display, as Windows does.
@@ -225,6 +247,12 @@ unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, l: L
                 let to = *(l as *const RECT);
                 let answer = DefSubclassProc(window, message, w, l);
                 SetWindowPos(window, std::ptr::null_mut(), to.left, to.top, to.right - to.left, to.bottom - to.top, SWP_NOZORDER | SWP_NOACTIVATE);
+                set_icons(window);
+                answer
+            }
+            WM_DPICHANGED => {
+                let answer = DefSubclassProc(window, message, w, l);
+                set_icons(window);
                 answer
             }
             WM_NCDESTROY => {

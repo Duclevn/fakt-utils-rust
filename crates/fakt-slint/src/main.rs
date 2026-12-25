@@ -32,6 +32,7 @@ mod pages;
 mod paint;
 mod palette;
 mod rows;
+mod smoothing;
 mod start;
 mod testinvoice;
 mod viewer;
@@ -55,6 +56,7 @@ fn main() -> Result<(), slint::PlatformError> {
     if std::env::var_os("SLINT_BACKEND").is_none() {
         slint::BackendSelector::new().backend_name("winit".into()).renderer_name("software".into()).select()?;
     }
+    smoothing::follow_system();
     // The name of the packaged .desktop file: that is how a Linux desktop finds the app's icon and name.
     #[cfg(target_os = "linux")]
     let _ = slint::set_xdg_app_id("fakt-utils-editor");

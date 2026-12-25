@@ -78,3 +78,8 @@ Nguyên tắc: **Rust không được chấp nhận hóa đơn mà Java từ ch�
 ## App Java ra bản mới
 
 Đổi `version` và `tag` của `[java-app]`, xem thay đổi bằng `git diff` giữa hai tag trong kho Java, rồi làm từ bước 3 (`java` không kèm tên thư viện).
+
+## Slint
+
+Giao diện dùng Slint. Bộ vẽ của nó có một bản sửa trong `vendor/` để chữ nét như ClearType; cách nâng bản nằm trong
+[vendor/README.md](../vendor/README.md).

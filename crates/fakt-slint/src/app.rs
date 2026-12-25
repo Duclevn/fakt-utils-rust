@@ -106,6 +106,9 @@ fn mods(event: &KeyEvent) -> Mods {
 impl App {
     pub fn start() -> Result<Rc<App>, slint::PlatformError> {
         let ui = AppWindow::new()?;
+        // The window takes better ones from the .exe file: see frame.rs.
+        #[cfg(windows)]
+        ui.set_logo(slint::Image::default());
         if cfg!(windows) {
             ui.global::<Theme>().set_ui_font("Segoe UI".into());
             ui.global::<Theme>().set_code_font("Consolas".into());

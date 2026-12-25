@@ -91,6 +91,8 @@ pub fn replace(temp: &Path, target: &Path) -> std::io::Result<()> {
 /// [`replace`] with the copy that makes the backup.
 pub fn replace_with(temp: &Path, target: &Path, backup_copier: impl FnOnce(&Path, &Path) -> std::io::Result<()>) -> std::io::Result<()> {
     let target = std::path::absolute(target)?;
+    // All of the new file is on the disk before the original goes: the power may fail right after.
+    std::fs::File::options().write(true).open(temp)?.sync_all()?;
     let mut backup: Option<PathBuf> = None;
     // Set only once the whole original is in the backup: a backup that failed mid-copy is
     // incomplete and must never be written over the original.

@@ -95,18 +95,44 @@ fn image(map: &Pixmap) -> Image {
 
 /// The lamps of the street, each with the seconds it is ahead of the first. `scale`: pixels for one unit of the
 /// picture; `size`: what the window calls one.
+///
+/// A lamp is laid over the finished street, and yet its glow is behind what comes after it there, such as its own
+/// lantern: that much is cut out of it. Its name says how many pieces of the street come before it.
 fn lamps(scale: f32, size: f32) -> Option<Vec<(Lamp, f64)>> {
-    let tree = Tree::from_data(LAMPS, &Options::default()).ok()?;
+    let (tree, street) = (Tree::from_data(LAMPS, &Options::default()).ok()?, Tree::from_data(STREET, &Options::default()).ok()?);
+    let street = pieces(street.root());
     let lamp = |node: &resvg::usvg::Node| {
-        let ahead = node.id().split_once('_')?.1.parse().ok()?;
+        let (ahead, before) = node.id().split_once('_')?.1.split_once('_')?;
+        let (ahead, before) = (ahead.parse().ok()?, before.parse().ok()?);
         let place = node.abs_layer_bounding_box()?;
         let mut map = Pixmap::new((place.width() * scale).ceil() as u32, (place.height() * scale).ceil() as u32)?;
         resvg::render_node(node, Transform::from_scale(scale, scale), &mut map.as_mut())?;
+        let mut over = Pixmap::new(map.width(), map.height())?;
+        for piece in street.iter().skip(before) {
+            let Some(at) = piece.abs_layer_bounding_box() else { continue };
+            let (x, y) = (at.x() - place.x(), at.y() - place.y());
+            // The street's picture begins 80 higher; its pieces are drawn where they are without that.
+            let top = y - 80.;
+            if x < place.width() && top < place.height() && x + at.width() > 0. && top + at.height() > 0. {
+                resvg::render_node(piece, Transform::from_scale(scale, scale).pre_translate(x, y), &mut over.as_mut());
+            }
+        }
+        for (pixel, over) in map.data_mut().chunks_exact_mut(4).zip(over.pixels()) {
+            pixel.iter_mut().for_each(|c| *c = (*c as u16 * (255 - over.alpha() as u16) / 255) as u8);
+        }
         let unit = size / scale;
         let lamp = Lamp { x: place.x() * size, y: place.y() * size, width: map.width() as f32 * unit, height: map.height() as f32 * unit, picture: image(&map), glow: 1. };
         Some((lamp, ahead))
     };
     Some(tree.root().children().iter().filter_map(lamp).collect())
+}
+
+/// The pieces of a picture from back to front, out of the group that holds them all.
+fn pieces(root: &resvg::usvg::Group) -> &[resvg::usvg::Node] {
+    match root.children() {
+        [resvg::usvg::Node::Group(all)] => pieces(all),
+        all => all,
+    }
 }
 
 impl App {
@@ -223,5 +249,12 @@ mod tests {
         let lamps = lamps(0.5, 0.25).unwrap();
         assert_eq!(lamps.len(), 36);
         assert!(lamps.iter().all(|(l, ahead)| l.width > 1. && l.y < 420. * 0.25 && ahead.abs() < 3.6));
+        let street = Tree::from_data(STREET, &Options::default()).unwrap();
+        assert_eq!(pieces(street.root()).len(), 1316);
+        // The first street lamp's lantern stands in the middle of its glow.
+        let picture = lamps[24].0.picture.to_rgba8_premultiplied().unwrap();
+        let (width, height) = (picture.width() as usize, picture.height() as usize);
+        assert_eq!(picture.as_slice()[height / 2 * width + width / 2].a, 0);
+        assert!(picture.as_slice()[height / 2 * width + width / 5].a > 0);
     }
 }

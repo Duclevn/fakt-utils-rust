@@ -106,8 +106,8 @@ mod tests {
                 let (package, licence) = line.trim_end_matches(" (*)").split_once('\t').unwrap();
                 let mut words = package.split(' ');
                 let (name, version) = (words.next().unwrap(), words.next().unwrap().trim_start_matches('v'));
-                // The app's own have the folder they are in after their version.
-                if words.next().is_none() {
+                // The app's own have the folder they are in after their version, as has what is changed in vendor/.
+                if words.next().is_none_or(|_| package.contains("vendor")) {
                     crates.insert(format!("{name}\t{version}\t{licence}"));
                 }
             }

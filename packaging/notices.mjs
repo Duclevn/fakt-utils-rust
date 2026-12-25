@@ -79,7 +79,8 @@ export function notices(target, workspace = root) {
         'Rust dependencies\nLicence expressions are as declared by each crate. Brackets refer to texts below.',
     ];
     const texts = new Map();
-    const crates = packages.filter(p => p.source);
+    // Slint's software renderer is a changed copy in vendor/, and so without a source.
+    const crates = packages.filter(p => p.source || p.license?.includes(royalty));
     for (const pkg of crates) {
         const slint = pkg.license?.includes(royalty);
         const files = slint ? [] : licenceFiles(pkg);
@@ -88,7 +89,7 @@ export function notices(target, workspace = root) {
         lines.push(pkg.repository ?? 'https://crates.io/crates/' + pkg.name);
         // Some published archives omit their licence files.
         if (slint) {
-            lines.push('Slint Royalty-free 2.0 (above)');
+            lines.push('Slint Royalty-free 2.0 (above)' + (pkg.source ? '' : ', changed for this application'));
         } else if (!files.length && pkg.license?.includes('Apache-2.0')) {
             lines.push('Apache-2.0 (see the accompanying LICENSE)');
         } else {

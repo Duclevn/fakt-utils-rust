@@ -176,6 +176,9 @@ impl App {
     pub fn apply_size(self: &Rc<Self>) {
         let window = self.ui.window();
         let Some(scale) = window.with_winit_window(|w| w.scale_factor() as f32) else { return };
+        // A test shows the app as on another display.
+        #[cfg(feature = "drive")]
+        let scale = std::env::var("SLINT_SCALE_FACTOR").ok().and_then(|s| s.parse().ok()).unwrap_or(scale);
         let scale_factor = scale * self.look().zoom as f32 / 100.;
         if window.scale_factor() != scale_factor {
             let size = window.size();

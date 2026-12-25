@@ -1,4 +1,4 @@
-# Builds the desktop app for Windows and Linux when a release tag (R2.4.9, R2.4.10, ...) is pushed, and attaches
+# Builds the desktop app for Windows and Linux when a release tag (R2.4.9-Alpha1, R2.4.9, ...) is pushed, and attaches
 # the installers to a draft release of that tag. The draft stays private until it is published by hand on GitHub.
 # macOS is not built yet.
 name: Release
@@ -98,5 +98,5 @@ jobs:
           The installers are not signed, so Windows SmartScreen warns on first start.
           EOF
           candidate=
-          case "$TAG" in *RC*) candidate=--prerelease ;; esac
+          case "$TAG" in *-*) candidate=--prerelease ;; esac
           gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Fakt-utils $TAG" --notes-file ../notes.md $candidate ./*

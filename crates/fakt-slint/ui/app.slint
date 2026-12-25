@@ -40,6 +40,7 @@ export component AppWindow inherits Window {
     default-font-family: Theme.ui-font;
     default-font-size: Theme.font;
     forward-focus: keys;
+    // Not on Windows: see frame.rs.
     in property <image> logo: @image-url("../../../packaging/assets/128x128.png");
 
     // Two letters: "EN".

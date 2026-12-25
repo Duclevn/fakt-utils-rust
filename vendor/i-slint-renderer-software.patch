@@ -1,0 +1,452 @@
+diff --git a/draw_functions.rs b/draw_functions.rs
+index ee3321d..917145e 100644
+--- a/draw_functions.rs
++++ b/draw_functions.rs
+@@ -32,8 +32,17 @@ pub(super) fn draw_texture_line(
+         data,
+         format,
+         pixel_stride,
+-        extra: super::SceneTextureExtra { colorize, alpha, rotation, dx, dy, off_x, off_y },
++        extra: super::SceneTextureExtra { colorize, alpha, rotation, dx, dy, off_x, off_y, lcd },
+     } = *texture;
++    #[cfg(feature = "systemfonts")]
++    if lcd {
++        // Fakt-utils: a glyph, pixel for pixel.
++        let row = (line - span.origin.y_length()).get() as usize + off_y.truncate() as usize;
++        let first = row * pixel_stride as usize + off_x.truncate() as usize + extra_clip_begin as usize;
++        super::lcd_text::draw_line(line_buffer, &data[first * 4..], colorize, alpha);
++        return;
++    }
++    let _ = lcd;
+ 
+     let source_size = texture.source_size().cast::<i32>();
+     let len = line_buffer.len();
+@@ -2111,6 +2120,7 @@ fn unscaled_texture_line_wraps_into_next_tile() {
+                 colorize: Color::default(),
+                 alpha: 0xff,
+                 rotation: Default::default(),
++                lcd: false,
+             },
+         };
+         let mut line = [Rgb8Pixel::default(); 7];
+diff --git a/fonts/vectorfont.rs b/fonts/vectorfont.rs
+index c09f835..7c531a5 100644
+--- a/fonts/vectorfont.rs
++++ b/fonts/vectorfont.rs
+@@ -16,6 +16,7 @@ use i_slint_core::lengths::PhysicalPx;
+ use i_slint_core::textlayout::{Glyph, TextShaper};
+ 
+ use super::{RenderableVectorGlyph, VectorGlyphPixels};
++use crate::lcd_text::{self, TextSmoothing};
+ 
+ // A length in font design space.
+ struct FontUnit;
+@@ -73,6 +74,8 @@ struct GlyphCacheKey {
+     /// Whether a color glyph was asked for, where the font has one, and for a font with color
+     /// layers the text's color, which layers drawn in the text's color use (`[0; 3]` otherwise).
+     color: Option<[u8; 3]>,
++    /// Fakt-utils: the smoothing, and for ClearType the shade of the text's color.
++    smoothing: (TextSmoothing, u8),
+ }
+ 
+ struct RenderableGlyphWeightScale;
+@@ -230,6 +233,12 @@ impl VectorFont {
+             let mut cache = cache.borrow_mut();
+ 
+             let skew_degrees = self.synthesis.skew();
++            // Fakt-utils: a stroke, and text that is not drawn by a glyph run, stay gray.
++            let smoothing = match (lcd_text::text_smoothing(), color) {
++                (s @ (TextSmoothing::Rgb | TextSmoothing::Bgr), Some(rgb)) if stroke_width.is_none() => (s, lcd_text::shade(rgb)),
++                (TextSmoothing::Rgb | TextSmoothing::Bgr, _) => (TextSmoothing::Gray, 0),
++                (s, _) => (s, 0),
++            };
+             // A stroke is drawn from the outline, so color makes no difference to it. Only color
+             // layers (a `COLR` table) can use the text's color: other glyphs keep one cache entry
+             // whatever the text's color is.
+@@ -249,6 +258,7 @@ impl VectorFont {
+                 skew_bits: skew_degrees.map(f32::to_bits),
+                 stroke_width,
+                 color,
++                smoothing,
+             };
+ 
+             if let Some(entry) = cache.get(&cache_key) {
+@@ -264,6 +274,7 @@ impl VectorFont {
+                     .builder(font_ref)
+                     .size(self.pixel_size.get() as f32)
+                     .normalized_coords(&self.normalized_coords)
++                    .hint(smoothing.0 != TextSmoothing::Plain)
+                     .build();
+                 // Faux italic, for fonts fontique picked as the closest match to an `italic`
+                 // request but that carry neither a true italic face nor an `ital`/`slnt`
+@@ -293,7 +304,7 @@ impl VectorFont {
+                 };
+                 let mut render = swash::scale::Render::new(sources);
+                 render
+-                    .format(swash::zeno::Format::Alpha)
++                    .format(lcd_text::stripes(smoothing.0))
+                     .offset(swash::zeno::Vector::new(subpixel_offset_x, 0.0))
+                     .transform(transform);
+                 if let Some([r, g, b]) = color {
+@@ -309,7 +320,7 @@ impl VectorFont {
+                         .cap(swash::zeno::Cap::Butt);
+                     render.style(stroke);
+                 }
+-                let image = render.render(&mut scaler, glyph_id.get())?;
++                let mut image = render.render(&mut scaler, glyph_id.get())?;
+ 
+                 let placement = image.placement;
+                 let pixels = match image.content {
+@@ -331,6 +342,14 @@ impl VectorFont {
+                         }
+                         VectorGlyphPixels::Color(buffer)
+                     }
++                    swash::scale::image::Content::SubpixelMask => {
++                        lcd_text::strengthen(&mut image.data, smoothing.1);
++                        VectorGlyphPixels::Lcd(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
++                            &image.data,
++                            placement.width,
++                            placement.height,
++                        ))
++                    }
+                     _ => VectorGlyphPixels::AlphaMap(image.data.into()),
+                 };
+ 
+diff --git a/fonts.rs b/fonts.rs
+index fffbb78..7eeabc4 100644
+--- a/fonts.rs
++++ b/fonts.rs
+@@ -123,6 +123,8 @@ pub enum VectorGlyphPixels {
+     AlphaMap(Rc<[u8]>),
+     /// Premultiplied RGBA pixels of a color glyph, such as an emoji, drawn as they are.
+     Color(SharedPixelBuffer<Rgba8Pixel>),
++    /// Fakt-utils: a coverage each for red, green and blue, drawn in the text's color.
++    Lcd(SharedPixelBuffer<Rgba8Pixel>),
+ }
+ 
+ // Subset of `RenderableGlyph`, specifically for VectorFonts.
+@@ -148,7 +150,7 @@ impl RenderableVectorGlyph {
+     pub fn byte_size(&self) -> usize {
+         match &self.pixels {
+             VectorGlyphPixels::AlphaMap(alpha_map) => alpha_map.len(),
+-            VectorGlyphPixels::Color(buffer) => buffer.as_bytes().len(),
++            VectorGlyphPixels::Color(buffer) | VectorGlyphPixels::Lcd(buffer) => buffer.as_bytes().len(),
+         }
+     }
+ }
+diff --git a/b/lcd_text.rs b/lcd_text.rs
+new file mode 100644
+index 0000000..f7f7a75
+--- /dev/null
++++ b/lcd_text.rs
+@@ -0,0 +1,181 @@
++// Fakt-utils: the smoothing of text that Windows calls ClearType, which Slint's software renderer does not have.
++// The other changes to this copy are marked "Fakt-utils" and are in ../i-slint-renderer-software.patch.
++
++use crate::draw_functions::TargetPixel;
++use crate::Color;
++use core::sync::atomic::{AtomicU8, Ordering};
++
++/// How glyphs of vector fonts are drawn.
++#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
++#[repr(u8)]
++pub enum TextSmoothing {
++    /// As Slint does: shades of gray, not fitted to the pixels.
++    #[default]
++    Plain,
++    /// Shades of gray, strokes fitted to the rows of pixels by the font's own instructions.
++    Gray,
++    /// Fitted, and each of a pixel's red, green and blue stripes, from left to right, covered on its own.
++    Rgb,
++    /// The same for a screen whose stripes are blue, green and red.
++    Bgr,
++}
++
++static SMOOTHING: AtomicU8 = AtomicU8::new(0);
++
++/// Chooses the smoothing of the text drawn from now on.
++pub fn set_text_smoothing(smoothing: TextSmoothing) {
++    SMOOTHING.store(smoothing as u8, Ordering::Relaxed);
++}
++
++pub(crate) fn text_smoothing() -> TextSmoothing {
++    match SMOOTHING.load(Ordering::Relaxed) {
++        1 => TextSmoothing::Gray,
++        2 => TextSmoothing::Rgb,
++        3 => TextSmoothing::Bgr,
++        _ => TextSmoothing::Plain,
++    }
++}
++
++/// How bright a color is, in few steps: a glyph is kept once for each.
++pub(crate) fn shade([r, g, b]: [u8; 3]) -> u8 {
++    ((r as u32 * 54 + g as u32 * 183 + b as u32 * 19) >> 8) as u8 >> 5
++}
++
++/// Where a pixel's red and blue stripes are, seen from its middle: the outline is moved the other way.
++pub(crate) fn stripes(smoothing: TextSmoothing) -> swash::zeno::Format {
++    const THIRD: f32 = 1. / 3.;
++    match smoothing {
++        TextSmoothing::Plain | TextSmoothing::Gray => swash::zeno::Format::Alpha,
++        TextSmoothing::Rgb => swash::zeno::Format::CustomSubpixel([THIRD, 0., -THIRD]),
++        TextSmoothing::Bgr => swash::zeno::Format::CustomSubpixel([-THIRD, 0., THIRD]),
++    }
++}
++
++/// What makes JavaFX's text and this one look equally heavy, found by comparing their pixels.
++const GAMMA: f32 = 1.2;
++/// Dark text is made a little stronger than that.
++const CONTRAST: f32 = 0.25;
++
++/// Changes the coverage so that text of this shade looks as heavy as its strokes are wide: the numbers of a
++/// color do not grow as its light does, so a plain mix of text and ground is too thin or too bold.
++pub(crate) fn strengthen(coverage: &mut [u8], shade: u8) {
++    static TABLES: std::sync::OnceLock<[[u8; 256]; 8]> = std::sync::OnceLock::new();
++    let tables = TABLES.get_or_init(|| core::array::from_fn(|shade| core::array::from_fn(|c| strengthened(shade, c))));
++    let table = &tables[shade as usize & 7];
++    for c in coverage {
++        *c = table[*c as usize];
++    }
++}
++
++/// The ground is taken to be as dark as the text is bright.
++fn strengthened(shade: usize, coverage: usize) -> u8 {
++    let (text, c) = ((shade as f32 + 0.5) / 8., coverage as f32 / 255.);
++    let ground = 1. - text;
++    let c = c + CONTRAST * ground * c * (1. - c);
++    let mixed = (text.powf(GAMMA) * c + ground.powf(GAMMA) * (1. - c)).powf(1. / GAMMA);
++    ((mixed - ground) / (text - ground) * 255. + 0.5) as u8
++}
++
++/// Draws `color` over the pixels, each channel covered by its own byte of `coverage` (four bytes a pixel,
++/// the last one unused).
++pub(crate) fn draw_line<T: TargetPixel>(pixels: &mut [T], coverage: &[u8], color: Color, alpha: u8) {
++    let text = [color.red(), color.green(), color.blue()];
++    let layout = Layout::of::<T>();
++    for (pixel, c) in pixels.iter_mut().zip(coverage.as_chunks::<4>().0) {
++        let c = [c[0], c[1], c[2]].map(|c| (c as u16 * alpha as u16 / 255) as u8);
++        if c == [0; 3] {
++            continue;
++        }
++        if let Some(mixed) = layout.as_ref().and_then(|layout| layout.mix(*pixel, text, c)) {
++            *pixel = mixed;
++        } else {
++            let gray = (c.iter().map(|&c| c as u16).sum::<u16>() / 3) as u8;
++            pixel.blend(Color::from_argb_u8(gray, text[0], text[1], text[2]).into());
++        }
++    }
++}
++
++/// Where a pixel type of four bytes keeps its channels. `TargetPixel` can only mix all three alike, and the
++/// window's pixel type is private to `i-slint-backend-winit`.
++struct Layout {
++    shifts: [u32; 3],
++    /// The bits that are no color, in an opaque pixel.
++    opaque: u32,
++}
++
++impl Layout {
++    fn of<T: TargetPixel>() -> Option<Self> {
++        let black = bits(T::from_rgb(0, 0, 0))?;
++        let shift = |pixel: T| {
++            let set = bits(pixel)? ^ black;
++            let shift = set.trailing_zeros();
++            (shift < 32 && set == 0xff << shift).then_some(shift)
++        };
++        let shifts = [shift(T::from_rgb(255, 0, 0))?, shift(T::from_rgb(0, 255, 0))?, shift(T::from_rgb(0, 0, 255))?];
++        Some(Self { shifts, opaque: black })
++    }
++
++    /// `None` over a pixel that is not opaque: one alpha cannot say three coverages.
++    fn mix<T: TargetPixel>(&self, pixel: T, text: [u8; 3], coverage: [u8; 3]) -> Option<T> {
++        let below = bits(pixel)?;
++        let mut mixed = self.opaque;
++        let mut colors = 0;
++        for i in 0..3 {
++            let shift = self.shifts[i];
++            colors |= 0xff << shift;
++            let (b, t, c) = ((below >> shift) & 0xff, text[i] as u32, coverage[i] as u32);
++            mixed |= ((b * (255 - c) + t * c + 127) / 255) << shift;
++        }
++        if below & !colors != self.opaque {
++            return None;
++        }
++        // SAFETY: `bits` found that `T` has four bytes, and `mixed` differs from a valid pixel only in
++        // the bytes of its channels, which take any value.
++        Some(unsafe { core::mem::transmute_copy::<u32, T>(&mixed) })
++    }
++}
++
++/// The four bytes of a pixel; `None` for a type of another size.
++fn bits<T: TargetPixel>(pixel: T) -> Option<u32> {
++    // SAFETY: the size is the same. All pixel types of four bytes that are drawn here, the window's (`u32`)
++    // and `PremultipliedRgbaColor` (`[u8; 4]`), are without padding.
++    (size_of::<T>() == 4).then(|| unsafe { core::mem::transmute_copy::<T, u32>(&pixel) })
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use crate::PremultipliedRgbaColor;
++
++    #[test]
++    fn nothing_and_all_stay_as_they_are() {
++        for shade in 0..8 {
++            let mut coverage = [0, 128, 255];
++            strengthen(&mut coverage, shade);
++            assert_eq!((coverage[0], coverage[2]), (0, 255));
++            assert!((90..170).contains(&coverage[1]));
++        }
++    }
++
++    #[test]
++    fn each_channel_is_covered_on_its_own() {
++        #[derive(Clone, Copy, PartialEq, Debug)]
++        struct Window(u32);
++        impl TargetPixel for Window {
++            fn blend(&mut self, _: PremultipliedRgbaColor) {
++                unreachable!()
++            }
++            fn from_rgb(r: u8, g: u8, b: u8) -> Self {
++                Self(0xff << 24 | (r as u32) << 16 | (g as u32) << 8 | b as u32)
++            }
++        }
++        let mut pixels = [Window::from_rgb(10, 20, 30); 2];
++        draw_line(&mut pixels, &[255, 0, 0, 0, 0, 0, 255, 0], Color::from_rgb_u8(200, 210, 220), 255);
++        assert_eq!(pixels, [Window::from_rgb(200, 20, 30), Window::from_rgb(10, 20, 220)]);
++
++        // Over a pixel that is not opaque it is gray.
++        let mut clear = [PremultipliedRgbaColor::background()];
++        draw_line(&mut clear, &[255, 0, 0, 0], Color::from_rgb_u8(255, 255, 255), 255);
++        assert_eq!((clear[0].red, clear[0].green, clear[0].blue, clear[0].alpha), (85, 85, 85, 85));
++    }
++}
+diff --git a/lib.rs b/lib.rs
+index b5f3ef1..d3e9e9c 100644
+--- a/lib.rs
++++ b/lib.rs
+@@ -20,6 +20,12 @@ mod box_shadow;
+ mod draw_functions;
+ mod fixed;
+ mod fonts;
++// Fakt-utils: ClearType, and the choice of it.
++#[cfg(feature = "systemfonts")]
++#[allow(unsafe_code)]
++mod lcd_text;
++#[cfg(feature = "systemfonts")]
++pub use lcd_text::{TextSmoothing, set_text_smoothing};
+ mod minimal_software_window;
+ #[cfg(feature = "path")]
+ mod path;
+@@ -2663,6 +2669,7 @@ impl<'a, T: ProcessScene> SceneBuilder<'a, T> {
+                     dst_height: target_rect.size.height as _,
+                     rotation: self.rotation.orientation,
+                     tiling,
++                    lcd: false,
+                 };
+ 
+                 self.processor.process_target_texture(
+@@ -2739,6 +2746,7 @@ impl<'a, T: ProcessScene> SceneBuilder<'a, T> {
+                         dst_height: target_rect.size.height as _,
+                         rotation: self.rotation.orientation,
+                         tiling,
++                        lcd: false,
+                     };
+ 
+                     self.processor.process_target_texture(
+@@ -2853,6 +2861,7 @@ impl<'a, T: ProcessScene> SceneBuilder<'a, T> {
+                             dy: scale_delta,
+                             off_x: Fixed::try_from_fixed(off_x).unwrap(),
+                             off_y: Fixed::try_from_fixed(off_y).unwrap(),
++                            lcd: false,
+                         };
+                         let geometry = geometry.transformed(self.rotation);
+                         match &glyph.alpha_map {
+@@ -2927,6 +2936,7 @@ impl<'a, T: ProcessScene> SceneBuilder<'a, T> {
+                         dst_height: target_rect.size.height as _,
+                         rotation: self.rotation.orientation,
+                         tiling: None,
++                        lcd: false,
+                     };
+ 
+                     self.processor.process_target_texture(
+@@ -3618,6 +3628,7 @@ impl<T: ProcessScene> i_slint_core::item_rendering::ItemRenderer for SceneBuilde
+                     dst_height: height as _,
+                     rotation: self.rotation.orientation,
+                     tiling: None,
++                    lcd: false,
+                 };
+                 if let Some(clip) =
+                     self.clip_to_rounded_clips(geometry.cast().transformed(self.rotation))
+@@ -3861,7 +3872,8 @@ impl<T: ProcessScene> sharedparley::GlyphRenderer for SceneBuilder<'_, T> {
+                 id,
+                 subpixel_bin,
+                 brush.stroke,
+-                Some(text_rgb),
++                // Fakt-utils: the stripes of a screen lie one way only.
++                Some(text_rgb).filter(|_| self.rotation.orientation == RenderingRotation::NoRotation),
+                 slint_context,
+             ) else {
+                 continue;
+@@ -3885,6 +3897,7 @@ impl<T: ProcessScene> sharedparley::GlyphRenderer for SceneBuilder<'_, T> {
+             let source_rect = euclid::rect(0, 0, glyph.width.0, glyph.height.0);
+             // A color glyph (an emoji) keeps its own colors; the text's color only lends it its
+             // alpha, as with Skia.
++            let lcd = matches!(glyph.pixels, fonts::VectorGlyphPixels::Lcd(_));
+             let (buffer, colorize) = match glyph.pixels {
+                 fonts::VectorGlyphPixels::AlphaMap(alpha_map) => (
+                     SharedBufferData::AlphaMap {
+@@ -3898,6 +3911,10 @@ impl<T: ProcessScene> sharedparley::GlyphRenderer for SceneBuilder<'_, T> {
+                     SharedBufferData::SharedImage(SharedImageBuffer::RGBA8Premultiplied(pixels)),
+                     None,
+                 ),
++                fonts::VectorGlyphPixels::Lcd(coverage) => (
++                    SharedBufferData::SharedImage(SharedImageBuffer::RGBA8Premultiplied(coverage)),
++                    Some(color),
++                ),
+             };
+             let data = target_pixel_buffer::TextureDataContainer::Shared { buffer, source_rect };
+ 
+@@ -3912,6 +3929,7 @@ impl<T: ProcessScene> sharedparley::GlyphRenderer for SceneBuilder<'_, T> {
+                 dst_height: target_rect.size.height as _,
+                 rotation: self.rotation.orientation,
+                 tiling: None,
++                lcd,
+             };
+ 
+             self.processor.process_target_texture(&t, clipped_target.cast(), &self.rounded_clips);
+diff --git a/scene.rs b/scene.rs
+index 5a97a6b..48d5ea8 100644
+--- a/scene.rs
++++ b/scene.rs
+@@ -437,6 +437,8 @@ pub struct SceneTextureExtra {
+     pub colorize: Color,
+     pub alpha: u8,
+     pub rotation: RenderingRotation,
++    /// Fakt-utils: the source holds a coverage for each channel, see `lcd_text`.
++    pub lcd: bool,
+ }
+ 
+ impl SceneTextureExtra {
+@@ -492,6 +494,7 @@ impl SceneTextureExtra {
+                 colorize: texture.colorize.unwrap_or_default(),
+                 alpha: texture.alpha,
+                 rotation: texture.rotation,
++                lcd: texture.lcd,
+                 dx: Fixed::try_from_fixed(dx).ok()?,
+                 dy: Fixed::try_from_fixed(dy).ok()?,
+                 off_x: Fixed::try_from_fixed(dx * offset.x).ok()?,
+diff --git a/target_pixel_buffer.rs b/target_pixel_buffer.rs
+index 0348679..b87c895 100644
+--- a/target_pixel_buffer.rs
++++ b/target_pixel_buffer.rs
+@@ -86,6 +86,9 @@ pub struct DrawTextureArgs {
+ 
+     /// If the texture is to be tiled, this contains the information about the tiling
+     pub tiling: Option<TilingInfo>,
++
++    /// Fakt-utils: the source holds a coverage for each channel, see `lcd_text`.
++    pub(super) lcd: bool,
+ }
+ 
+ impl DrawTextureArgs {

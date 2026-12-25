@@ -99,7 +99,7 @@ impl UpdateNotice {
         if !is_version(released) {
             return Err("Not a version".into());
         }
-        // A release candidate ("2.4.9-RC1") counts as its number, and its final release is newer than it.
+        // A test version ("2.4.9-Alpha1") counts as its number, and its final release is newer than it.
         let (number, candidate) = match installed.split_once('-') {
             Some((number, label)) if !label.is_empty() => (number, true),
             _ => (installed, false),

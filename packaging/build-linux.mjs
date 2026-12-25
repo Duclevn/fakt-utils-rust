@@ -20,8 +20,8 @@ const target = (arch === 'amd64' ? 'x86_64' : 'aarch64') + '-unknown-linux-gnu';
 const { version, file, source } = notices(target, workspace);
 // A Debian prerelease must sort before the corresponding stable release.
 const debVersion = version.replace(/-([^+]*)/, (_, pre) => '~' + pre.replaceAll('-', '.'));
-const base = 'Fakt-utils-' + version + '-linux-' + arch;
-const deb = join(out, app + '_' + debVersion + '_' + arch + '.deb');
+const base = 'Rust-fakt-utils-R' + version + '-linux-' + (arch === 'amd64' ? 'x64' : arch);
+const deb = join(out, base + '.deb');
 const tar = join(out, base + '.tar.gz');
 const assets = join(here, 'assets');
 const docs = 'share/doc/' + app;

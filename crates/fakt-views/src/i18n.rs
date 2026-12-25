@@ -75,6 +75,8 @@ impl Language {
             Self::Es => ("Ctrl+", "Mayús+", "Intro", "Esc"),
             Self::En | Self::Nl => ("Ctrl+", "Shift+", "Enter", "Esc"),
         };
+        // Tab goes with the Control key on a Mac too: Command with it is the system's.
+        let control = if cfg!(target_os = "macos") && !keys.ends_with("+Tab") { "Cmd+" } else { control };
         keys.replace("Ctrl+", control).replace("Shift+", shift).replace("Enter", enter).replace("Esc", escape)
     }
 
@@ -166,6 +168,9 @@ mod tests {
 
     #[test]
     fn keys_have_the_names_on_the_keyboard() {
+        #[cfg(target_os = "macos")]
+        assert_eq!(["Ctrl+Shift+S", "Ctrl+Tab"].map(|k| Language::De.keys(k)), ["Cmd+Umschalt+S", "Strg+Tab"]);
+        #[cfg(not(target_os = "macos"))]
         assert_eq!(Language::ALL.map(|l| l.keys("Ctrl+Shift+S")), ["Ctrl+Shift+S", "Ctrl+Maj+S", "Strg+Umschalt+S", "Ctrl+Mayús+S", "Ctrl+Shift+S"]);
         assert_eq!(Language::Fr.keys("Esc"), "Échap");
         assert!(Language::ALL.into_iter().all(|l| Language::of(l.code()) == Some(l)) && Language::of("it").is_none());

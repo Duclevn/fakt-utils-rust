@@ -98,7 +98,7 @@ mod tests {
     #[test]
     fn the_libraries_are_those_in_the_program() {
         let mut crates = BTreeSet::new();
-        for target in ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"] {
+        for target in ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin"] {
             let tree = ["tree", "-p", "fakt-slint", "--target", target, "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}\t{l}", "--offline", "--locked"];
             let told = Command::new(env!("CARGO")).args(tree).current_dir(env!("CARGO_MANIFEST_DIR")).output().unwrap();
             assert!(told.status.success(), "{}", String::from_utf8_lossy(&told.stderr));

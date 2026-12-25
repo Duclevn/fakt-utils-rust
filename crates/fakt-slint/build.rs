@@ -52,16 +52,22 @@ fn describe_the_file() {
 fn translations() -> PathBuf {
     println!("cargo::rerun-if-changed={TEXTS}");
     let table = std::fs::read_to_string(TEXTS).expect("the table of texts is there");
+    // The shortcuts have a Mac's Command key: English has a file too there, for the texts that name one.
+    let is_mac = std::env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "macos");
+    let on_mac = |text: &str| text.replace("Ctrl+", "Cmd+").replace("Strg+", "Cmd+");
     let mut rows = table.lines().map(|line| line.split('\t').collect::<Vec<_>>());
     let languages = rows.next().expect("the table has a head");
     let folder = Path::new(&std::env::var_os("OUT_DIR").expect("Cargo names it")).join("lang");
     let rows: Vec<Vec<&str>> = rows.collect();
-    for (column, language) in languages.iter().enumerate().skip(1) {
+    for (column, language) in languages.iter().enumerate().skip(if is_mac { 0 } else { 1 }) {
         // French has the singular for 0 too.
         let one = if *language == "fr" { "n > 1" } else { "n != 1" };
         let mut po = format!("msgid \"\"\nmsgstr \"\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Plural-Forms: nplurals=2; plural=({one});\\n\"\n");
         for row in &rows {
             assert_eq!(row.len(), languages.len(), "{row:?}");
+            let named = on_mac(row[column]);
+            let its = if is_mac { named.as_str() } else { row[column] };
+            let its = if column == 0 { its.split_once(" => ").map_or(its, |(_, text)| text) } else { its };
             // "verb => Edit": one English word can be two in other languages.
             let (context, english) = row[0].split_once(" => ").map_or((None, row[0]), |(context, text)| (Some(context), text));
             if let Some(context) = context {
@@ -69,11 +75,11 @@ fn translations() -> PathBuf {
             }
             let quoted = |text: &str| format!("\"{}\"", text.replace('"', "\\\""));
             // "{n} error | {n} errors": for one, and for more.
-            let _ = match (english.split_once(" | "), row[column].split_once(" | ")) {
+            let _ = match (english.split_once(" | "), its.split_once(" | ")) {
                 (Some((one, many)), Some((its_one, its_many))) => {
                     writeln!(po, "\nmsgid {}\nmsgid_plural {}\nmsgstr[0] {}\nmsgstr[1] {}", quoted(one), quoted(many), quoted(its_one), quoted(its_many))
                 }
-                (None, None) => writeln!(po, "\nmsgid {}\nmsgstr {}", quoted(english), quoted(row[column])),
+                (None, None) => writeln!(po, "\nmsgid {}\nmsgstr {}", quoted(english), quoted(its)),
                 _ => panic!("one of these has no plural: {row:?}"),
             };
         }

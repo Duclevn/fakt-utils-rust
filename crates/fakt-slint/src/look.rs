@@ -242,8 +242,8 @@ impl App {
     /// Says everything in the window anew.
     pub fn show_language(self: &Rc<Self>) {
         let language = self.language();
-        // The texts of the `.slint` files. English is what they are written in.
-        let _ = slint::select_bundled_translation(if language == Language::En { "" } else { language.code() });
+        // The texts of the `.slint` files. English is what they are written in, but for the names of a Mac's keys.
+        let _ = slint::select_bundled_translation(if language == Language::En && !cfg!(target_os = "macos") { "" } else { language.code() });
         self.ui.set_language(language.code().to_uppercase().into());
         self.state.borrow_mut().overview.forget();
         self.show_findings();

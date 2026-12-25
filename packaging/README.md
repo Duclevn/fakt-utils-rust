@@ -12,11 +12,12 @@ cargo build --release --locked -p fakt-slint --bin fakt-utils-editor
 node packaging/build-windows.mjs
 ```
 
-This needs [NSIS](https://nsis.sourceforge.io) 3. It takes `makensis` from `MAKENSIS`, `PATH`, `Program Files (x86)\NSIS` or `%LOCALAPPDATA%\tauri\NSIS`, whichever is there first, and produces `Fakt-utils-<version>-windows-x64-setup.exe`. It never launches setup. To check a build from another worktree, pass its root, e.g. `node packaging/build-windows.mjs C:\AI\fakt-utils-rust`. The script reads both the payload and Cargo metadata there. The program must not need the Visual C++ runtime, which setup does not bring: `.cargo/config.toml` links it in, and the script refuses one that does. A console executable, including a `drive` build, produces a non-installable `CHECK-ONLY.exe` which aborts at startup.
+This needs [NSIS](https://nsis.sourceforge.io) 3. It takes `makensis` from `MAKENSIS`, `PATH`, `Program Files (x86)\NSIS` or `%LOCALAPPDATA%\tauri\NSIS`, whichever is there first, and produces `Rust-fakt-utils-R<version>-windows-x64-setup.exe`. It never launches setup. To check a build from another worktree, pass its root, e.g. `node packaging/build-windows.mjs C:\AI\fakt-utils-rust`. The script reads both the payload and Cargo metadata there. The program must not need the Visual C++ runtime, which setup does not bring: `.cargo/config.toml` links it in, and the script refuses one that does. A console executable, including a `drive` build, produces a non-installable `CHECK-ONLY.exe` which aborts at startup.
 
 - The installer uses the current user's `%LOCALAPPDATA%\Fakt-utils`, HKCU and Start menu. The desktop shortcut starts unchecked and follows the existing shortcut on upgrade. Close the app first. Reinstalling replaces the files in place, with no version comparison.
-- The former Tauri version's default installation shares this folder and HKCU uninstall entry. Setup verifies the publisher, executable, uninstall command and stored location, replaces the uninstaller and shortcuts, and removes the old `fakt-utils-desktop.exe` and Tauri installation values. It leaves user settings and WebView2 alone. A custom Tauri location, an unrecognized existing folder or conflicting user shortcut stops setup. Remove a custom Tauri installation separately before switching.
-- Java v2.4.9 uses Inno Setup, a separate app ID, Program Files and all-users shortcuts. It stays installed. Identically named per-user shortcuts may take precedence in Windows. Setup ignores `/D=`, checks for Java files and never runs another uninstaller. Neither package registers file associations.
+- The former Tauri version's default installation shares this folder and HKCU uninstall entry. Setup verifies the publisher, executable, uninstall command and stored location, replaces the uninstaller and shortcuts, and removes the old `fakt-utils-desktop.exe` and Tauri installation values. It leaves user settings and WebView2 alone. A custom Tauri location stops setup. Remove a custom Tauri installation separately before switching.
+- Java v2.4.9 uses Inno Setup, a separate app ID, Program Files and all-users shortcuts. It stays installed. A shortcut never stops setup: one named `Fakt-utils` that leads to another program is left alone, and this app's is then `Fakt-utils (Rust)`; one that leads nowhere may be replaced (OneDrive brings those of another computer's desktop). Setup ignores `/D=`, checks for Java files and never runs another uninstaller. Neither package registers file associations.
+- To try setup without touching the installed app, define `DIR`, `ARP`, `MENUS` and `DESKS` in a copy of `installer.nsi`.
 - Edit `files` in `build-windows.mjs` to add a sidecar such as a PDF DLL. This list generates both install and removal commands. Keep obsolete filenames in `retired` and include any additional third-party terms. Uninstall removes matching shortcuts and known files, then removes the folder only if empty.
 
 ## Linux
@@ -27,7 +28,20 @@ node packaging/build-linux.mjs
 
 Use a GNU/Linux amd64 or arm64 build with `dpkg-deb` and GNU tar. The optional argument is the source worktree root. The script packages the same tree twice, with a desktop entry and hicolor icons. The Debian package installs into `/usr` and sorts prereleases such as `2.4.9~RC1` before stable versions. For the tarball, unpack and run `bin/fakt-utils-editor` inside the extracted folder. For desktop integration, put the extracted `bin` and `share` under a prefix on the desktop's search paths.
 
-Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar -tzf` on the respective files. Verify the declared runtime libraries on the oldest supported distribution. The dependency list is maintained by hand, except for the lowest glibc version, which is read from the executable: build on the oldest distribution to support. `release.yml` uses Ubuntu 22.04.
+Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar -tzf` on the respective files. Verify the declared runtime libraries on the oldest supported distribution. The dependency list is maintained by hand, except for the lowest glibc version, which is read from the executable: build on the oldest distribution to support. The public repository's workflow uses Ubuntu 22.04.
+
+## macOS (Apple Silicon)
+
+```sh
+MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --release --locked -p fakt-slint --bin fakt-utils-editor
+node packaging/build-macos.mjs
+```
+
+This makes a disk image with `Fakt-utils.app`, which holds the notices in `Contents/Resources`. The app is signed ad hoc only: without an Apple developer account and notarization, macOS blocks its first start until the user allows it under System Settings > Privacy & Security.
+
+## Releases
+
+The installers are built and published by `rust-preview.yml` in the public repository `Duclevn/Fakt-utils-release`, where GitHub's computers are free. It fetches this repository with a read-only deploy key (secret `RUST_SOURCE_KEY`). Push a tag `R<version>` here, run the workflow there with that tag, and publish the draft it makes. Its logs are public: Cargo is told to print no source code.
 
 ## Notices and assets
 
@@ -40,4 +54,4 @@ node packaging/notices.mjs x86_64-unknown-linux-gnu
 
 Cargo's cache must already cover the locked workspace for the selected target: run `cargo fetch --locked` once. The script combines offline Cargo metadata with the normal dependency tree of `fakt-slint` to avoid workspace feature unification and exclude build tools, procedural macros and tests. It includes licence texts from cached packages, the Slint royalty-free terms, Cascadia Mono, Source Sans Pro and the upstream port inventory. Keep the Slint attribution in Help > About. Review new dependencies and embedded assets before release.
 
-The icon, Apache licence and attribution are from the Java v2.4.9 release. The PNGs are the same picture. `tools/app-icon/make.py` draws the `.ico`, each size for itself so that it is sharp. Taffy's published crate omits [its MIT licence](https://github.com/DioxusLabs/taffy/blob/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE), so a versioned copy is included here.
+The icon, Apache licence and attribution are from the Java v2.4.9 release. The PNGs are the same picture. `tools/app-icon/make.py` draws the `.ico` and the Mac's `.icns`, each size for itself so that it is sharp. Taffy's published crate omits [its MIT licence](https://github.com/DioxusLabs/taffy/blob/0064bd54cbe38bf1d8bcd6ec6ab0704d45fb048a/LICENSE), so a versioned copy is included here. So it is with the crates of [objc2](https://github.com/madsmtm/objc2).

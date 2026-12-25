@@ -11,18 +11,24 @@ AllowSkipFiles off
 !include Win\COM.nsh
 !include out\payload.nsh
 
+; A test names others, so that it touches nothing of the user's.
+!ifndef DIR
 !define DIR "$LOCALAPPDATA\Fakt-utils"
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fakt-utils"
+!define MENUS "$SMPROGRAMS"
+!define DESKS "$DESKTOP"
+!endif
 !define TAURIKEY "Software\Duc Le\Fakt-utils"
 !define TAURI "fakt-utils-desktop.exe"
-!define MENU "$SMPROGRAMS\Fakt-utils.lnk"
-!define DESK "$DESKTOP\Fakt-utils.lnk"
+!define LNK "Fakt-utils.lnk"
+; Where a link of another program, such as the Java app, has the name already.
+!define OTHERLNK "Fakt-utils (Rust).lnk"
 
 Name "Fakt-utils"
 !ifdef CHECK_ONLY
-OutFile "out\Fakt-utils-${VERSION}-windows-x64-CHECK-ONLY.exe"
+OutFile "out\Rust-fakt-utils-R${VERSION}-windows-x64-CHECK-ONLY.exe"
 !else
-OutFile "out\Fakt-utils-${VERSION}-windows-x64-setup.exe"
+OutFile "out\Rust-fakt-utils-R${VERSION}-windows-x64-setup.exe"
 !endif
 InstallDir "${DIR}"
 VIProductVersion "${VERSIONINFO}"
@@ -44,6 +50,8 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 
 Var Previous
 Var Target
+Var Menu
+Var Desk
 
 ; Read an existing current-user .lnk without following or running it.
 !macro ReadTarget link
@@ -68,11 +76,27 @@ Var Target
   ${EndIf}
 !macroend
 
-!macro CheckLink link
+; Gives the link to write in `folder`, and in $Target where it leads if it is this app's already. One that
+; leads nowhere is free to take: OneDrive brings the desktop of another computer, with its links.
+!macro ChooseLink folder link
+  StrCpy ${link} "${folder}\${LNK}"
   !insertmacro ReadTarget "${link}"
-  ${If} ${FileExists} "${link}"
-  ${AndIf} $Target != "$INSTDIR\$Previous"
-    Goto conflict
+  ${If} $Target != ""
+  ${AndIf} $Target != "$INSTDIR\${APP}"
+  ${AndIf} $Target != "$INSTDIR\${TAURI}"
+    ${If} ${FileExists} "$Target"
+      StrCpy ${link} "${folder}\${OTHERLNK}"
+      !insertmacro ReadTarget "${link}"
+    ${Else}
+      StrCpy $Target ""
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro DeleteLink link
+  !insertmacro ReadTarget "${link}"
+  ${If} $Target == "$INSTDIR\${APP}"
+    Delete "${link}"
   ${EndIf}
 !macroend
 
@@ -121,7 +145,7 @@ Section "Fakt-utils" Main
   WriteRegDWORD HKCU "${ARP}" "NoModify" 1
   WriteRegDWORD HKCU "${ARP}" "NoRepair" 1
   WriteRegDWORD HKCU "${ARP}" "EstimatedSize" ${SIZE_KB}
-  CreateShortcut "${MENU}" "$INSTDIR\${APP}" "" "$INSTDIR\Fakt-utils.ico"
+  CreateShortcut "$Menu" "$INSTDIR\${APP}" "" "$INSTDIR\Fakt-utils.ico"
   IfErrors failed
 
   ${If} $Previous == "${TAURI}"
@@ -140,7 +164,7 @@ SectionEnd
 
 Section /o "Desktop shortcut" Desktop
   ClearErrors
-  CreateShortcut "${DESK}" "$INSTDIR\${APP}" "" "$INSTDIR\Fakt-utils.ico"
+  CreateShortcut "$Desk" "$INSTDIR\${APP}" "" "$INSTDIR\Fakt-utils.ico"
   ${If} ${Errors}
     Abort "Could not create the desktop shortcut."
   ${EndIf}
@@ -149,9 +173,9 @@ SectionEnd
 Section -Finish
   ${IfNot} ${SectionIsSelected} ${Desktop}
   ${AndIf} $Previous != ""
-    !insertmacro ReadTarget "${DESK}"
+    !insertmacro ReadTarget "$Desk"
     ${If} $Target == "$INSTDIR\$Previous"
-      Delete "${DESK}"
+      Delete "$Desk"
     ${EndIf}
   ${EndIf}
 SectionEnd
@@ -169,13 +193,11 @@ Function .onInit
   ${If} $Previous == ""
     ReadRegStr $0 HKCU "${ARP}" "UninstallString"
     StrCmp $0 "" 0 conflict
-    IfFileExists "$INSTDIR\*.*" conflict
   ${Else}
     ReadRegStr $0 HKCU "${ARP}" "InstallLocation"
     StrCmp $0 '"$INSTDIR"' 0 conflict
     ReadRegStr $0 HKCU "${ARP}" "UninstallString"
     StrCmp $0 '"$INSTDIR\uninstall.exe"' 0 conflict
-    IfFileExists "$INSTDIR\uninstall.exe" 0 conflict
     ${If} $Previous == "${TAURI}"
       ReadRegStr $0 HKCU "${ARP}" "Publisher"
       StrCmp $0 "Duc Le" 0 conflict
@@ -191,14 +213,14 @@ Function .onInit
     ${EndIf}
     !insertmacro CheckClosed
   ${EndIf}
-  !insertmacro CheckLink "${MENU}"
-  !insertmacro CheckLink "${DESK}"
+  !insertmacro ChooseLink "${MENUS}" $Menu
+  !insertmacro ChooseLink "${DESKS}" $Desk
   ${If} $Target != ""
     !insertmacro SelectSection ${Desktop}
   ${EndIf}
   Return
 conflict:
-  MessageBox MB_OK|MB_ICONSTOP "An existing installation or shortcut could not be identified. Leave Java installed. Check for a custom Tauri install or a conflicting user shortcut." /SD IDOK
+  MessageBox MB_OK|MB_ICONSTOP "Another version of Fakt-utils is installed in $INSTDIR, and setup cannot replace it. Uninstall Fakt-utils in Windows Settings > Apps, then run setup again." /SD IDOK
   Abort
 FunctionEnd
 
@@ -218,14 +240,10 @@ conflict:
 FunctionEnd
 
 Section "Uninstall"
-  !insertmacro ReadTarget "${MENU}"
-  ${If} $Target == "$INSTDIR\${APP}"
-    Delete "${MENU}"
-  ${EndIf}
-  !insertmacro ReadTarget "${DESK}"
-  ${If} $Target == "$INSTDIR\${APP}"
-    Delete "${DESK}"
-  ${EndIf}
+  !insertmacro DeleteLink "${MENUS}\${LNK}"
+  !insertmacro DeleteLink "${MENUS}\${OTHERLNK}"
+  !insertmacro DeleteLink "${DESKS}\${LNK}"
+  !insertmacro DeleteLink "${DESKS}\${OTHERLNK}"
   ClearErrors
   !insertmacro RemoveFiles
   !insertmacro RemoveRetired

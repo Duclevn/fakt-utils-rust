@@ -100,8 +100,11 @@ export function notices(target, workspace = root) {
             if (!files.length && pkg.name === 'clipboard-win' && pkg.license === 'BSL-1.0') {
                 files.push(join(dirname(find('error-code').manifest_path), 'LICENSE'));
             }
-            if (!files.length && pkg.name === 'taffy' && pkg.license === 'MIT') {
-                files.push(join(here, 'assets', 'taffy-' + pkg.version + '-LICENSE'));
+            if (!files.length && ['taffy', 'dispatch'].includes(pkg.name) && pkg.license === 'MIT') {
+                files.push(join(here, 'assets', pkg.name + '-' + pkg.version + '-LICENSE'));
+            }
+            if (!files.length && pkg.license === 'MIT' && pkg.repository === 'https://github.com/madsmtm/objc2') {
+                files.push(join(here, 'assets', 'objc2-LICENSE'));
             }
             if (!files.length) throw Error('Review missing licence for ' + pkg.name);
             for (const file of files) {

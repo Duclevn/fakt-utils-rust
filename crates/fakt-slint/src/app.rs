@@ -100,7 +100,9 @@ fn views(d: &Document) -> Vec<Showing> {
 }
 
 fn mods(event: &KeyEvent) -> Mods {
-    Mods { control: event.modifiers.control, alt: event.modifiers.alt, shift: event.modifiers.shift }
+    // On a Mac Slint calls the Command key control. Command with Tab is the system's, so there it is the real one.
+    let tab = cfg!(target_os = "macos") && event.modifiers.meta && keyboard::editor_key(&event.text) == fakt_editor::Key::Tab;
+    Mods { control: event.modifiers.control || tab, alt: event.modifiers.alt, shift: event.modifiers.shift }
 }
 
 impl App {

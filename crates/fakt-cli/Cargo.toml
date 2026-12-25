@@ -2,7 +2,7 @@
 name = "fakt-cli"
 description = "The fakt-utils command line."
 # The product version: the Java app's number, shown with an R in front (R2.4.9).
-version = "2.4.9-Alpha1"
+version = "2.4.9-Alpha2"
 edition.workspace = true
 license.workspace = true
 

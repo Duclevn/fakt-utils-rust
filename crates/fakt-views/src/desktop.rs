@@ -247,7 +247,7 @@ pub fn update_notice(
 ) -> Result<UpdateNotice, String> {
     let mut notice = UpdateNotice::of(released, installed, store)
         .map_err(|_| lang.text("invalid.version").to_owned())?;
-    let known = update_check::is_version(installed.split('-').next().unwrap_or_default());
+    let known = update_check::is_version(installed);
     let installed = format!("R{installed}");
     let released = format!("R{released}");
     if notice.page.is_none() {
@@ -281,7 +281,7 @@ pub fn update_notice(
 
 /// Blocking, only when requested by the user.
 pub fn check_for_updates(lang: Language) -> Result<UpdateNotice, String> {
-    match update_check::newest_release()? {
+    match update_check::newest_release(fakt_core::VERSION)? {
         Some(released) => update_notice(
             lang,
             &released,
@@ -358,7 +358,7 @@ mod tests {
     #[test]
     fn opens_only_https_links() {
         assert!(is_https_link(
-            "https://github.com/Duclevn/fakt-utils-rust/releases/latest"
+            "https://github.com/Duclevn/Fakt-utils-release/releases/tag/R2.4.9"
         ));
         assert!(is_https_link(
             "https://apps.microsoft.com/detail/9n5h0wng3qsj"

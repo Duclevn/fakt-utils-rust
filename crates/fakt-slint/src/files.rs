@@ -33,7 +33,7 @@ pub enum Question {
     /// A new file; whether to open it.
     Made(PathBuf),
     /// Whether to open this page of the web.
-    Page(&'static str),
+    Page(String),
     /// Whether to write over the file that was opened.
     Replace(Save),
     Invalid(Save),
@@ -192,7 +192,7 @@ impl App {
             }
             (Question::Busy, _) => self.refresh(),
             (Question::Made(path), Answer::Yes) => self.open(path),
-            (Question::Page(page), Answer::Yes) => self.browse(page),
+            (Question::Page(page), Answer::Yes) => self.browse(&page),
             (Question::Replace(save), Answer::Yes) => self.news(save.over_original()),
             (Question::Replace(save), Answer::No) => self.choose_target(save.document(), Kind::Invoice),
             (Question::Invalid(_), Answer::Yes) => {

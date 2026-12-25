@@ -1,10 +1,12 @@
-"""Draws the app's icon in every size Windows shows it in, and writes packaging/assets/Fakt-utils.ico.
+"""Draws the app's icon in every size Windows and macOS show it in, and writes packaging/assets/Fakt-utils.ico
+and Fakt-utils.icns.
 
     python tools/app-icon/make.py [preview.png]        (needs Pillow)
 
 Each size is drawn for itself, with the edges of the sheet and its two lines on whole pixels: a large
 picture made smaller has them blurred. The shape is that of `Logo` in crates/fakt-slint/ui/theme.slint.
-256 and 128 are the pictures the other systems use, as they are.
+In the .ico, 256 and 128 are the pictures Linux uses, as they are. On a Mac the sheet has room around it, as the
+other programs' icons there.
 """
 import io, struct, sys
 from pathlib import Path
@@ -65,14 +67,36 @@ def drawn(size):
     return small.convert('RGBA')
 
 
+def on_mac(size):
+    """The sheet on a square of `size`, nine tenths as high."""
+    inner = round(size * 0.9 / 2) * 2
+    picture = Image.new('RGBA', (size, size), BLUE[:3] + (0,))
+    picture.paste(drawn(inner), ((size - inner) // 2, (size - inner) // 2))
+    return picture
+
+
+def png_of(picture):
+    png = io.BytesIO()
+    picture.save(png, 'PNG', optimize=True)
+    return png.getvalue()
+
+
+def write_icns():
+    # The names Apple gave them: 16, 32, 128, 256 and 512, each also for a screen with twice the pixels.
+    kinds = {b'icp4': 16, b'icp5': 32, b'ic07': 128, b'ic08': 256, b'ic09': 512, b'ic11': 32, b'ic12': 64, b'ic13': 256, b'ic14': 512, b'ic10': 1024}
+    pictures = {size: png_of(on_mac(size)) for size in set(kinds.values())}
+    body = b''.join(kind + struct.pack('>I', 8 + len(pictures[size])) + pictures[size] for kind, size in kinds.items())
+    (ASSETS / 'Fakt-utils.icns').write_bytes(b'icns' + struct.pack('>I', 8 + len(body)) + body)
+
+
 def main():
+    write_icns()
     pictures = {size: drawn(size) for size in SIZES} | {size: Image.open(ASSETS / f'{size}x{size}.png').convert('RGBA') for size in (128, 256)}
     head, body, at = struct.pack('<HHH', 0, 1, len(pictures)), b'', 6 + 16 * len(pictures)
     for size, picture in sorted(pictures.items()):
-        png = io.BytesIO()
-        picture.save(png, 'PNG', optimize=True)
-        head += struct.pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(png.getvalue()), at + len(body))
-        body += png.getvalue()
+        png = png_of(picture)
+        head += struct.pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(png), at + len(body))
+        body += png
     (ASSETS / 'Fakt-utils.ico').write_bytes(head + body)
     print(len(head + body), 'bytes:', *sorted(pictures))
     if len(sys.argv) > 1:

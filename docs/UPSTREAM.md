@@ -1,85 +1,96 @@
-# Theo kịp các thư viện Java
+# Keeping up with the Java libraries
 
-Phần lớn logic của app được chuyển từ thư viện Java của Philip Helger và vài thư viện khác (veraPDF, Mustang, zxing…). Mỗi khi một thư viện ra bản mới, làm theo các bước dưới đây. Mọi việc đi qua một công cụ:
+Most of the app's logic is ported from Philip Helger's Java libraries and a few others (veraPDF, Mustang, zxing…). When one of
+them has a new version, follow the steps below. One tool does the work:
 
 ```
-node tools/upstream/upstream.mjs <lệnh>
+node tools/upstream/upstream.mjs <command>
 ```
 
-Cần có Node 24, JDK 25 (đặt `JAVA_HOME`), git, Python 3 và mã nguồn app Java ở `../Fakt-utils-release` (hoặc đặt `PARITY_JAVA`). Công cụ làm việc trong `target/upstream`. Chỉ lệnh `data` (không kèm `--check`) và `verify --record` sửa tệp của dự án.
+It needs Node 24, JDK 25 (set `JAVA_HOME`), git, Python 3 and the Java app's source in `../Fakt-utils-release` (or set
+`PARITY_JAVA`). The tool works in `target/upstream`. Only `data` (without `--check`) and `verify --record` change files of the
+project.
 
-## Hai tệp cần biết
+## Two files to know
 
-- [UPSTREAM.toml](../port-java-to-rust/UPSTREAM.toml) ghi thư viện nào, bản nào, và phần Rust tương ứng nằm ở đâu. Mỗi thư viện thuộc một hoặc nhiều loại:
+- [UPSTREAM.toml](../port-java-to-rust/UPSTREAM.toml) says which library, which version, and where its Rust counterpart is. Each
+  library is of one or more kinds:
 
-  | Loại | Nghĩa | Khi có bản mới |
+  | Kind | Meaning | With a new version |
   |---|---|---|
-  | `data` | Tệp hoặc bảng lấy nguyên từ Java (bộ luật, danh mục mã, bảng của veraPDF) | Máy tự tạo lại |
-  | `code` | Logic chuyển tay sang Rust | Đọc phần thay đổi rồi sửa Rust |
-  | `engine` | Rust dùng bộ máy riêng theo cùng chuẩn (Saxon, Xerces, PDFBox, JAXB) | Không phải chuyển gì, chỉ chạy lại các phép so |
+  | `data` | Files or tables taken from Java as they are (rule sets, code lists, veraPDF's tables) | The tool makes them again |
+  | `code` | Logic ported to Rust by hand | Read what changed, then change the Rust code |
+  | `engine` | Rust has an engine of its own for the same standard (Saxon, Xerces, PDFBox, JAXB) | Nothing to port; run the comparisons again |
 
-- [classes.tsv](../port-java-to-rust/classes.tsv) ghi mỗi lớp Java tương ứng tệp Rust nào, hoặc vì sao không chuyển.
+- [classes.tsv](../port-java-to-rust/classes.tsv) says which Rust file each Java class went to, or why it was not ported.
 
-## Các bước
+## Steps
 
-**1. Xem có gì mới.**
+**1. See what is new.**
 
 ```
 node tools/upstream/upstream.mjs status
 ```
 
-Dòng có `hold` là bản mới cố ý chưa lấy, kèm lý do.
+A line with `hold` is a version left out on purpose, with the reason.
 
-**2. Xem thay đổi trong mã Java** (chỉ với loại `code`).
+**2. Look at the changes in the Java code** (kind `code` only).
 
 ```
 node tools/upstream/upstream.mjs diff kaltblut
 ```
 
-Lệnh tải mã nguồn hai bản, ghi phần khác vào `target/upstream/<tên>-<cũ>-<mới>.diff`, rồi liệt kê từng lớp đã đổi cùng tệp Rust cần xem. Lớp mới chưa có trong `classes.tsv` được nêu riêng.
+This downloads the source of both versions, writes the difference to `target/upstream/<name>-<old>-<new>.diff` and lists each
+changed class with the Rust file to look at. New classes that are not in `classes.tsv` are listed apart.
 
-**3. Dựng app Java với bản mới**, để có chuẩn mà so.
+**3. Build the Java app with the new version**, to have something to compare with.
 
 ```
 node tools/upstream/upstream.mjs java phive-rules=5.1.5
 ```
 
-App Java được sao vào `target/upstream`, thư mục gốc không bị động tới. Sau lệnh này, công cụ báo các thư viện khác đi kèm cũng đổi bản.
+The Java app is copied to `target/upstream`; the original folder is not touched. The tool then says which other libraries changed
+version along with it.
 
-**4. Sửa phiên bản trong `UPSTREAM.toml`**, kể cả các thư viện đi kèm mà bước 3 vừa báo.
+**4. Change the version in `UPSTREAM.toml`**, also of the libraries that step 3 named.
 
-**5. Tạo lại dữ liệu.**
+**5. Make the data again.**
 
 ```
 node tools/upstream/upstream.mjs data
 ```
 
-**6. Sửa mã Rust** theo danh sách của bước 2, rồi bổ sung lớp mới vào `classes.tsv`. Kiểm bằng `node tools/upstream/upstream.mjs classes`.
+**6. Change the Rust code** along the list of step 2, and add new classes to `classes.tsv`. Check with
+`node tools/upstream/upstream.mjs classes`.
 
-**7. So lại với Java.**
+**7. Compare with Java again.**
 
 ```
 node tools/upstream/upstream.mjs verify
 ```
 
-Lệnh này kiểm dữ liệu, rồi chạy mọi phép so với Java. Nó báo khi Java mới trả lời khác câu trả lời đã ghi. Xem các khác biệt đó, thấy hợp lý thì ghi lại làm chuẩn mới bằng `verify --record`, rồi chạy `cargo test --workspace`: ca nào Rust chưa theo kịp Java sẽ hỏng.
+This checks the data and runs every comparison with Java. It tells where the new Java answers differently from the answers on
+record. Look at those differences; if they are right, record them with `verify --record` and run `cargo test --workspace`: a case
+fails where Rust does not follow Java yet.
 
-**8. So rộng hơn** khi thay đổi lớn. Các lệnh này chạy lâu, chỉ dùng 2 nhân CPU:
+**8. Compare more widely** after large changes. These commands take long and use only two processor cores:
 
 ```
-node tools/rule-parity/mutations.mjs <thư mục hóa đơn>
-node tools/rule-parity/mutations.mjs <thư mục hóa đơn> --convert
+node tools/rule-parity/mutations.mjs <folder with invoices>
+node tools/rule-parity/mutations.mjs <folder with invoices> --convert
 ```
 
-Chúng làm hỏng hóa đơn thật theo hàng nghìn cách rồi hỏi cả Java lẫn Rust. Với PDF, xem [verapdf/README.md](../port-java-to-rust/verapdf/README.md).
+They break real invoices in thousands of ways and ask both Java and Rust. For PDFs see
+[verapdf/README.md](../port-java-to-rust/verapdf/README.md).
 
-Nguyên tắc: **Rust không được chấp nhận hóa đơn mà Java từ chối.** Còn khác biệt kiểu đó thì chưa phát hành.
+The principle: **Rust must not accept an invoice that Java refuses.** Do not release while there is such a difference.
 
-## App Java ra bản mới
+## A new version of the Java app
 
-Đổi `version` và `tag` của `[java-app]`, xem thay đổi bằng `git diff` giữa hai tag trong kho Java, rồi làm từ bước 3 (`java` không kèm tên thư viện).
+Change `version` and `tag` of `[java-app]`, look at the changes with `git diff` between the two tags in the Java repository, and
+continue from step 3 (`java` without a library's name).
 
 ## Slint
 
-Giao diện dùng Slint. Bộ vẽ của nó có một bản sửa trong `vendor/` để chữ nét như ClearType; cách nâng bản nằm trong
-[vendor/README.md](../vendor/README.md).
+The window is made with Slint. Its renderer has a changed copy in `vendor/` that draws text as sharp as ClearType;
+[vendor/README.md](../vendor/README.md) says how to raise its version.

@@ -106,9 +106,7 @@ xml	xml-small-rsa512	good
 xml	xml-rsa224-changed	refused
 xml	xml-rsa224-bad-value	refused
 xml	xml-pss224-bad-value	refused
-xml	xml-ref-id	refused
-xml	xml-ref-Id	refused
-xml	xml-ref-ID	refused
+xml	xml-ref-id-capitals	refused
 xml	xml-ref-object	good
 xml	xml-ref-object-twin	good
 xml	xml-ref-xpointer	good

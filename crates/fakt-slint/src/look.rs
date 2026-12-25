@@ -190,6 +190,23 @@ impl App {
         self.refresh();
     }
 
+    /// The usual size is too large for a small laptop: the window starts no larger than the screen has room for.
+    pub fn fit_screen(&self) {
+        #[cfg(windows)]
+        crate::frame::fit_screen(&self.ui);
+        #[cfg(not(windows))]
+        self.ui.window().with_winit_window(|window| {
+            use slint::winit_030::winit::dpi::PhysicalSize;
+            let Some(screen) = window.current_monitor().map(|m| m.size()).filter(|s| s.width > 0 && s.height > 0) else { return };
+            // How much of it the system's own bars and the title take, it does not tell.
+            let (width, height) = (screen.width, screen.height * 9 / 10);
+            let now = window.inner_size();
+            if now.width > width || now.height > height {
+                let _ = window.request_inner_size(PhysicalSize::new(now.width.min(width), now.height.min(height)));
+            }
+        });
+    }
+
     /// The least size holds for the contents, so it is another one of the window now. Slint tells the system only
     /// about the first.
     fn keep_room(&self, scale_factor: f32) {

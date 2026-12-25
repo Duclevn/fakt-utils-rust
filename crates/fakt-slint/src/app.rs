@@ -169,6 +169,7 @@ impl App {
                 app.guarded(|| {
                     app.take_title();
                     app.apply_size();
+                    app.fit_screen();
                 });
             }
         });

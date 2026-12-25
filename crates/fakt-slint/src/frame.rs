@@ -9,7 +9,7 @@ use slint::winit_030::{WinitWindowAccessor, winit::raw_window_handle::{HasWindow
 use std::cell::{Cell, RefCell};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DwmSetWindowAttribute};
-use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
+use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, ScreenToClient};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TME_NONCLIENT, TRACKMOUSEEVENT, TrackMouseEvent};
@@ -110,6 +110,27 @@ pub fn set_least(ui: &AppWindow, least: [u32; 2]) {
         let least = least_outside(window, least, POINT { x: GetSystemMetrics(SM_CXMAXIMIZED), y: GetSystemMetrics(SM_CYMAXIMIZED) });
         if width < least.x || height < least.y {
             SetWindowPos(window, std::ptr::null_mut(), 0, 0, width.max(least.x), height.max(least.y), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        }
+    }
+}
+
+/// Moves the window into the part of its screen that the taskbar leaves free, and makes it smaller if it has to.
+pub fn fit_screen(ui: &AppWindow) {
+    let Some(window) = handle(ui) else { return };
+    // SAFETY: both are there while they are filled in.
+    unsafe {
+        let mut now = RECT::default();
+        let mut screen = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..MONITORINFO::default() };
+        if IsZoomed(window) != 0 || GetWindowRect(window, &mut now) == 0 || GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut screen) == 0 {
+            return;
+        }
+        let room = screen.rcWork;
+        // To the sides and below there is a border nobody sees.
+        let side = border(window);
+        let (width, height) = ((now.right - now.left).min(room.right - room.left + 2 * side), (now.bottom - now.top).min(room.bottom - room.top + side));
+        let (left, top) = (now.left.min(room.right + side - width).max(room.left - side), now.top.min(room.bottom + side - height).max(room.top));
+        if (left, top, width, height) != (now.left, now.top, now.right - now.left, now.bottom - now.top) {
+            SetWindowPos(window, std::ptr::null_mut(), left, top, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
         }
     }
 }

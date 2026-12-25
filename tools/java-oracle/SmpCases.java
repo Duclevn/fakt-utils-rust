@@ -497,9 +497,10 @@ public class SmpCases {
         sign("xml-rsa224-changed", leafKeys, MORE + "rsa-sha224", MORE + "sha224", "", false, x -> x.replace("text", "test"));
         sign("xml-rsa224-bad-value", leafKeys, MORE + "rsa-sha224", MORE + "sha224", "", false, x -> x.replaceFirst("(<SignatureValue>.{20}).", "$1" + "/"));
         sign("xml-pss224-bad-value", leafKeys, MGF + "sha224-rsa-MGF1", MORE + "sha224", "", false, x -> x.replaceFirst("(<SignatureValue>.{20}).", "$1" + "/"));
-        sign("xml-ref-id", leafKeys, rsa, sha, "#whole", false, as);
-        sign("xml-ref-Id", leafKeys, rsa, sha, "#part", false, as);
-        sign("xml-ref-ID", leafKeys, rsa, sha, "#third", false, as);
+        // Windows takes names that differ in capitals only for the same file.
+        sign("xml-ref-id-small", leafKeys, rsa, sha, "#whole", false, as);
+        sign("xml-ref-id-mixed", leafKeys, rsa, sha, "#part", false, as);
+        sign("xml-ref-id-capitals", leafKeys, rsa, sha, "#third", false, as);
         sign("xml-ref-object", leafKeys, rsa, sha, "#object", true, as);
         sign("xml-ref-object-twin", leafKeys, rsa, sha, "#object", true, x -> x.replace("<c ID=\"third\"/>", "<c Id=\"object\"/>"));
         sign("xml-ref-xpointer", leafKeys, rsa, sha, "#xpointer(id('object'))", true, as);

@@ -31,7 +31,7 @@ Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar
 
 ## Notices and assets
 
-Both builders generate `THIRD-PARTY-NOTICES.txt`. To run just that step for the host or a specific target, use
+Both builders generate `THIRD-PARTY-NOTICES.txt` and `verapdf-source.tar.gz`: the port of veraPDF is under the Mozilla Public License 2.0, which wants its source to reach whoever gets the program. To run just that step for the host or a specific target, use
 
 ```sh
 node packaging/notices.mjs

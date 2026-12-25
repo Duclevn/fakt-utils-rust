@@ -17,7 +17,7 @@ if (elf.readUInt32BE(0) !== 0x7f454c46 || elf[4] !== 2 || elf[5] !== 1 || !arch)
     throw Error('Expected a little-endian amd64 or arm64 Linux ELF executable');
 }
 const target = (arch === 'amd64' ? 'x86_64' : 'aarch64') + '-unknown-linux-gnu';
-const { version, file } = notices(target, workspace);
+const { version, file, source } = notices(target, workspace);
 // A Debian prerelease must sort before the corresponding stable release.
 const debVersion = version.replace(/-([^+]*)/, (_, pre) => '~' + pre.replaceAll('-', '.'));
 const base = 'Fakt-utils-' + version + '-linux-' + arch;
@@ -31,6 +31,7 @@ const files = [
     [join(assets, 'LICENSE'), docs + '/LICENSE'],
     [join(assets, 'NOTICE'), docs + '/NOTICE'],
     [file, docs + '/THIRD-PARTY-NOTICES.txt'],
+    [source, docs + '/verapdf-source.tar.gz'],
 ];
 for (const size of ['128x128', '256x256']) {
     files.push([join(assets, size + '.png'), 'share/icons/hicolor/' + size + '/apps/' + app + '.png']);

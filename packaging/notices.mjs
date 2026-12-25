@@ -8,6 +8,8 @@ const script = fileURLToPath(import.meta.url);
 export const here = dirname(script);
 export const root = dirname(here);
 export const out = join(here, 'out');
+/** The source of the part under the Mozilla Public License, which has to reach whoever gets the program. */
+const source = 'verapdf-source.tar.gz';
 const royalty = 'LicenseRef-Slint-Royalty-free-2.0';
 
 function cargo(workspace, ...args) {
@@ -71,6 +73,9 @@ export function notices(target, workspace = root) {
         read(join(workspace, 'crates/fakt-core/data/fonts/OFL.txt')),
         'Ports of Philip Helger’s libraries and bundled validation data (Apache-2.0)\n' +
         read(join(workspace, 'port-java-to-rust/UPSTREAM.toml')).replace(/^#.*\n/gm, ''),
+        'PDF/A validation, ported from veraPDF (https://github.com/veraPDF)\n' +
+        'Copyright (c) veraPDF Consortium. Under the Mozilla Public License 2.0 below. Its source code is in\n' +
+        source + ', which comes with this application.\n\n' + read(join(workspace, 'port-java-to-rust/verapdf/LICENSE')),
         'Rust dependencies\nLicence expressions are as declared by each crate. Brackets refer to texts below.',
     ];
     const texts = new Map();
@@ -112,8 +117,11 @@ export function notices(target, workspace = root) {
     mkdirSync(dir, { recursive: true });
     const file = join(dir, 'THIRD-PARTY-NOTICES.txt');
     writeFileSync(file, sections.join('\n\n') + '\n');
+    const archive = execFileSync('tar', ['-czf', '-', ...['Cargo.toml', 'LICENSE', 'README.md', 'data', 'src', 'tools'].map(f => 'verapdf/' + f)],
+        { cwd: join(workspace, 'port-java-to-rust'), maxBuffer: 64 * 1024 * 1024 });
+    writeFileSync(join(dir, source), archive);
     console.log(crates.length + ' external crates → ' + file);
-    return { version, file };
+    return { version, file, source: join(dir, source) };
 }
 
 if (resolve(process.argv[1]) === script) {

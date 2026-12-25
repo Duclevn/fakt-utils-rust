@@ -18,7 +18,7 @@ if (/vcruntime\d+\.dll/i.test(exe.toString('latin1'))) throw Error('The executab
 // The drive feature gives this otherwise GUI-only binary a console subsystem.
 const checkOnly = exe.readUInt16LE(pe + 24 + 68) !== 2;
 if (checkOnly) console.warn('Console/test payload. Compiling a non-installable check build.');
-const { version, file } = notices('x86_64-pc-windows-msvc', workspace);
+const { version, file, source } = notices('x86_64-pc-windows-msvc', workspace);
 // Snapshot the exact bytes inspected above, even if a concurrent build finishes.
 writeFileSync(join(out, app), exe);
 // The complete Windows payload. Add e.g. join(release, 'pdfium.dll') here.
@@ -29,6 +29,7 @@ const files = [
     join(assets, 'LICENSE'),
     join(assets, 'NOTICE'),
     file,
+    source,
 ];
 const retired = [];
 

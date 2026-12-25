@@ -536,11 +536,14 @@ pub fn tls_config() -> ureq::tls::TlsConfig {
     ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)
         // ring keeps the binary small; its provider lacks only the post-quantum key exchange.
-        .unversioned_rustls_crypto_provider(std::sync::Arc::new(
-            #[allow(deprecated)]
-            rustls::crypto::ring::default_provider(),
-        ))
+        .unversioned_rustls_crypto_provider(crypto_provider())
         .build()
+}
+
+pub(crate) fn crypto_provider() -> std::sync::Arc<rustls::crypto::CryptoProvider> {
+    #[allow(deprecated)]
+    let ring = rustls::crypto::ring::default_provider();
+    std::sync::Arc::new(ring)
 }
 
 fn agent(timeout: Duration, https_only: bool) -> ureq::Agent {

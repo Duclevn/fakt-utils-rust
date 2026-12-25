@@ -7,7 +7,7 @@ use roxmltree::Document;
 use crate::identity::{self, HybridIdentity};
 use crate::registry::{self, RuleSetVersions, FRANCE_CTC_GROUP, UNAVAILABLE_CODE};
 use crate::report::{IssueDetails, ValidationLayer, ValidationReport, RULES_NOT_RUN_CODE, XSD_CODE};
-use crate::xml::{XmlDocument, MAX_XML_BYTES, MAX_XML_DEPTH, is_deeper_than};
+use crate::xml::{MAX_XML_BYTES, XmlDocument};
 use crate::Severity;
 
 /// Which rules a validation runs.
@@ -84,7 +84,7 @@ pub(crate) fn validate_checked(
         report.add(Severity::Fatal, ValidationLayer::Xml, "XML-LIMIT", &m, system_id);
         return Ok(report);
     }
-    let parsed = match XmlDocument::parse_any_depth(xml_bytes) {
+    let parsed = match XmlDocument::parse(xml_bytes) {
         Ok(p) => p,
         Err(e) => {
             report.add(Severity::Fatal, ValidationLayer::Xml, "XML-MALFORMED", &e.to_string(), system_id);
@@ -92,12 +92,6 @@ pub(crate) fn validate_checked(
         }
     };
     let doc = parsed.doc();
-    // The schemas and rules are checked by functions that call themselves for each level.
-    if is_deeper_than(doc, MAX_XML_DEPTH) {
-        let m = format!("The XML has elements more than {MAX_XML_DEPTH} levels deep. No invoice format has that; it is not validated.");
-        report.add(Severity::Fatal, ValidationLayer::Xml, "XML-TOO-DEEP", &m, system_id);
-        return Ok(report);
-    }
     let identity = match identity::checked_identity(doc, hybrid) {
         Ok(identity) => identity,
         Err(e) => {
@@ -470,15 +464,6 @@ mod tests {
             "/ubl:Invoice[1]/*:X[namespace-uri()='urn:x'][2]"
         );
         assert_eq!(normalize_location("/a[1]"), "/a[1]");
-    }
-
-    #[test]
-    fn deep_xml_is_reported_and_not_followed() {
-        let xml = |depth: usize| format!("{}{}", "<x>".repeat(depth), "</x>".repeat(depth));
-        let too_deep = |depth| validate_xml(xml(depth).as_bytes(), "x.xml", ValidationProfile::Default, "").issues().iter().any(|i| i.code == "XML-TOO-DEEP");
-        assert!(!too_deep(MAX_XML_DEPTH));
-        assert!(too_deep(MAX_XML_DEPTH + 1));
-        assert!(too_deep(200_000));
     }
 
     #[test]

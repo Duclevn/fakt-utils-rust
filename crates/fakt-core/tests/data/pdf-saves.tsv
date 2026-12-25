@@ -1,0 +1,161 @@
+actualblank.pdf	saved
+actualinvoice.pdf	saved
+alias.pdf	saved
+alt.pdf	saved
+ascii85.pdf	saved
+asciiHex.pdf	saved
+badRdf.pdf	saved
+badrel.pdf	saved
+basefont.pdf	saved
+bytes.pdf	saved
+cidfont.pdf	refused	PDF_VALIDATION
+colour.pdf	refused	PDF_VALIDATION
+control.pdf	saved
+cycle.pdf	saved
+deMin.pdf	saved
+deWL.pdf	saved
+directfont.pdf	saved
+directFontBad.pdf	refused	PDF_VALIDATION
+emptyid.pdf	saved
+encoding.pdf	saved
+eol.pdf	saved
+extra.pdf	saved
+extraName.pdf	saved
+fallback.pdf	saved
+font.pdf	saved
+foreignMin.pdf	saved
+foreignWL.pdf	saved
+german.pdf	saved
+germanbad.pdf	refused	PDF_VALIDATION
+germanrel.pdf	saved
+glyph.pdf	refused	PDF_VALIDATION
+hex.pdf	saved
+icc5.pdf	saved
+indirectFontBad.pdf	refused	PDF_VALIDATION
+inherit.pdf	refused	PDF_VALIDATION
+inputICC.pdf	refused	PDF_VALIDATION
+keyName.pdf	refused	REEXPORT
+kids.pdf	saved
+lang.pdf	saved
+legacyURI.pdf	saved
+length.pdf	saved
+missingver.pdf	saved
+name.pdf	saved
+noAf.pdf	saved
+odd.pdf	saved
+pageBad.pdf	refused	PDF_VALIDATION
+pageXmp.pdf	refused	PDF_VALIDATION
+pdfx.pdf	saved
+prefix.pdf	saved
+prefixFX.pdf	saved
+primary.pdf	saved
+privateUse.pdf	saved
+rawtitle.pdf	saved
+reserved.pdf	saved
+role.pdf	saved
+roleP.pdf	saved
+runLength.pdf	saved
+scanner.pdf	saved
+schema.pdf	saved
+schemaPrefix.pdf	saved
+schemaText.pdf	saved
+simple.pdf	saved
+simpleEncoding.pdf	refused	PDF_VALIDATION
+simpleFirst.pdf	refused	PDF_VALIDATION
+simpleLast.pdf	refused	PDF_VALIDATION
+simpleWidths.pdf	refused	PDF_VALIDATION
+space.pdf	saved
+spacing.pdf	saved
+symbolic.pdf	refused	PDF_VALIDATION
+tag.pdf	saved
+threeB.pdf	saved
+threeBbad.pdf	saved
+trailer.pdf	saved
+transparency.pdf	saved
+turkish.pdf	saved
+two.pdf	saved
+type.pdf	saved
+unknown.pdf	saved
+unsupported.pdf	saved
+untagged.pdf	saved
+utf.pdf	saved
+utf16.pdf	saved
+v_a01_text_annot_ok.pdf	saved
+v_a02_annot_noF.pdf	refused	PDF_VALIDATION
+v_a03_annot_F_hidden.pdf	refused	PDF_VALIDATION
+v_a04_annot_noAP.pdf	refused	PDF_VALIDATION
+v_a05_annot_zero_rect_noAP.pdf	saved
+v_a06_annot_AP_ND.pdf	refused	PDF_VALIDATION
+v_a07_annot_AP_N_dict.pdf	refused	PDF_VALIDATION
+v_a08_widget_btn_N_stream.pdf	refused	PDF_VALIDATION
+v_a09_unknown_subtype.pdf	refused	PDF_VALIDATION
+v_a10_3d.pdf	refused	PDF_VALIDATION
+v_a11_popup_noF.pdf	saved
+v_a12_link_js.pdf	refused	PDF_VALIDATION
+v_a13_link_named_print.pdf	refused	PDF_VALIDATION
+v_a14_link_uri_next_launch.pdf	refused	PDF_VALIDATION
+v_a15_widget_A_AA.pdf	refused	PDF_VALIDATION
+v_a16_annot_combo1.pdf	refused	PDF_VALIDATION
+v_a17_annot_combo2.pdf	refused	PDF_VALIDATION
+v_a18_two_annots.pdf	refused	PDF_VALIDATION
+v_a19_link_dest_ok.pdf	saved
+v_c01_catalog_AA.pdf	refused	PDF_VALIDATION
+v_c02_catalog_needsrendering.pdf	refused	PDF_VALIDATION
+v_c03_catalog_requirements.pdf	refused	PDF_VALIDATION
+v_c04_names_altpres.pdf	refused	PDF_VALIDATION
+v_c05_page_AA.pdf	refused	PDF_VALIDATION
+v_c06_page_presteps.pdf	refused	PDF_VALIDATION
+v_c07_openaction_js.pdf	refused	PDF_VALIDATION
+v_c08_outline_launch.pdf	refused	PDF_VALIDATION
+v_c09_catalog_all.pdf	refused	PDF_VALIDATION
+v_e01_ef_bad_filespec.pdf	refused	PDF_VALIDATION
+v_e02_ef_not_associated.pdf	refused	PDF_VALIDATION
+v_f01_acroform_needappearances.pdf	saved
+v_f02_acroform_xfa.pdf	saved
+v_f03_field_AA_separate_widget.pdf	refused	PDF_VALIDATION
+v_f04_acroform_both.pdf	saved
+v_g01_gs_TR_unused.pdf	saved
+v_g02_gs_TR_used.pdf	refused	PDF_VALIDATION
+v_g03_gs_bm_bad.pdf	refused	PDF_VALIDATION
+v_g04_gs_TR2_HTP.pdf	refused	PDF_VALIDATION
+v_g05_halftone.pdf	refused	PDF_VALIDATION
+v_g06_gs_ri_bad.pdf	refused	PDF_VALIDATION
+v_g07_ri_op_bad.pdf	refused	PDF_VALIDATION
+v_i01_image_interpolate.pdf	refused	PDF_VALIDATION
+v_i02_image_alternates_opi_bpc.pdf	refused	PDF_VALIDATION
+v_i03_image_unused.pdf	saved
+v_k01_long_string.pdf	saved
+v_k02_long_name.pdf	refused	PDF_VALIDATION
+v_k03_big_int.pdf	refused	PDF_VALIDATION
+v_k04_stream_F_key.pdf	refused	PDF_VALIDATION
+v_k05_lzw_referenced.pdf	refused	PDF_VALIDATION
+v_k06_lzw_unreferenced.pdf	saved
+v_k07_mediabox_small.pdf	refused	PDF_VALIDATION
+v_k08_q_nesting.pdf	refused	PDF_VALIDATION
+v_k09_undefined_op.pdf	refused	PDF_VALIDATION
+v_o01_oc_noname_as.pdf	refused	PDF_VALIDATION
+v_o02_oc_dup_names.pdf	refused	PDF_VALIDATION
+v_p01_transparency_no_group.pdf	saved
+v_r01_post_eof.pdf	saved
+v_s01_signature.pdf	refused	UNSPECIFIED
+v_s02_perms_extra_keys.pdf	refused	PDF_VALIDATION
+v_s03_sigref_digest.pdf	refused	UNSPECIFIED
+v_x01_form_PS.pdf	refused	PDF_VALIDATION
+v_x02_form_ref.pdf	refused	PDF_VALIDATION
+v_x03_postscript_xobject.pdf	refused	PDF_VALIDATION
+v_y01_form_twice_bad_ri.pdf	refused	PDF_VALIDATION
+v_y02_appearance_bad_ri.pdf	refused	PDF_VALIDATION
+v_y03_mask_image_bpc.pdf	refused	PDF_VALIDATION
+v_y04_gs_indirect_twice.pdf	refused	PDF_VALIDATION
+v_y05_image_intent_smask.pdf	refused	PDF_VALIDATION
+v_y06_single_content_undefined.pdf	refused	PDF_VALIDATION
+v_y07_outline_tree.pdf	refused	PDF_VALIDATION
+v_y08_acroform_direct_kids.pdf	refused	PDF_VALIDATION
+v_y09_page_aa_multi.pdf	refused	PDF_VALIDATION
+v_y10_annot_A_AA_markup.pdf	refused	PDF_VALIDATION
+v_y11_cropbox_inherited.pdf	refused	PDF_VALIDATION
+v_y12_filespec_in_names.pdf	saved
+v_z01_everything.pdf	refused	PDF_VALIDATION
+warnFR.pdf	saved
+wrongname.pdf	saved
+xref.pdf	saved

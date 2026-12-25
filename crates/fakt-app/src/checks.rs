@@ -166,7 +166,7 @@ impl Snapshot {
             let text = dom::pretty_print_xml(&self.bytes()?)?;
             Ok(match self.mark {
                 // It says that it is UTF-8, which the file is not.
-                ByteOrderMark::Utf16Le | ByteOrderMark::Utf16Be => text.replacen("encoding=\"UTF-8\"", "encoding=\"UTF-16\"", 1),
+                mark if mark.is_utf16() => text.replacen("encoding=\"UTF-8\"", "encoding=\"UTF-16\"", 1),
                 _ => text,
             })
         })?

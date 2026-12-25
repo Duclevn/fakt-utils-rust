@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use helger_kaltblut::pdf::{as_array, as_dict, dict_get, get_string, name_tree_node, name_tree_nodes, text_string};
+use helger_kaltblut::pdf::{as_array, as_dict, dict_get, embedded_file_names, get_string, name_tree_node, name_tree_nodes, text_string};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat};
 
 use crate::identity;
@@ -303,7 +303,11 @@ fn save(doc: &mut Document) -> Result<Vec<u8>> {
 }
 
 fn ensure_trailer_id(doc: &mut Document) {
-    if doc.trailer.get(b"ID").is_ok() {
+    // Two strings, or a new pair as PDFBox makes it.
+    if let Ok(Object::Array(id)) = doc.trailer.get(b"ID").map(|id| doc_resolve(doc, id))
+        && let [Object::String(first, _), Object::String(..), ..] = &id[..]
+        && !first.is_empty()
+    {
         return;
     }
     let seed = format!("{:?}{}", std::time::SystemTime::now(), doc.max_id);
@@ -468,7 +472,7 @@ const RDF: &str = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
 const DC: &str = "http://purl.org/dc/elements/1.1/";
 const PDF_NS: &str = "http://ns.adobe.com/pdf/1.3/";
 
-/// A property of the XMP: an element `ns:local` (its `rdf:li` for Alt, x-default first) or an
+/// A property of the XMP: an element `ns:local` (its x-default `rdf:li` for Alt) or an
 /// attribute of the same name on an `rdf:Description`.
 fn xmp_property(text: &str, ns: &str, local: &str) -> Option<String> {
     let doc = roxmltree::Document::parse(text).ok()?;
@@ -481,11 +485,9 @@ fn xmp_property(text: &str, ns: &str, local: &str) -> Option<String> {
             if items.is_empty() {
                 return Some(p.text().unwrap_or("").to_string());
             }
-            let pick = items
-                .iter()
-                .find(|li| li.attribute(("http://www.w3.org/XML/1998/namespace", "lang")) == Some("x-default"))
-                .unwrap_or(&items[0]);
-            return Some(pick.text().unwrap_or("").to_string());
+            // Without a default language XMPBox has no value, whatever the others are.
+            let default = items.iter().find(|li| li.attribute(("http://www.w3.org/XML/1998/namespace", "lang")) == Some("x-default"));
+            return default.map(|li| li.text().unwrap_or("").to_string());
         }
     }
     None
@@ -759,6 +761,7 @@ fn attach_file(doc: &mut Document, root: ObjectId, filename: &str, rel: &str, xm
     // The embedded-files tree: the root node's names, this one added, sorted.
     let names_id = sub_dictionary_id(doc, root, b"Names")?;
     let tree_id = sub_dictionary_id(doc, names_id, b"EmbeddedFiles")?;
+    embedded_file_names(doc, doc.get_dictionary(tree_id).map_err(lopdf_err)?).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
     // An invoice further down would stay in the PDF beside the new one, and readers could take it.
     let kids: Vec<ObjectId> = {
         let tree = doc.get_dictionary(tree_id).map_err(lopdf_err)?;
@@ -980,6 +983,7 @@ fn prune_tree(doc: &mut Document, node_id: ObjectId, depth: usize, done: &mut Ha
             dict_get(doc, node, b"Kids").and_then(|o| as_array(doc, o)).cloned(),
         )
     };
+    embedded_file_names(doc, doc.get_dictionary(node_id).map_err(lopdf_err)?).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
     let mut kept_names: Vec<Object> = Vec::new();
     if let Some(arr) = &names {
         for pair in arr.chunks(2) {
@@ -1086,6 +1090,9 @@ fn replace_embedded_xml(pdf_bytes: &[u8], xml: &[u8], export_failure: &FaktError
             if let Some(names) = dict_get(&doc, catalog, b"Names").and_then(|o| as_dict(&doc, o))
                 && let Some(tree) = dict_get(&doc, names, b"EmbeddedFiles").and_then(|o| as_dict(&doc, o))
             {
+                for node in name_tree_nodes(&doc, tree) {
+                    embedded_file_names(&doc, node).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
+                }
                 collect_tree_spec_ids(&doc, tree, &mut specs);
             }
         }

@@ -1,6 +1,6 @@
 use crate::State;
 
-// Generated from peppol-id 13.4.1 by tools/peppol-codelists/Dump.java. Do not edit.
+// Generated from peppol-id 13.4.1 by tools/Dump.java. Do not edit.
 
 /// (ISO 6523 code, scheme ID, scheme name, state, removal date yyyy-mm-dd or empty)
 pub static PARTICIPANT_SCHEMES: &[(&str, &str, &str, State, &str)] = &[

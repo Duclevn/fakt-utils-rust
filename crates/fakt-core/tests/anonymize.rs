@@ -155,18 +155,20 @@ fn a_large_invoice_is_looked_through_quickly() {
 
 #[test]
 fn refuses_a_copy_that_its_line_breaks_would_make_enormous() {
-    let attributes: String = (0..10_000).map(|i| format!(" a{i}='1'")).collect();
-    let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2'><{name}{attributes}/></ext:UBLExtensions>", name = "n".repeat(2 << 20));
+    // Java takes no longer names, and no more attributes. Each line starts below the first attribute.
+    let attributes: String = (0..200).map(|i| format!(" a{i}='1'")).collect();
+    let element = format!("<{}{attributes}/>", "n".repeat(1000)).repeat(100);
+    let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2'>{element}</ext:UBLExtensions>");
     let original = ubl();
     let at = original.find("<cbc:").unwrap();
     let error = anonymize_xml(format!("{}{extension}{}", &original[..at], &original[at..]).as_bytes()).unwrap_err().to_string();
     assert!(error.contains("10 MiB"), "{error}");
 }
 
-/// A namespace of 2 MiB is there once, however many elements are in it, and a name of 2 MiB is not told whole.
+/// A long namespace is there once, however many elements are in it, and a long name is not told whole.
 #[test]
 fn an_extension_with_very_long_names_takes_no_more_room_than_it_has() {
-    let long = "u".repeat(2 << 20);
+    let long = "u".repeat(1000);
     let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2' xmlns:n='{long}'>{}<{long}/></ext:UBLExtensions>", "<n:a/>".repeat(10_000));
     let original = ubl();
     let at = original.find("<cbc:").unwrap();

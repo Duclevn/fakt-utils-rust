@@ -151,7 +151,7 @@ impl Date {
         };
         let (ymd, tz) = if let Some(r) = body.strip_suffix('Z') {
             (r, Some(0))
-        } else if body.len() > 10 && matches!(body.as_bytes()[body.len() - 6], b'+' | b'-') {
+        } else if body.len() > 10 && matches!(body.as_bytes()[body.len() - 6], b'+' | b'-') && body.as_bytes()[body.len() - 3] == b':' {
             let (d, z) = body.split_at(body.len() - 6);
             let sign: i16 = if z.starts_with('-') { -1 } else { 1 };
             let hh: i16 = z.get(1..3)?.parse().ok()?;
@@ -167,7 +167,7 @@ impl Date {
         let y = parts.next()?;
         let m = parts.next()?;
         let d = parts.next()?;
-        if y.len() < 4 || m.len() != 2 || d.len() != 2 || !(y.bytes().chain(m.bytes()).chain(d.bytes())).all(|c| c.is_ascii_digit()) {
+        if y.len() < 4 || y.len() > 4 && y.starts_with('0') || m.len() != 2 || d.len() != 2 || !(y.bytes().chain(m.bytes()).chain(d.bytes())).all(|c| c.is_ascii_digit()) {
             return None;
         }
         let year: i32 = y.parse().ok()?;
@@ -346,14 +346,11 @@ impl Atomic {
                 other => Atomic::Dbl(other.to_double()),
             },
             AtomicType::Decimal => match self {
-                Atomic::Untyped(s) | Atomic::Str(s) => Atomic::Dec(parse_decimal(s).ok_or_else(fail)?),
+                Atomic::Untyped(s) | Atomic::Str(s) => decimal_of(s).ok_or_else(fail)?,
                 Atomic::Int(i) => Atomic::Dec(i.clone().into()),
                 Atomic::Dec(d) => Atomic::Dec(d.clone()),
                 Atomic::Dbl(d) => {
-                    if !d.is_finite() {
-                        return Err(fail());
-                    }
-                    Atomic::Dec(Decimal::parse(&d.to_string()).ok_or_else(fail)?)
+                    Atomic::Dec(Decimal::from_double(*d).ok_or_else(fail)?)
                 }
                 Atomic::Bool(b) => Atomic::Dec(BigInt::from(*b).into()),
                 Atomic::Date(_) => return Err(fail()),
@@ -370,6 +367,10 @@ impl Atomic {
                 }
                 Atomic::Bool(b) => Atomic::Int(BigInt::from(*b)),
                 Atomic::Date(_) => return Err(fail()),
+            },
+            AtomicType::IntegerWithin(min, max) => match self.cast(AtomicType::Integer)? {
+                Atomic::Int(i) if min.is_none_or(|min| i >= min.into()) && max.is_none_or(|max| i <= max.into()) => Atomic::Int(i),
+                _ => return Err(fail()),
             },
             AtomicType::Date => match self {
                 Atomic::Untyped(s) | Atomic::Str(s) => Atomic::Date(Date::parse(s).ok_or_else(fail)?),
@@ -397,8 +398,11 @@ pub fn parse_double(s: &str) -> Option<f64> {
     t.parse::<f64>().ok()
 }
 
-pub fn parse_decimal(s: &str) -> Option<Decimal> {
-    Decimal::parse(s)
+/// The decimal in `s`, which is an integer when it looks like a short one, as in Saxon.
+fn decimal_of(s: &str) -> Option<Atomic> {
+    let parsed = Decimal::parse(s)?;
+    let digits = s.trim_matches([' ', '\t', '\r', '\n']).trim_start_matches('+');
+    Some(if digits.contains('.') || digits.len() >= 16 { Atomic::Dec(parsed.stripped()) } else { Atomic::Int(parsed.integer()) })
 }
 
 pub fn parse_integer(s: &str) -> Option<BigInt> {
@@ -439,6 +443,7 @@ pub fn to_dec(a: &Atomic) -> Result<Decimal, XPathError> {
         Atomic::Int(i) => Ok(i.clone().into()),
         Atomic::Dec(d) => Ok(d.clone()),
         other => match other.cast(AtomicType::Decimal)? {
+            Atomic::Int(i) => Ok(i.into()),
             Atomic::Dec(d) => Ok(d),
             _ => unreachable!(),
         },

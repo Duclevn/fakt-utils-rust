@@ -116,6 +116,28 @@ pub fn name_tree_nodes<'a>(doc: &'a Document, root: &'a Dictionary) -> Vec<&'a D
     nodes
 }
 
+/// `PDEmbeddedFilesNameTreeNode.getNames ()`: the file specifications of one node by their names, or the error PDFBox
+/// ends with at a name that is no string and a value that is no dictionary. The last of the same name takes the
+/// place of the first.
+pub fn embedded_file_names<'a>(doc: &'a Document, node: &'a Dictionary) -> Result<Vec<(String, &'a Object)>, String> {
+    let mut names: Vec<(String, &Object)> = Vec::new();
+    let Some(entries) = dict_get(doc, node, b"Names").and_then(|o| as_array(doc, o)) else { return Ok(names) };
+    for (i, pair) in entries.chunks_exact(2).enumerate() {
+        let Object::String(key, _) = resolve(doc, &pair[0]) else {
+            return Err(format!("Expected string, found {:?} in name tree at index {}", resolve(doc, &pair[0]), 2 * i));
+        };
+        if as_dict(doc, &pair[1]).is_none() && !matches!(resolve(doc, &pair[1]), Object::Null) {
+            return Err(format!("dictionary expected here, but got {:?}", resolve(doc, &pair[1])));
+        }
+        let key = text_string(key);
+        match names.iter_mut().find(|(name, _)| *name == key) {
+            Some(known) => known.1 = &pair[1],
+            None => names.push((key, &pair[1])),
+        }
+    }
+    Ok(names)
+}
+
 /// The entries of a name tree node (`/Names`) in their order, and its kids.
 pub fn name_tree_node<'a>(doc: &'a Document, node: &'a Dictionary) -> (Vec<(String, &'a Object)>, Vec<&'a Dictionary>) {
     let mut names = Vec::new();

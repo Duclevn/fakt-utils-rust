@@ -353,7 +353,7 @@ const SERVICE_GROUP: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
   <ids:ParticipantIdentifier scheme="iso6523-actorid-upis">0088:5790000000001</ids:ParticipantIdentifier>
   <ServiceMetadataReferenceCollection>
     <ServiceMetadataReference href="https://smp.example.test/iso6523-actorid-upis%3A%3A0088%3A5790000000001/services/busdox-docid-qns%3A%3Aurn%3Aoasis%3Anames%3Aspecification%3Aubl%3Aschema%3Axsd%3AInvoice-2%3A%3AInvoice%23%23urn%3Acen.eu%3Aen16931%3A2017%23compliant%23urn%3Afdc%3Apeppol.eu%3A2017%3Apoacc%3Abilling%3A3.0%3A%3A2.1"/>
-    <ServiceMetadataReference href="https://smp.example.test/iso6523-actorid-upis::0088:5790000000001/services/busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"/>
+    <ServiceMetadataReference href="https://smp.example.test/iso6523-actorid-upis::0088:5790000000001/services/busdox-docid-qns::urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2::CreditNote%23%23urn:cen.eu:en16931:2017%23compliant%23urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"/>
     <ServiceMetadataReference href="https://smp.example.test/somewhere-else"/>
   </ServiceMetadataReferenceCollection>
 </ServiceGroup>"#;
@@ -383,6 +383,13 @@ fn reads_the_service_group_and_its_document_types() {
     assert_eq!(invoice_type().uri_encoded(), types[0]);
     assert!(types[1].contains("CreditNote-2::CreditNote"));
     assert_eq!(None, smp.service_group_or_null(&participant()).unwrap());
+
+    // A second "#" is not allowed in a URI, and Java's schema check says so.
+    let fake = FakeSmp {
+        answers: HashMap::from([(format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"), (200, SERVICE_GROUP.replace("%23%23urn:", "##urn:").into_bytes()))]),
+        requests: Mutex::new(Vec::new()),
+    };
+    assert!(SmpClient::new(host, &fake, &trust, &no_files).service_group_or_null(&smp_participant()).is_err());
     // A schema-invalid answer is a malformed document.
     let bad = FakeSmp {
         answers: HashMap::from([(format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"), (200, SERVICE_GROUP.replace("ServiceMetadataReferenceCollection", "References").into_bytes()))]),
@@ -410,7 +417,7 @@ fn reads_signed_metadata_and_follows_one_redirect() {
     let read = |answers: Vec<(&str, &str)>| {
         let fake = FakeSmp { answers: answers.into_iter().map(|(u, f)| (u.to_string(), (200, fixture(f)))).collect(), requests: Mutex::new(Vec::new()) };
         let smp = SmpClient::new(host, &fake, &trust, &files);
-        smp.service_metadata_or_null(&smp_participant(), &invoice_type(), now)
+        smp.service_metadata_or_null(&smp_participant(), &invoice_type(), &|| now)
     };
     let metadata = read(vec![(&url, "metadata-inclusive.xml")]).unwrap().unwrap();
     let si = metadata.service_information.unwrap();
@@ -451,7 +458,7 @@ fn compares_the_returned_identifiers() {
     let fake = FakeSmp { answers: HashMap::from([(url, (200, fixture("metadata-inclusive.xml")))]), requests: Mutex::new(Vec::new()) };
     let trust = vec![fixture("ca.der")];
     let smp = SmpClient::new(host, &fake, &trust, &no_files);
-    let failure = smp.service_metadata_or_null(&smp_participant(), &other_type, at("2026-06-01T00:00:00Z")).unwrap_err().message();
+    let failure = smp.service_metadata_or_null(&smp_participant(), &other_type, &|| at("2026-06-01T00:00:00Z")).unwrap_err().message();
     assert!(failure.starts_with("The SMP response contained the document type identifier"), "{failure}");
     pkix::clear_crl_cache();
 }

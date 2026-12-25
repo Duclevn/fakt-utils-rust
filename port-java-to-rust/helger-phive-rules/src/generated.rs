@@ -875,7 +875,7 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Xsd { resource: "/external/schemas/2.5/basic/FACTUR-X_BASIC.xsd", files: &[124, 127, 126, 125] },
         Executor::Schematron { resource: "/external/schematron/2.5/FACTUR-X_BASIC.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "ubl-invoice-demarrage", version: "0.2", name: "France PPF Flux 1 UBL Invoice D?marrage 0.2", deprecated: true, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "ubl-invoice-demarrage", version: "0.2", name: "France PPF Flux 1 UBL Invoice Démarrage 0.2", deprecated: true, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-invoice-2.1.xsd", files: &[200, 204, 206, 205, 208, 212, 211, 213, 203, 210, 201, 207, 209, 202] },
         Executor::Schematron { resource: "/external/schematron/flux1/0.2/xslt/PPF_Flux1_UBL_1_8_DEMARRAGE_v0_2.xslt", levels: &[], prerequisite: None },
     ] },
@@ -1130,11 +1130,11 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Xsd { resource: "/external/schemas/2.5/en16931/FACTUR-X_EN16931.xsd", files: &[132, 135, 134, 133] },
         Executor::Schematron { resource: "/external/schematron/2.5/FACTUR-X_EN16931.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "ubl-invoice-demarrage", version: "1.2", name: "France PPF Flux 1 UBL Invoice D?marrage 1.2", deprecated: false, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "ubl-invoice-demarrage", version: "1.2", name: "France PPF Flux 1 UBL Invoice Démarrage 1.2", deprecated: false, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-invoice-2.1.xsd", files: &[200, 204, 206, 205, 208, 212, 211, 213, 203, 210, 201, 207, 209, 202] },
         Executor::Schematron { resource: "/external/schematron/flux1/1.2/xslt/PPF_Flux1_UBL_1_9_DEMARRAGE_v1_2.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "cii-demarrage", version: "1.2", name: "France PPF Flux 1 CII D?marrage 1.2", deprecated: false, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "cii-demarrage", version: "1.2", name: "France PPF Flux 1 CII Démarrage 1.2", deprecated: false, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/cii-demarrage/uncefact/data/standard/F1BASE_CrossIndustryInvoice_100pD22B.xsd", files: &[180, 183, 182, 181] },
         Executor::Schematron { resource: "/external/schematron/flux1/1.2/xslt/PPF_Flux1_CII_1_9_DEMARRAGE_v1_2.xslt", levels: &[], prerequisite: None },
     ] },
@@ -1250,7 +1250,7 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Xsd { resource: "/external/schemas/2.1/minimum/FACTUR-X_MINIMUM.xsd", files: &[24, 27, 26, 25] },
         Executor::Schematron { resource: "/external/schematron/2.1/FACTUR-X_MINIMUM.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "ubl-invoice-demarrage", version: "1.1", name: "France PPF Flux 1 UBL Invoice D?marrage 1.1", deprecated: true, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "ubl-invoice-demarrage", version: "1.1", name: "France PPF Flux 1 UBL Invoice Démarrage 1.1", deprecated: true, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-invoice-2.1.xsd", files: &[200, 204, 206, 205, 208, 212, 211, 213, 203, 210, 201, 207, 209, 202] },
         Executor::Schematron { resource: "/external/schematron/flux1/1.1/xslt/PPF_Flux1_UBL_1_8_DEMARRAGE_v1_1.xslt", levels: &[], prerequisite: None },
     ] },
@@ -1413,7 +1413,7 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Xsd { resource: "external/schemas/d16b/data/standard/CrossIndustryInvoice_100pD16B.xsd", files: &[164, 167, 166, 165] },
         Executor::Schematron { resource: "/external/schematron/1.3.0/cii/xslt/EN16931-CII-validation.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "ubl-creditnote-demarrage", version: "1.1", name: "France PPF Flux 1 UBL Credit Note D?marrage 1.1", deprecated: true, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "ubl-creditnote-demarrage", version: "1.1", name: "France PPF Flux 1 UBL Credit Note Démarrage 1.1", deprecated: true, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-CreditNote-2.1.xsd", files: &[199, 204, 206, 205, 208, 212, 211, 213, 203, 210, 201, 207, 209, 202] },
         Executor::Schematron { resource: "/external/schematron/flux1/1.1/xslt/PPF_Flux1_UBL_1_8_DEMARRAGE_v1_1.xslt", levels: &[], prerequisite: None },
     ] },
@@ -1425,7 +1425,7 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Xsd { resource: "external/schemas/ubl21/maindoc/UBL-Invoice-2.1.xsd", files: &[243, 232, 234, 233, 236, 552, 551, 553, 231, 238, 550, 235, 237, 230] },
         Executor::Schematron { resource: "/external/schematron/ctc/0.1/xslt/20250731_BR-FR-Flux2-Schematron-UBL_V0.1.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "cii-demarrage", version: "1.1", name: "France PPF Flux 1 CII D?marrage 1.1", deprecated: true, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "cii-demarrage", version: "1.1", name: "France PPF Flux 1 CII Démarrage 1.1", deprecated: true, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/cii-demarrage/uncefact/data/standard/F1BASE_CrossIndustryInvoice_100pD22B.xsd", files: &[180, 183, 182, 181] },
         Executor::Schematron { resource: "/external/schematron/flux1/1.1/xslt/PPF_Flux1_CII_1_8_DEMARRAGE_v1_1.xslt", levels: &[], prerequisite: None },
     ] },
@@ -1856,7 +1856,7 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Schematron { resource: "external/schematron/peppol-aunz/1.0.12/xslt/AUNZ-PEPPOL-SB-validation.xslt", levels: &[], prerequisite: None },
         Executor::Schematron { resource: "external/schematron/peppol-aunz/1.0.12/xslt/AUNZ-UBL-validation.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "cii-demarrage", version: "0.2", name: "France PPF Flux 1 CII D?marrage 0.2", deprecated: true, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "cii-demarrage", version: "0.2", name: "France PPF Flux 1 CII Démarrage 0.2", deprecated: true, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/cii-demarrage/uncefact/data/standard/F1BASE_CrossIndustryInvoice_100pD22B.xsd", files: &[180, 183, 182, 181] },
         Executor::Schematron { resource: "/external/schematron/flux1/0.2/xslt/PPF_Flux1_CII_1_8_DEMARRAGE_v0_2.xslt", levels: &[], prerequisite: None },
     ] },
@@ -1912,7 +1912,7 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Schematron { resource: "/external/schematron/1.3.9/ubl/EN16931-UBL-validation.xslt", levels: &[("BR-CL-21", Level::Warn), ("BR-CL-23", Level::Warn)], prerequisite: None },
         Executor::Schematron { resource: "/external/schematron/2.3.1/XRechnung-UBL-validation.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "ubl-creditnote-demarrage", version: "1.2", name: "France PPF Flux 1 UBL Credit Note D?marrage 1.2", deprecated: false, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "ubl-creditnote-demarrage", version: "1.2", name: "France PPF Flux 1 UBL Credit Note Démarrage 1.2", deprecated: false, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-CreditNote-2.1.xsd", files: &[199, 204, 206, 205, 208, 212, 211, 213, 203, 210, 201, 207, 209, 202] },
         Executor::Schematron { resource: "/external/schematron/flux1/1.2/xslt/PPF_Flux1_UBL_1_9_DEMARRAGE_v1_2.xslt", levels: &[], prerequisite: None },
     ] },
@@ -1920,7 +1920,7 @@ pub(crate) static VES: &[VesDef] = &[
         Executor::Xsd { resource: "/external/schemas/2.6/extended/FACTUR-X_EXTENDED.xsd", files: &[156, 159, 158, 157] },
         Executor::Schematron { resource: "/external/schematron/2.6/FACTUR-X_EXTENDED.xslt", levels: &[], prerequisite: None },
     ] },
-    VesDef { group: "fr.ctc.flux1", artifact: "ubl-creditnote-demarrage", version: "0.2", name: "France PPF Flux 1 UBL Credit Note D?marrage 0.2", deprecated: true, valid_from: None, executors: &[
+    VesDef { group: "fr.ctc.flux1", artifact: "ubl-creditnote-demarrage", version: "0.2", name: "France PPF Flux 1 UBL Credit Note Démarrage 0.2", deprecated: true, valid_from: None, executors: &[
         Executor::Xsd { resource: "/external/schemas/flux1/1.0/ubl-demarrage/F1BASE_UBL-CreditNote-2.1.xsd", files: &[199, 204, 206, 205, 208, 212, 211, 213, 203, 210, 201, 207, 209, 202] },
         Executor::Schematron { resource: "/external/schematron/flux1/0.2/xslt/PPF_Flux1_UBL_1_8_DEMARRAGE_v0_2.xslt", levels: &[], prerequisite: None },
     ] },

@@ -10,7 +10,7 @@ use lopdf::{Dictionary, Document, Object, ObjectId, Stream};
 
 use crate::encodings::{self, Table};
 
-/// What a font resource is: an indirect font, or one written into its resources dictionary.
+/// A font of the resources, by its object: [`number_fonts`] gives one to each.
 type FontKey = ObjectId;
 
 fn resolve<'a>(doc: &'a Document, o: &'a Object) -> &'a Object {
@@ -67,8 +67,6 @@ fn font_ref(doc: &Document, resources: Option<&Dictionary>, name: &[u8]) -> Resu
     let Some(fonts) = get(doc, r, b"Font").and_then(|o| dict(doc, o)) else { return Ok(None) };
     match fonts.get(name) {
         Ok(Object::Reference(id)) if dict(doc, &Object::Reference(*id)).is_some() => Ok(Some(*id)),
-        // A font written into the resources is read but never replaced.
-        Ok(Object::Dictionary(_)) => Err(()),
         _ => Ok(None),
     }
 }
@@ -640,11 +638,57 @@ fn repair_resources(
     }
 }
 
+/// Makes objects of the fonts that are written into the resources, for the rest here to tell them apart by.
+fn number_fonts(doc: &mut Document) {
+    fn take(fonts: &mut Dictionary, next: &mut u32, out: &mut Vec<(ObjectId, Object)>) {
+        for (_, font) in fonts.iter_mut() {
+            if matches!(font, Object::Dictionary(_)) {
+                *next += 1;
+                let id = (*next, 0);
+                out.push((id, std::mem::replace(font, Object::Reference(id))));
+            }
+        }
+    }
+    let (mut next, mut out, mut referenced) = (doc.max_id, Vec::new(), HashSet::new());
+    let mut waiting: Vec<&mut Object> = doc.objects.values_mut().collect();
+    while let Some(object) = waiting.pop() {
+        let dictionary = match object {
+            Object::Array(items) => {
+                waiting.extend(items.iter_mut());
+                continue;
+            }
+            Object::Dictionary(d) => d,
+            Object::Stream(s) => &mut s.dict,
+            _ => continue,
+        };
+        for (key, value) in dictionary.iter_mut() {
+            match value {
+                Object::Dictionary(fonts) if key == b"Font" => take(fonts, &mut next, &mut out),
+                Object::Reference(id) if key == b"Font" => {
+                    referenced.insert(*id);
+                }
+                value => waiting.push(value),
+            }
+        }
+    }
+    for id in referenced {
+        // Where a structure element or an annotation has the key, it is no dictionary of fonts.
+        if let Ok(fonts) = doc.get_dictionary_mut(id)
+            && fonts.get(b"Type").is_err()
+        {
+            take(fonts, &mut next, &mut out);
+        }
+    }
+    doc.max_id = next;
+    doc.objects.extend(out);
+}
+
 /// `FacturxPdfRepairSupport.sanitizePdfForReembedding`.
 pub fn sanitize_pdf_for_reembedding(doc: &mut Document) -> crate::Result<()> {
     let root = doc.trailer.get(b"Root").and_then(|r| r.as_reference()).map_err(|e| crate::FaktError::Facturx(e.to_string().into()))?;
     crate::pdf_save::remove_facturx_attachment_references(doc, root)?;
     crate::pdf_save::remove_empty_acro_form(doc, root)?;
+    number_fonts(doc);
     let (used, complete) = used_font_codes(doc);
     let mut replacements = HashMap::new();
     let mut visited = HashSet::new();

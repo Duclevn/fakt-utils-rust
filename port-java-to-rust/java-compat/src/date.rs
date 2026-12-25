@@ -72,7 +72,8 @@ fn days_in_month(year: i32, month: u32) -> u32 {
 
 impl fmt::Display for Date {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:04}-{:02}-{:02}", self.year, self.month, self.day)
+        let sign = if self.year < 0 { "-" } else if self.year > 9999 { "+" } else { "" };
+        write!(f, "{sign}{:04}-{:02}-{:02}", self.year.abs(), self.month, self.day)
     }
 }
 
@@ -97,6 +98,17 @@ pub fn local_offset_seconds(at: std::time::SystemTime) -> i64 {
         Err(e) => -(e.duration().as_secs() as i64),
     };
     platform_offset(secs)
+}
+
+/// `ZoneRules.getOffset (LocalDateTime)` of the system's default time zone, for a wall-clock time in seconds since
+/// 1970-01-01T00:00: where the clocks change, a time that comes twice or never has the offset from before.
+pub fn offset_of_local(local_seconds: i64) -> i64 {
+    // No zone is a day from UTC, and none changes its clocks twice in two days.
+    const DAY: i64 = 86_400;
+    // The system's calendars start in 1601 and end before the year 10000.
+    let at = |secs: i64| platform_offset(secs.clamp(-11_644_473_600, 253_402_300_799));
+    let (before, after) = (at(local_seconds - DAY), at(local_seconds + DAY));
+    if before != after && at(local_seconds - before) != before && at(local_seconds - after) == after { after } else { before }
 }
 
 #[cfg(unix)]

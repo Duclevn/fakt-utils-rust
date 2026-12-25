@@ -31,8 +31,7 @@ enum Exec {
     Schematron { resource: String, levels: Vec<(String, String)>, prerequisite: Option<(String, Vec<(String, String)>)> },
 }
 
-pub fn run(registry: &Path, tree: &Path) -> Res<()> {
-    let crate_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../port-java-to-rust/helger-phive-rules");
+pub fn run(registry: &Path, tree: &Path, crate_dir: &Path) -> Res<()> {
     let text = fs::read_to_string(registry).map_err(|e| format!("{}: {e}", registry.display()))?;
     let json: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     let schemas = SchemaTree::scan(tree)?;
@@ -195,6 +194,7 @@ pub fn run(registry: &Path, tree: &Path) -> Res<()> {
         out += "    ] },\n";
     }
     out += "];\n";
+    fs::create_dir_all(crate_dir.join("src")).map_err(|e| e.to_string())?;
     fs::write(crate_dir.join("src/generated.rs"), out).map_err(|e| e.to_string())?;
     eprintln!(
         "{} rule sets; {} files, {raw_total} bytes, packed into {} frames of {packed_total} bytes",
@@ -293,7 +293,8 @@ fn document_refs(tree: &Path, xslt: &str) -> Res<Vec<String>> {
 
 fn normalize(p: &Path) -> String {
     let mut parts: Vec<&str> = Vec::new();
-    for c in p.to_str().unwrap_or_default().split('/') {
+    // Joined on Windows, a path has both kinds of slashes.
+    for c in p.to_str().unwrap_or_default().split(['/', '\\']) {
         match c {
             "" | "." => {}
             ".." => {

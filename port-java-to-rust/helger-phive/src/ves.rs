@@ -174,7 +174,16 @@ fn run(
                 helger_phive_rules::file(&format!("{dir}/{name}")).map(|t| t.to_string())
             })?;
             // phive lists every failed assertion first, then every successful report.
-            let mut findings = program.validate_until(doc, system_id, stop_now)?;
+            let mut findings = match program.validate_until(doc, system_id, stop_now) {
+                Ok(findings) => findings,
+                // A rule that the document breaks down: an error of these rules, and the executors after them still run.
+                Err(e @ (crate::SchematronError::Runtime { .. } | crate::SchematronError::XPath { .. })) => {
+                    let text = format!("Internal error evaluating Schematron result: {e}");
+                    let error = PhiveError { level: Level::Error, id: None, field: Some(resource.trim_start_matches('/').to_string()), node: None, text, test: None };
+                    return Ok((Validity::Invalid, vec![error]));
+                }
+                Err(e) => return Err(e.into()),
+            };
             findings.sort_by_key(|f| f.kind != crate::FindingKind::FailedAssert);
             let errors: Vec<PhiveError> = findings
                 .into_iter()

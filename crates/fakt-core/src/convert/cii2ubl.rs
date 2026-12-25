@@ -238,48 +238,6 @@ fn copy_amount(x: X, local: &str, default_currency: Option<&str>) -> Option<Elem
     Some(e)
 }
 
-/// `EEN16931DateFormatCode.parseLocalDate` for the formats the code list has.
-fn parse_date_in_format(s: &str, format: &str) -> Option<Date> {
-    let digits = |s: &str| s.bytes().all(|b| b.is_ascii_digit());
-    if !digits(s) {
-        // Only 208 has a sign.
-        if format != "208" {
-            return None;
-        }
-    }
-    let num = |a: usize, b: usize| s.get(a..b).and_then(|t| t.parse::<i32>().ok());
-    let resolve = |y: i32, m: i32, d: i32| -> Option<Date> {
-        if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
-            return None;
-        }
-        let mut day = d as u32;
-        while day > 28 && Date::new(y, m as u32, day).is_none() {
-            day -= 1;
-        }
-        Date::new(y, m as u32, day)
-    };
-    match format {
-        "102" if s.len() == 8 => resolve(num(0, 4)?, num(4, 6)?, num(6, 8)?),
-        "4" if s.len() == 8 => resolve(num(4, 8)?, num(2, 4)?, num(0, 2)?),
-        "2" if s.len() == 6 => resolve(2000 + num(4, 6)?, num(2, 4)?, num(0, 2)?),
-        "3" if s.len() == 6 => resolve(2000 + num(4, 6)?, num(0, 2)?, num(2, 4)?),
-        "101" if s.len() == 6 => resolve(2000 + num(0, 2)?, num(2, 4)?, num(4, 6)?),
-        "105" if s.len() == 5 => {
-            let (y, doy) = (2000 + num(0, 2)?, num(2, 5)?);
-            let first = Date::new(y, 1, 1)?;
-            let leap = Date::new(y, 2, 29).is_some();
-            if doy < 1 || doy > if leap { 366 } else { 365 } {
-                return None;
-            }
-            Some(first.plus_days(doy as i64 - 1))
-        }
-        "208" if s.len() == 19 && digits(&s[..14]) && matches!(&s[14..15], "+" | "-") && digits(&s[15..]) => {
-            resolve(num(0, 4)?, num(4, 6)?, num(6, 8)?)
-        }
-        _ => None,
-    }
-}
-
 /// `parseDate (value, format, errors)` of the base converter.
 fn parse_date_value(value: Option<&str>, format: Option<&str>, errors: &mut Errors) -> Option<Date> {
     let value = value.filter(|v| !v.is_empty())?;
@@ -291,7 +249,7 @@ fn parse_date_value(value: Option<&str>, format: Option<&str>, errors: &mut Erro
             return None;
         }
     };
-    let d = if f == "103" { None } else { parse_date_in_format(value, f) };
+    let d = java_compat::cii_date::parse_local_date(value, f);
     if d.is_none() {
         errors.error(format!("Failed to parse the date '{value}' using format '{f}'"));
     }
@@ -318,7 +276,8 @@ fn parse_indicator(indicator: X, errors: &mut Errors) -> Result<Option<bool>, St
             Some("true") => Some(true),
             Some("false") => Some(false),
             _ => {
-                errors.error("Failed to parse the indicator value '".to_string() + "IndicatorType" + "' to a boolean value.");
+                // Java writes the whole object here, with an address in memory; the value says more.
+                errors.error(format!("Failed to parse the indicator value '{}' to a boolean value.", s.raw().unwrap_or_default()));
                 None
             }
         });
@@ -554,7 +513,7 @@ fn convert_document_reference(local: &str, rd: X, errors: &mut Errors) -> Option
     let fdt = rd.c("FormattedIssueDateTime");
     if fdt.is_some() {
         let d = parse_date(fdt.c("DateTimeString"), errors);
-        set(&mut ret, cbc_opt("IssueDate", d.map(|d| date_text(&d)).as_deref()));
+        set_opt(&mut ret, d.map(|d| cbc("IssueDate", &date_text(&d))), "cbc:IssueDate");
     }
     for item in rd.all("Name") {
         let mut dd = cbc_opt("DocumentDescription", item.text().as_deref());
@@ -794,7 +753,7 @@ fn set_value(e: &mut Element, value: &str) {
 /// `isInvoiceType`: `Some(true)` for an invoice, `Some(false)` for a credit note.
 fn is_invoice_type(cii: X, errors: &mut Errors) -> Option<bool> {
     let type_code = cii.c("ExchangedDocument").c("TypeCode").tok();
-    let real = type_code.as_deref().map(str::trim);
+    let real = type_code.as_deref().map(codes::java_trim);
     if codes::is_invoice_type_code(real) {
         return Some(true);
     }
@@ -908,11 +867,11 @@ fn convert_document(cii: X, credit: bool, errors: &mut Errors) -> Result<Option<
         if spt.is_some() {
             if spt.c("StartDateTime").is_some() {
                 let d = parse_date(spt.c("StartDateTime").c("DateTimeString"), errors);
-                set(&mut period, cbc_opt("StartDate", d.map(|d| date_text(&d)).as_deref()));
+                set_opt(&mut period, d.map(|d| cbc("StartDate", &date_text(&d))), "cbc:StartDate");
             }
             if spt.c("EndDateTime").is_some() {
                 let d = parse_date(spt.c("EndDateTime").c("DateTimeString"), errors);
-                set(&mut period, cbc_opt("EndDate", d.map(|d| date_text(&d)).as_deref()));
+                set_opt(&mut period, d.map(|d| cbc("EndDate", &date_text(&d))), "cbc:EndDate");
             }
         }
         if settlement.has("ApplicableTradeTax") {
@@ -1040,7 +999,7 @@ fn convert_document(cii: X, credit: bool, errors: &mut Errors) -> Result<Option<
         let sce = delivery.c("ActualDeliverySupplyChainEvent");
         if sce.is_some() && sce.c("OccurrenceDateTime").is_some() {
             let date = parse_date(sce.c("OccurrenceDateTime").c("DateTimeString"), errors);
-            set(&mut d, cbc_opt("ActualDeliveryDate", date.map(|d| date_text(&d)).as_deref()));
+            set_opt(&mut d, date.map(|d| cbc("ActualDeliveryDate", &date_text(&d))), "cbc:ActualDeliveryDate");
             use_delivery = true;
         }
         let ship_to = delivery.c("ShipToTradeParty");
@@ -1080,9 +1039,8 @@ fn convert_document(cii: X, credit: bool, errors: &mut Errors) -> Result<Option<
             match payee.as_mut() {
                 Some(p) => add_party_id(Some(seller_id), p),
                 None => {
-                    if let Some(p) = get_mut(&mut supplier, "cac:Party") {
-                        add_party_id(Some(seller_id), p);
-                    }
+                    let party = get_mut(&mut supplier, "cac:Party").ok_or("a CreditorReferenceID needs a seller or a payee")?;
+                    add_party_id(Some(seller_id), party);
                 }
             }
         }
@@ -1260,12 +1218,12 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
         if period.c("StartDateTime").is_some() {
             let d = parse_date(period.c("StartDateTime").c("DateTimeString"), errors);
             used |= d.is_some();
-            set(&mut p, cbc_opt("StartDate", d.map(|d| date_text(&d)).as_deref()));
+            set_opt(&mut p, d.map(|d| cbc("StartDate", &date_text(&d))), "cbc:StartDate");
         }
         if period.c("EndDateTime").is_some() {
             let d = parse_date(period.c("EndDateTime").c("DateTimeString"), errors);
             used |= d.is_some();
-            set(&mut p, cbc_opt("EndDate", d.map(|d| date_text(&d)).as_deref()));
+            set_opt(&mut p, d.map(|d| cbc("EndDate", &date_text(&d))), "cbc:EndDate");
         }
         if used {
             add(&mut line, p);
@@ -1378,7 +1336,7 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
     set(&mut price_ac, cbc("ChargeIndicator", "false"));
     let mut use_price_ac = false;
     if agreement.is_some() {
-        let mut bt150: Option<Option<String>> = None;
+        let mut bt150: Option<String> = None;
         let gross = agreement.c("GrossPriceProductTradePrice");
         if gross.is_some() {
             if gross.has("AppliedTradeAllowanceCharge") {
@@ -1399,7 +1357,7 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
                 }
             }
             if gross.c("BasisQuantity").is_some() {
-                bt150 = Some(gross.c("BasisQuantity").attr_token("unitCode"));
+                bt150 = gross.c("BasisQuantity").attr_token("unitCode");
             }
         }
         let net = agreement.c("NetPriceProductTradePrice");
@@ -1418,23 +1376,15 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
                 let has_bq = bq.is_some();
                 set_opt(&mut price, bq, "cbc:BaseQuantity");
                 if has_bq {
-                    let unit = match &bt150 {
-                        Some(u) => Some(u.clone()),
-                        None => {
-                            if net.c("BasisQuantity").is_some() {
-                                Some(net.c("BasisQuantity").attr_token("unitCode"))
-                            } else {
-                                None
-                            }
-                        }
+                    // Without a unit of either price the one just copied stays.
+                    let unit = match bt150 {
+                        None if net.c("BasisQuantity").is_some() => net.c("BasisQuantity").attr_token("unitCode"),
+                        None => bt149.attr_token("unitCode"),
+                        unit => unit,
                     };
-                    if let Some(u) = unit {
-                        let bq = get_mut(&mut price, "cbc:BaseQuantity").expect("set");
-                        bq.attributes.retain(|a| a.local != "unitCode");
-                        if let Some(u) = u {
-                            bq.attributes.push(Attr::plain("unitCode", &u));
-                        }
-                    }
+                    let bq = get_mut(&mut price, "cbc:BaseQuantity").expect("set");
+                    bq.attributes.retain(|a| a.local != "unitCode");
+                    attr_if(bq, "unitCode", unit);
                 }
             }
         }

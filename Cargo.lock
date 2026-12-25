@@ -1297,7 +1297,7 @@ dependencies = [
 
 [[package]]
 name = "fakt-cli"
-version = "2.4.9-RC2"
+version = "2.4.9"
 dependencies = [
  "fakt-core",
  "java-compat",
@@ -1306,11 +1306,10 @@ dependencies = [
 
 [[package]]
 name = "fakt-core"
-version = "2.4.9-RC2"
+version = "2.4.9"
 dependencies = [
  "aho-corasick",
  "chrono",
- "encoding_rs",
  "fakt-xpath",
  "fakt-xsd",
  "flate2",
@@ -1331,6 +1330,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "ureq",
+ "webpki-roots",
 ]
 
 [[package]]
@@ -1384,6 +1384,7 @@ name = "fakt-xpath"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "fakt-xsd",
  "num-bigint",
  "num-traits",
  "regex",
@@ -1395,6 +1396,7 @@ dependencies = [
 name = "fakt-xsd"
 version = "0.1.0"
 dependencies = [
+ "java-compat",
  "regex",
  "roxmltree",
  "thiserror 2.0.21",
@@ -2030,8 +2032,10 @@ version = "0.1.0"
 name = "helger-kaltblut"
 version = "0.1.0"
 dependencies = [
+ "java-compat",
  "lopdf",
  "roxmltree",
+ "verapdf",
 ]
 
 [[package]]
@@ -2047,9 +2051,11 @@ version = "0.1.0"
 dependencies = [
  "fakt-xsd",
  "java-compat",
+ "num-bigint",
  "regex",
  "ring",
  "roxmltree",
+ "sha2",
  "windows-sys 0.61.2",
 ]
 
@@ -2747,7 +2753,10 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 name = "java-compat"
 version = "0.1.0"
 dependencies = [
+ "encoding_rs",
  "libc",
+ "roxmltree",
+ "thiserror 2.0.21",
  "windows-sys 0.61.2",
 ]
 
@@ -5551,6 +5560,17 @@ dependencies = [
  "hashbrown 0.17.2",
  "png",
  "vello_common",
+]
+
+[[package]]
+name = "verapdf"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "java-compat",
+ "md-5",
+ "regex",
+ "roxmltree",
 ]
 
 [[package]]

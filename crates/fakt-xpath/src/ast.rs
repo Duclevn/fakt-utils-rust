@@ -70,10 +70,27 @@ pub enum AtomicType {
     Boolean,
     Decimal,
     Integer,
+    /// A type derived from it, by its least and greatest values.
+    IntegerWithin(Option<i64>, Option<i64>),
     Double,
     Float,
     Date,
     AnyAtomic,
+}
+
+impl AtomicType {
+    /// The integer type of XML Schema with that name.
+    pub fn integer(name: &str) -> Option<Self> {
+        Some(match name {
+            "integer" => Self::Integer,
+            "nonNegativeInteger" => Self::IntegerWithin(Some(0), None),
+            "positiveInteger" => Self::IntegerWithin(Some(1), None),
+            "long" => Self::IntegerWithin(Some(i64::MIN), Some(i64::MAX)),
+            "int" => Self::IntegerWithin(Some(i32::MIN.into()), Some(i32::MAX.into())),
+            "short" => Self::IntegerWithin(Some(i16::MIN.into()), Some(i16::MAX.into())),
+            _ => return None,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

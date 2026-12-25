@@ -26,7 +26,7 @@ impl AfRelationship {
         let id = id?;
         [Self::Data, Self::Source, Self::Alternative, Self::Supplement, Self::Unspecified]
             .into_iter()
-            .find(|r| r.id().eq_ignore_ascii_case(id))
+            .find(|r| java_compat::equals_ignore_case(r.id(), id))
     }
 }
 
@@ -134,11 +134,11 @@ impl Profile {
         if let Some(p) = Profile::ALL.into_iter().find(|p| p.id() == id) {
             return Some(p);
         }
-        if let Some(p) = Profile::ALL.into_iter().find(|p| p.id().eq_ignore_ascii_case(id)) {
+        if let Some(p) = Profile::ALL.into_iter().find(|p| java_compat::equals_ignore_case(p.id(), id)) {
             return Some(p);
         }
         let stripped = id.replace([' ', '_'], "");
-        Profile::ALL.into_iter().find(|p| p.id().replace(' ', "").eq_ignore_ascii_case(&stripped))
+        Profile::ALL.into_iter().find(|p| java_compat::equals_ignore_case(&p.id().replace(' ', ""), &stripped))
     }
 }
 

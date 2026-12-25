@@ -1,0 +1,182 @@
+now	1798158000
+smp	crl-plain	good
+smp	crl-revoked	refused
+smp	crl-revoked-later	good
+smp	crl-revoked-now	good
+smp	crl-other-revoked	good
+smp	crl-some-reasons	refused
+smp	crl-all-reasons	good
+smp	crl-user-certs	good
+smp	crl-ca-certs	refused
+smp	crl-attribute-certs	refused
+smp	crl-indirect	good
+smp	crl-same-name	good
+smp	crl-same-name-any-case	good
+smp	crl-other-name	refused
+smp	crl-no-next	refused
+smp	crl-just-over	good
+smp	crl-over	refused
+smp	crl-just-ahead	good
+smp	crl-ahead	refused
+smp	crl-number	good
+smp	crl-critical-number	refused
+smp	crl-delta	refused
+smp	crl-critical-odd	refused
+smp	crl-entry-odd	refused
+smp	crl-entry-odd-other	good
+smp	crl-same-key-id	good
+smp	crl-other-key-id	refused
+smp	crl-wrong-key	refused
+smp	crl-other-issuer	refused
+smp	crl-sha224	good
+smp	crl-sha1	good
+smp	crl-sha384	good
+smp	crl-md5	refused
+smp	crl-pem	good
+smp	crl-garbage	refused
+smp	point-two-halves	good
+smp	point-one-half	refused
+smp	point-second-revoked	refused
+smp	point-missing-first	good
+smp	point-reasons	refused
+smp	point-reasons-all	good
+smp	point-crl-issuer	refused
+smp	point-directory-too	good
+smp	point-none	refused
+smp	point-wrong-signer	refused
+smp	point-critical-odd	refused
+smp	ocsp-good	good
+smp	ocsp-ca-sent	good
+smp	ocsp-unknown	refused
+smp	ocsp-revoked	refused
+smp	ocsp-revoked-later	good
+smp	ocsp-just-over	good
+smp	ocsp-over	refused
+smp	ocsp-no-next	good
+smp	ocsp-no-next-old	refused
+smp	ocsp-ahead	refused
+smp	ocsp-delegated	good
+smp	ocsp-delegated-not-sent	refused
+smp	ocsp-delegated-expired	refused
+smp	ocsp-delegated-ahead	refused
+smp	ocsp-delegated-no-purpose	refused
+smp	ocsp-delegated-wrong-signer	refused
+smp	ocsp-delegated-second	refused
+smp	ocsp-delegated-after-other	good
+smp	ocsp-by-key	good
+smp	ocsp-by-ca-key	good
+smp	ocsp-wrong-key	refused
+smp	ocsp-other-old	refused
+smp	ocsp-other-only	refused
+smp	ocsp-two-answers	refused
+smp	ocsp-critical-odd	refused
+smp	ocsp-single-critical-odd	refused
+smp	ocsp-hash-without-null	good
+smp	ocsp-sha256-id	refused
+smp	ocsp-try-later	refused
+smp	ocsp-after-crl	good
+smp	ocsp-not-asked	good
+tls	tls-good	good
+tls	tls-server-unknown	refused
+tls	tls-server-crl-missing	refused
+tls	tls-server-revoked	refused
+tls	tls-above-unknown	refused
+tls	tls-above-revoked	refused
+tls	tls-above-signs-no-crl	refused
+tls	tls-above-no-usage	good
+tls	tls-ocsp	good
+tls	tls-stapled-old	refused
+tls	tls-stapled	good
+tls	tls-crl-of-other-point	refused
+xml	xml-rsa224	good
+xml	xml-pss224	good
+xml	xml-rsa256	good
+xml	xml-pss256	good
+xml	xml-rsa384	good
+xml	xml-pss384	good
+xml	xml-rsa512	good
+xml	xml-pss512	good
+xml	xml-small-rsa224	good
+xml	xml-small-pss224	good
+xml	xml-small-rsa256	good
+xml	xml-small-pss256	good
+xml	xml-small-rsa384	good
+xml	xml-small-pss384	good
+xml	xml-small-rsa512	good
+xml	xml-rsa224-changed	refused
+xml	xml-rsa224-bad-value	refused
+xml	xml-pss224-bad-value	refused
+xml	xml-ref-id	refused
+xml	xml-ref-Id	refused
+xml	xml-ref-ID	refused
+xml	xml-ref-object	good
+xml	xml-ref-object-twin	good
+xml	xml-ref-xpointer	good
+xml	xml-ref-twice	refused
+xml	xml-same-ids	good
+xml	xml-bad-second-certificate	refused
+xml	xml-bad-crl	refused
+xml	xml-comments-in-values	good
+xml	xml-comment-in-digest	good
+date	2025-01-01T00:00:00Z	1735689600 0 0
+date	2025-01-01T00:00:00	1735689600 0 local
+date	2025-01-01T12:34:56.789+07:00	1735734896 789000000 25200
+date	2025-01-01T00:00:00-00:00	1735689600 0 0
+date	2025-01-01T00:00:00+14:00	1735689600 0 50400
+date	2025-01-01T00:00:00+18:00	1735689600 0 64800
+date	2025-01-01T00:00:00+18:01	none
+date	2025-01-01T24:00:00Z	none
+date	2025-01-01T23:59:60Z	none
+date	2025-02-29T00:00:00Z	none
+date	2024-02-29T00:00:00Z	1709164800 0 0
+date	2025-04-31T00:00:00Z	none
+date	9999-12-31T23:59:59Z	253402300799 0 0
+date	10000-01-01T00:00:00Z	none
+date	+10000-01-01T00:00:00Z	253402300800 0 0
+date	12025-01-01T00:00:00Z	none
+date	-0001-01-01T00:00:00Z	-62198755200 0 0
+date	0001-01-01T00:00:00Z	-62135596800 0 0
+date	0000-01-01T00:00:00Z	-62167219200 0 0
+date	2025-01-01T00:00:00.123456789Z	1735689600 123456789 0
+date	2025-01-01T00:00:00.1234567890Z	none
+date	2025-01-01T00:00:00.1Z	1735689600 100000000 0
+date	2025-01-01T00:00Z	none
+date	2025-01-01T00:00	1735689600 0 local
+date	2025-01-01t00:00:00z	1735689600 0 0
+date	 2025-01-01T00:00:00Z 	1735689600 0 0
+date	2025-01-01T00:00:00+0700	none
+date	2025-01-01T00:00:00+07	none
+date	2025-01-01T00:00:00+07:30:15	1735689600 0 27015
+date	2025-01-01	none
+date	2025-1-1T00:00:00Z	none
+date	2025-01-01T0:00:00Z	none
+date		none
+date	x	none
+date	1969-12-31T23:59:59.5Z	-1 500000000 0
+date	2025-01-01T00:00:00Z<!-- c -->	none
+date	+2025-01-01T00:00:00Z	none
+date	2025-13-01T00:00:00Z	none
+date	2025-01-01T00:60:00Z	none
+naptr	!^.*$!https://smp.example/!	https://smp.example/
+naptr	!^.*$!https://smp.example/$1!	null
+naptr	!^(.*)$!https://smp.example/$1!	https://smp.example/abc.iso6523.example.eu
+naptr	!^(.*)$!https://smp.example/$12!	https://smp.example/abc.iso6523.example.eu2
+naptr	!^(.*)$!https://smp.example/$0!	https://smp.example/abc.iso6523.example.eu
+naptr	!^(a)(b)(c)(\.)(i)(s)(o)(6)(5)(2)(.*)$!https://$11/$1!	https://3.example.eu/a
+naptr	!^(.*)$!https://smp.example/$!	null
+naptr	!^(.*)$!https://smp.example/$x!	null
+naptr	!^(?<n>a.*)$!https://smp.example/${n}!	https://smp.example/abc.iso6523.example.eu
+naptr	!^(.*)$!https://smp.example/${n}!	null
+naptr	!^(.*)$!https://smp.example/\$1!	https://smp.example/$1
+naptr	!^(.*)$!https://smp.example/\!	null
+naptr	!^(x)?.*$!https://smp.example/$1!	https://smp.example/
+naptr	!^ABC.*$!https://smp.example/!i	https://smp.example/
+naptr	!^ABC.*$!https://smp.example/!	abc.iso6523.example.eu
+naptr	!^ABC.*$!https://smp.example/!I	https://smp.example/
+naptr	!.*!https://smp.example/!	https://smp.example/
+naptr	!^(.*$!https://smp.example/!	null
+naptr	!^.*$!https://smp.example/	null
+naptr	!^.*$	null
+naptr	/^.*$/x/	x
+naptr	!^abc!https://smp.example/!	abc.iso6523.example.eu
+naptr	!^(\w+)\..*$!https://$1.example/!	https://abc.example/

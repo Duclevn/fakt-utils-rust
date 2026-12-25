@@ -149,6 +149,8 @@ export component XmlEditor inherits Rectangle {
     // Puts the caret there, unless that is in the selected text.
     callback right-press(length, length);
     callback gutter-press(length, bool);
+    // There is an arrow on the row there that folds or unfolds it.
+    pure callback folds-at(length) -> bool;
     // The pointer rests on a row's number, or on none (-1): what was found there goes to `gutter-tip`.
     callback gutter-hover(int, length);
     in property <string> gutter-tip;
@@ -357,7 +359,7 @@ export component XmlEditor inherits Rectangle {
 
         touch := TouchArea {
             width: parent.width - 16px;
-            mouse-cursor: self.mouse-x < root.gutter ? default : text;
+            mouse-cursor: self.mouse-x >= root.gutter ? text : self.mouse-x > root.gutter - 22px && root.folds-at(self.mouse-y) ? pointer : default;
             property <bool> in-text;
             property <int> over: self.has-hover && !self.pressed && self.mouse-x < root.gutter - 22px ? root.first + floor((self.mouse-y + root.shift) / root.line-height) : -1;
             changed over => { root.gutter-hover(self.over, self.mouse-y); }

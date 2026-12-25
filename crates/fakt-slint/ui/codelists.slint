@@ -135,7 +135,7 @@ component Table inherits Card {
                         accessible-label: @tr("Sort by {}", column.header) + (CodeLists.sorted-by == i + 1 ? " ▲" : CodeLists.sorted-by == -i - 1 ? " ▼" : "");
                         accessible-action-default => { CodeLists.sort(i); }
                         Text { x: 0; width: parent.width - 13px; text: column.header + (CodeLists.sorted-by == i + 1 ? " ▲" : CodeLists.sorted-by == -i - 1 ? " ▼" : ""); font-size: Theme.small; color: Theme.text-soft; vertical-alignment: center; overflow: elide; accessible-role: none; }
-                        TouchArea { clicked => { CodeLists.sort(i); } }
+                        TouchArea { mouse-cursor: default; clicked => { CodeLists.sort(i); } }
                         head-keys := FocusScope {
                             focus-on-click: false;
                             key-pressed(event) => {
@@ -175,6 +175,7 @@ component Table inherits Card {
                         }
                         Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
                         touch := TouchArea {
+                            mouse-cursor: default;
                             clicked => {
                                 keys.focus();
                                 CodeLists.select(i);

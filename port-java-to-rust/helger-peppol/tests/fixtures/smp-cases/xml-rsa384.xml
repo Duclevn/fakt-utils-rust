@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha384"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#sha384"/><DigestValue>nkQTdw8HrfqzHrl2f7KwbzOZ3YkIvPw9muRfxe48qhSQwPGNj3TjXlIntYZSF40s</DigestValue></Reference></SignedInfo><SignatureValue>S4pxaTHN11qtRn9igbXvXdd9vDf6hm62yVXJyLymS9RelhLKiYu+iZnXPG8uCtwiW/moaI7iUz2R&#xD;
+bcbLRG6LvE4ikM1kAlx26oScSbPMLlgkJPydzAvhkiHNtE+5HPE2/B7sgizzvAORBB+PNnHBRxcY&#xD;
+iRFM1chl/WvMiMFOS8vxd9tpUowZ/CuDq2MWdww/fgpgLbGulDu/p00+qHqapCQAw/Fo2dy8b2Uf&#xD;
+eKzo88kDbVFngnD2c54wpNApvhcsP81nA67fIylcuHHE1dLvaMGS7XuM4yiDjc3xrcZVR7DYoj2/&#xD;
+mnFELPMre+QcmQnuOWzvqVibRYei4XlPRW+kaw==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC4zCCAcugAwIBAgICAMwwDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMDYxEzARBgNVBAMMCnhtbC1yc2EzODQxEjAQBgNVBAoMCUZha3QgVGVzdDELMAkGA1UEBhMC&#xD;
+Vk4wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCRG32QoRnV78t1aOQgmDAD8P5mBows&#xD;
+UPOMIX5pSCpnhovC06acN4wvkiuTSoHe3b8Bm8DXLsEpXVzKWmjnNMknWhHw3W4vnEQBaegtu3xJ&#xD;
+6zcJgEZZb6gm6eCuPZEkEUkG4qgkTWu5MFTyJujAETaww/rsJmCL6gBEhTGmxfxoqPp/7D0gafgm&#xD;
+BT0NYfRHlhvH77lUaVKqFpzfeuY3q9DM7V3v0/sG34KuPkEVFRFCAFmflFyYLHyycD6BxEnnMVKd&#xD;
+wdk1x6ublO9y2yqc+/V/ZZZuvkUQ3Fr9advLAL/ZIloBbktzxcKrSlAUbTfKPhhe/kK/T44xY9kR&#xD;
+XjQ1SN1zAgMBAAEwDQYJKoZIhvcNAQELBQADggEBAApeGlp42skcSmAE6fPv3Yhh3bTYQ4kGg6j3&#xD;
++xLHpKkR5BTVS+NqTpydZSvxYwXlLw4lFHmBry2cFGwH9VCGjfYaU0EAWkCtESbhsbJbJGaMjZh8&#xD;
+zNBO+shwfMYUDpp40JLCEAJ1oEQB49K1Lk093XiJlTdhsypf6zL0aUU68BYYJoo3fLgazojkQqAH&#xD;
+L6CkRuv1gtSi29Ev7pA+rTXBK28YultkA2pXQwTz1FDnAiplFEfFMt21QjDx51XWCXlEDc7BteWd&#xD;
+vMI8RAchuf/+0sgcYBuy3nXFKtn78EXgXUQFc9e/cFMyjHBrEdnClqlw3ZokWDLkhQAnPHHSva52&#xD;
+SNY=</X509Certificate></X509Data></KeyInfo></Signature></a>

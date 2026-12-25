@@ -112,7 +112,8 @@ pub fn validate(bytes: &[u8], settings: &Settings) -> Result<Vec<ValidationLayer
     }
     let mut layers = vec![ValidationLayer { kind: LayerKind::BrHybrid, findings: br }];
     if settings.check_pdf_a3 {
-        let mut pdfa = crate::pdfa::validate_pdf_a3(&doc);
+        let error = |v: verapdf::Finding| HybridFinding { rule_id: v.code, severity: Severity::Error, message: v.message, location: v.location };
+        let mut pdfa: Vec<HybridFinding> = verapdf::validate(bytes).into_iter().map(error).collect();
         if !rules26 && settings.apply_de_downgrade && domestic_de && xml_extractable {
             for x in pdfa.iter_mut() {
                 if x.severity == Severity::Error {

@@ -562,7 +562,7 @@ impl<'p, 'd> Run<'p, 'd> {
     }
 
     /// The template that applies to `n`: the first by priority whose pattern matches.
-    fn find_template(&self, ev: &mut Evaluator<'d, '_>, n: XNode<'d>, mode: &str) -> Result<Option<usize>, SchematronError> {
+    fn find_template(&self, ev: &mut Evaluator<'d, '_>, n: XNode<'d>, mode: &str) -> Result<Option<usize>, XPathError> {
         let (by_name, any) = &self.index[mode];
         let named: &[usize] = by_name.get(n.local_name()).map(Vec::as_slice).unwrap_or(&[]);
         let templates = &self.program.modes[mode];
@@ -576,9 +576,12 @@ impl<'p, 'd> Run<'p, 'd> {
                 b += 1;
                 any[b - 1]
             };
-            if pattern_matches(ev, &templates[i].pattern, n, &self.selections)
-                .map_err(|source| SchematronError::XPath { expr: templates[i].context.clone(), source })? {
-                return Ok(Some(i));
+            match pattern_matches(ev, &templates[i].pattern, n, &self.selections) {
+                Ok(true) => return Ok(Some(i)),
+                // Not an error of the invoice: Saxon would have an answer.
+                Err(e @ XPathError::Unsupported(_)) => return Err(e),
+                // An error means no match, as Saxon's `Pattern.matchesItem` has it: other rules still say what is wrong.
+                Ok(false) | Err(_) => {}
             }
         }
         Ok(None)
@@ -591,7 +594,8 @@ impl<'p, 'd> Run<'p, 'd> {
             if (self.stop)() {
                 return Err(SchematronError::Stopped);
             }
-            match self.find_template(ev, *n, mode)? {
+            let found = self.find_template(ev, *n, mode);
+            match found.map_err(|source| SchematronError::Runtime { context: "match".into(), id: mode.into(), source })? {
                 Some(i) => {
                     let t = &self.program.modes[mode][i];
                     let saved_vars = ev.vars.len();
@@ -737,10 +741,10 @@ fn eval_var<'d>(ev: &mut Evaluator<'d, '_>, v: &VarValue, focus: &Focus<'d>) -> 
 fn exec_function<'d>(ev: &mut Evaluator<'d, '_>, body: &[Op], focus: &Focus<'d>, out: &mut Seq<'d>) -> Result<(), XPathError> {
     for op in body {
         match op {
-            Op::Var(name, v) => {
-                let value = eval_var(ev, v, focus)?;
-                ev.push_var(name.clone(), value);
-            }
+            Op::Var(name, v) => match eval_var(ev, v, focus) {
+                Ok(value) => ev.push_var(name.clone(), value),
+                Err(error) => ev.push_failed_var(name.clone(), error),
+            },
             Op::Sequence(e) => out.extend(ev.eval(e, focus)?),
             // value-of and text construct text nodes, which atomize to untypedAtomic.
             Op::ValueOf(e) => {

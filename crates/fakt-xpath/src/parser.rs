@@ -376,7 +376,7 @@ impl Parser<'_> {
             "untypedAtomic" => AtomicType::UntypedAtomic,
             "boolean" => AtomicType::Boolean,
             "decimal" => AtomicType::Decimal,
-            "integer" | "int" | "long" | "short" | "nonNegativeInteger" | "positiveInteger" => AtomicType::Integer,
+            _ if AtomicType::integer(local).is_some() => AtomicType::integer(local).unwrap(),
             "double" => AtomicType::Double,
             "float" => AtomicType::Float,
             "date" => AtomicType::Date,
@@ -654,7 +654,7 @@ impl Parser<'_> {
         match self.next() {
             Tok::Str(s) => Ok(Expr::Str(Rc::from(s.as_str()))),
             Tok::Int(s) => Ok(Expr::Int(s.parse().map_err(|_| XPathError::Syntax(format!("bad integer {s}")))?)),
-            Tok::Dec(s) => Ok(Expr::Dec(crate::decimal::Decimal::parse(&s).ok_or_else(|| XPathError::Syntax(format!("bad decimal {s}")))?)),
+            Tok::Dec(s) => Ok(Expr::Dec(crate::decimal::Decimal::parse(&s).ok_or_else(|| XPathError::Syntax(format!("bad decimal {s}")))?.stripped())),
             Tok::Dbl(s) => Ok(Expr::Dbl(s.parse().map_err(|_| XPathError::Syntax(format!("bad double {s}")))?)),
             Tok::Var(v) => Ok(Expr::Var(Rc::from(v.as_str()))),
             Tok::Dot => Ok(Expr::ContextItem),

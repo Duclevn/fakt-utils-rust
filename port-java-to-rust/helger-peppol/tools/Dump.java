@@ -6,7 +6,7 @@ public class Dump {
   static String q(Object o){ if(o==null) return "None"; String s=o.toString(); StringBuilder b=new StringBuilder("\""); for(char c: s.toCharArray()){ if(c=='"'||c=='\\') b.append('\\'); b.append(c);} return b.append('"').toString(); }
   public static void main(String[] a){
     StringBuilder o=new StringBuilder();
-    o.append("// Generated from peppol-id 13.4.1 by tools/peppol-codelists/Dump.java. Do not edit.\n\n");
+    o.append("// Generated from peppol-id "+a[0]+" by tools/Dump.java. Do not edit.\n\n");
     o.append("/// (ISO 6523 code, scheme ID, scheme name, state, removal date yyyy-mm-dd or empty)\n");
     o.append("pub static PARTICIPANT_SCHEMES: &[(&str, &str, &str, State, &str)] = &[\n");
     for (IPeppolParticipantIdentifierScheme s : PeppolParticipantIdentifierSchemeManager.getAllSchemes())

@@ -1,0 +1,2600 @@
+1	a
+1	b
+1	a:b
+1	a:*
+1	*
+1	/
+0	//
+1	.
+1	..
+0	@
+1	@a
+0	::
+0	child::
+0	ancestor::
+0	foo::
+0	(
+0	)
+0	[
+0	]
+0	[1]
+0	[a]
+0	+
+0	-
+0	=
+0	!=
+0	<
+0	<=
+1	and
+1	or
+1	div
+1	mod
+0	|
+0	,
+1	$x
+1	$a:b
+1	1
+1	1.5
+1	.5
+1	5.
+1	"s"
+1	't'
+0	count(
+1	last()
+1	position()
+0	foo()
+1	a:foo()
+0	concat(
+1	text()
+1	node()
+1	comment()
+1	processing-instruction('x')
+1	processing-instruction()
+0	text('x')
+0	not(
+1	true()
+1	if
+0	string(
+0	'open
+0	#
+0	!
+1	id('x')
+0	 
+0	key('a','b')
+1	current()
+1	sum(a)
+1	substring(a,1)
+0	substring(a)
+0	lang()
+0	name(a,b)
+0	document('x')
+1	generate-id()
+1	function-available('x')
+0	
+0	a/
+1	a//b
+1	a/b[1]/@c
+1	/a
+1	a|b
+1	-a
+0	--1
+0	- -1
+1	a -b
+1	a-b
+1	1 div 2
+1	div div div
+1	mod/and
+1	* * *
+1	a and b or c
+1	count(a)
+1	concat('a','b')
+0	concat('a')
+1	(a)[1]
+1	(a)/b
+0	'a'/b
+1	count(a)/b
+1	$x/b
+1	a=b=c
+1	a<b
+1	self::node()
+1	child::text()
+0	a::b
+0	1a
+0	1.2.3
+0	a . b
+0	..a
+0	@@a
+1	@a/@b
+1	a[1][2]
+0	a[]
+0	()
+0	a,b
+1	/ a
+0	/ * 2
+1	/*
+1	/ + 1
+1	a:b:c
+0	a :b
+1	a: b
+1	child :: a
+1	text ()
+1	text( )
+0	if (a) then b else c
+0	for $x in a return b
+0	a eq b
+0	a to b
+0	'a''b'
+1	"it's"
+0	a\nb
+1	a b
+1	é/ü
+1	_a
+0	+1
+0	1+
+1	a!=b
+0	a!b
+1	a>b>=c
+1	position()=last()
+1	//a[@b='c']//d
+1	a[position()<3]
+0	count(a,b)
+0	true(1)
+1	string()
+0	string-length(1,2)
+1	number()
+1	normalize-space()
+1	local-name()
+1	namespace-uri()
+1	namespace::a
+1	attribute::*
+1	following-sibling::a[1]
+1	1 = 2
+1	translate(a,'b','c')
+0	boolean()
+0	contains(a)
+1	starts-with(a,b)
+0	floor()
+1	round(1)
+1	ceiling(1)
+0	id()
+0	a/(b)
+0	a/1
+0	a/'b'
+0	a/count(b)
+1	a/text()
+1	a/.
+1	./a
+1	./.
+1	//.
+1	/..
+1	(a|b)/c
+1	(1)
+0	((1)
+0	(1))
+0	or, not(1
+0	function-available('x') position() [a]
+0	.$x not( name(a,b)@a
+0	a:*<.5lang()
+0	(b :: 
+0	document('x')*div .5
+0	divatext('x') =
+0	a:*$a:b document('x')
+0	//ortrue()<sum(a) text()
+0	*child::child:: and[1] 
+0	document('x')comment()
+0	//function-available('x')) )::*
+0	function-available('x') child:: id('x')
+0	lang() sum(a)
+0	]( or text('x') current()
+0	1.5'open
+0	:: ancestor::a't'[ not(
+0	document('x')[@a
+0	if 1.5 @andcomment()a:foo() 
+0	.5=key('a','b') .., 
+0	.5 1.5
+0	'openprocessing-instruction('x')node() <)
+0	a:foo()concat( @
+0	count( child::a:*concat( processing-instruction() @a
+0	$a:b processing-instruction('x')document('x')| name(a,b)last()
+0	orkey('a','b').5
+0	text('x')substring(a) 1.5 concat( key('a','b')a:* 
+0	substring(a)generate-id()'t'  
+0	text()moda:b# @ 
+0	$a:blast()
+0	adocument('x')text('x')comment()
+0	( 5. name(a,b)'open 
+0	[1] child::concat([
+0	processing-instruction() //*// 
+0	,substring(a)# 
+0	// comment() last()lang()*!
+0	current() orfunction-available('x') 
+0	] count( last()# function-available('x')
+0	@aprocessing-instruction('x')substring(a,1)child::substring(a) 
+0	true() substring(a)a:foo()!
+0	]a:foo() /[a]generate-id()[1] 
+0	position()a:foo() 
+0	a:foo()1 [a]generate-id()
+0	processing-instruction() @a !='open
+0	divlang(), [
+0	=:: a:foo()
+0	substring(a,1) .5 a:foo() div
+0	count(lang() a:bb5. div
+0	[a]or 
+0	string(true()not(!=concat( 
+0	a:*substring(a,1) a:*if]
+0	key('a','b')ancestor:: 
+0	ifposition()concat(@
+0	node()(1.5 last()) |
+0	not( name(a,b)'t'
+0	- !=-)and
+0	div .5 if-b
+0	.5 lang()[
+0	@a:* a:*1.5::::
+0	processing-instruction()<current()  b/ 
+0	div name(a,b) 
+0	!@[1] 
+0	text()* 
+1	 a:foo()
+0	1.5@a
+0	text('x')aname(a,b),<=
+0	substring(a,1)[a]last()
+0	generate-id()1
+0	|processing-instruction() ..function-available('x')foo:: 
+0	@ not(( 
+0	text('x')sum(a)node() and!=
+0	..text()5. 1.5
+0	lang()::text()processing-instruction('x')
+0	not( text('x')]:: document('x'))
+0	a:*and
+0	1.5key('a','b')not( 
+0	't'()<@a
+0	processing-instruction(). (count(sum(a)
+0	node() key('a','b') -document('x')'open<=
+0	#foo::
+0	a:*b
+0	*generate-id() +* 
+0	5. $x if 'openancestor:: 
+0	comment()) true() ) ..
+0	div position() 
+0	<@a#
+0	child::function-available('x') 
+0	+current()acomment()foo:: 
+0	div text()text('x')..
+0	..lang()text() 
+0	position() ) $x[a]a:foo()
+0	1.5a [1]
+0	@ @ text()concat(#1
+0	1 <=
+0	<'open ::count(
+0	processing-instruction('x')or child::"s"
+0	[a] [
+0	+, mod<= processing-instruction()(
+0	or::// . or
+0	[a]..and text('x')
+0	)foo()ancestor::mod
+0	::[1] foo()position() a:foo()
+0	$a:b substring(a,1) foo::#= 
+0	generate-id().. 
+0	.. a
+0	concat(!-/ = 
+0	[1]text('x')'openand
+0	concat(text()
+0	<|lang()$a:b 
+0	1.5##sum(a)
+0	]string(lang() andnot(1.5
+0	string( +node() 
+0	<= key('a','b') ] concat(key('a','b') 1
+0	[* < comment()document('x') 
+0	)- mod
+0	*|$x //
+0	[ processing-instruction('x').
+0	a:*div
+0	id('x')ancestor:: 
+0	't' key('a','b')
+0	generate-id()concat( ##
+0	string(text('x')//
+1	and<id('x') |a:b 
+0	a:b $a:b
+0	bprocessing-instruction()a:foo()
+0	"s" text('x') 
+0	a:*!= @ 
+0	.5 @ ,substring(a,1) 
+0	<concat(last()
+0	function-available('x')mod- ) # or
+0	 concat(not(
+0	ancestor::.. 'open 
+0	node()last().5#node()
+0	function-available('x') |text()
+1	anda:b 
+0	mod concat(foo() 
+0	( and = @achild::
+0	foo()key('a','b')sum(a) 
+0	5.text() 
+0	!=substring(a,1)+
+0	(concat( a:*
+0	.5'open /
+0	a:b b< mod
+0	( modfunction-available('x')count( 5. 
+0	.5foo() true()substring(a,1)
+0	  .. position() .5!/
+0	last() substring(a,1)(*substring(a,1) (
+0	substring(a,1)processing-instruction('x')1a:foo() 
+0	 string(=::substring(a)or 
+0	ancestor::@a "s"
+0	comment()comment() 
+0	1band
+0	  [
+0	processing-instruction()if @adiv a:foo()
+0	not( name(a,b)(a:foo() 1 
+0	count(processing-instruction('x') key('a','b')
+0	$xname(a,b) *
+0	[a]current()string(a concat()
+0	#- comment()- 
+0	sum(a).. modor 
+0	key('a','b')node() 
+0	# a][ processing-instruction()
+0	substring(a,1) 'openancestor::!= 
+0	child::!
+0	$a:b 5.
+0	't' current() name(a,b)
+0	function-available('x') )
+0	node() 'openor 
+0	comment()sum(a) sum(a)modlang() 
+0	sum(a) name(a,b)
+0	  ]ancestor:: ..([
+0	'open. != and
+0	1mod 
+0	+ and5. count( 
+0	substring(a)comment()and
+0	lang() $a:b text() , true() =
+0	+div/ or
+0	child:: 1a:foo() divand [
+0	'open true() $x document('x')substring(a,1)
+0	text()concat(1.5 
+0	function-available('x') anda:*current() 
+0	substring(a,1)concat(::text()generate-id()
+0	1foo:: "s"+ 
+1	  5.
+0	)=::function-available('x')text('x')
+0	::"s" [a]$x-current() 
+0	if *lang()
+0	mod processing-instruction('x') 
+1	@ or#
+0	string(child::processing-instruction('x')not( 
+0	# < or//
+0	5.current()
+0	and 1 b.
+0	5. processing-instruction()
+0	concat(function-available('x') ) id('x') ,
+1	and+"s"-a:foo() 
+0	substring(a)1.5't'position() name(a,b)//
+0	@string(!=substring(a)$x 
+0	last()5.// =
+0	andsubstring(a,1)
+0	processing-instruction() child::
+0	(// not(last() //a:b 
+0	text('x') + 'open<
+0	or name(a,b) comment() 't' function-available('x')
+0	lang()key('a','b') 
+0	comment()orprocessing-instruction('x')5.foo::
+0	't'= string( 
+0	bid('x') 
+0	substring(a,1)child:: key('a','b')@document('x') 
+0	key('a','b') + lang()
+0	/ concat( text() last()
+0	ancestor::*concat(
+0	concat(# // 
+0	foo()substring(a,1)|
+0	text()ancestor:: substring(a,1)[1]
+0	last()text('x')a:foo()[
+0	5.child:: 
+0	[$x count(+( 't' 
+0	[1][ child::5.
+0	id('x')@a =   't':: 
+0	$xgenerate-id() 
+0	+ 5.current() b
+0	lang() function-available('x')b true() $x::
+0	//last()name(a,b)"s" 
+0	! != ]
+0	- ! ) 
+0	a:foo()=processing-instruction('x') // 
+0	. name(a,b)
+0	foo::..= substring(a,1)
+0	<=.count(
+0	string( key('a','b') "s" 
+0	current().5ancestor::
+0	text('x')a:b 'open
+0	key('a','b') 1.51't'
+0	1b,sum(a)document('x') 
+0	if true()current()true()
+0	ancestor::andsubstring(a)= current()
+0	1.5 [lang() 
+0	!= foo::[ 
+0	id('x'))
+0	)function-available('x') id('x') 
+0	ancestor::not(] )$a:bmod
+0	last()orfunction-available('x')
+0	/or child::]
+0	.."s" a:foo()foo()//
+0	[ id('x')@agenerate-id() child::
+0	]   comment()orb 
+0	/a:*true() not(
+0	key('a','b') child::,name(a,b) substring(a,1) and
+0	a:foo()processing-instruction('x')document('x')[string( |
+0	1.5<|sum(a)
+0	comment()::function-available('x') 
+0	comment()name(a,b)1.5 .5concat( concat( 
+0	or count(
+0	a:foo() [1]ancestor::function-available('x') * not( 
+0	/"s"
+0	//last().//
+0	< foo() key('a','b')
+0	[a]lang()last() 
+0	..-
+0	=ancestor::| # 
+0	foo::* $a:b.5 current()
+0	key('a','b')true()
+0	! +ifchild::current()'t' 
+0	a last().true()
+0	sum(a) foo::[a]-'t' .
+0	=/ string( 
+0	..sum(a)string(position()
+0	//<document('x') 
+0	<=+
+0	(= substring(a,1)/and/ 
+0	function-available('x')key('a','b')
+0	name(a,b)and$a:bgenerate-id()
+0	ancestor:: $xsubstring(a) .
+0	@(processing-instruction()processing-instruction()substring(a).. 
+0	generate-id()..b 
+0	.5comment() position()@a
+0	mod.text('x') 
+0	id('x')]
+0	child:: sum(a) @foo:: processing-instruction() 
+0	.5 5.
+0	child:: !
+0	if .5
+0	[,foo() a< node() 
+0	generate-id() foo:: 5.
+0	current() .5 ancestor:: /
+0	,# 
+0	'opengenerate-id() divtrue() |child::
+0	lang()5.
+0	lang()ancestor::
+0	a:foo()current()@ substring(a,1)
+0	document('x') name(a,b)#
+0	't' ancestor::
+0	:: sum(a)comment()
+0	concat($x) child::
+0	processing-instruction('x')  foo()::
+0	!=position().5
+0	node()text()+ 't'.5 
+0	bancestor::<= =string(and
+0	a:**ancestor::a:*<!=
+0	* node() $x
+0	substring(a)position() a:foo(). a:foo()string(
+0	name(a,b)] !=[1]foo() [1]
+0	@a foo()+concat( )
+0	function-available('x')if 1 (comment()
+0	iffunction-available('x')!=true()! 
+0	function-available('x')'t'
+0	+,# 
+0	not( a:*node() ( 
+0	)<= //
+0	div if position() 
+0	!@a
+0	$a:b@| name(a,b)
+0	/sum(a)function-available('x')a$x.. 
+0	id('x')document('x')"s"or child::
+0	+sum(a) name(a,b)::1.5 
+0	<=processing-instruction('x')
+0	divchild:: 't'
+0	|child:: 
+0	1.5 name(a,b)key('a','b') text('x') akey('a','b') 
+0	a:foo() "s"lang() /#,
+0	!=id('x')..[true() 
+0	$x*name(a,b) # 
+0	'open#comment()key('a','b')substring(a)[1]
+0	//id('x')ancestor::-
+0	not( ) last()"s"a:foo()!=
+0	-a:bfoo:: 
+0	++ ( )[1] 
+0	b string([1]
+0	foo()|*a 
+0	count( @text('x').
+0	[ !'t' position()
+0	.5key('a','b') ! 
+0	comment()=|)
+0	id('x') 't'a:foo()id('x')
+0	string($x
+0	'open processing-instruction(),.5. foo()
+0	a:*)!.. 'open+
+0	!foo()a:b't'ancestor::
+0	current()sum(a)current().5
+0	$xmod.-substring(a,1) 
+0	id('x')true()or[ 
+0	count( )a:foo()processing-instruction()sum(a)1.5 
+0	# 5. 
+1	bmod[1]
+0	!= .5 a 'opencurrent()
+0	.::text() #)
+0	,:: |!+1.5 
+0	generate-id()substring(a,1) lang()true() 
+0	 =!=name(a,b)child::=
+0	position() 5.+ 
+0	mod concat(!a
+0	if - substring(a)= a:b
+0	a position()last() not(
+0	[a] foo() foo()bcount(
+0	< +5. )
+0	='t'substring(a)count(id('x')
+0	key('a','b')last()
+0	a:* adocument('x')
+0	-| a:foo()
+0	1.5 ancestor::(text('x')generate-id()/
+0	key('a','b') / foo()
+0	:: # 
+0	.[sum(a)
+0	| (name(a,b) 
+0	@function-available('x')# .5 mod 
+0	ancestor:: .. child::* and
+0	! :: 
+0	<*not( .|child::
+0	) =+ child::[1]
+0	+foo::.5 $x 
+0	!node()not(
+0	) < 
+0	node() count(-
+0	function-available('x') last() <= *
+0	not(..generate-id()text() 
+0	name(a,b)| ancestor:: 
+0	substring(a)mod
+0	substring(a,1)"s"substring(a,1)current() 
+0	, $xstring( ] last()
+0	| modnot( "s" substring(a) 
+0	key('a','b') key('a','b') ..concat( a:foo() generate-id()
+0	( .. last() .
+0	key('a','b') child::1.5@ 
+0	position():: generate-id()
+0	. node() +text()@a 
+0	[a]|
+0	comment()generate-id()1|
+0	.function-available('x')[1]] foo()
+0	a:foo() generate-id()// =! ancestor::
+0	! a:b//5.
+0	"s"foo:: !
+0	processing-instruction('x')@a<=generate-id()!= last()
+0	foo:: $a:b+a:*
+0	@<=1.5
+0	text('x')) substring(a,1)or!=* 
+0	div $x 
+0	b#text('x')name(a,b) 
+0	atext()* ( lang()
+0	[1] <=not(document('x') 
+0	current()text('x')count(name(a,b)substring(a,1)and
+0	foo()#string('open a:b
+0	"s"a 
+0	function-available('x')child:://concat( 
+1	@ comment() 
+0	divposition()comment()
+0	1foo()text('x') 
+1	$x.
+0	+ @..
+0	comment()sum(a)last() /processing-instruction()and
+0	5.[ b
+0	position() <not($a:bb@
+0	node()div"s" , //
+0	:: position()+ 
+0	$a:borcomment()
+0	orconcat(text() moddiv
+0	'open lang()child::1.5name(a,b)count(
+0	div1.5[
+0	current() lang() 
+0	+= 1 
+0	current() < ].foo()a
+0	andfunction-available('x')@string( 1.5 = 
+0	concat( a mod=a:ba:*
+0	$x generate-id()text() function-available('x')true()
+0	 ]name(a,b) .. <
+0	and document('x')atext('x')
+0	child::=5.bdiv
+0	.5function-available('x')b //
+0	string( / function-available('x')child::( 
+0	position()$x+
+0	a:foo() 'open)
+0	current()child:: 
+0	@atrue()
+0	<=,
+0	not(position()text()mod
+0	mod//$a:b!= 
+0	!| 
+0	< foo:: 't'@aandgenerate-id()
+0	  !=
+0	1.5[
+1	amod
+0	"s"(a:foo()mod<
+0	ifkey('a','b')# text()
+0	[1].. <if
+0	* text('x') sum(a) div
+0	//count(//
+0	a:foo()mod #
+0	id('x')[a] ]
+0	't' comment() @<=string( 
+0	<id('x'),
+0	// a)] name(a,b) 
+0	)1.5)and
+0	$a:b[[1]name(a,b) 
+0	]node() foo()and( 
+0	1.5 orchild::foo::a:*
+0	count(text('x')text('x')
+0	1.5!=<child::5. #
+0	comment() foo()
+0	child::[( |
+0	if[1] function-available('x')not(= 
+0	substring(a)substring(a) 
+0	key('a','b')lang()if  / <=
+0	position()"s"
+0	'open!=$a:b< .. (
+0	foo()true() *#=!
+0	<=and 
+0	function-available('x') ] 
+0	function-available('x')processing-instruction() substring(a,1)substring(a,1) !=[ 
+0	foo::text() and@a<='t' 
+0	@|/true()@
+0	/$x"s"modcurrent())
+0	id('x')function-available('x')<
+0	*[substring(a,1) bfoo()
+0	 sum(a)a:foo() a generate-id()
+0	| substring(a,1)string('t'
+0	//substring(a) ifstring( 
+0	or#current()generate-id()a:b 
+0	a:b@
+0	text('x')| concat(,
+0	and ..current()
+0	( processing-instruction('x') processing-instruction() a:b$a:b 
+0	] b/true() [1]
+0	.foo()and[<=
+0	! [a] b 
+0	modposition()
+0	|5.a substring(a)
+0	current()5.
+0	b id('x')<substring(a,1)
+0	lang()-] |
+0	generate-id()$x
+0	foo::.[1]@acount(::
+0	a:foo()1generate-id() 't'@a
+0	!=processing-instruction('x')key('a','b') or! 
+0	count(!=/1.5
+0	ifandlast()
+0	.'t'   text('x')@
+0	!=ancestor:: a 
+0	<=not( name(a,b)if//foo() 
+0	not(and node()=)
+0	ora:* last()
+0	not( @a
+0	ififa:bposition() a:ba:foo()
+0	a:foo()ancestor::$x 
+0	[(1not(ancestor::"s"
+0	"s" foo()
+0	document('x')function-available('x') +-<
+0	'open @a    position():: 
+0	!=foo()
+0	andb substring(a,1)
+0	foo::# =
+0	::$a:b
+0	generate-id()mod)
+0	concat( :: ,#a:foo()
+0	sum(a)[1]a:b
+0	'open* ancestor:: [
+0	. mod =@
+0	-position() !=a:foo() foo() 
+0	"s"andtext()// foo()div
+0	ortrue()'t'/and
+0	)  !//)
+0	<= text('x')substring(a) a:foo()//( 
+0	position() sum(a) a:foo() and and!
+0	modancestor::<| 
+0	$xlast()
+0	,generate-id()
+0	[a]position() last()
+0	$a:b document('x') 
+0	not( node()a:b 'open a:btext('x') 
+0	count( document('x')*
+0	! )mod a:ba string( 
+0	comment()@::substring(a,1)*
+0	'openlang() position()5.
+0	diva:foo())if position()
+0	<processing-instruction('x')'t'[ 
+0	not(@ foo() lang() 
+0	id('x') function-available('x')[mod
+0	not([ /a:bgenerate-id() 
+0	+ 1 comment()
+0	. lang().
+0	lang()document('x')
+0	name(a,b) #|  ] document('x') 
+0	# a:btext()
+0	and't'
+0	@a if and
+0	| comment() sum(a) 
+0	processing-instruction('x')$x =@acomment() 
+0	node()document('x')1 sum(a) 
+0	div..substring(a,1)$xif
+0	$xandgenerate-id()
+0	or"s"
+0	last()$x a:*processing-instruction('x')[.5
+0	concat(sum(a)
+0	a:*concat(+ 
+0	a:* $xancestor::not( 
+0	last() #string(
+0	id('x')name(a,b)
+0	key('a','b')name(a,b) foo::text('x')* [ 
+0	|a:b
+0	<=or*not([a] 
+0	and .. 
+0	...5 != 
+0	"s"[1]'open 
+0	processing-instruction('x') "s"
+0	 andcount(generate-id()count(1.5
+0	*1 foo:: / 
+0	'open ! [1]( text() text('x')
+0	comment() acount( 
+0	't'comment()
+0	text('x')count( key('a','b')|div substring(a) 
+0	generate-id()child::
+0	last()-|last() ancestor:: |
+0	+*key('a','b')
+0	(<=
+0	substring(a)$a:bconcat(ancestor::child:: ..
+0	[ position()<=]count(
+0	1.5processing-instruction('x')node()
+0	text('x')last()substring(a,1) string(
+0	text('x')document('x') 
+0	and// 
+0	$x . andfunction-available('x')
+0	!lang()substring(a,1) 
+0	'openfoo:: or processing-instruction('x')count(div
+1	a:bmod
+0	[1] document('x')]
+0	!=-
+0	1 id('x')1concat(!
+0	last()concat(@a text()string(<
+0	#5.ancestor:: function-available('x') processing-instruction()processing-instruction()
+0	'openancestor:: b ..5.
+0	[a].b 
+0	name(a,b) id('x')@ not(
+0	document('x')1substring(a)
+0	document('x') #
+0	$x,ora
+0	* | 
+0	count(position() = .5.. 
+0	,processing-instruction('x')function-available('x') foo() function-available('x')a
+0	!=ifdocument('x'))last() 
+0	@- <= 
+0	)</ 
+0	sum(a)processing-instruction('x') 
+0	.5(
+0	processing-instruction('x') 'openid('x') 
+0	@/ 
+0	, document('x') processing-instruction('x')id('x') 
+0	[a]/@a
+0	orid('x') 
+0	'open + 
+0	"s"+|text('x')
+0	.5 text()[a]::
+0	concat(]// ! 
+0	!=!5.*
+0	@a node() ( #not( 
+0	count('open =string( mod
+0	$a:b 't' a
+0	mod$a:b
+0	# 5.
+0	= 'open@aprocessing-instruction()
+0	$a:bkey('a','b')true()and
+0	[a]< ).count(
+1	"s"< true() 
+0	]if<name(a,b) 
+0	a:*substring(a)divlang()substring(a,1)
+0	document('x') ifsubstring(a)generate-id()count(
+0	,*+concat( 
+0	!=true()b::
+0	) substring(a) <mod.5 true()
+0	-function-available('x') ancestor:: $a:b processing-instruction()id('x')
+0	node() ] 't' )[generate-id()
+0	substring(a)# ancestor:: $x+
+0	count( .5ancestor::(
+0	'openb or1.5 'open 
+0	name(a,b)string( a:b
+0	'open$xdocument('x') b document('x')
+0	[foo()=
+0	comment()[a]key('a','b')
+0	count(id('x') mod
+0	't')name(a,b)substring(a,1)
+0	processing-instruction()and 
+0	( lang()and 
+0	atrue()
+0	child::$a:bfoo()ifmod
+0	| comment()a
+0	. ::=
+0	<a count(name(a,b)
+0	* generate-id() 
+0	//'t'"s"generate-id()ancestor::foo:: 
+0	lang()if [a]
+0	or5. string( - 
+0	 ,node() @ 
+0	5.ancestor::[) 
+0	)+text()
+0	ifsubstring(a,1) string( document('x') comment() 
+0	id('x')substring(a) 
+0	concat( not(text() + 
+0	text()modif function-available('x')
+0	text('x') / 1.5a:b 
+0	lang() substring(a)
+0	string(node()<=[a] 
+0	key('a','b') a:*)last()* - 
+0	=+
+0	atrue()"s"$a:b-
+0	'open@a 1.5current()sum(a) 
+0	"s"# 
+0	<=-::.. current() 
+0	processing-instruction('x') id('x')a[string( lang()
+0	generate-id()..+ last() comment()
+0	[1]// child::
+0	1 .5 |.5!=
+0	<@lang()
+0	*( 
+0	last() true() if last()mod
+0	! //substring(a)true()= 
+0	1mod  
+0	bandsubstring(a,1)::or
+0	] |
+0	id('x')<)) 
+0	) 't'|'open#<=
+0	count(1<.5and=
+0	function-available('x')[a]document('x')name(a,b).5 +
+0	substring(a)modprocessing-instruction('x')a:*
+0	"s" child:: mod substring(a,1)concat(
+0	current()foo() function-available('x')( 
+0	!string(true()position()5.
+0	"s"text()!= 
+0	not(current()sum(a)@a generate-id()a:b
+0	$x /position() substring(a) 
+1	aa:* 
+0	name(a,b)sum(a)string( foo() [a] lang() 
+0	@.5!count(substring(a)if
+0	concat(processing-instruction()
+0	$a:bnode()
+0	document('x')last()substring(a,1)
+0	- . <b'open processing-instruction() 
+0	generate-id()5.
+0	a:foo() ! a 
+0	!=text('x')
+0	lang() string( +name(a,b) function-available('x')substring(a,1)
+0	text()$a:bb!or<
+0	<=substring(a,1)concat([a] [ 
+0	  ] 
+0	text()5. [a]
+0	1.5id('x')$x#
+0	+position()div| 
+0	 [ 
+0	id('x')a:foo() substring(a,1)
+0	::< ancestor::  
+0	substring(a,1)!
+1	b *1
+0	.$xid('x')text() 
+0	[1] function-available('x')foo::1key('a','b')
+0	last()sum(a) ) 
+0	)not(@a[1] substring(a) 
+0	processing-instruction()5.true() 
+0	"s"btrue() ]key('a','b') processing-instruction()
+0	a "s"position() .<=
+0	a:foo()divlast() [a] generate-id()id('x') 
+0	comment() 'open1.5'open 1 
+0	/count(and
+0	1.5::text() 
+0	foo() [
+0	not(= .not(key('a','b')
+0	a[1]foo:: 
+0	foo()5.'t'"s" sum(a)a
+0	string( ancestor:: 'open+
+0	  1sum(a) child::
+0	child::| 
+0	processing-instruction()[ 
+0	@ string( child::.5string(and
+0	foo()node()
+0	sum(a) !=-processing-instruction('x')@acurrent()
+0	key('a','b')b
+0	ifgenerate-id()
+0	key('a','b')a:foo()[a]
+0	+/ $a:b
+0	last() foo()a:*foo::'t'+
+0	<.. ::string(foo::foo()
+0	::1.5 substring(a,1) 
+0	a:b a:b | position() document('x')
+0	text() ancestor::
+0	a:*div #'t' 
+0	sum(a)[ not( , 
+0	current() (text() 
+0	ancestor::1.5 sum(a) true() 
+0	processing-instruction()(//"s"@a text('x')
+0	not(@a, a:foo() 
+0	processing-instruction('x')=
+0	(=
+0	(node() $a:b@asubstring(a,1) 
+0	current() .. -foo::
+0	ifconcat( ]
+0	't'sum(a)1.5
+0	..<=
+0	..node() .5
+0	1...5
+0	function-available('x').5 !- 
+0	)@a/!processing-instruction()
+0	 ..document('x')b, ::
+0	=  [1] last()[a]
+0	lang().5 current()a:foo().5-
+1	 substring(a,1)
+0	not(name(a,b) [1]// 't'$x 
+0	function-available('x') if [1]
+0	true() # ::.5
+0	.5text('x')text('x')and !=
+0	lang() b b andchild:: 
+0	$a:bcurrent()substring(a) .5
+0	@a foo() current()ifcomment()!
+0	lang()position()"s"
+0	foo()!=text()sum(a) . 
+0	.1 divlang() 
+0	.5 = processing-instruction('x')last() 
+0	#!=processing-instruction()'open@
+0	"s" a:* 
+0	orkey('a','b')function-available('x')
+0	if).substring(a)# 
+0	child::string( child::'open ]a:* 
+0	| [a] b 
+0	function-available('x')<#processing-instruction()
+0	ancestor::"s"1.5concat(
+0	processing-instruction() @a 'opena concat( foo()
+0	[ornot(
+0	generate-id()function-available('x')sum(a)"s"key('a','b') 
+0	= /id('x')
+0	!= )
+0	< node()!=
+0	!/function-available('x')concat( 
+0	name(a,b)a
+0	!.5 
+0	[1]+or generate-id()
+0	key('a','b')sum(a)name(a,b)document('x')
+0	!= function-available('x')< 
+0	# processing-instruction('x') key('a','b')<=document('x')text()
+0	key('a','b')-foo().5a:*
+0	concat( divcomment()<= @a $a:b 
+0	"s"processing-instruction()text() string(mod
+0	([1]current()a:foo()1 true() 
+0	document('x')<
+0	count(function-available('x')id('x')substring(a,1) 
+0	$x]a:*comment()..
+0	true() processing-instruction('x')|id('x') [
+0	generate-id() ancestor::!concat( generate-id() substring(a,1)
+0	mod@a
+0	] , name(a,b) not([a]
+0	sum(a).. if [1]
+0	foo:: a:b1.5 a:b 
+0	$a:bsubstring(a) child::name(a,b)name(a,b)
+0	!=.( count(concat() 
+0	"s" |
+0	!=not(div a:b/a:*
+0	string(foo() !a:*foo()
+0	# count(last() child::
+0	/or - a:foo() processing-instruction()
+0	$x!=//
+0	key('a','b')foo()
+0	"s" 1not( ) $xconcat( 
+0	foo()-ancestor::text()true()
+0	not( true()<=sum(a)#
+0	'openlast()document('x') current()..
+0	generate-id()div
+0	processing-instruction()'t'concat(ancestor::text('x')!= 
+0	text()5. function-available('x') "s" 't'
+0	= ! 
+0	!substring(a,1).. foo::..
+0	concat(foo()count(ancestor:: 
+0	div[-comment()
+0	* <=document('x') string(5.last()
+0	..asubstring(a) key('a','b')
+0	text('x') a:foo()foo::modtext('x')
+0	@ lang() .
+0	processing-instruction('x')key('a','b')
+0	generate-id() .
+0	ifmod current()'t'
+0	= if
+0	name(a,b)and 
+0	<= + +
+0	document('x')position()or
+0	| "s" 't'key('a','b')::if
+0	$x substring(a)string(= 
+0	[ !=
+0	5.generate-id()'opena:b1.5$a:b
+0	[lang() 
+0	foo()   @ ]b not( 
+0	alang() string( 
+0	concat(function-available('x')]id('x') child::ancestor::
+0	text('x') (
+0	$x !=
+0	document('x')mod
+0	,( .5. or
+0	foo::| lang() 
+0	or 1.5 
+0	|current()last()@a +
+0	string( :: substring(a)* ..<=
+0	bcomment()lang() 
+0	a:*name(a,b)lang()) string( 
+0	[1]processing-instruction()'t'
+0	.5node()
+0	div)current()
+0	*   last() "s" comment()
+0	  ifa:foo()1 +
+0	+]/ substring(a) 
+0	if= !=
+0	@count( ancestor::5. 1 
+0	comment()  processing-instruction('x')+
+0	, and != 
+0	!= a:b+ a:foo() 
+0	ancestor::] 't' (
+0	processing-instruction('x')count('open
+0	'opentext())$a:b
+1	::text() 
+0	[a]a:foo()1 . 
+0	( ..current()text()1.5 
+0	.5foo::$a:b 'open
+0	count(| |@a[a]
+0	$xkey('a','b') 
+0	<andstring(
+1	::text('x')
+0	comment()text('x')
+0	,( 
+0	| /
+0	iftext() 
+0	id('x') not( /[1]sum(a)
+0	] sum(a)andchild::@position()
+0	1 +[
+0	and count( text('x')and
+0	$a:b )
+0	5.. 1.5node()
+0	count(1.5current()mod
+0	a #
+0	id('x').true()text('x') document('x')
+0	[1]a:foo() @a<=
+0	b't'not( (
+0	::function-available('x')<= / or 5.
+0	concat(=#.5node() 
+0	5.!
+0	and .not($x<
+0	/1or
+0	string( .5lang() string(if key('a','b')
+0	processing-instruction('x') id('x')text()
+0	.foo::
+0	// =)//lang()
+0	'open !$x::ifstring( 
+0	@key('a','b')
+0	!= generate-id()<=
+0	generate-id()'t' orcomment()foo::
+0	't' [1]
+0	a:*a:foo() true()foo:: |.5
+0	comment()or
+0	substring(a)$a:btext('x')a:* @
+0	name(a,b)ancestor::/comment()1 
+0	concat(( $xfoo::
+0	::function-available('x') (!'t' 
+0	substring(a)generate-id() (substring(a,1)sum(a) 
+0	< concat(*substring(a)foo::
+0	a:b*
+0	@ string(
+0	@a@
+1	id('x')=.
+0	a:*node()generate-id() 
+0	true()current()node()document('x') 1function-available('x')
+0	't' 't'1function-available('x') current() 
+0	//foo::([1].5
+0	or@a<processing-instruction() 
+0	<=concat(foo()lang() 5. 
+0	key('a','b')<
+0	!- or ifconcat(foo()
+0	b- <= 
+0	[1]!=
+0	]id('x') 
+0	and @a
+1	-b
+0	text()$a:b 'open
+0	 a:foo() [a]mod
+0	count(a:*function-available('x')if@a
+0	|string(name(a,b)document('x')substring(a,1) 1.5
+0	current()a:*sum(a) <::
+0	1 moda:*foo()function-available('x') 
+0	processing-instruction()or
+0	< ancestor::position()id('x')b
+0	.5 not(:: a:*[ancestor::
+0	b/foo()1a't'
+0	substring(a) iffunction-available('x') count(
+0	processing-instruction() foo::@ . last() ancestor::
+0	a:foo()mod|id('x') ifand 
+0	(true()a:foo()<document('x')
+0	 or"s"]
+0	..)
+0	child::"s"!1.5sum(a) processing-instruction()
+0	.5last()node() node()key('a','b')
+0	child::generate-id()key('a','b')* child::a
+0	last()last() text('x')sum(a)
+0	] concat([1]//
+0	<generate-id() processing-instruction('x')"s"| - 
+0	- + generate-id()[a] document('x') last() 
+1	and1a 
+0	, +
+0	processing-instruction('x')sum(a)document('x')document('x')a:foo() substring(a,1)
+0	substring(a) ancestor::ancestor:: child:: 
+0	(a:foo() <(sum(a) count(
+0	5.position()name(a,b) substring(a,1) comment()
+0	sum(a)comment() count(
+0	generate-id()text() id('x')comment()] substring(a) 
+0	processing-instruction('x')* 1.5mod! 
+1	. 
+0	function-available('x')[!comment()ancestor::'t'
+0	'open ,orand /..
+0	mod [a]::
+0	'open |text('x') a:*
+0	if!=ba:*text()and
+0	id('x')concat(processing-instruction('x')1.5 last() 
+0	generate-id()'t'<=*<=text('x')
+0	a:* @a .5
+0	lang() lang()/ 
+0	current()document('x') $x]
+0	/function-available('x') *processing-instruction()foo()and
+0	['t'@a 
+0	document('x').$x
+1	$a:ba:b
+0	# not(!'opensubstring(a)
+0	comment() )//::a:foo()- 
+0	processing-instruction().5<
+1	child:: div
+0	processing-instruction('x')position() 
+0	foo()if
+0	true() concat(!lang()
+0	+ document('x') substring(a) 
+0	modstring( a:bchild:: foo() [a] 
+0	substring(a,1) foo::| /<=[1]
+0	and*
+0	concat(@) ]
+0	string(!= node() <= processing-instruction('x')
+0	function-available('x')$a:band 
+0	count()if key('a','b')/[1]
+0	substring(a)foo::
+0	. foo()
+0	<=and processing-instruction()
+0	mod [1]a:foo())
+0	generate-id() @afoo()!=)
+0	modconcat(a
+0	@achild:: 
+0	[1]= document('x') 
+0	name(a,b) .. lang()generate-id() [a]
+0	. 5. text()
+0	ancestor::# 
+0	::substring(a,1),
+0	.. [ amod
+0	last()  substring(a) true()
+0	.5last() text()and count( 
+0	child:: =::(
+0	substring(a,1)"s"
+0	function-available('x')|name(a,b)$x ifcurrent()
+0	$a:bfoo()+ 
+0	<concat( substring(a,1)node() [
+0	'open last()[1] #
+0	]if-@ if.. 
+0	.[a]position() div -
+0	processing-instruction('x')=5.name(a,b) a:b
+0	[a]ancestor:: generate-id() bid('x')'t'
+0	] :: .substring(a,1)$a:b 
+0	substring(a)anda:*id('x') 5. 
+0	( string( id('x')
+0	foo(),a:b .5processing-instruction('x') div 
+0	.5 [a]a processing-instruction()
+0	[5.
+0	bname(a,b) (<=count( 
+0	"s" document('x')a:* [ancestor:: 
+0	text('x')string(.5processing-instruction('x')*generate-id()
+0	or( orsubstring(a)1.5
+0	divlast()function-available('x')divprocessing-instruction('x')string( 
+1	id('x')/.
+0	true() true()string($a:b::id('x') 
+0	processing-instruction() substring(a,1)<child:: ancestor::)
+0	<= $x't'
+0	document('x')substring(a,1)
+0	ancestor::]=mod(
+0	|+
+0	(and@a*
+0	substring(a)$xstring(true() a:b
+0	.5not(a:*
+0	key('a','b')substring(a,1)and lang()) 1
+0	count(!= comment()document('x') and  
+0	processing-instruction('x') // $xandname(a,b)
+0	substring(a) - child::
+0	node()divcount( //position() concat( 
+0	key('a','b') # divor
+0	[a]name(a,b)[ processing-instruction('x') $x
+0	@a andlast()foo().
+0	-1.5 [1]
+0	[a] +ancestor::
+0	count($a:b // "s" @a 
+0	generate-id() [ .( 
+0	[ or a:foo()comment() count([
+0	]//asubstring(a,1) 
+0	id('x') ]a:* 
+0	b // current()$a:b- 
+0	5.position() generate-id() a:* 
+0	-comment()text('x') 
+0	)<"s" 
+0	foo()true()and
+0	document('x')$a:b1]
+0	foo()// [a]bfunction-available('x')
+0	generate-id()a:bprocessing-instruction()
+0	, b'open1
+0	lang() string( processing-instruction()substring(a,1) - @
+0	b( id('x') a:foo() ::
+0	# [1]id('x')5.<name(a,b)
+0	foo()1name(a,b)5. 
+0	- text()divand
+0	anot(
+0	::true()'t'sum(a) 
+0	id('x') comment() )key('a','b')name(a,b)
+0	last()true() .5and
+0	]!=substring(a,1) $x a:b't' 
+0	//[1]true() ..] [a] 
+0	processing-instruction('x')string(( 
+0	1.5generate-id(), 
+0	a:b "s" .document('x').5 
+0	=[<processing-instruction()
+0	foo::[if ] and 
+0	a:*if1a:ba:foo()@a 
+0	!=string( true() .5,key('a','b')
+0	't'[a]/
+0	last() substring(a)orstring( function-available('x')
+0	node()"s" ancestor::
+0	ancestor::processing-instruction() lang()<
+0	asum(a)'t''open ! -
+1	$a:b1# 
+0	name(a,b) a:b
+0	#[1]current() count(
+0	-comment()]
+0	name(a,b)<=id('x') a:foo() 't'<= 
+0	name(a,b)1processing-instruction('x')child::position()$a:b
+0	current() 1orsubstring(a,1)
+0	'open)!
+0	lang()  
+0	a:foo()and!+ 
+0	text('x')text()::=.5text('x') 
+0	a:*processing-instruction('x')or 
+0	'open // ::foo()
+0	"s"generate-id()$xgenerate-id()
+0	if foo()btrue()text() 't'
+0	=name(a,b)-
+0	id('x')::::(.5 a:* 
+0	text()..<= true() position()
+0	function-available('x') string( processing-instruction()
+1	@ comment()
+0	1.5 diva:* not( 't'
+0	text() $x * ancestor:: 1
+0	1.5<=+ text()function-available('x')
+0	!"s" a:foo()current()  5.
+0	foo:: concat(*
+0	orposition()name(a,b) ancestor::
+0	aor  $a:b-
+0	last()substring(a,1)not( $xdiv
+0	1!= -| 
+0	or child:: foo::
+0	$a:bnot(+=a:*id('x') 
+0	  if "s" 
+0	andprocessing-instruction() function-available('x')5.*and
+0	@a !=# lang()substring(a)
+0	  text()if 
+0	a:foo() processing-instruction('x') 
+0	][1].text('x') 
+0	lang() !concat(a:bsum(a) 5. 
+0	ancestor:: id('x'))
+0	|1!= (string( 
+0	), $x1.5
+0	..= 
+0	modancestor::,true()] 
+0	.5b 
+0	current() ortext()+not( foo:: 
+0	- @substring(a,1)!
+0	!=sum(a) string( current() 
+0	<if
+0	substring(a,1)mod [<
+0	.. )( #sum(a)
+0	! [ a/string(b 
+0	concat( substring(a,1)or [
+0	function-available('x'),comment() true()
+0	"s" id('x')
+0	+ b::@a 
+0	processing-instruction()"s"/
+0	mod //
+0	ancestor::count(!="s"$x1.5
+0	sum(a)last() substring(a)<= id('x')+ 
+0	ancestor:: a @ substring(a) count(
+0	5. +a@astring(
+0	/a:b 5."s" /, 
+0	| name(a,b)a:foo()!=1 concat(
+0	string($a:b substring(a) 
+0	position() ,true()'t'[
+0	::a:b 1.5 processing-instruction() substring(a)@ 
+0	a:* .. document('x')and document('x')
+0	,"s"/"s"# a:b 
+0	# a:bprocessing-instruction('x') <=5. # 
+0	=comment() [
+0	1[string(! position()
+0	:: lang()..substring(a)
+0	<= (
+0	//"s" orstring(
+0	processing-instruction() $a:b
+0	 ancestor::position() 't'
+0	child::5.!  
+0	!=concat(node() =document('x')concat(
+0	't' andorlang()
+0	name(a,b)[1]
+0	document('x')string(
+0	,<=<=. 
+0	1function-available('x')
+0	lang()and
+0	text('x')sum(a).'open[a]
+0	string( [a]'t' orsubstring(a)
+0	processing-instruction('x') last()
+0	.5text('x')
+0	foo() < id('x')[a]*
+0	generate-id()concat(processing-instruction() 
+0	'opendivlast()
+0	a:* !
+0	1bprocessing-instruction('x') a:foo()1 
+0	count(a:*
+0	id('x')! lang() true()!=
+0	count(#text('x')position() 
+0	key('a','b') generate-id()a:bstring(*
+0	node())mod 
+0	count(comment() /
+0	concat(and
+0	foo::substring(a,1)*document('x')a:*
+0	function-available('x') string(processing-instruction('x')-
+0	lang()true()/concat( count(|
+0	substring(a,1)!=]<=key('a','b')
+0	't'node()if
+0	and<= ) "s"* 
+0	.5 1 concat(key('a','b') 
+0	+ !current()current()substring(a) child::
+0	processing-instruction()child::string( node()last()a:*
+0	a:foo(). sum(a)@ comment()
+0	$x text('x')$xfoo() node() 
+0	name(a,b).1.5 <= concat( )
+0	processing-instruction('x')*#substring(a) != 
+0	generate-id() text() 1.5 
+0	a,! count(a:bcount( 
+0	text('x')=) /*text('x')
+0	name(a,b)[a]! .mod
+0	($a:b processing-instruction()text('x') 
+0	string(processing-instruction(),
+0	+!=iffunction-available('x')=
+0	processing-instruction()id('x') 
+0	foo()'t'child::.5
+0	true() !=-@amod//
+0	# processing-instruction('x')substring(a)
+0	name(a,b)!= *
+0	not(modfoo::1
+0	@a sum(a)lang()id('x')function-available('x')
+0	substring(a,1)<=..  current()$a:b
+1	child:: processing-instruction()
+0	processing-instruction()count(substring(a)substring(a)string(
+0	bancestor::generate-id()
+0	1.5b not(=
+0	bposition()
+0	substring(a,1)//lang()true() != 
+0	comment()-not( ) ,
+1	*!= comment() *and 
+1	$a:b <=1.5
+0	node() foo::count( 1
+0	ancestor::**generate-id() ] text()
+0	string( key('a','b'):: 
+0	[1] |
+0	5.a:* 
+0	text(), ,comment()
+0	'open key('a','b')
+0	current()text('x')comment() $a:b
+0	processing-instruction()andand
+0	$a:b$a:b
+0	@ ) concat('open 
+0	div 1.5+not( 
+0	sum(a)substring(a) . substring(a)
+0	,position()sum(a)
+0	1if-)last()count(
+0	,=<=] current()
+0	text() function-available('x')::<
+0	+$a:b.. 
+0	 document('x')
+0	current() ] andprocessing-instruction() !
+0	generate-id() a:* $a:b 
+0	id('x')::1 [ 
+0	 generate-id()foo:: @asubstring(a,1) 
+0	-[ 
+0	::concat(
+0	and|(
+0	substring(a)substring(a)processing-instruction()[
+0	$x'open 1.5if!
+0	@ -comment()
+0	'opentrue()  true()
+0	a:foo()last() @a concat(count(
+0	,- ,| 
+0	@# last()
+0	.5:: sum(a)ancestor:: key('a','b') 
+0	node()< . *
+0	@'open child::1 
+0	string( =lang()[ 
+0	a:foo()"s" 
+1	a:b<= /
+0	true()id('x')substring(a,1)processing-instruction()
+0	orcount( 
+0	't'/ generate-id()divdiv 'open
+0	.[ = 
+0	name(a,b)b
+0	//!=
+0	foo::andsubstring(a) a:*=
+0	@,/sum(a)$x
+0	current()"s"b substring(a) 
+0	count( sum(a)position()string(
+0	'open- 
+0	@a .document('x')mod
+0	string(-"s"
+0	! comment()/ 
+0	foo::text() @name(a,b) ] 
+0	lang()!substring(a,1) 
+0	$x::5.,lang()! 
+0	bancestor::*ancestor::count(..
+0	processing-instruction('x') 1.5b 5. 
+0	id('x') last()@acount( ::
+0	foo::name(a,b)..a:foo() ( ]
+0	[a][1]"s" substring(a,1)a:*foo::
+0	1 document('x')$a:b]iflang()
+0	processing-instruction()current()sum(a) sum(a) ! 
+0	last()string(1.5-
+0	1.5/foo()foo::)id('x') 
+0	function-available('x') child:: 
+0	]"s" 'opendiv !
+0	ancestor::=document('x') 5.[a]@a
+0	id('x')1comment()
+0	/ !a:*
+1	1   
+0	't'child::node() [1] 
+0	generate-id()concat( a
+0	position() and count(not($a:b
+0	text('x') a:foo()[1] 
+0	last()b divfoo:://'t'
+0	| a true() != node()*
+0	foo:: 5. 
+0	substring(a)'t' !=document('x') 
+0	orgenerate-id()@afunction-available('x')<= 
+0	+count(| < ::a:b
+0	diva:b -andconcat( 
+0	5.if *div $x| 
+0	|id('x') |)generate-id()div 
+0	and divancestor::) |if
+0	/$a:b'opendocument('x')=
+0	last().<=processing-instruction('x')5./
+0	5.+ [1][1]
+0	[a]mod processing-instruction()node()
+0	child:: text('x')$x .5
+0	sum(a) 5. not( 
+0	text('x') [a]position()(substring(a,1) 
+0	:: <=.5 ancestor::5.
+0	count(function-available('x')-processing-instruction()
+0	$x@a+# ][1]
+0	current() document('x')text('x') true()a:b[1]
+0	foo()or
+0	foo::current() div a:foo()sum(a)'t'
+0	a:bcomment() current()! concat( 
+0	concat( text() [a] | //substring(a)
+0	processing-instruction('x').. @a,
+0	+ ]
+0	true()node()1, string( 5. 
+0	node()   !id('x') 
+0	!foo::mod 
+0	concat( last() ::@a:b=
+0	bid('x')
+0	<= substring(a) 
+0	foo()::::[ + [ 
+0	//  $a:bor
+0	*or
+0	modconcat( $x 
+0	concat( #
+0	generate-id()1 ( 
+0	concat(child::if andnot(
+0	a a:foo()
+0	position()name(a,b)
+0	#|mod* andancestor:: 
+0	lang()+ foo()foo::count(
+0	::not(and 
+0	::*[1]a:*
+0	!=substring(a)div/not(
+0	div .5 string(
+0	'open't'text()id('x')string(count(
+0	a:b't' child:: !last()name(a,b)
+0	.sum(a)id('x')[ a:*or 
+0	foo::::
+0	name(a,b) 't'function-available('x').5 
+0	id('x')@, current()
+0	position()(div/substring(a)concat( 
+0	node() *string( 
+0	!string(
+0	= div position()
+0	$a:b , true()-text('x')@
+0	5.count(
+0	if !
+0	!= a:b[1] 
+1	/ processing-instruction('x')
+0	text('x') 't'
+0	  1.5$a:bposition()true()
+0	<=* 1
+0	count(div@|1 generate-id() 
+0	true() !="s"+ 
+0	<=a:foo() 
+0	generate-id()last()mod 
+0	id('x')text() document('x')foo:: . 
+0	 .//concat( <
+0	not(position() (foo(). 
+0	substring(a)name(a,b)count(
+0	if processing-instruction() comment()@asubstring(a,1)
+0	.#
+0	.5substring(a)generate-id(),
+0	@mod lang()position() ifname(a,b) 
+0	generate-id()substring(a)foo:: 
+0	key('a','b')key('a','b')current()$x
+0	id('x') function-available('x')last()a:b1 
+0	5./document('x')ancestor::.a 
+0	# 5.sum(a) true()//last() 
+1	a:bfoo() 
+0	b,)and'opena
+0	concat(!a:b
+0	a:*= ]text()
+0	5.sum(a)and
+0	true()processing-instruction() [1]text() text() 
+0	foo() document('x')*current()substring(a,1)@ 
+0	node() foo::// 
+0	( ,
+0	@ substring(a,1)processing-instruction('x') [foo::
+0	node()generate-id()[a]/ $a:b
+0	a:b $a:b +..concat(
+0	@ foo::|!$a:b
+0	a:*1substring(a,1) 
+0	sum(a)foo() 
+0	[a]id('x') *
+0	(position()comment()/$xname(a,b)
+0	$a:bstring(true()( !+
+0	b processing-instruction('x') and/
+0	+name(a,b)mod *current() 
+0	document('x') text()
+1	::position() * $a:b
+0	not(andcount()@a 1.5
+1	comment() div $a:b5.=id('x') 
+0	a#$a:bkey('a','b')
+0	concat("s" id('x')comment() last()
+1	b <= / 
+0	lang()text()5. processing-instruction()[
+0	@a@a5. foo::string( 
+0	1.5 [1]<=*text()
+0	"s"substring(a)last() a:*string(position()
+0	lang()//[1.5diva 
+0	(child::$x
+0	)string('open<@ 
+0	|| lang() and"s"
+0	//count(
+0	text()$xtrue()< |name(a,b) 
+0	text('x') processing-instruction('x')foo()!child::mod
+0	|,[a]!=5.!=
+0	$xmod $xmodposition()
+0	#sum(a) a:** <= <=
+0	) not( //
+0	a:foo()/ 1.5 
+0	$a:b $x
+0	foo::('t'[a]comment() 
+0	last()* 1.5ancestor:: 
+0	foo()child::a:*//-::
+0	iffunction-available('x')  id('x') 
+0	$a:band id('x')! 
+0	)/
+0	lang() substring(a,1)<lang()
+0	b]-
+0	:: string( processing-instruction()processing-instruction()processing-instruction()div 
+0	concat( , child:: text('x')true() generate-id()
+0	child::a:*.5-true()= 
+0	count('opencomment() 5. if 
+0	. !
+0	.5[1] + 1.5 +< 
+0	name(a,b)]@achild:: substring(a,1)
+0	ancestor::5.5.string(
+0	text()$x $a:b..processing-instruction('x') true()
+0	generate-id() /true()..
+1	//mod
+0	name(a,b)ancestor:: *
+0	foo() |text() [a]string(
+0	document('x')b't' a:*  
+1	id('x')=div 
+0	ancestor::name(a,b)processing-instruction('x')ancestor:: !=document('x') 
+0	1true()[ current()::
+0	."s" count( ()key('a','b') 
+0	mod <processing-instruction()]
+0	!= <= if 
+0	position(),
+0	orconcat(<=key('a','b')@a
+0	<document('x')'t'
+0	!child::ifdivkey('a','b')count( 
+0	5.]"s"$x//sum(a) 
+0	document('x')'t' .or 
+0	processing-instruction()a:b
+0	iftext()string()a:foo()[a]
+0	.. id('x')node() 
+0	@position() 
+0	child::string([
+0	+ a:foo() 
+0	[ a .5 orkey('a','b')
+0	lang()ancestor::string(
+0	andsubstring(a)
+0	iftext('x')  
+0	concat(not( [a] + a:b
+0	[a] ...count( a:*
+0	concat(current() 
+0	if ::
+0	foo::@a
+0	current() and(name(a,b)a:*or
+0	:: @comment()!= 
+0	$a:b@id('x')//a:b. 
+0	key('a','b') true() sum(a)document('x') [::
+0	key('a','b') count(diva:b 
+1	$a:b-
+0	$a:b@a function-available('x') 't'
+0	.. comment() ( 
+0	a:foo(). [1] child:::: 
+0	ancestor::key('a','b') [
+0	a//, comment() 
+0	b#  / generate-id()
+0	a:*key('a','b'),substring(a,1) 't'
+0	//'open 
+0	foo()a:*modfoo::@
+0	count( / 1-
+0	lang()@aconcat(
+0	sum(a)[ node() .5|
+0	generate-id()//key('a','b')<[a] 't' 
+1	orand
+1	text() * function-available('x')
+0	*document('x') 
+0	count( document('x')"s" //<=
+1	15. 
+0	.5position()concat(function-available('x')a:b
+0	// foo() ( "s" 
+0	'open aconcat(
+0	generate-id() 1 'open @[ 
+0	[a] [1] [1] "s"
+0	comment()key('a','b') a:foo() mod
+0	function-available('x')concat( [
+0	name(a,b)@a1.5. 
+0	1 *1[
+0	lang()string( ..
+0	sum(a) node()substring(a,1) key('a','b')count(
+0	document('x')$x.5foo::1substring(a,1)
+0	count(a:foo()foo:: )
+0	1.5key('a','b')
+0	::.55.count(if[ 
+0	substring(a) node() 
+0	't'"s"@true()!=
+0	processing-instruction() processing-instruction('x')position() # b
+0	<="s" ancestor::mod@// 
+0	string(acount(
+0	child::function-available('x')b 
+0	1 lang() and
+0	#true()5. 
+0	<count( current() 
+0	]or
+0	1moda 5. ,key('a','b')
+0	foo:: if div-[1]
+0	[1]concat(last() 
+0	last()substring(a)ancestor:: a:foo()
+0	not( ::- divcomment()
+0	processing-instruction()and a substring(a,1)[
+0	child:: child::text()-[ or 
+0	child::comment()   @<=
+0	string( ! 
+0	node()  child::
+0	string(+b
+0	<a:b 
+0	<=sum(a).document('x') foo()mod 
+0	]//"s"
+0	generate-id() if !ornode() 
+0	.. 't'[a] name(a,b)id('x') 'open
+0	concat(a:foo()+ =ancestor::if
+0	5.substring(a)[not( )
+0	key('a','b')key('a','b') foo()string( 
+0	concat(name(a,b) ancestor::
+1	a:b<*=a:b 
+0	@a (lang() // ) ::
+0	sum(a)text() ]node()|#
+0	@*<=  <=
+0	a:* last() name(a,b)true().5 @ 
+0	if key('a','b') 
+1	true()* . 
+0	= a child::substring(a,1) not(
+0	1 <=! string( name(a,b)
+0	)($a:b- 
+0	document('x')-document('x') function-available('x') 
+0	aa:* last()
+0	divcomment() and5.
+0	"s" < 
+0	!processing-instruction()not(function-available('x')anda:b
+0	|<= 
+0	text()ifnode()
+0	)1.5 )
+0	processing-instruction('x')substring(a)id('x') function-available('x') "s"::
+0	mod a:b .5b   < 
+0	::foo::'open1.5 a generate-id() 
+0	] not(count( #- 5.
+0	1.5(processing-instruction() 1.5 a:b =
+0	name(a,b)foo()position() position()sum(a)a:b 
+0	orsubstring(a,1) function-available('x')1<=,
+0	current() 1.5 
+0	a.name(a,b) 
+0	foo() ::+id('x')
+0	text()$a:bfunction-available('x')
+0	text('x')"s" $a:b
+0	orandsum(a)'open id('x').
+0	not( last() *
+0	processing-instruction('x')document('x')substring(a) ]
+0	name(a,b)not(#and substring(a)
+0	$a:b "s".5#
+0	sum(a) mod
+0	b=document('x') 
+0	1node() / "s"concat(
+0	if.foo::]1# 
+0	a:foo() modgenerate-id()last()substring(a,1)generate-id()
+0	.5$xtext('x')text() name(a,b) -
+0	sum(a)text()sum(a)( (function-available('x')
+0	..a:foo()text('x') foo() processing-instruction()(
+0	5.[a] =-
+0	string(:: 
+0	key('a','b')foo()=[a] function-available('x')
+0	// lang()
+0	function-available('x')5.
+0	name(a,b)@a]count( name(a,b) 
+0	,::$x @ @ 
+0	(-position()
+1	b-
+0	[a].and [bname(a,b) 
+0	comment()ancestor:: (substring(a,1)$x 1.5 
+0	]document('x') 
+0	foo:: substring(a)/<= )
+0	@a$a:b[or.. true()
+0	"s",'t' mod! 
+0	current() $a:bstring(child:: 
+0	concat(count( generate-id()
+0	name(a,b) position()@ [# mod
+0	processing-instruction()  [ /mod
+0	::b
+0	..concat(
+0	( + id('x') # 'open
+0	,and 't'foo::
+0	node()count( text()node()
+0	a:*last()  
+0	]//or foo:: concat(
+0	] a:foo()! !-
+0	text('x')aa  
+0	not( 1 -a:b.. node()
+0	a:b 1 1:: position()
+0	document('x')foo::
+0	a//. position()
+0	node()lang()if
+0	-[ @a function-available('x')
+0	text('x')generate-id()# function-available('x')substring(a,1)
+1	div [a] 
+0	[1] string(5.  
+0	@<.51.5
+0	:: a
+0	sum(a) 5.
+0	::!= 'open [1]
+0	. div /+ count(
+0	and .. a:foo()child::@ node() 
+0	a:foo() node()generate-id().
+0	foo::string( node() a 'open 
+0	not(bsubstring(a,1)comment()*
+0	ifsubstring(a,1)'t'
+0	count( child::
+0	a:*mod 
+0	* true()[a]
+0	$x1.5 text('x')"s".
+0	ifdocument('x')!@a //
+0	$a:b5.concat(
+0	.5+ -andnode() 
+0	text() text()modstring( mod=
+0	,   generate-id()node()a:foo() // 
+0	.5substring(a)#@aprocessing-instruction('x')= 
+0	concat(processing-instruction('x') foo() not(not(id('x')
+0	@/text('x') ! a:b 
+0	a count(last() if.. [a] 
+0	substring(a).@anode()
+0	@ processing-instruction('x') substring(a,1)concat('t'
+1	@ba:*
+0	b concat(lang() 
+0	( ,if sum(a)
+0	foo() 5. 
+1	if [1] - /
+0	|document('x') 
+0	lang()$x < 
+0	position()lang() 
+0	5..position()not(lang()
+0	and ::true()a:b
+0	andposition()and[a] text('x') 
+0	andgenerate-id() acount( 
+0	position()text('x') 
+0	( substring(a)# [1]substring(a)
+0	text()@a# 1"s"key('a','b')
+0	substring(a,1) .5 position()
+0	current() if 
+0	@a @a /'t' concat( 
+0	generate-id()comment() [1]foo:: substring(a)#
+0	/@anot(generate-id() true() true() 
+0	function-available('x') node()<name(a,b)
+0	!=|divnode() 1.5text()
+0	text() mod andgenerate-id()=foo() 
+0	<.name(a,b)(node() 
+0	last()a//
+0	sum(a),/< foo() (
+0	  not(
+0	concat(* text()substring(a)string(a:b 
+0	div a:foo()a:foo()'t'b and
+0	generate-id()string(1true()id('x')( 
+0	foo()!=substring(a,1)#
+0	'open+
+0	foo::true() ..5.
+0	function-available('x')function-available('x') ! 5. 
+0	or lang() ( processing-instruction()!= 
+0	comment() key('a','b')"s"
+0	. if1 , id('x') .5
+0	'openprocessing-instruction('x')=
+0	! !'opendiv//'open
+0	function-available('x')!=
+0	substring(a)(a:foo()ancestor:: string(lang()
+0	document('x')+ !=sum(a)
+0	a b/  generate-id()comment()
+0	document('x')text('x') 
+0	*.. <
+0	last() < document('x')true()
+0	divid('x') processing-instruction('x')
+0	concat(if 
+0	1concat(concat( true() and
+0	!= 
+0	:: *<=/ 
+0	. text('x')[1] node()@ 
+0	processing-instruction()node()| 
+0	$x$x [a] document('x') //function-available('x')
+0	key('a','b') <
+0	|processing-instruction('x')concat( 
+0	5.::current() $a:b and count( 
+0	1 <+
+0	name(a,b)]id('x')a:* .5
+0	[ if't'document('x') 
+0	key('a','b') a:foo()"s" aposition()processing-instruction('x')
+0	substring(a)+child::
+0	,a:b= [1]modprocessing-instruction()
+0	if / ancestor:: #(substring(a,1) 
+0	position()// /concat(divdiv
+0	function-available('x')foo::mod ifcomment()substring(a)
+0	[a],
+0	true()'open current()@a
+1	-processing-instruction('x')
+0	text('x') ]!=1not(5. 
+0	string( foo:: ] comment()5.div
+0	#a:*5. 1.5substring(a,1)
+0	a:foo() #text('x') 
+0	processing-instruction()comment()lang() 
+0	, a:bb
+0	key('a','b')1 
+0	! text()
+1	anda:foo()
+0	foo:: child::sum(a) 'open] processing-instruction() 
+0	foo() id('x')and true()
+0	@asubstring(a,1) )id('x') concat( 
+0	1 ]$x 
+0	a ,
+0	!substring(a)text()
+0	id('x') processing-instruction('x')comment()b 
+0	text('x') *text() 
+0	'open true() //
+0	,text()<= name(a,b)mod't' 
+0	'open'open<=
+0	( mod
+0	#/key('a','b')a:foo() 
+0	child::count((a:b "s"sum(a)
+0	document('x')position() .. [ 1.51.5
+0	@ substring(a)1.5
+0	!= $xfunction-available('x') if div
+0	substring(a)andlang()$x  
+0	mod ="s"text()
+0	substring(a)5. 
+0	.5#!= 
+0	foo()@name(a,b)11.5
+0	'openstring(5.a:foo()a:*comment()
+0	comment()node() |
+0	$x  #comment()//1.5
+0	't'substring(a,1).5| concat(
+0	.'t' last() *@
+0	if function-available('x') btrue() mod foo::
+0	1substring(a,1) div@ 
+0	text('x')/and<count(if
+0	substring(a,1)id('x') =
+0	substring(a,1)(@a != position()
+0	foo::ancestor::[a] .5 processing-instruction()document('x')
+0	id('x')+ortext()
+0	substring(a,1)foo()]+, 
+0	text('x') ormod.count(
+0	 < 
+0	* substring(a),< concat( 5.
+1	b   
+0	1.5,foo::=
+0	$a:blast()1
+0	substring(a) position()ancestor::
+0	bname(a,b) //<=) 
+0	true()sum(a)$x)node() 
+0	@ #modcomment()  .5
+0	document('x')<= 
+0	1 ) $x !
+0	a a:foo()@afoo()
+0	true()count(document('x') 
+0	document('x')and*string(name(a,b) 
+0	*b current()
+0	-"s" != <if
+0	foo::..!=-
+0	substring(a,1)true() current() 
+0	processing-instruction('x')current() != 
+0	concat(<=substring(a,1)
+0	*!=current()lang()1.5@a
+0	<[a] 
+0	1.5 not(if
+0	comment()and 
+0	andposition() < sum(a)current() ,
+0	aornode()$a:b position() 
+0	text() "s"function-available('x') ,| node() 
+0	string( string(a
+0	concat( "s"last()string(
+0	, [b.5
+0	$x key('a','b')5. sum(a) "s" $x
+0	<= text('x')substring(a)child::
+0	if =  .5"s"document('x') 
+0	# @a@
+0	.5string(1.5:: last()
+0	@.mod1.5-
+0	,[a]
+0	string( a:bcount(, )'t' 
+0	foo()::substring(a,1)[a]
+0	child::/ //child::
+0	foo::.. [1]
+0	string(substring(a)substring(a)[1]
+0	processing-instruction()name(a,b)string( 
+1	ifa:b
+0	$x generate-id() 
+0	.5 current()5.|
+0	processing-instruction('x')document('x')
+0	foo::function-available('x') 
+0	substring(a,1)count(<child:: (( 
+0	document('x') [1]
+0	if= lang()
+0	node()comment() ]generate-id()foo::, 
+0	$a:b id('x') name(a,b) !=-$x
+0	document('x')<=div
+0	! position() 't'15.
+0	function-available('x') a:bfunction-available('x')<
+0	!= , :: 
+0	(a 
+0	b "s" 't' 
+0	[substring(a,1)a$xsubstring(a)
+0	+ processing-instruction()
+0	ancestor::1foo() 
+0	function-available('x')1.5mod
+0	function-available('x')@aand
+0	,[a]last() <
+0	@a:: 
+0	a substring(a) $x..
+0	[1] node()( 
+0	't''t'*< -foo::
+0	,node() 
+0	[1]position()comment()- / not(
+0	"s"count('opena:* ancestor::generate-id()
+0	= ]/current() <=@a
+0	1.5substring(a)foo:: 
+0	* /ifsubstring(a) or 
+1	mod+ and.
+1	processing-instruction('x')<a:b
+0	bsum(a)@ 
+0	<=1
+0	foo()text('x')name(a,b) not(
+0	child:: |
+0	last()string(   't'"s"true()
+0	a:*+ 
+0	1.5 ]foo() name(a,b)foo::generate-id()
+0	foo()+processing-instruction('x')
+0	$a:b(processing-instruction()a:* foo:: 
+0	amod <!= 
+0	name(a,b)foo()< 
+0	a:b node()position() node() !node() 
+0	=- child:: a , 
+0	true()substring(a,1) [1] 
+0	foo() - id('x'),
+0	@aa:foo() $a:bname(a,b) 
+0	position()) [a]
+0	count(<=#string() text()
+0	[a]substring(a,1)node()generate-id() 
+0	[<
+0	foo:: $xnode()comment()count( 
+0	, )last() <=
+0	[1] or concat(//processing-instruction()
+0	key('a','b')or1.5 1]
+0	a:foo() |divnode()<$x 
+0	+[ 
+0	sum(a)ordiv| concat( last()
+0	foo()count(('open. $x
+0	position() @a substring(a,1)(mod
+0	last()a / 
+0	substring(a,1) name(a,b)+$x
+0	1-
+0	mod/
+0	..last(),document('x')'open 
+0	<id('x') 
+0	document('x')$x[a]] comment()
+0	< ]*substring(a,1) * a:* 
+0	position()// * a:*
+0	@ last()orname(a,b) |node()
+0	+and[ substring(a,1)"s"current()
+0	)..//
+0	function-available('x')orprocessing-instruction() function-available('x')processing-instruction() or
+0	.. ..key('a','b') ]
+0	or generate-id()a:foo()*
+0	!/divcount(/ count( 
+0	ancestor:: 'opensubstring(a) string( 
+0	(1document('x')!=,$a:b
+0	sum(a) count(* 
+0	1moddiv 
+0	,  not(1 text() 
+0	processing-instruction()b [a]
+0	lang()a:foo()(
+0	b![1] 
+0	)a:*ortext() + 
+0	name(a,b)1.5document('x')
+0	@not(, true() current()
+0	id('x')#
+0	generate-id()b
+0	]ancestor::@document('x')
+0	name(a,b) text()child:: position() 
+0	, generate-id()
+0	div count( ].'open
+0	5.ancestor::'t' function-available('x') $a:b* 
+0	!5.
+0	processing-instruction('x')text('x')
+0	] * 
+0	lang()!
+0	if 'open.5 lang() (
+0	..5 5.
+0	.. ]not(mod sum(a)
+0	position() 'open
+0	1] or<div
+0	][1]
+0	diva:*string( 5.
+0	key('a','b') key('a','b'):: a:bstring(
+0	document('x')!processing-instruction('x')name(a,b) ]@ 
+0	|and 1
+0	//..| + *5. 
+0	b@
+0	::=ancestor:: count( ancestor::#
+0	div5. text('x') [a] 
+0	a:foo()::.5@a::[
+0	.5 key('a','b')..a:b1.5foo::
+0	'open processing-instruction('x')
+0	foo() ..generate-id() text()/ 
+0	modancestor::key('a','b')
+0	. sum(a)+ 
+0	key('a','b') last() // id('x')'open
+0	#processing-instruction('x')[1]'t' 1 ) 
+0	and[.* <=text('x')
+0	text()ancestor::::div5. 
+1	generate-id()+ generate-id()
+0	concat(@atext() name(a,b) 
+0	+count(name(a,b),
+0	ifposition() ancestor::processing-instruction()ancestor::
+0	( a:foo()child::foo()
+0	[1]id('x') comment()
+0	foo::concat( 
+0	lang() , * |key('a','b')
+0	, key('a','b')#
+0	a:b id('x')concat(b.5/
+0	band*# 
+0	or !=$a:bnode() 
+0	::count(
+0	last() key('a','b')
+0	key('a','b')/'open[a:*
+0	function-available('x')1 = 
+0	node()true()
+0	node()* 
+0	't' *<= concat(
+0	id('x')= last()div 
+0	ancestor::[a] ]
+0	a:* 1 a:*
+0	foo::node() //<=
+0	(a:b @and
+0	name(a,b).5lang() 
+0	text('x')not( generate-id() < "s"child::
+0	..[[a] @
+0	< child::
+0	child::text('x')mod::ancestor:: 
+0	key('a','b')processing-instruction() name(a,b) !=
+0	ordocument('x')1.5
+0	current()comment()$a:b @a
+0	<=+ foo::not(lang()
+0	substring(a) @function-available('x')count( processing-instruction('x')function-available('x') 
+0	processing-instruction() text('x') 
+0	$a:ba:*1
+0	]'openif
+0	<= <#'t')
+0	anda:foo() a processing-instruction('x') key('a','b')$x 
+0	!=ancestor::[ # < 
+0	a:*a
+0	/function-available('x')
+0	* ) [a]
+0	)lang()key('a','b')
+0	bsubstring(a,1) 't' 
+0	.. child::
+0	a:*(string( a:bsubstring(a,1)
+0	a:bdocument('x')/ $xa:*
+0	"s" /if
+0	1|foo()b [a]function-available('x')
+0	or! if+ substring(a,1)b
+0	..a:*
+0	$xnode()@a
+0	sum(a).5-
+0	<=node()// and a:*'t'
+0	ancestor::position(). ] ::
+0	child:://| a:foo()if 
+0	#or1 )
+0	foo::) = 
+0	concat(5.
+0	@generate-id()"s"key('a','b')= 
+0	foo::child::mod true()$x
+0	1 function-available('x').. ! document('x')
+0	ancestor::@a not(!= )
+0	( a:b.$x$a:b) 
+0	5.foo::
+0	foo()not(* ancestor::
+0	document('x')concat(-
+0	processing-instruction() true() 
+0	count(substring(a,1)$x
+0	/'t' 
+0	1amod't'
+0	* substring(a) [
+0	'open [
+0	true() text('x') b+
+0	id('x')<=[1]
+0	text('x')key('a','b')mod 
+0	"s"# last() 
+0	.5.5 a:b-document('x')processing-instruction()
+0	foo::last() 
+0	[a] function-available('x')position()=count( /
+0	string( sum(a)< 
+0	't' substring(a,1),@
+0	node()true()5. :: 
+0	,1
+0	![a]
+0	a:*foo:: [1]
+0	$a:b"s"]lang()
+0	#foo()key('a','b')<
+0	@a a:* 5.last()sum(a)
+0	::aposition()ancestor::
+0	div !=,
+0	text('x')current() key('a','b') id('x') 1.5
+0	<=a:b position()text('x')generate-id() 
+0	[a]5. comment()comment()
+0	sum(a) (
+0	!= [1] |
+0	, if
+0	#document('x')[a],string(
+0	if::#a:*] substring(a)
+0	+- divancestor:: a[a] 
+0	<]
+0	mod@atrue() 
+0	id('x')<= true()|::
+0	1.5 name(a,b)//
+0	5..5 [a]'open function-available('x')
+0	count(ancestor::function-available('x')key('a','b')// ancestor::
+0	or#1key('a','b') last()document('x') 
+0	* 1.5lang()document('x')last()current()
+0	- <=
+0	@.5 $a:b[1]
+0	[+5. 't' 1.5
+0	b processing-instruction()[a]$x true()
+0	..generate-id() [1] 
+0	function-available('x')text()if and position()
+0	'openkey('a','b') 
+0	key('a','b')]
+0	count(/
+0	if!= processing-instruction()modcount( 
+0	| function-available('x')1
+0	[a]* 
+0	text() 'open 
+0	true() document('x') position()text()processing-instruction()
+0	) substring(a)
+0	orand key('a','b')
+0	#sum(a)mod .- //
+0	key('a','b')mod node() ancestor::
+0	=lang()
+0	[name(a,b)'t' 
+0	@anode()1foo::'t'div
+0	#moddiv5.substring(a) a:foo()
+0	lang() !=text('x')substring(a)..
+0	processing-instruction('x') text('x')5.
+0	5. string(
+0	) // !5.div ,
+0	@ last() ] substring(a,1) concat( )
+0	[a]node()
+0	-comment(),// 
+0	processing-instruction() |$xsubstring(a,1) mod 
+0	a:foo()//=//
+0	<= a:foo(), substring(a,1) .5key('a','b')
+0	child::::sum(a)document('x')foo()not(
+0	[a]processing-instruction('x')!=sum(a) 
+0	processing-instruction('x')modlast()1 1.5b 
+0	a:*<id('x') substring(a,1) 
+0	count(foo::comment()
+0	| .5.5substring(a) text()foo::
+0	"s" //a:foo()#modfoo:: 
+0	[1]child::ancestor::1
+0	#andcount( ::generate-id() last()
+0	string( 
+1	5.=- 1.5
+0	1sum(a) comment()-a . 
+0	, =processing-instruction('x')sum(a)[1]
+0	"s"key('a','b')@ sum(a)[1]
+0	<=name(a,b)
+0	) if[1] @lang()"s" 
+0	'open'open id('x') .5$x[a]
+0	[1]string(
+0	not(text()sum(a)
+0	.5substring(a,1)'openfoo() ancestor::
+0	node()lang()
+0	id('x')and<::string(
+0	text()comment()mod<= text('x') 
+0	=* 
+1	mod. 
+0	/!):: 
+0	function-available('x')processing-instruction()< current() processing-instruction('x')
+0	child::count(string( id('x') . * 
+0	$a:bcomment()sum(a) processing-instruction() andgenerate-id()
+0	..'t' *concat(5./
+0	divsubstring(a))|   
+0	'open // [a]"s"!=
+0	//* .'opennode()-
+0	count( foo::.. ] ,
+0	substring(a,1)substring(a)|substring(a)$x # 
+0	sum(a) [1],
+0	sum(a) ! function-available('x')<=
+0	!<= node()bgenerate-id()a:foo()
+0	+ processing-instruction('x')
+0	and < 
+0	@<#
+0	processing-instruction('x'))ancestor:: foo()function-available('x')
+0	(.ifif processing-instruction('x')lang()
+0	id('x') processing-instruction('x')foo:: "s"
+0	function-available('x') ]orfoo::<
+0	generate-id()or-+child::
+0	substring(a,1) 'open#.. <=::
+0	)$x=@if
+0	ancestor::!= 'open foo::a
+0	@a child::text()<last()..
+0	function-available('x')] 
+0	't' text() or!=comment()1.5
+0	id('x')substring(a) ]@a
+0	and"s"position()-//.5
+0	or=$a:bcomment()
+0	substring(a,1) @a
+0	't' !=id('x')not(..div
+0	/ :: processing-instruction()
+0	@a a:b1 ..processing-instruction('x')
+0	comment()// # div 
+0	'openancestor::not(, 
+0	processing-instruction('x')a:foo().5 
+0	* document('x') [a] text('x')a $x
+0	string( )position()diva:b//
+0	comment() |
+0	@adiv comment() 
+0	b [1]not( 
+0	name(a,b)or])( text('x') 
+0	5.current()foo::(
+0	comment()'open
+0	name(a,b)name(a,b)]document('x')
+0	name(a,b) $x.5
+0	a:* |substring(a,1) comment()
+0	concat(a a processing-instruction('x') 
+0	)a:b]div 
+0	lang()last()id('x')substring(a,1)string( 
+0	string(position()/if..
+0	.5 foo() 
+0	ancestor:: modnot(foo::a[a]
+0	//'open.5
+0	 key('a','b') 1 [a] a:foo() / 
+0	a:*moddocument('x')
+0	$a:b @a foo(), 
+0	name(a,b) [ <= +node() or 
+0	't'$xb text() ] 
+0	! a:foo()'t'=@
+0	!1
+0	key('a','b')not(document('x') .5 <=ancestor::
+0	/..div@concat(
+0	"s"text('x')<lang()substring(a) .5 
+0	id('x') node() or
+0	::function-available('x')$xlast()
+0	a:foo()processing-instruction()document('x') "s" a:*
+0	<"s"
+0	a:foo()'openb *
+0	1!=
+0	(processing-instruction('x')::ancestor:: 
+0	current()<foo:: != 
+0	foo::'open key('a','b')lang() ..
+0	current()string(5. 
+0	ornode()!=
+0	"s"1.5 processing-instruction()$a:b
+0	[a]a
+0	[document('x'):: id('x')
+0	child::a:b [foo() true() text('x') 
+0	name(a,b)[
+1	-$x   
+0	! concat( 't'@name(a,b) 
+0	text('x') key('a','b')count(key('a','b')node()
+0	document('x')-@
+0	=a:foo(). generate-id()modname(a,b)
+0	:: "s"
+0	anda:foo() foo::[1].5key('a','b')
+0	key('a','b')$a:b .5true() comment()
+0	,[sum(a)[ |generate-id()
+0	ifsubstring(a) 
+0	/-a current()processing-instruction()
+0	text() substring(a,1)
+0	] b]
+0	( ::@a 
+0	<=a:bnode()node() concat(mod 
+0	text('x').!=not( 
+0	['t'5. processing-instruction() .
+0	'open , id('x')substring(a,1)]|
+0	#concat(]
+0	string("s"1$xprocessing-instruction() node() 
+0	!=a:* 'open function-available('x')text('x') 
+0	@<!/<= 
+0	]div a:b!foo::@ 
+1	1.5 < last() 
+0	not(not( b 
+0	'open/not(
+0	!function-available('x')
+1	sum(a) 
+0	key('a','b') (@a @ 
+0	|if a:b#mod last()
+0	#concat( !=<= orname(a,b) 
+0	't' lang() count(and ancestor::
+0	document('x')(true()child::string( div
+0	@akey('a','b')function-available('x')
+0	@a text() 
+0	::. 
+0	$a:b"s"last()b .5
+0	// !!= comment()document('x') true()
+0	andfunction-available('x')'t'node() 
+0	node()processing-instruction() 't' 
+0	1.5a:foo()
+0	'open| 
+0	.5ancestor::[1] mod@
+0	@<@a [ -@a
+0	text('x')@amodid('x')
+0	 , count(
+0	//,5. 
+0	"s"'t' true() [
+0	string(document('x')name(a,b) key('a','b').. 
+0	1@= comment()
+0	// !$xlang()
+0	aid('x')
+0	last()function-available('x') [1]sum(a) ::child::
+0	] "s"concat( $x!
+0	ancestor:: != 
+0	'open-processing-instruction('x')[
+0	key('a','b')ancestor:: position()
+0	concat( + [ mod
+0	()generate-id() foo::@
+0	[a]"s"substring(a)a:*[1]
+0	true()@ not(
+0	#last() key('a','b')<=
+0	!=div 
+0	/foo:: name(a,b)position() 
+0	1 @/id('x')
+0	substring(a,1)last()=document('x')"s" 
+0	position() | * last()
+0	b key('a','b')1.5. 
+0	@ @asum(a)
+0	substring(a,1) b string(id('x') 
+0	=a:* 
+0	foo::and]# 
+0	+ .. 
+0	-|
+0	1 key('a','b')processing-instruction()::
+0	true()|id('x')modlast()
+0	@ <  current()child:: 
+0	.5document('x')a:foo()a"s" 
+0	! substring(a)
+0	)$x[a]'openancestor:: 
+0	1 't' processing-instruction('x')$a:b
+0	function-available('x')/ 
+0	[[ [a]'t'text('x')and
+0	key('a','b')/ancestor:: lang()function-available('x') !=
+0	ancestor::substring(a,1)
+0	name(a,b)concat(<=ancestor::
+0	(processing-instruction('x') .. 't'::not(
+0	generate-id()sum(a) -1 
+0	id('x')foo:: /*last() 
+0	sum(a)foo::( comment()
+0	[a] =text()mod child::function-available('x')
+0	position()[a] sum(a)
+0	a:foo() .5"s"
+0	count(  @ + .5
+0	string( $x
+0	[a] generate-id() 
+0	+'open)key('a','b')1.5 
+0	| 1't'name(a,b) 1.5
+0	<]id('x')
+0	ancestor::position() "s" 
+0	+[a]
+0	sum(a)1.5or 't'b[
+0	/ 5.foo()position() foo:: concat( 
+0	- <= foo::
+0	mod't' text('x') processing-instruction()#comment()
+0	//substring(a)
+0	document('x') |foo()
+0	...5
+0	'opena:b
+0	position()..]* 
+0	b"s".5 @aand 
+0	<  foo::$a:b
+0	=1.5foo:: count(1.5//
+0	a:*string(ba:b| |
+0	[a]<=name(a,b) 
+0	:: a:foo()id('x')last()-or
+0	  node()) id('x') 
+0	[1]!<= string(
+0	comment() generate-id()
+1	processing-instruction('x')+mod
+0	a:foo()name(a,b)::
+0	mod=
+0	$a:b a:bposition() position()function-available('x')
+0	! /=//function-available('x')
+0	foo::[a]1.5 .count( 
+0	,.5 //sum(a) <=
+0	[document('x')mod 
+0	substring(a) substring(a,1)
+0	.. text() .5 
+0	/)
+0	or text()
+0	.5 or#
+0	concat(+'t'
+0	name(a,b) ]foo()sum(a) current() 
+0	!= child:: <='openfoo()
+0	not([1] [1]a<a:foo()
+0	[1] generate-id()comment()position()
+0	[1]]@count( <= a:foo() 
+0	+count(count(a:foo() .. 
+0	 divlast()
+0	) sum(a).
+0	[a] generate-id()document('x')count( id('x')concat( 
+0	]name(a,b)foo::count(
+0	a:bid('x') ancestor:: 
+0	@a substring(a)1 current()- 
+0	document('x')name(a,b)concat(
+0	"s"1div.5 ,
+0	.5 position()
+0	.5processing-instruction() a:b 
+0	foo::a:*lang() ]string( 1.5
+0	)lang() )a:b@ last() 
+0	!=ifsubstring(a) 
+0	't')text('x') current() 
+0	<= processing-instruction() )a:foo()( 
+0	=  foo() 
+0	[a]!=b)
+1	//div 
+0	.. < - ! 
+0	current()foo:: bancestor::(lang() 
+0	comment() key('a','b')
+0	]'open 
+0	foo:: a:foo() a:*] comment()
+0	$xkey('a','b')! +
+0	aancestor::text('x')
+0	// function-available('x')[a]
+0	.5text('x')'t' substring(a) 
+0	concat(. @a
+0	[1] substring(a)
+0	..and+
+0	processing-instruction('x')true()[a] text('x').<= 
+0	.anode() 
+0	-5.,asum(a)
+0	processing-instruction() node()-
+0	string(name(a,b) [1]count( 
+0	a:foo()true()1.5'opentext() 
+0	5. function-available('x') div id('x')count(
+0	child::generate-id()sum(a) text('x') $x
+0	$x|.5 $xa:b
+0	a:foo()@a.substring(a,1)comment()
+0	a:bkey('a','b') [a]!=lang() 
+0	bfoo::,
+0	child:: //a:*a:* .. node() 
+0	foo::lang()foo()processing-instruction('x')string(
+0	current()or@$x
+0	+ .. ( a:foo()
+0	name(a,b) generate-id() <(
+0	::=5.count([a]
+0	't',.5current()
+0	!sum(a)ancestor::)
+0	1.5::|1
+0	1substring(a,1)#/comment() a:b
+0	$a:bancestor::document('x')not(+ .
+0	orfunction-available('x')'t' (not(
+0	a:foo()# id('x')
+0	true()last() @ 
+0	5.[ a:* [1]a:* 
+0	and $x|<[a] 
+0	+] child::andstring( 'open
+0	div function-available('x')id('x') 1.5::child::
+0	)a 
+0	node()'t'+ last() , .5
+0	5.sum(a) substring(a)
+0	text('x') processing-instruction()text('x')comment()
+0	+1function-available('x')sum(a)function-available('x')
+0	div + [a]1
+0	::'t'.5
+0	generate-id() substring(a,1) + 't'a:bsum(a)
+0	::last()current() 
+0	..sum(a) foo() 1
+0	count( 't' ::
+0	!=#andlang()
+0	[a]$xlang() //
+0	=#last()#
+0	]comment()5. 
+0	,-if 
+0	sum(a)id('x') )
+0	$a:bgenerate-id() foo() not(concat(
+0	[1]a:b 
+0	a a node()
+0	a:foo()lang() . 
+0	+] if -function-available('x') :: 
+0	generate-id()processing-instruction('x')if @akey('a','b')and 
+0	$a:b]
+0	[a]comment() 
+0	substring(a,1)not( foo::not( )id('x')
+0	oror"s" 
+0	= )
+0	't' foo()foo::b ..
+0	[a]string(substring(a)lang()
+0	//1 ['t'
+0	comment() text()comment()
+0	@a position()< 
+0	// ) 1.5
+0	@a't' [a]generate-id() 
+0	1.5 <position() a:b 
+0	count(string( = [a]
+0	'open1//true()a:foo() 
+0	a:* |id('x') if 
+0	substring(a)lang()concat( 
+0	substring(a,1)comment()
+0	last() ] 'opensum(a) [1 
+0	ifb::processing-instruction() a1.5 
+0	)]
+0	!= a:* 
+0	.5.5
+0	child::comment() @ $xa:*
+0	[1]if@concat(processing-instruction()lang() 
+0	@'open,a:foo()
+0	sum(a)child:: ) @ #
+0	1.5true()

@@ -2,7 +2,7 @@
 name = "fakt-core"
 description = "Core logic of fakt-utils: open, summarize, validate, convert and save e-invoices."
 # The product version: the Java app's number, shown with an R in front (R2.4.9).
-version = "2.4.9-RC2"
+version = "2.4.9"
 edition.workspace = true
 license.workspace = true
 
@@ -21,12 +21,12 @@ helger-pdflayout.workspace = true
 java-compat.workspace = true
 roxmltree.workspace = true
 lopdf.workspace = true
-encoding_rs = "0.8"
 regex.workspace = true
 flate2 = "1"
 same-file = "1"
 tempfile = "3"
 ureq.workspace = true
 rustls.workspace = true
+webpki-roots.workspace = true
 fakt-xpath.workspace = true
 fakt-xsd.workspace = true

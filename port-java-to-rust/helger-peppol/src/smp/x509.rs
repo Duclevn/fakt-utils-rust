@@ -65,6 +65,11 @@ const RFC2253_KEYWORDS: &[(&str, &str)] = &[
     ("0.9.2342.19200300.100.1.1", "UID"),
 ];
 
+pub const OID_KEY_USAGE: &str = "2.5.29.15";
+pub const OID_BASIC_CONSTRAINTS: &str = "2.5.29.19";
+pub const OID_SUBJECT_KEY_ID: &str = "2.5.29.14";
+pub const OID_AUTHORITY_KEY_ID: &str = "2.5.29.35";
+pub const OID_ISSUING_DISTRIBUTION_POINT: &str = "2.5.29.28";
 pub const OID_CRL_DISTRIBUTION_POINTS: &str = "2.5.29.31";
 pub const OID_AUTHORITY_INFO_ACCESS: &str = "1.3.6.1.5.5.7.1.1";
 pub const OID_OCSP: &str = "1.3.6.1.5.5.7.48.1";
@@ -83,6 +88,56 @@ const HANDLED_CRITICAL: &[&str] = &[
     "2.5.29.36", // policy constraints
     "2.5.29.54", // inhibit any policy
 ];
+
+/// The nine revocation reasons of `ReasonFlags`, bit 0 first.
+pub type Reasons = [bool; 9];
+
+/// A `GeneralName`, in the form its `equals` compares.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GeneralName {
+    Directory(String),
+    Uri(String),
+    Other(u8, Vec<u8>),
+}
+
+/// A `DistributionPoint` of a certificate.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DistributionPoint {
+    pub full_name: Option<Vec<GeneralName>>,
+    /// The canonical RDN of a name relative to the CRL issuer.
+    pub relative_name: Option<String>,
+    pub reasons: Option<Reasons>,
+    pub crl_issuer: Option<Vec<GeneralName>>,
+}
+
+/// The issuing distribution point of a CRL.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct IssuingDistributionPoint {
+    pub full_name: Option<Vec<GeneralName>>,
+    pub relative_name: Option<String>,
+    pub reasons: Option<Reasons>,
+    pub only_user_certs: bool,
+    pub only_ca_certs: bool,
+    pub only_attribute_certs: bool,
+    pub indirect: bool,
+}
+
+/// A public key as a SubjectPublicKeyInfo gives it.
+#[derive(Debug, Clone, Copy)]
+pub struct PublicKey<'a> {
+    pub params: Option<Tlv<'a>>,
+    pub key: &'a [u8],
+}
+
+impl<'a> PublicKey<'a> {
+    /// The key of a DER SubjectPublicKeyInfo.
+    pub fn parse(spki: &'a [u8]) -> Option<PublicKey<'a>> {
+        let mut s = der::read(spki)?.0.children();
+        let mut algorithm = s.expect(der::SEQUENCE)?.children();
+        algorithm.expect(der::OID)?;
+        Some(PublicKey { params: algorithm.next(), key: der::bit_string(s.expect(der::BIT_STRING)?.value)? })
+    }
+}
 
 /// One extension.
 #[derive(Debug, Clone)]
@@ -235,29 +290,52 @@ impl<'a> Certificate<'a> {
         self.extensions.iter().any(|e| e.critical && !HANDLED_CRITICAL.contains(&e.oid.as_str()))
     }
 
-    /// The URIs of the CRL distribution points.
-    pub fn crl_distribution_points(&self) -> Vec<String> {
+    /// `CRLDistributionPointsExtension`: the distribution points; `None` where there is no such extension or it does
+    /// not decode.
+    pub fn distribution_points(&self) -> Option<Vec<DistributionPoint>> {
+        let (seq, _) = der::read(self.extension(OID_CRL_DISTRIBUTION_POINTS)?.value)?;
         let mut out = Vec::new();
-        let Some(ext) = self.extension(OID_CRL_DISTRIBUTION_POINTS) else { return out };
-        let Some((seq, _)) = der::read(ext.value) else { return out };
         let mut points = seq.children();
         while let Some(point) = points.next() {
+            let mut p = DistributionPoint::default();
             let mut fields = point.children();
             while let Some(field) = fields.next() {
-                // distributionPoint [0] { fullName [0] GeneralNames }
-                if field.tag != 0xA0 {
-                    continue;
-                }
-                let Some(full) = field.children().next().filter(|f| f.tag == 0xA0) else { continue };
-                let mut names = full.children();
-                while let Some(name) = names.next() {
-                    if name.tag == 0x86 {
-                        out.push(String::from_utf8_lossy(name.value).into_owned());
-                    }
+                match field.context()? {
+                    0 => (p.full_name, p.relative_name) = distribution_point_name(&field)?,
+                    1 => p.reasons = Some(reasons(field.value)),
+                    2 => p.crl_issuer = Some(general_names(&field)),
+                    _ => return None,
                 }
             }
+            out.push(p);
         }
-        out
+        Some(out)
+    }
+
+    pub fn public_key(&self) -> PublicKey<'a> {
+        PublicKey { params: self.key_params, key: self.key }
+    }
+
+    /// The key usage bit; `None` where the certificate has no key usage.
+    pub fn key_usage(&self, bit: usize) -> Option<bool> {
+        let (bits, _) = der::read(self.extension(OID_KEY_USAGE)?.value)?;
+        Some(bit_flag(bits.value, bit))
+    }
+
+    /// `getBasicConstraints () != -1`.
+    pub fn is_ca(&self) -> bool {
+        self.extension(OID_BASIC_CONSTRAINTS)
+            .and_then(|e| der::read(e.value))
+            .and_then(|(seq, _)| seq.children().optional(der::BOOLEAN))
+            .is_some_and(|b| b.value.first().is_some_and(|&v| v != 0))
+    }
+
+    pub fn subject_key_id(&self) -> Option<&'a [u8]> {
+        der::read(self.extension(OID_SUBJECT_KEY_ID)?.value).map(|(id, _)| id.value)
+    }
+
+    pub fn authority_key_id(&self) -> Option<&'a [u8]> {
+        key_id(self.extension(OID_AUTHORITY_KEY_ID)?.value)
     }
 
     /// The OCSP responder URIs of the authority information access.
@@ -292,7 +370,7 @@ impl<'a> Certificate<'a> {
     }
 
     /// Whether this certificate's signature verifies with the issuer's key.
-    pub fn is_signed_by(&self, issuer: &Certificate) -> bool {
+    pub fn is_signed_by(&self, issuer: &PublicKey) -> bool {
         verify_signature(&self.signature_oid, self.signature_params, issuer, self.tbs, self.signature)
     }
 }
@@ -305,8 +383,15 @@ fn algorithm<'a>(tlv: &Tlv<'a>) -> Option<(String, Option<&'a [u8]>)> {
 }
 
 /// Verifies a signature made with an X.509 signature algorithm.
-pub fn verify_signature(signature_oid: &str, params: Option<&[u8]>, signer: &Certificate, message: &[u8], signature: &[u8]) -> bool {
+pub fn verify_signature(signature_oid: &str, params: Option<&[u8]>, signer: &PublicKey, message: &[u8], signature: &[u8]) -> bool {
+    use super::rsa::{self, Hash};
     use ring::signature as s;
+    let small_rsa = der::read(signer.key).and_then(|(seq, _)| seq.children().optional(der::INTEGER)).is_some_and(|n| der::integer_bit_length(n.value) < 2048);
+    match signature_oid {
+        "1.2.840.113549.1.1.14" => return rsa::verify_pkcs1(signer.key, Hash::Sha224, message, signature),
+        "1.2.840.113549.1.1.12" if small_rsa => return rsa::verify_pkcs1(signer.key, Hash::Sha384, message, signature),
+        _ => {}
+    }
     let alg: &dyn s::VerificationAlgorithm = match signature_oid {
         "1.2.840.113549.1.1.5" => &s::RSA_PKCS1_1024_8192_SHA1_FOR_LEGACY_USE_ONLY,
         "1.2.840.113549.1.1.11" => &s::RSA_PKCS1_1024_8192_SHA256_FOR_LEGACY_USE_ONLY,
@@ -319,7 +404,7 @@ pub fn verify_signature(signature_oid: &str, params: Option<&[u8]>, signer: &Cer
             _ => return false,
         },
         "1.2.840.10045.4.3.2" | "1.2.840.10045.4.3.3" => {
-            let curve = signer.key_params.filter(|p| p.tag == der::OID).map(|p| der::oid_string(p.value));
+            let curve = signer.params.filter(|p| p.tag == der::OID).map(|p| der::oid_string(p.value));
             match (curve.as_deref(), signature_oid) {
                 (Some("1.2.840.10045.3.1.7"), "1.2.840.10045.4.3.2") => &s::ECDSA_P256_SHA256_ASN1,
                 (Some("1.2.840.10045.3.1.7"), _) => &s::ECDSA_P256_SHA384_ASN1,
@@ -457,11 +542,77 @@ pub fn same_name(a: &[u8], b: &[u8]) -> bool {
     a == b || canonical_name(a) == canonical_name(b)
 }
 
+/// The bit of a BIT STRING's content.
+fn bit_flag(value: &[u8], bit: usize) -> bool {
+    value.get(1 + bit / 8).is_some_and(|b| b & (0x80 >> (bit % 8)) != 0)
+}
+
+fn reasons(value: &[u8]) -> Reasons {
+    std::array::from_fn(|i| bit_flag(value, i))
+}
+
+/// The key identifier of an AuthorityKeyIdentifier.
+fn key_id(extension: &[u8]) -> Option<&[u8]> {
+    der::read(extension)?.0.children().optional(0x80).map(|id| id.value)
+}
+
+fn general_names<'a>(names: &Tlv<'a>) -> Vec<GeneralName> {
+    let mut out = Vec::new();
+    let mut list = names.children();
+    while let Some(name) = list.next() {
+        out.push(match name.tag {
+            0xA4 => GeneralName::Directory(canonical_name(name.value)),
+            0x86 => GeneralName::Uri(String::from_utf8_lossy(name.value).trim().to_string()),
+            tag => GeneralName::Other(tag, name.value.to_vec()),
+        });
+    }
+    out
+}
+
+/// A `DistributionPointName`: the full name, or the one relative to the CRL issuer.
+#[allow(clippy::type_complexity)]
+fn distribution_point_name(field: &Tlv) -> Option<(Option<Vec<GeneralName>>, Option<String>)> {
+    let name = field.children().next()?;
+    match name.context()? {
+        0 => Some((Some(general_names(&name)), None)),
+        1 => {
+            // The RDN as a name of its own, so that it can be put before the issuer's name.
+            let rdn = der::write(der::SEQUENCE, &der::write(0x31, name.value));
+            Some((None, Some(canonical_name(&rdn))))
+        }
+        _ => None,
+    }
+}
+
+/// `DistributionPointFetcher.getFullNames`: the relative name below the issuer. RFC 2253 writes the last RDN first.
+pub fn relative_to(issuer: &[u8], rdn: &str) -> Vec<GeneralName> {
+    let name = canonical_name(issuer);
+    vec![GeneralName::Directory(if name.is_empty() { rdn.to_string() } else { format!("{rdn},{name}") })]
+}
+
+impl GeneralName {
+    /// `equals`: `URIName` compares as `java.net.URI`, with scheme and host in any case.
+    pub fn same(&self, other: &GeneralName) -> bool {
+        match (self, other) {
+            (GeneralName::Uri(a), GeneralName::Uri(b)) => uri_key(a) == uri_key(b),
+            _ => self == other,
+        }
+    }
+}
+
+fn uri_key(uri: &str) -> String {
+    let start = uri.find("://").map_or(0, |i| i + 3);
+    let end = uri[start..].find(['/', '?', '#']).map_or(uri.len(), |i| start + i);
+    uri[..end].to_ascii_lowercase() + &uri[end..]
+}
+
 /// One revoked entry of a CRL.
 #[derive(Debug, Clone)]
 pub struct RevokedEntry<'a> {
     pub serial: &'a [u8],
     pub revoked_at: SystemTime,
+    /// Whether it has a critical extension the JDK does not process.
+    pub unhandled_critical: bool,
 }
 
 /// A parsed CRL.
@@ -476,6 +627,8 @@ pub struct Crl<'a> {
     pub next_update: Option<SystemTime>,
     pub revoked: Vec<RevokedEntry<'a>>,
     pub has_unhandled_critical_extension: bool,
+    pub issuing_point: Option<IssuingDistributionPoint>,
+    pub authority_key_id: Option<&'a [u8]>,
 }
 
 impl<'a> Crl<'a> {
@@ -503,15 +656,26 @@ impl<'a> Crl<'a> {
                 let mut e = entry.children();
                 let serial = e.expect(der::INTEGER)?.value;
                 let revoked_at = der::time(&e.next()?)?;
-                if let Some(exts) = e.optional(der::SEQUENCE) {
-                    unhandled |= critical_unknown(&exts, &["2.5.29.21", "2.5.29.24", "2.5.29.29"]);
-                }
-                revoked.push(RevokedEntry { serial, revoked_at });
+                let unhandled_critical = e.optional(der::SEQUENCE).is_some_and(|x| critical_unknown(&x, &["2.5.29.21", "2.5.29.29"]));
+                revoked.push(RevokedEntry { serial, revoked_at, unhandled_critical });
             }
         }
-        if let Some(exts) = t.optional(0xA0) {
-            if let Some(seq) = exts.children().expect(der::SEQUENCE) {
-                unhandled |= critical_unknown(&seq, &["2.5.29.20", "2.5.29.35", "2.5.29.28", "2.5.29.27", "2.5.29.46"]);
+        let mut issuing_point = None;
+        let mut authority_key_id = None;
+        if let Some(seq) = t.optional(0xA0).and_then(|exts| exts.children().expect(der::SEQUENCE)) {
+            // DistributionPointFetcher.verifyCRL processes the issuing distribution point only.
+            unhandled = critical_unknown(&seq, &[OID_ISSUING_DISTRIBUTION_POINT]);
+            let mut list = seq.children();
+            while let Some(ext) = list.next() {
+                let mut e = ext.children();
+                let oid = der::oid_string(e.expect(der::OID)?.value);
+                e.optional(der::BOOLEAN);
+                let value = e.expect(der::OCTET_STRING)?.value;
+                match oid.as_str() {
+                    OID_ISSUING_DISTRIBUTION_POINT => issuing_point = Some(IssuingDistributionPoint::parse(value)?),
+                    OID_AUTHORITY_KEY_ID => authority_key_id = key_id(value),
+                    _ => {}
+                }
             }
         }
         Some(Crl {
@@ -524,7 +688,29 @@ impl<'a> Crl<'a> {
             next_update,
             revoked,
             has_unhandled_critical_extension: unhandled,
+            issuing_point,
+            authority_key_id,
         })
+    }
+}
+
+impl IssuingDistributionPoint {
+    fn parse(value: &[u8]) -> Option<IssuingDistributionPoint> {
+        let mut p = IssuingDistributionPoint::default();
+        let mut fields = der::read(value)?.0.children();
+        while let Some(field) = fields.next() {
+            let set = field.value.first().is_some_and(|&v| v != 0);
+            match field.context()? {
+                0 => (p.full_name, p.relative_name) = distribution_point_name(&field)?,
+                1 => p.only_user_certs = set,
+                2 => p.only_ca_certs = set,
+                3 => p.reasons = Some(reasons(field.value)),
+                4 => p.indirect = set,
+                5 => p.only_attribute_certs = set,
+                _ => return None,
+            }
+        }
+        Some(p)
     }
 }
 

@@ -360,8 +360,10 @@ fn smp_record(url: &str) -> LookupResult {
 #[test]
 fn a_whole_lookup_reports_what_the_smp_publishes() {
     let participant = ParticipantId::new("0088", "5790000000001").unwrap();
+    // In a URI only the first "#" may stand as it is.
+    let (billing, mlr) = (BILLING.replace('#', "%23"), MLR.replace('#', "%23"));
     let group = format!(
-        r#"<ServiceGroup xmlns="http://busdox.org/serviceMetadata/publishing/1.0/" xmlns:ids="http://busdox.org/transport/identifiers/1.0/"><ids:ParticipantIdentifier scheme="iso6523-actorid-upis">0088:5790000000001</ids:ParticipantIdentifier><ServiceMetadataReferenceCollection><ServiceMetadataReference href="https://smp.example.test/iso6523-actorid-upis::0088:5790000000001/services/busdox-docid-qns::{BILLING}"/><ServiceMetadataReference href="https://smp.example.test/iso6523-actorid-upis::0088:5790000000001/services/busdox-docid-qns::{MLR}"/></ServiceMetadataReferenceCollection></ServiceGroup>"#
+        r#"<ServiceGroup xmlns="http://busdox.org/serviceMetadata/publishing/1.0/" xmlns:ids="http://busdox.org/transport/identifiers/1.0/"><ids:ParticipantIdentifier scheme="iso6523-actorid-upis">0088:5790000000001</ids:ParticipantIdentifier><ServiceMetadataReferenceCollection><ServiceMetadataReference href="https://smp.example.test/iso6523-actorid-upis::0088:5790000000001/services/busdox-docid-qns::{billing}"/><ServiceMetadataReference href="https://smp.example.test/iso6523-actorid-upis::0088:5790000000001/services/busdox-docid-qns::{mlr}"/></ServiceMetadataReferenceCollection></ServiceGroup>"#
     );
     let base = "https://smp.example.test/iso6523-actorid-upis%3A%3A0088%3A5790000000001";
     let invoice_url = format!("{base}/services/{}", helger_peppol::smp::client::uri_percent_encoded(&document_type(BILLING)));
@@ -440,6 +442,22 @@ fn follows_business_card_redirects_on_the_same_host_only() {
     ]);
     assert!(fetch_business_card("https://smp.example.test", &participant, &other).is_empty());
     assert!(fetch_business_card("http://smp.example.test", &participant, &same).is_empty(), "only HTTPS");
+}
+
+#[test]
+fn asks_a_busy_smp_once_more_as_apache_httpclient_does() {
+    let now = SystemTime::UNIX_EPOCH + Duration::from_secs(1_780_272_000); // 2026-06-01T00:00:00Z
+    let wait = |status, header| retry_after(status, header, now).map(|d| d.as_secs());
+    assert_eq!(None, wait(200, Some("1")));
+    assert_eq!(None, wait(500, Some("1")));
+    assert_eq!(Some(1), wait(503, None));
+    assert_eq!(Some(3), wait(429, Some("3")));
+    assert_eq!(Some(1), wait(429, Some("0")));
+    assert_eq!(Some(1), wait(429, Some("-5")));
+    assert_eq!(Some(1), wait(429, Some("soon")));
+    assert_eq!(None, wait(503, Some("3600")), "longer than an answer may take");
+    assert_eq!(Some(5), wait(503, Some("Mon, 01 Jun 2026 00:00:05 GMT")));
+    assert_eq!(Some(1), wait(503, Some("Sun, 31 May 2026 00:00:00 GMT")));
 }
 
 /// Set FAKT_PEPPOL_LIVE=true to look participants up in the live network (docs/NETWORK-CHECKS.md).

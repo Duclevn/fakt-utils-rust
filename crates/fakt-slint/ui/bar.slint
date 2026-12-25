@@ -18,7 +18,7 @@ component WindowButton inherits Rectangle {
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
     Path { width: 10px; height: 10px; viewbox-width: 10; viewbox-height: 10; stroke-width: 1px; stroke: Theme.bar-field-text; commands: root.mark; }
-    touch := TouchArea { clicked => { root.clicked(); } }
+    touch := TouchArea { mouse-cursor: default; clicked => { root.clicked(); } }
 }
 
 // The menus, the search in Peppol and the theme; on Windows the title of the window too.

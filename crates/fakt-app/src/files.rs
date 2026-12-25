@@ -57,7 +57,7 @@ pub fn text_limit(mark: ByteOrderMark) -> usize {
         ByteOrderMark::None => MAX_XML_BYTES,
         ByteOrderMark::Utf8 => MAX_XML_BYTES - 3,
         // Every byte of the editor's UTF-8 becomes at most two.
-        ByteOrderMark::Utf16Le | ByteOrderMark::Utf16Be => MAX_XML_BYTES / 2 - 1,
+        _ => MAX_XML_BYTES / 2 - 1,
     }
 }
 

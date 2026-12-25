@@ -18,19 +18,44 @@ pub fn java_whitespace(c: char) -> bool {
 /// The numbers (from 1) of the pages without extractable text.
 pub fn pages_without_text(doc: &Document) -> Vec<usize> {
     let mut out = Vec::new();
+    let mut marks = Marks::default();
     for (n, (_, id)) in doc.get_pages().iter().enumerate() {
-        if !page_has_text(doc, *id) {
+        if !page_has_text(doc, *id, &mut marks) {
             out.push(n + 1);
         }
     }
     out
 }
 
-fn page_has_text(doc: &Document, page: ObjectId) -> bool {
+/// The marked content around the text: an `/ActualText` of it stands for its first character, and nothing for the
+/// others. PDFBox keeps it to the end of the document.
+#[derive(Default)]
+struct Marks {
+    /// Whether each mark that is open has an `/ActualText`.
+    open: Vec<bool>,
+    actual_text: Option<String>,
+    is_first: bool,
+}
+
+impl Marks {
+    fn begin(&mut self, actual_text: Option<String>) {
+        self.open.push(actual_text.is_some());
+        self.is_first |= actual_text.is_some();
+        self.actual_text = actual_text;
+    }
+
+    fn end(&mut self) {
+        if self.open.pop() == Some(true) {
+            self.actual_text = None;
+        }
+    }
+}
+
+fn page_has_text(doc: &Document, page: ObjectId, marks: &mut Marks) -> bool {
     let content = doc.get_page_content_with_limit(page, crate::pdf::MAX_DECODED).unwrap_or_default();
     let resources = page_resources(doc, page);
     let mut fonts = FontCache::default();
-    has_text(doc, &content, &resources, &mut fonts, 0)
+    has_text(doc, &content, &resources, &mut fonts, marks, 0)
 }
 
 /// The page's resource dictionaries, own first, then inherited ones.
@@ -95,6 +120,12 @@ impl FontInfo {
         FontInfo { two_byte: subtype == "Type0", to_unicode, differences }
     }
 
+    /// Whether these bytes show a character at all: those of a composite font without a Unicode do not.
+    fn shows_anything(&self, bytes: &[u8]) -> bool {
+        let codes = |map: &HashMap<u32, String>| bytes.chunks(2).any(|c| map.contains_key(&c.iter().fold(0, |code, &b| code << 8 | u32::from(b))));
+        !bytes.is_empty() && (!self.two_byte || self.to_unicode.as_ref().is_some_and(codes))
+    }
+
     /// Whether these bytes show a character that is not white space.
     fn shows_text(&self, bytes: &[u8]) -> bool {
         if self.two_byte {
@@ -116,12 +147,13 @@ impl FontInfo {
     }
 }
 
-fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &mut FontCache, depth: usize) -> bool {
+fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &mut FontCache, marks: &mut Marks, depth: usize) -> bool {
     if depth > 16 {
         return false;
     }
     let Ok(ops) = Content::decode(content) else { return false };
     let mut font: Option<*const Dictionary> = None;
+    let mut found = false;
     for op in &ops.operations {
         match op.operator.as_str() {
             "Tf" => {
@@ -141,10 +173,27 @@ fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &m
                         _ => {}
                     }
                 }
-                if strings.iter().any(|s| info.shows_text(s)) {
-                    return true;
+                match &marks.actual_text {
+                    None => found = found || strings.iter().any(|s| info.shows_text(s)),
+                    Some(text) if marks.is_first && strings.iter().any(|s| info.shows_anything(s)) => {
+                        marks.is_first = false;
+                        found |= text.chars().any(|c| !java_whitespace(c) && c != '\u{ad}');
+                    }
+                    _ => {}
                 }
             }
+            "BMC" => marks.begin(None),
+            "BDC" => {
+                let [Object::Name(_), properties, ..] = &op.operands[..] else { continue };
+                let properties = match properties {
+                    Object::Name(name) => lookup(doc, resources, b"Properties", name),
+                    inline => Some(inline),
+                };
+                if let Some(properties) = properties.and_then(|o| as_dict(doc, o)) {
+                    marks.begin(get_string(doc, properties, b"ActualText"));
+                }
+            }
+            "EMC" => marks.end(),
             "Do" => {
                 let Some(name) = op.operands.first().and_then(|o| o.as_name().ok()) else { continue };
                 let Some(stream) = lookup(doc, resources, b"XObject", name).and_then(|o| as_stream(doc, o)) else { continue };
@@ -160,14 +209,12 @@ fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &m
                     res.push(r);
                 }
                 res.extend_from_slice(resources);
-                if has_text(doc, &inner, &res, fonts, depth + 1) {
-                    return true;
-                }
+                found |= has_text(doc, &inner, &res, fonts, marks, depth + 1);
             }
             _ => {}
         }
     }
-    false
+    found
 }
 
 /// The code to Unicode mappings of a ToUnicode CMap (bfchar and bfrange).

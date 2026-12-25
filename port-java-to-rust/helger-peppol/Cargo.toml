@@ -7,6 +7,8 @@ license.workspace = true
 
 [dependencies]
 ring = "0.17"
+num-bigint.workspace = true
+sha2.workspace = true
 regex.workspace = true
 roxmltree.workspace = true
 fakt-xsd.workspace = true

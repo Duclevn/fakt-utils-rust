@@ -36,6 +36,8 @@ pub struct ElementDecl {
     pub nillable: bool,
     pub block: String,
     pub fixed: Option<String>,
+    /// What an element without content stands for.
+    pub default: Option<String>,
     pub is_abstract: bool,
 }
 
@@ -192,6 +194,7 @@ impl SchemaSet {
         for i in 0..docs.len() {
             set.read_doc(&docs, i, None, &by_file, &mut done)?;
         }
+        set.check_facets()?;
         // Group declarations may follow their uses, even in another schema.
         for p in set.groups.values() {
             set.check_groups(p, &mut Vec::new())?;
@@ -296,6 +299,31 @@ impl SchemaSet {
         Ok(())
     }
 
+    /// Refuses the facets that are not compared here as Java does, which no schema of an invoice has: a new one
+    /// that needs them says so when it is loaded, and not by a wrong verdict.
+    fn check_facets(&self) -> Result<(), SchemaError> {
+        use Builtin::*;
+        for t in &self.types {
+            let TypeDef::Simple(st) = t else { continue };
+            let f = &st.facets;
+            let has_bounds = f.min_inclusive.is_some() || f.max_inclusive.is_some() || f.min_exclusive.is_some() || f.max_exclusive.is_some();
+            let mut base = st;
+            let builtin = loop {
+                match (&base.variety, base.base.as_ref().and_then(|b| self.lookup(b))) {
+                    (Some(Variety::Atomic(b)), _) => break Some(*b),
+                    (None, Some((_, TypeDef::Simple(parent)))) => base = parent,
+                    _ => break None,
+                }
+            };
+            let is_by_value = matches!(builtin, Some(Base64Binary | HexBinary | Boolean | Date | Time | DateTime | Duration | GYear | GYearMonth | GMonth | GMonthDay | GDay));
+            if has_bounds && !builtin.is_some_and(Builtin::is_numeric) || f.enumeration.is_some() && is_by_value {
+                let name = st.name.as_ref().map_or("?", |n| &*n.1).to_string();
+                return Err(SchemaError::Invalid { name, msg: "a facet that is not supported for this type".into() });
+            }
+        }
+        Ok(())
+    }
+
     fn err(&self, ctx: &Ctx<'_>, msg: &str) -> SchemaError {
         SchemaError::Invalid { name: ctx.name.to_string(), msg: msg.to_string() }
     }
@@ -376,6 +404,7 @@ impl SchemaSet {
             block: n.attribute("block").or_else(|| n.document().root_element().attribute("blockDefault")).unwrap_or_default().into(),
             nillable: matches!(n.attribute("nillable"), Some("true" | "1")),
             fixed: n.attribute("fixed").map(str::to_string),
+            default: n.attribute("default").map(str::to_string),
             is_abstract: matches!(n.attribute("abstract"), Some("true" | "1")),
         })
     }

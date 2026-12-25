@@ -479,8 +479,8 @@ pub fn find_endpoints(xml: &[u8]) -> Result<Vec<EndpointCandidate>> {
     Ok(find_endpoints_in(parsed.doc()))
 }
 
-/// The DDD document type of a document: `scheme::<namespace>::<root>##<customization>::<version>`,
-/// or empty.
+/// The DDD document type of a document, or of the one its envelope holds:
+/// `scheme::<namespace>::<root>##<customization>::<version>`, or empty.
 pub fn document_type_identifier_of(doc: &roxmltree::Document) -> String {
     let Some(details) = crate::identity::determine_document_details(doc) else { return String::new() };
     let (Some(customization), Some(version)) = (details.customization_id.as_deref(), details.syntax_version.as_deref()) else {
@@ -489,7 +489,7 @@ pub fn document_type_identifier_of(doc: &roxmltree::Document) -> String {
     if customization.is_empty() || version.is_empty() {
         return String::new();
     }
-    let root = doc.root_element();
+    let root = helger_ddd::unwrap(doc.root_element());
     let value = format!("{}::{}##{customization}::{version}", root.tag_name().namespace().unwrap_or(""), root.tag_name().name());
     let scheme = if value.contains(id::PEPPOL_PINT_INDICATOR) { id::DOCUMENT_TYPE_SCHEME_PEPPOL_DOCTYPE_WILDCARD } else { id::DOCUMENT_TYPE_SCHEME_BUSDOX_DOCID_QNS };
     format!("{scheme}::{value}")

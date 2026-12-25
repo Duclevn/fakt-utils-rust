@@ -6,7 +6,11 @@
 //! errors in the words of the Java validator (Xerces), which the Java app showed.
 
 mod datatypes;
+mod dates;
 mod model;
+pub use java_compat::xml::names;
+pub mod regexp;
+mod uri;
 mod validate;
 
 pub use model::{SchemaError, SchemaSet};

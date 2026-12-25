@@ -8,6 +8,7 @@ use num_bigint::BigInt;
 use num_traits::{FromPrimitive, ToPrimitive, Zero};
 
 use crate::ast::*;
+use crate::decimal::Decimal;
 use crate::value::*;
 use crate::XPathError;
 
@@ -637,6 +638,8 @@ fn general_pair(op: CompOp, a: &Atomic, b: &Atomic) -> Result<bool, XPathError> 
     use Atomic::*;
     let (x, y) = match (a, b) {
         (Untyped(_), Untyped(_)) => (untyped_to_string(a.clone()), untyped_to_string(b.clone())),
+        // Not equal to anything, so that Saxon does not read the other.
+        (Dbl(nan), Untyped(_)) | (Untyped(_), Dbl(nan)) if nan.is_nan() => return Ok(op == CompOp::Ne),
         (Untyped(_), o) if o.is_numeric() => (a.cast(AtomicType::Double)?, o.clone()),
         (o, Untyped(_)) if o.is_numeric() => (o.clone(), b.cast(AtomicType::Double)?),
         (Untyped(_), Date(_)) => (a.cast(AtomicType::Date)?, b.clone()),
@@ -687,7 +690,11 @@ pub fn arith(op: ArithOp, a: Atomic, b: Atomic) -> Result<Atomic, XPathError> {
                     if !q.is_finite() {
                         return Err(overflow());
                     }
-                    Int(BigInt::from_f64(q).ok_or_else(overflow)?)
+                    if q.abs() <= i64::MAX as f64 {
+                        Int((q as i64).into())
+                    } else {
+                        Int(BigInt::from_f64(q).ok_or_else(overflow)?)
+                    }
                 }
             }
         }
@@ -700,6 +707,16 @@ pub fn arith(op: ArithOp, a: Atomic, b: Atomic) -> Result<Atomic, XPathError> {
             ArithOp::Mod => Int(x % y),
             ArithOp::Div => unreachable!(),
         },
+        // Two integers of which one is negative or long are decimals first.
+        (Int(x), Int(y)) => {
+            let is_short = |i: &BigInt| i.to_i32().is_some_and(|i| i >= 0);
+            if !y.is_zero() && (x % y).is_zero() && is_short(x) && is_short(y) {
+                return Ok(Int(x / y));
+            }
+            let (x, y): (Decimal, Decimal) = (x.clone().into(), y.clone().into());
+            let (x, y) = if [&a, &b].iter().all(|i| matches!(i, Int(i) if is_short(i))) { (x, y) } else { (x.stripped(), y.stripped()) };
+            return x.arithmetic(op, y);
+        }
         _ => return to_dec(&a)?.arithmetic(op, to_dec(&b)?),
     })
 }
@@ -848,7 +865,7 @@ pub fn instance_of(v: &[Item<'_>], t: &SequenceType) -> bool {
                     | (AtomicType::String, Atomic::Str(_))
                     | (AtomicType::UntypedAtomic, Atomic::Untyped(_))
                     | (AtomicType::Boolean, Atomic::Bool(_))
-                    | (AtomicType::Integer, Atomic::Int(_))
+                    | (AtomicType::Integer | AtomicType::IntegerWithin(..), Atomic::Int(_))
                     | (AtomicType::Decimal, Atomic::Int(_) | Atomic::Dec(_))
                     | (AtomicType::Double | AtomicType::Float, Atomic::Dbl(_))
                     | (AtomicType::Date, Atomic::Date(_))
@@ -859,6 +876,16 @@ pub fn instance_of(v: &[Item<'_>], t: &SequenceType) -> bool {
 
 /// Applies the function conversion rules for a declared parameter or result type.
 pub fn convert_to_type<'d>(v: Seq<'d>, t: &SequenceType) -> Result<Seq<'d>, XPathError> {
+    let fits = match t.occ {
+        _ if t.item.is_none() => v.is_empty(),
+        Occurrence::One => v.len() == 1,
+        Occurrence::Optional => v.len() <= 1,
+        Occurrence::OneOrMore => !v.is_empty(),
+        Occurrence::ZeroOrMore => true,
+    };
+    if !fits {
+        return Err(XPathError::Type(format!("a sequence of {} items is not allowed here", v.len())));
+    }
     let Some(ItemType::Atomic(at)) = &t.item else { return Ok(v) };
     let mut out = Vec::with_capacity(v.len());
     for i in v {

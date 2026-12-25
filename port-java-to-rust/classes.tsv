@@ -1,0 +1,199 @@
+# Which Rust file has what a Java class does. `node tools/upstream/upstream.mjs diff LIB` names them for the classes a
+# release changed, and `classes` finds the ones without a line here. Tab-separated: library (see UPSTREAM.toml), class
+# (* within a folder, ** any depth; the first line that fits counts), Rust files or - for what is not ported, note.
+ddd	com/helger/ddd/DocumentDetails*Helper.java	-	JSON and XML of the result
+ddd	com/helger/ddd/DDDVersion.java	-	version text
+ddd	com/helger/ddd/model/jaxb/**	port-java-to-rust/helger-ddd/src/lib.rs	reading syntaxes.xml and value-providers.xml
+ddd	com/helger/ddd/**	port-java-to-rust/helger-ddd/src/lib.rs
+phive	com/helger/phive/api/result/report/**	-	reports for people
+phive	com/helger/phive/api/result/**	port-java-to-rust/helger-phive/src/lib.rs
+phive	com/helger/phive/api/mock/**	-	tests
+phive	com/helger/phive/api/CPhiveVersion.java	-	version text
+phive	com/helger/phive/api/config/**	-	registration
+phive	com/helger/phive/api/diver/**	-	pseudo versions such as "latest", which the app does not ask for
+phive	com/helger/phive/api/**	port-java-to-rust/helger-phive/src/lib.rs, port-java-to-rust/helger-phive/src/ves.rs
+phive	com/helger/phive/xml/schematron/**	port-java-to-rust/helger-phive/src/schematron.rs, port-java-to-rust/helger-phive/src/ves.rs
+phive	com/helger/phive/xml/xsd/**	port-java-to-rust/helger-phive/src/ves.rs, crates/fakt-xsd/src/validate.rs
+phive	com/helger/phive/xml/zip/**	-	rule sets as ZIP files
+phive	com/helger/phive/xml/**	port-java-to-rust/helger-phive/src/ves.rs
+ph-schematron	com/helger/schematron/api/telemetry/**	-	measurements
+ph-schematron	com/helger/schematron/svrl/**	port-java-to-rust/helger-phive/src/schematron.rs	Rust makes the findings without SVRL in between
+ph-schematron	com/helger/schematron/api/xslt/validator/**	port-java-to-rust/helger-phive/src/schematron.rs
+ph-schematron	com/helger/schematron/CSchematronVersion.java	-	version text
+ph-schematron	com/helger/schematron/**	port-java-to-rust/helger-phive/src/schematron.rs	running the prepared XSLT
+en16931-cii2ubl	com/helger/en16931/cii2ubl/CIIToUBLVersion.java	-	version text
+en16931-cii2ubl	com/helger/en16931/cii2ubl/en2026/**	-	EN 16931:2026 (D25A to UBL 2.5), which the app does not use
+en16931-cii2ubl	com/helger/en16931/cii2ubl/**	crates/fakt-core/src/convert/cii2ubl.rs, crates/fakt-core/src/convert/mod.rs
+en16931-ubl2cii	com/helger/en16931/ubl2cii/UBLToCIIVersion.java	-	version text
+en16931-ubl2cii	com/helger/en16931/ubl2cii/en2026/**	-	EN 16931:2026 (UBL 2.5 to D25A), which the app does not use
+en16931-ubl2cii	com/helger/en16931/ubl2cii/**	crates/fakt-core/src/convert/ubl2cii.rs, crates/fakt-core/src/convert/mod.rs
+en16931-basics	com/helger/en16931/basics/codelist/**	crates/fakt-core/src/convert/codes.rs, port-java-to-rust/helger-phlox/src/data.rs	the texts by `data`
+en16931-basics	com/helger/en16931/basics/EEN16931DateFormatCode.java	port-java-to-rust/java-compat/src/cii_date.rs
+en16931-basics	com/helger/en16931/basics/**	crates/fakt-core/src/convert/mod.rs, crates/fakt-core/src/convert/codes.rs, port-java-to-rust/java-compat/src/cii_date.rs
+peppol-commons	com/helger/**/*MicroTypeConverter*.java	-	XML of settings
+peppol-commons	com/helger/peppolid/peppol/doctype/EPredefined*.java	port-java-to-rust/helger-peppol/src/codelists.rs	by `data`
+peppol-commons	com/helger/peppolid/peppol/**/EPredefined*.java	port-java-to-rust/helger-peppol/src/codelists.rs	by `data`
+peppol-commons	com/helger/peppolid/peppol/enduser/**	-	not used
+peppol-commons	com/helger/peppolid/peppol/spis/**	-	not used
+peppol-commons	com/helger/peppolid/**	port-java-to-rust/helger-peppol/src/id.rs, port-java-to-rust/helger-peppol/src/lib.rs
+peppol-commons	com/helger/peppol/security/**	port-java-to-rust/helger-peppol/src/smp/mod.rs, port-java-to-rust/helger-peppol/truststore/smp-prod.pem	the certificates by `data`
+peppol-commons	com/helger/peppol/sml/**	port-java-to-rust/helger-peppol/src/smp/client.rs, port-java-to-rust/helger-peppol/src/smp/mod.rs
+peppol-commons	com/helger/peppol/**	port-java-to-rust/helger-peppol/src/codelists.rs, port-java-to-rust/helger-peppol/src/smp/mod.rs
+peppol-commons	com/helger/edelivery/security/**	port-java-to-rust/helger-peppol/src/smp/mod.rs, port-java-to-rust/helger-peppol/src/smp/pkix.rs
+peppol-commons	com/helger/edelivery/**	port-java-to-rust/helger-peppol/src/codelists.rs, port-java-to-rust/helger-peppol/src/smp/mod.rs
+peppol-commons	com/helger/smpclient/bdxr*/**	-	OASIS BDXR, not Peppol SMP
+peppol-commons	com/helger/smpclient/phosssmp/**	-	managing a phoss SMP
+peppol-commons	com/helger/smpclient/peppol/phosssmp/**	-	managing a phoss SMP
+peppol-commons	com/helger/smpclient/cache/**	-	the app keeps no answers
+peppol-commons	com/helger/smpclient/json/**	-	not used
+peppol-commons	com/helger/smpclient/extension/**	-	not shown
+peppol-commons	com/helger/smpclient/peppol/PeppolWildcardSelector.java	port-java-to-rust/helger-peppol/src/wildcard.rs
+peppol-commons	com/helger/smpclient/peppol/Caching*.java	-	the app keeps no answers
+peppol-commons	com/helger/smpclient/peppol/SMPClientCache.java	-	the app keeps no answers
+peppol-commons	com/helger/smpclient/peppol/SMPClient.java	-	writing to an SMP
+peppol-commons	com/helger/smpclient/peppol/utils/SMPDebugHelper.java	-	debugging
+peppol-commons	com/helger/smpclient/peppol/utils/*Extension*.java	-	not shown
+peppol-commons	com/helger/smpclient/security/**	port-java-to-rust/helger-peppol/src/smp/dsig.rs, port-java-to-rust/helger-peppol/src/smp/pkix.rs, port-java-to-rust/helger-peppol/src/smp/x509.rs
+peppol-commons	com/helger/smpclient/url/**	port-java-to-rust/helger-peppol/src/smp/naptr.rs, port-java-to-rust/helger-peppol/src/smp/client.rs
+peppol-commons	com/helger/smpclient/**	port-java-to-rust/helger-peppol/src/smp/client.rs, port-java-to-rust/helger-peppol/src/smp/mod.rs
+peppol-directory	com/helger/pd/**	crates/fakt-core/src/peppol_directory.rs
+kaltblut	com/helger/kaltblut/core/CKaltblutVersion.java	-	version text
+kaltblut	com/helger/kaltblut/core/inspect/HybridXmlContextReader.java	port-java-to-rust/helger-kaltblut/src/context.rs
+kaltblut	com/helger/kaltblut/core/model/HybridXmlContext.java	port-java-to-rust/helger-kaltblut/src/context.rs
+kaltblut	com/helger/kaltblut/core/extract/**	port-java-to-rust/helger-kaltblut/src/lib.rs, port-java-to-rust/helger-kaltblut/src/document.rs
+kaltblut	com/helger/kaltblut/core/inspect/**	port-java-to-rust/helger-kaltblut/src/document.rs, port-java-to-rust/helger-kaltblut/src/format.rs
+kaltblut	com/helger/kaltblut/core/model/**	port-java-to-rust/helger-kaltblut/src/model.rs
+kaltblut	com/helger/kaltblut/core/pdfbox/**	port-java-to-rust/helger-kaltblut/src/document.rs, port-java-to-rust/helger-kaltblut/src/pdf.rs, port-java-to-rust/helger-kaltblut/src/text.rs
+kaltblut	com/helger/kaltblut/core/source/**	port-java-to-rust/helger-kaltblut/src/model.rs
+kaltblut	com/helger/kaltblut/core/validate/EHybridAttachmentFormat.java	port-java-to-rust/helger-kaltblut/src/format.rs
+kaltblut	com/helger/kaltblut/core/validate/**	port-java-to-rust/helger-kaltblut/src/validator.rs
+kaltblut	com/helger/kaltblut/verapdf/**	port-java-to-rust/helger-kaltblut/src/validator.rs, port-java-to-rust/verapdf/src/lib.rs
+verapdf	org/verapdf/component/**	-	the veraPDF application
+verapdf	org/verapdf/features/**	-	reports on features
+verapdf	org/verapdf/metadata/**	-	mending metadata
+verapdf	org/verapdf/policy/**	-	the veraPDF application
+verapdf	org/verapdf/processor/**	-	the veraPDF application
+verapdf	org/verapdf/report/**	-	the veraPDF application
+verapdf	org/verapdf/version/**	-	version text
+verapdf	org/verapdf/model/salayer/**	-	WCAG
+verapdf	org/verapdf/model/ModelHelper.java	port-java-to-rust/verapdf/src/engine.rs	the kinds of objects by `data`
+verapdf	org/verapdf/model/tools/xmp/**	port-java-to-rust/verapdf/src/xmp_types.rs, port-java-to-rust/verapdf/src/xpath1.rs	the predefined schemas by `data`
+verapdf	org/verapdf/model/impl/axl/**	port-java-to-rust/verapdf/src/xmp_model.rs
+verapdf	org/verapdf/model/**	-	interfaces; model.tsv by `data`
+verapdf	org/verapdf/pd/encryption/**	-	encrypted PDFs are refused before
+verapdf	org/verapdf/as/filters/**	port-java-to-rust/verapdf/src/filters.rs
+verapdf	org/verapdf/cos/filters/**	port-java-to-rust/verapdf/src/filters.rs
+verapdf	org/verapdf/as/**	port-java-to-rust/verapdf/src/cos.rs, port-java-to-rust/verapdf/src/source.rs
+verapdf	org/verapdf/cos/visitor/**	-	writing PDFs
+verapdf	org/verapdf/cos/**	port-java-to-rust/verapdf/src/cos.rs
+verapdf	org/verapdf/io/**	port-java-to-rust/verapdf/src/source.rs, port-java-to-rust/verapdf/src/cos.rs
+verapdf	org/verapdf/parser/postscript/**	port-java-to-rust/verapdf/src/postscript.rs
+verapdf	org/verapdf/parser/**	port-java-to-rust/verapdf/src/cos.rs, port-java-to-rust/verapdf/src/tokens.rs
+verapdf	org/verapdf/factory/colors/**	port-java-to-rust/verapdf/src/color.rs
+verapdf	org/verapdf/factory/fonts/**	port-java-to-rust/verapdf/src/font.rs
+verapdf	org/verapdf/exceptions/**	port-java-to-rust/verapdf/src/cos.rs, port-java-to-rust/verapdf/src/lib.rs
+verapdf	org/verapdf/external/**	port-java-to-rust/verapdf/src/color.rs
+verapdf	org/verapdf/containers/**	port-java-to-rust/verapdf/src/ctx.rs
+verapdf	org/verapdf/operator/**	port-java-to-rust/verapdf/src/content.rs
+verapdf	org/verapdf/pd/font/cff/**	port-java-to-rust/verapdf/src/cff.rs, port-java-to-rust/verapdf/src/charstring.rs
+verapdf	org/verapdf/pd/font/cmap/**	port-java-to-rust/verapdf/src/cmap.rs	the predefined ones by `data`
+verapdf	org/verapdf/pd/font/opentype/**	port-java-to-rust/verapdf/src/truetype.rs, port-java-to-rust/verapdf/src/cff.rs
+verapdf	org/verapdf/pd/font/stdmetrics/**	port-java-to-rust/verapdf/src/tables.rs	fonts.tsv by `data`
+verapdf	org/verapdf/pd/font/truetype/**	port-java-to-rust/verapdf/src/truetype.rs, port-java-to-rust/verapdf/src/tables.rs
+verapdf	org/verapdf/pd/font/type1/**	port-java-to-rust/verapdf/src/type1.rs, port-java-to-rust/verapdf/src/charstring.rs
+verapdf	org/verapdf/pd/font/type3/**	port-java-to-rust/verapdf/src/font.rs, port-java-to-rust/verapdf/src/program.rs
+verapdf	org/verapdf/pd/font/**	port-java-to-rust/verapdf/src/font.rs, port-java-to-rust/verapdf/src/program.rs
+verapdf	org/verapdf/pd/actions/**	port-java-to-rust/verapdf/src/interactive.rs
+verapdf	org/verapdf/pd/annotations/**	port-java-to-rust/verapdf/src/interactive.rs
+verapdf	org/verapdf/pd/form/**	port-java-to-rust/verapdf/src/interactive.rs, port-java-to-rust/verapdf/src/signature.rs
+verapdf	org/verapdf/pd/optionalcontent/**	port-java-to-rust/verapdf/src/interactive.rs
+verapdf	org/verapdf/pd/colors/**	port-java-to-rust/verapdf/src/color.rs
+verapdf	org/verapdf/pd/patterns/**	port-java-to-rust/verapdf/src/color.rs, port-java-to-rust/verapdf/src/content.rs
+verapdf	org/verapdf/pd/function/**	port-java-to-rust/verapdf/src/color.rs, port-java-to-rust/verapdf/src/postscript.rs
+verapdf	org/verapdf/pd/images/**	port-java-to-rust/verapdf/src/xobject.rs
+verapdf	org/verapdf/pd/structure/**	port-java-to-rust/verapdf/src/structure.rs
+verapdf	org/verapdf/pd/**	port-java-to-rust/verapdf/src/page.rs, port-java-to-rust/verapdf/src/resources.rs, port-java-to-rust/verapdf/src/files.rs
+verapdf	org/verapdf/gf/model/impl/operator/**	port-java-to-rust/verapdf/src/content.rs
+verapdf	org/verapdf/gf/model/impl/cos/**	port-java-to-rust/verapdf/src/model.rs, port-java-to-rust/verapdf/src/files.rs
+verapdf	org/verapdf/gf/model/impl/external/**	port-java-to-rust/verapdf/src/color.rs, port-java-to-rust/verapdf/src/font.rs, port-java-to-rust/verapdf/src/program.rs, port-java-to-rust/verapdf/src/files.rs
+verapdf	org/verapdf/gf/model/impl/pd/actions/**	port-java-to-rust/verapdf/src/interactive.rs
+verapdf	org/verapdf/gf/model/impl/pd/annotations/**	port-java-to-rust/verapdf/src/interactive.rs
+verapdf	org/verapdf/gf/model/impl/pd/colors/**	port-java-to-rust/verapdf/src/color.rs
+verapdf	org/verapdf/gf/model/impl/pd/font/**	port-java-to-rust/verapdf/src/font.rs, port-java-to-rust/verapdf/src/program.rs
+verapdf	org/verapdf/gf/model/impl/pd/functions/**	port-java-to-rust/verapdf/src/color.rs
+verapdf	org/verapdf/gf/model/impl/pd/gfse/**	port-java-to-rust/verapdf/src/structure.rs, port-java-to-rust/verapdf/src/content.rs
+verapdf	org/verapdf/gf/model/impl/pd/images/**	port-java-to-rust/verapdf/src/xobject.rs
+verapdf	org/verapdf/gf/model/impl/pd/patterns/**	port-java-to-rust/verapdf/src/color.rs, port-java-to-rust/verapdf/src/content.rs
+verapdf	org/verapdf/gf/model/impl/pd/signature/**	port-java-to-rust/verapdf/src/signature.rs
+verapdf	org/verapdf/gf/model/impl/pd/**	port-java-to-rust/verapdf/src/page.rs, port-java-to-rust/verapdf/src/structure.rs, port-java-to-rust/verapdf/src/interactive.rs
+verapdf	org/verapdf/gf/model/impl/containers/**	port-java-to-rust/verapdf/src/ctx.rs
+verapdf	org/verapdf/gf/model/factory/operators/**	port-java-to-rust/verapdf/src/content.rs
+verapdf	org/verapdf/gf/model/factory/**	port-java-to-rust/verapdf/src/color.rs, port-java-to-rust/verapdf/src/font.rs
+verapdf	org/verapdf/gf/**	port-java-to-rust/verapdf/src/lib.rs, port-java-to-rust/verapdf/src/model.rs, port-java-to-rust/verapdf/src/page.rs
+verapdf	org/verapdf/pdfa/parsers/**	port-java-to-rust/verapdf/src/signature.rs
+verapdf	org/verapdf/pdfa/validation/validators/**	port-java-to-rust/verapdf/src/engine.rs, port-java-to-rust/verapdf/src/expr.rs
+verapdf	org/verapdf/pdfa/validation/**	port-java-to-rust/verapdf/src/engine.rs	rules.tsv by `data`
+verapdf	org/verapdf/pdfa/**	port-java-to-rust/verapdf/src/lib.rs, port-java-to-rust/verapdf/src/engine.rs
+verapdf	org/verapdf/xmp/**	port-java-to-rust/verapdf/src/xmp.rs, port-java-to-rust/verapdf/src/xmp_model.rs
+verapdf	org/verapdf/tools/**	port-java-to-rust/verapdf/src/cos.rs, port-java-to-rust/verapdf/src/structure.rs, port-java-to-rust/verapdf/src/tables.rs, port-java-to-rust/verapdf/src/hash_order.rs
+verapdf	org/verapdf/core/**	port-java-to-rust/verapdf/src/lib.rs, port-java-to-rust/verapdf/src/engine.rs
+verapdf	org/verapdf/*.java	-	version text
+phlox	com/helger/phlox/api/CPhloxVersion.java	-	version text
+phlox	com/helger/phlox/api/PhloxLogHelper.java	-	logging
+phlox	com/helger/phlox/api/i18n/DefaultPhloxLabelResolver.java	port-java-to-rust/helger-phlox/src/i18n.rs, port-java-to-rust/helger-phlox/src/data.rs	the texts by `data`
+phlox	com/helger/phlox/api/i18n/**	port-java-to-rust/helger-phlox/src/format.rs, port-java-to-rust/helger-phlox/src/i18n.rs
+phlox	com/helger/phlox/api/model/**	port-java-to-rust/helger-phlox/src/model.rs
+phlox	com/helger/phlox/api/read/**	port-java-to-rust/helger-phlox/src/reader.rs
+phlox	com/helger/phlox/api/watermark/**	-	the app has no watermark
+phlox	com/helger/phlox/api/PhloxFormatOptions.java	port-java-to-rust/helger-phlox/src/format.rs
+phlox	com/helger/phlox/api/**	port-java-to-rust/helger-phlox/src/lib.rs, port-java-to-rust/helger-phlox/src/reader.rs, port-java-to-rust/helger-phlox/src/template.rs
+phlox	com/helger/phlox/template/PhloxQrCodeGenerator.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+phlox	com/helger/phlox/template/adapter/PhloxEpcPayload.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs, port-java-to-rust/helger-phlox/src/registry.rs
+phlox	com/helger/phlox/template/adapter/PhloxTemplateCoverage.java	-	checking templates
+phlox	com/helger/phlox/template/EPhloxTemplateCoverageMode.java	-	checking templates
+phlox	com/helger/phlox/template/adapter/**	port-java-to-rust/helger-phlox/src/registry.rs, port-java-to-rust/helger-phlox/src/template.rs, port-java-to-rust/helger-phlox/src/mustache.rs
+phlox	com/helger/phlox/template/ast/**	port-java-to-rust/helger-phlox/src/pdf/ast.rs
+phlox	com/helger/phlox/template/PhloxTemplatePostParser.java	port-java-to-rust/helger-phlox/src/pdf/postparse.rs
+phlox	com/helger/phlox/template/**	port-java-to-rust/helger-phlox/src/template.rs, port-java-to-rust/helger-phlox/src/pdf/postparse.rs
+phlox	com/helger/phlox/theme/**	port-java-to-rust/helger-phlox/src/pdf/mod.rs, port-java-to-rust/helger-phlox/src/pdf/emitter.rs
+phlox	com/helger/phlox/ubl/Ubl25InvoiceReader.java	-	UBL 2.5, which the app does not show
+phlox	com/helger/phlox/ubl/**	port-java-to-rust/helger-phlox/src/ubl.rs
+phlox	com/helger/phlox/cii/CiiD25AInvoiceReader.java	-	CII D25A, which the app does not show
+phlox	com/helger/phlox/cii/**	port-java-to-rust/helger-phlox/src/cii.rs
+phlox	com/helger/phlox/pdf/EFacturX*.java	-	the app embeds invoices itself
+phlox	com/helger/phlox/pdf/**	port-java-to-rust/helger-phlox/src/pdf/emitter.rs, port-java-to-rust/helger-phlox/src/pdf/mod.rs
+jmustache	module-info.java	-
+jmustache	com/samskivert/mustache/**	port-java-to-rust/helger-phlox/src/mustache.rs
+ph-pdf-layout	com/helger/pdflayout/config/**	-	XML of settings
+ph-pdf-layout	com/helger/pdflayout/debug/**	-	debugging
+ph-pdf-layout	com/helger/pdflayout/watermark/**	-	the app has no watermark
+ph-pdf-layout	com/helger/pdflayout/pdfa/**	port-java-to-rust/helger-pdflayout/src/pdf.rs
+ph-pdf-layout	com/helger/pdflayout/pdfbox/**	port-java-to-rust/helger-pdflayout/src/pdf.rs
+ph-pdf-layout	com/helger/pdflayout/tagging/**	port-java-to-rust/helger-pdflayout/src/pdf.rs
+ph-pdf-layout	com/helger/pdflayout/link/**	port-java-to-rust/helger-pdflayout/src/pdf.rs, port-java-to-rust/helger-pdflayout/src/richtext.rs
+ph-pdf-layout	com/helger/pdflayout/richtext/**	port-java-to-rust/helger-pdflayout/src/richtext.rs
+ph-pdf-layout	com/helger/pdflayout/spec/*Font*.java	port-java-to-rust/helger-pdflayout/src/font.rs
+ph-pdf-layout	com/helger/pdflayout/spec/**	port-java-to-rust/helger-pdflayout/src/spec.rs, port-java-to-rust/helger-pdflayout/src/font.rs
+ph-pdf-layout	com/helger/pdflayout/element/**	port-java-to-rust/helger-pdflayout/src/element.rs
+ph-pdf-layout	com/helger/pdflayout/render/**	port-java-to-rust/helger-pdflayout/src/pageset.rs, port-java-to-rust/helger-pdflayout/src/pdf.rs
+ph-pdf-layout	com/helger/pdflayout/base/PLPageSet*.java	port-java-to-rust/helger-pdflayout/src/pageset.rs
+ph-pdf-layout	com/helger/pdflayout/base/**	port-java-to-rust/helger-pdflayout/src/element.rs, port-java-to-rust/helger-pdflayout/src/spec.rs
+ph-pdf-layout	com/helger/pdflayout/*.java	port-java-to-rust/helger-pdflayout/src/lib.rs, port-java-to-rust/helger-pdflayout/src/pdf.rs, port-java-to-rust/helger-pdflayout/src/pageset.rs
+ph-pdf-layout	org/apache/pdfbox/**	port-java-to-rust/helger-pdflayout/src/font.rs
+zxing	com/google/zxing/qrcode/encoder/**	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/qrcode/decoder/ErrorCorrectionLevel.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/qrcode/decoder/Mode.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/qrcode/decoder/Version.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/qrcode/QRCodeWriter.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/common/reedsolomon/GenericGF*.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/common/reedsolomon/ReedSolomonEncoder.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/common/BitArray.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/common/CharacterSetECI.java	port-java-to-rust/helger-phlox/src/pdf/qr.rs
+zxing	com/google/zxing/**	-	reading codes, and other kinds of codes
+ph-redact	com/helger/xml/redact/CRedactVersion.java	-	version text
+ph-redact	com/helger/xml/redact/**	crates/fakt-core/src/anonymize.rs
+mustang	org/mustangproject/ZUGFeRD/ZUGFeRDExporterFromA*.java	crates/fakt-core/src/facturx_pdf.rs, crates/fakt-core/src/pdf_save.rs
+mustang	org/mustangproject/ZUGFeRD/*Exporter*.java	crates/fakt-core/src/facturx_pdf.rs, crates/fakt-core/src/pdf_save.rs
+mustang	org/mustangproject/ZUGFeRD/XMPSchema*.java	crates/fakt-core/src/facturx_pdf.rs
+mustang	org/mustangproject/ZUGFeRD/Profile*.java	crates/fakt-core/src/facturx_pdf.rs
+mustang	org/mustangproject/**	-	reading, making and showing invoices: the app only has it build the PDF

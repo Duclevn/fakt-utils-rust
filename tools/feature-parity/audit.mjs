@@ -5,13 +5,13 @@ import {delimiter} from 'node:path';
 import assert from 'node:assert/strict';
 
 const dir='target/feature', tools='tools/feature-parity', data='crates/fakt-core/tests/data';
-const jar='C:/AI/Fakt-utils-release/facturx-cli/target/fakt-utils-cli-2.4.9.jar';
+const jar=process.env.PARITY_CLI||'C:/AI/Fakt-utils-release/facturx-cli/target/fakt-utils-cli-2.4.9.jar';
 const env={...process.env,RUST_TEST_THREADS:'2',RAYON_NUM_THREADS:'4',FAKT_UTILS_REFERENCE_DATE:'2026-12-24'};
 const run=(exe,args,pipe=false)=>execFileSync(exe,args,{env,stdio:['ignore',pipe?'pipe':'inherit','inherit'],maxBuffer:16<<20});
 const cargo=(...args)=>run('cargo',['--offline',args.shift(),'-j','4','-p','fakt-core',...args]);
 const test=name=>cargo('test','--test','feature_parity','--','--ignored','--exact',name);
 function probe(out,...args){
-    const bytes=run('java',['-Xmx820m','-XX:ActiveProcessorCount=4','-Duser.home='+process.cwd()+'/'+dir,
+    const bytes=run('java',['-Xmx820m','-XX:ActiveProcessorCount=1','-Duser.home='+process.cwd()+'/'+dir,
         '-Dpeppolutils.referenceDate=2026-12-24','-cp',dir+delimiter+jar,'FeatureProbe',...args],true);
     if(out)write(dir+'/'+out+'.tsv',bytes);
 }

@@ -149,7 +149,7 @@ pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary
 pub fn summarize_doc<'d>(doc: &'d roxmltree::Document<'d>, hybrid: &HybridIdentity) -> InvoiceSummary {
     let id = identity::document_identity(doc, hybrid);
     let first = |exprs: &[&str]| -> String {
-        exprs.iter().map(|e| xml::text(doc, e)).find(|v| !v.is_empty()).unwrap_or_default()
+        exprs.iter().map(|e| xml::text(doc, e)).find(|v| !v.chars().all(java_compat::is_whitespace)).unwrap_or_default()
     };
     InvoiceSummary {
         invoice_id: first(&[

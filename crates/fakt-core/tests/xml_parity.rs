@@ -27,7 +27,11 @@ fn parse(bytes: &[u8]) -> Option<String> {
 }
 
 /// Where Rust reads or refuses on purpose what Java reads in another way. It never takes what Java refuses.
-const KNOWN: [&str; 11] = [
+const KNOWN: [&str; 14] = [
+    // Tables no invoice is written in. Rust refuses them, and says to save the file as UTF-8.
+    "table-IBM850",
+    "table-CESU-8",
+    "table-MACROMAN",
     // After the mark of UTF-8, Java goes on in the encoding declared and garbles the letters.
     "mark8-wide-ISO-8859-1",
     "mark8-wide-windows-1252",

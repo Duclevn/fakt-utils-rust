@@ -7,4 +7,5 @@ pub mod der;
 pub mod dsig;
 pub mod naptr;
 pub mod pkix;
+mod rsa;
 pub mod x509;

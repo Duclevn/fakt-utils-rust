@@ -350,6 +350,9 @@ const PEPPOL_BILLING_UBL: &str = r#"<Invoice xmlns="urn:oasis:names:specificatio
 #[test]
 fn determines_and_matches_the_exact_peppol_invoice_document_type() {
     let document_type = determine_document_type_identifier(PEPPOL_BILLING_UBL.as_bytes()).unwrap();
+    // The envelope an access point puts around an invoice does not change what the invoice is.
+    let envelope = format!("<s:StandardBusinessDocument xmlns:s='http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader'><s:StandardBusinessDocumentHeader/>{PEPPOL_BILLING_UBL}</s:StandardBusinessDocument>");
+    assert_eq!(document_type, determine_document_type_identifier(envelope.as_bytes()).unwrap());
     let matching = result(Status::Registered, &[&document_type]);
     let other = document_type.replace("::Invoice##", "::CreditNote##");
     let different_syntax = result(Status::Registered, &[&other]);

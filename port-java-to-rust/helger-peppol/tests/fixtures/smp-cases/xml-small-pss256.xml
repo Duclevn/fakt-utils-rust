@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2007/05/xmldsig-more#sha256-rsa-MGF1"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>eCFXlV0R/SS6t0AmOowggeKli2zQXR8Qai9X+MbsrmY=</DigestValue></Reference></SignedInfo><SignatureValue>bUhHz40V0goio+rLi05CgAVRuBpA/hP5Jb8ekuNIzMf8mjA5y1LUUWDSyFFp10EaXI9ph0SzqvLo&#xD;
++m4oGMjnCRkZcydM4/+dG2NKaWskjBHMXBhhbinij9A20wu/r9rGIL9TjzIAWbVsWfoNKXjQ9bC5&#xD;
+yqauhR+fJgiTA+k7W1I=</SignatureValue><KeyInfo><X509Data><X509Certificate>MIICZTCCAU2gAwIBAgICANMwDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMDwxGTAXBgNVBAMMEHhtbC1zbWFsbC1wc3MyNTYxEjAQBgNVBAoMCUZha3QgVGVzdDELMAkG&#xD;
+A1UEBhMCVk4wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJAoGBALbXPkQItl3DKzHHat6wzbe64pkX&#xD;
+XrNdvMrpbKPuC6b9xydnbxvYeIqeiawwCkl5OSXqPcspMccpKBYUi8wP4c1EowwDJFcfbwTOe6rw&#xD;
+FVB2ObH/GF+eZDK6E1Y/2GSIPmlhN6j5PbZxbL+BVTzoJ9w0TbqOrlQ6cwWND2qqTVs9AgMBAAEw&#xD;
+DQYJKoZIhvcNAQELBQADggEBAGbhKWy5gt6t/tk37FFTJ56xXDT55qcm/t35eTkPgzUdb6nFiN5B&#xD;
+bAYXPHbT6Blg9FtTnBD3AWJddCC4RIl9ex/1SoqD17dX8zZDHTuV2wH9W/YO/b1Tu8giqXPSZUrP&#xD;
+7jnw0e7+9WLcwcAIEh6mqlmqrDtE3KJH2tC5wbdvT2UeV++AJGeEXiOP5/X/36MIAdx6InHVRciw&#xD;
+In00RecNVG+l1+goJvSifNeZMvsKybPBAbeov/Z4uCG7ODkfLTMTZrRngGvXDqXJ2/JREyJsMl6u&#xD;
+Ykn2VydTwHMZE9+WRvT+C2xptVL64ghZkquqlPBdzjOfLJAyhodiQPBYLFyTocc=</X509Certificate></X509Data></KeyInfo></Signature></a>

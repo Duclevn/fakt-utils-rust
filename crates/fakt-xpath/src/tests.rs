@@ -65,7 +65,7 @@ fn exact_numbers_across_casts_and_operations() {
     assert_eq!(eval_str(&format!("({huge}.01 * 3) div 3")), format!("{huge}.01"));
     assert_eq!(eval_str(&format!("-{huge}.1 mod 1")), "-0.1");
     assert_eq!(eval_str(&format!("-{huge}.1 idiv 1")), format!("-{huge}"));
-    assert_eq!(eval_str("1.0 div 2000000000000000000.0"), "0");
+    assert_eq!(eval_str("1.0 div 2000000000000000000.0"), "0.0000000000000000005");
     assert_eq!(eval_str("round-half-to-even(-125.0, -1)"), "-120");
     assert_eq!(eval_str("floor(-1.0000000000000000000000000000000001)"), "-2");
     assert_eq!(eval_str("//cbc:ID[1.0000000000000000000000000000000001]"), "");
@@ -119,4 +119,50 @@ fn reverse_axes_give_document_order() {
     assert_eq!(eval_str("(//cbc:LineExtensionAmount)[1]/ancestor::*[1]/local-name()"), "InvoiceLine");
     assert_eq!(eval_str("//cac:LegalMonetaryTotal/preceding-sibling::cac:InvoiceLine[1]/cbc:ID"), "2");
     assert_eq!(eval_str("count(//cac:InvoiceLine/cbc:ID | //cbc:ID)"), "3");
+}
+
+/// What Saxon answers, as tools/rule-parity/Expressions.java recorded it.
+#[test]
+fn expressions_answer_as_in_java() {
+    const DOCUMENT: &str = "<r xmlns:p='urn:p'><a n='01'>1</a><a n='02'>2</a><b>02</b><c/><d> 7 </d><e>1.50</e><p:f>x</p:f><g> a  b </g><!--c--><?pi ok?><h>2024-02-29</h><i>1e2</i><j>true</j></r>";
+    let doc = roxmltree::Document::parse(DOCUMENT).unwrap();
+    let unescape = |text: &str| {
+        let mut out = String::new();
+        let mut chars = text.chars();
+        while let Some(c) = chars.next() {
+            out.push(match c {
+                '\\' => match chars.next() {
+                    Some('t') => '\t',
+                    Some('n') => '\n',
+                    Some('r') => '\r',
+                    Some(o) => o,
+                    None => c,
+                },
+                c => c,
+            });
+        }
+        out
+    };
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/rule-parity/expressions.tsv");
+    let text = std::fs::read_to_string(path).unwrap();
+    let mut wrong = Vec::new();
+    for line in text.lines() {
+        let (expression, java) = line.split_once('\t').unwrap();
+        let (expression, java) = (unescape(expression), unescape(java));
+        let items = evaluate(&doc, &expression, &Namespaces::new());
+        let rust = items.map_or("error".into(), |items| {
+            let of = |item: &Item<'_>| match item {
+                Item::Node(n) => format!("node {}", n.string_value()),
+                Item::Atomic(a) => format!("{} {}", value::type_name(a).trim_start_matches("xs:"), a.to_xs_string()),
+            };
+            items.iter().map(of).collect::<Vec<_>>().join(" | ")
+        });
+        // Saxon writes the last digit of some large doubles otherwise, which stand only in texts.
+        let large = |answer: &str| answer.strip_prefix("double ").filter(|d| d.contains('E')).and_then(|d| d.parse::<f64>().ok());
+        let is_close = matches!((large(&java), large(&rust)), (Some(a), Some(b)) if ((a - b) / a).abs() < 1e-15);
+        if rust != java.replace("anyURI ", "string ") && !is_close {
+            wrong.push(format!("{expression}\t{java}\t{rust}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{} differences\n{}", wrong.len(), wrong.join("\n"));
 }

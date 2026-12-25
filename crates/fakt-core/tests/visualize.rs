@@ -112,3 +112,17 @@ fn refuses_xml_over_the_size_limit() {
     let e = visualize_xml_into_pdf(&xml).unwrap_err();
     assert_eq!(e.to_string(), "XML content exceeds the 10 MiB limit.");
 }
+
+/// The PDF names the libraries it is made as.
+#[test]
+fn names_the_versions_of_the_java_libraries() {
+    let pdf = visualize_xml_into_pdf(include_bytes!("../../../tools/feature-parity/base.xml")).unwrap();
+    let doc = lopdf::Document::load_mem(&pdf).unwrap();
+    let info = doc.get_dictionary(doc.trailer.get(b"Info").unwrap().as_reference().unwrap()).unwrap();
+    let upstream = include_str!("../../../port-java-to-rust/UPSTREAM.toml").replace("\r\n", "\n");
+    for (library, key) in [("ph-pdf-layout", b"Producer".as_slice()), ("phlox", b"Creator")] {
+        let version = upstream.split(&format!("[{library}]\n")).nth(1).unwrap().split("version = \"").nth(1).unwrap().split('"').next().unwrap();
+        let text = String::from_utf8_lossy(info.get(key).unwrap().as_str().unwrap());
+        assert!(text.contains(&format!("{library} {version} ")), "{text}");
+    }
+}

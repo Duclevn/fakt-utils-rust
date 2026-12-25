@@ -19,8 +19,9 @@ Check for updates reads the newest of them.
 | `crates/fakt-editor` | Its text editor without a window: text, undo, folds, search, keys, what is on screen. |
 | `crates/fakt-views` | The texts of the app in five languages, and what its lists, cards and forms say. |
 | `packaging/` | The Windows installer, the Debian package and the Linux archive. |
-| `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches. |
-| `xtask` | Maintenance commands, such as `cargo xtask helger-status`. |
+| `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches, `classes.tsv` which Rust file has what a Java class does. |
+| `tools/upstream` | Follows new releases of the Java libraries: see [docs/UPSTREAM.md](docs/UPSTREAM.md). |
+| `xtask` | Packs the rule sets for `tools/upstream`. |
 
 ## Status
 
@@ -51,14 +52,14 @@ It draws with the processor, without the graphics driver. Third-party parts that
 - Slint is used under its [royalty-free licence
   2.0](https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md), which asks for the
   "Made with Slint" mark in Help > About; whoever passes the app on has to keep it.
+- The PDF/A checks are ported from [veraPDF](https://github.com/veraPDF/veraPDF-library) and stay under the Mozilla Public
+  License 2.0, see `port-java-to-rust/verapdf`.
 - The editor's font is Cascadia Mono (SIL Open Font License 1.1, see `crates/fakt-slint/fonts`).
 - PDF pages are drawn by [hayro](https://github.com/LaurenzV/hayro) (Apache-2.0 or MIT). It carries fonts of
   PDFium (BSD-3-Clause and Apache-2.0) for the PDF standard fonts, and Adobe's CMap files (BSD-3-Clause).
 
-## Helger update flow
+## Following the Java libraries
 
-1. `cargo xtask helger-status` compares `port-java-to-rust/UPSTREAM.toml` with the newest releases on Maven Central.
-2. Rule-data releases (phive-rules) are re-imported by `cargo xtask helger-sync phive-rules <version>`: the XSD and
-   Schematron files are extracted and recompiled; no Rust code changes.
-3. Code releases are ported by hand in the matching crate, its version is bumped in `UPSTREAM.toml`, and the
-   golden tests (same findings as the Java app on the same samples) must pass before the app picks it up.
+`node tools/upstream/upstream.mjs status` names the libraries of Philip Helger and others that have a newer release, `diff`
+shows which Rust files a release touches, `data` makes the rule sets and tables again, and `verify` compares every answer
+with the Java app. [docs/UPSTREAM.md](docs/UPSTREAM.md) has the steps.

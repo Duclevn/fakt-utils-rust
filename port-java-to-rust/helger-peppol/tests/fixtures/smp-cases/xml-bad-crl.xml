@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>eCFXlV0R/SS6t0AmOowggeKli2zQXR8Qai9X+MbsrmY=</DigestValue></Reference></SignedInfo><SignatureValue>VyBm4ig/rhzrsPEBjWrznRgTT8gVLlqGbvFCBtQusJXOa+r6iqMRS+BgxQKlKSELlItdePGbILkT&#xD;
+68NAOYfK5Bu5SWsDo5wluQvmH8cD3TaJZC7qy0htSB4eDECNzvyVlsODmEtcTY3tuuvVTSbhLmzr&#xD;
+h9Fv2SDSCQ1LXpHnSe7iv/Q+Snp7JWuLbIWno8eTv6sd3Nyt4YWFk+gvu1Hs+m8Q6LLTYBiZ5scE&#xD;
+Qtu2+TZuzRv4PUoV4aM7WNU1QzYDHgI1gG5zjFtEgj8ix8OtfvHnNbT9eggLfAz6tRDeWHH6PVgx&#xD;
+V5keTXbSsqX5MXQUO2240b6RhifFRW+LkIZiBw==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC5DCCAcygAwIBAgICAOMwDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMDcxFDASBgNVBAMMC3htbC1iYWQtY3JsMRIwEAYDVQQKDAlGYWt0IFRlc3QxCzAJBgNVBAYT&#xD;
+AlZOMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkRt9kKEZ1e/LdWjkIJgwA/D+ZgaM&#xD;
+LFDzjCF+aUgqZ4aLwtOmnDeML5Irk0qB3t2/AZvA1y7BKV1cylpo5zTJJ1oR8N1uL5xEAWnoLbt8&#xD;
+Ses3CYBGWW+oJungrj2RJBFJBuKoJE1ruTBU8ibowBE2sMP67CZgi+oARIUxpsX8aKj6f+w9IGn4&#xD;
+JgU9DWH0R5Ybx++5VGlSqhac33rmN6vQzO1d79P7Bt+Crj5BFRURQgBZn5RcmCx8snA+gcRJ5zFS&#xD;
+ncHZNcerm5TvctsqnPv1f2WWbr5FENxa/WnbywC/2SJaAW5Lc8XCq0pQFG03yj4YXv5Cv0+OMWPZ&#xD;
+EV40NUjdcwIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQAILTT0nNWclzD4jt3OtNIXqnBDsgrrJynt&#xD;
+k5u1yX/hpbengNPa+2JSjo5j7OX9Vnf3n8YhnziA2bcpDi5zBt3E6cTMycixXm2xefRp/wu39jNB&#xD;
+HjQYbIjZ6tOq0Y7uIJlnYSoSFQgHUOeOfAdyCorfBq565r8QP5L6CtrXMbX9pxwodzmlLUQrJ2S8&#xD;
+X2eTsk0iyfZwqLEu78Iml6CTCPOUNEODfEf+lV7WRIm30ZMbwhPzoVr3vTwlO+96vwzkpL21ikDe&#xD;
+sSYLRr9JC75h2nTS/epdwh8JEs/TYnLxrmoEnzjeew7JdY7IYAy2l4yycBUMwG8kcDpYy/s9qKvr&#xD;
+W+04</X509Certificate><X509CRL>AA==</X509CRL></X509Data></KeyInfo></Signature></a>

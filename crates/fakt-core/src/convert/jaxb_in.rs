@@ -145,15 +145,13 @@ pub fn parse_date(s: &str) -> Option<Date> {
         Some(r) => (true, r),
         None => (false, s),
     };
-    if neg {
-        return None;
-    }
     let date = s.get(..10)?;
     let zone = &s[10..];
     if !(zone.is_empty() || zone == "Z" || (zone.len() == 6 && (zone.starts_with('+') || zone.starts_with('-')) && &zone[3..4] == ":")) {
         return None;
     }
-    Date::parse(date)
+    let date = Date::parse(date)?;
+    if neg { Date::new(-date.year, date.month, date.day) } else { Some(date) }
 }
 
 /// Decodes base64 as JAXB does, skipping characters outside the alphabet.

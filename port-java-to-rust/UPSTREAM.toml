@@ -1,18 +1,38 @@
-# Which upstream Java release each port matches. `cargo xtask helger-status` reads this file.
-# kind = "code": logic ported by hand. kind = "data": resources imported by xtask.
+# Which release of each Java library the Rust code matches. `node tools/upstream/upstream.mjs` reads this file;
+# docs/UPSTREAM.md tells how to follow a new release.
+#
+# maven     group:artifact, all of the same version
+# version   what the Rust code matches. The Java app built from it is what Rust is compared with.
+# property  its name in the pom.xml of the Java app; without one it comes along with `via`
+# kind      code    logic ported by hand: a new version has to be read (`diff`) and ported
+#           data    files or tables taken over unchanged: `data` makes them again
+#           engine  Rust has its own implementation of the same standard: nothing to port, but Java's answers can
+#                   change, so the comparisons have to run again
+# hold      why a newer release is not taken; `status` then names it without asking for it
+# rust      where it lives
 
-[helger-ddd]
-maven = "com.helger:ddd"
+[ddd]
+maven = ["com.helger:ddd", "com.helger:ddd-model"]
 version = "1.0.0"
-# Logic ported by hand; data/syntaxes.xml and data/value-providers.xml are copied unchanged.
-kind = "code+data"
+property = "ddd.version"
+kind = ["code", "data"]
+rust = "port-java-to-rust/helger-ddd"
 
-[helger-phive]
-maven = ["com.helger.phive:phive-api", "com.helger.phive:phive-xml", "com.helger.schematron:ph-schematron-xslt"]
+[phive]
+maven = ["com.helger.phive:phive-api", "com.helger.phive:phive-xml", "com.helger.phive:phive-xml-source"]
 version = "13.0.3"
-kind = "code"
+property = "phive.version"
+kind = ["code"]
+rust = "port-java-to-rust/helger-phive"
 
-[helger-phive-rules]
+[ph-schematron]
+maven = ["com.helger.schematron:ph-schematron-api", "com.helger.schematron:ph-schematron-xslt"]
+version = "11.2.2"
+property = "helger.schematron.version"
+kind = ["code"]
+rust = "port-java-to-rust/helger-phive"
+
+[phive-rules]
 maven = [
     "com.helger.phive.rules:phive-rules-en16931",
     "com.helger.phive.rules:phive-rules-peppol",
@@ -21,34 +41,216 @@ maven = [
     "com.helger.phive.rules:phive-rules-france",
 ]
 version = "5.1.4"
-kind = "data"
+property = "phive.rules.version"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules"
 
-[helger-en16931-convert]
-maven = ["com.helger:en16931-cii2ubl", "com.helger:en16931-ubl2cii"]
-version = { cii2ubl = "4.0.3", ubl2cii = "3.0.1" }
-kind = "code"
+[phive-rules-shared]
+maven = ["com.helger.phive.rules:phive-rules-shared"]
+version = "2.0.0"
+via = "phive-rules"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules"
 
-[helger-peppol]
+[ph-ubl]
+maven = ["com.helger.ubl:ph-ubl21", "com.helger.ubl:ph-ubl23"]
+version = "10.3.0"
+property = "helger.ubl.version"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules, crates/fakt-core/src/convert/ubl21_order.rs"
+
+[ph-cii]
+maven = ["com.helger.cii:ph-cii-d16b", "com.helger.cii:ph-cii-d22b"]
+version = "4.1.4"
+property = "helger.cii.version"
+hold = "phive-rules 5.1.4 is built against 4.1.4: goes with phive-rules"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules, crates/fakt-core/src/convert/cii_d16b_order.rs"
+
+[ph-sbdh]
+maven = ["com.helger:ph-sbdh"]
+version = "6.1.0"
+via = "phive-rules"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules"
+
+[ph-xsds]
+maven = ["com.helger.xsd:ph-xsds-xmldsig", "com.helger.xsd:ph-xsds-wsaddr", "com.helger.xsd:ph-xsds-ccts-cct-schemamodule"]
+version = "4.1.2"
+via = "ph-ubl"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules, port-java-to-rust/helger-peppol/schemas"
+
+[en16931-cii2ubl]
+maven = ["com.helger:en16931-cii2ubl"]
+version = "4.0.3"
+property = "cii2ubl.version"
+kind = ["code"]
+rust = "crates/fakt-core/src/convert"
+
+[en16931-ubl2cii]
+maven = ["com.helger:en16931-ubl2cii"]
+version = "3.0.1"
+property = "ubl2cii.version"
+kind = ["code"]
+rust = "crates/fakt-core/src/convert"
+
+[en16931-basics]
+maven = ["com.helger:en16931-basics"]
+version = "1.1.0"
+via = "en16931-cii2ubl"
+kind = ["code", "data"]
+rust = "crates/fakt-core/src/convert/codes.rs, port-java-to-rust/helger-phlox/src/data.rs"
+
+[peppol-commons]
 maven = [
     "com.helger.peppol:peppol-id",
+    "com.helger.peppol:peppol-commons",
+    "com.helger.peppol:edelivery-id",
+    "com.helger.peppol:edelivery-commons",
+    "com.helger.peppol:smp-client-base",
     "com.helger.peppol:peppol-smp-client",
-    "com.helger.peppol.directory:peppol-directory-searchclient",
 ]
-version = { peppol-commons = "13.4.1", peppol-directory = "1.0.2" }
-kind = "code"
+version = "13.4.1"
+property = "peppol.commons.version"
+kind = ["code", "data"]
+rust = "port-java-to-rust/helger-peppol, crates/fakt-core/src/peppol_network.rs"
 
-[helger-kaltblut]
-maven = "com.helger.kaltblut:kaltblut-core"
+[peppol-directory]
+maven = ["com.helger.peppol.directory:peppol-directory-searchapi", "com.helger.peppol.directory:peppol-directory-searchclient"]
+version = "1.0.2"
+property = "peppol.directory.version"
+kind = ["code"]
+rust = "crates/fakt-core/src/peppol_directory.rs"
+
+[kaltblut]
+maven = ["com.helger.kaltblut:kaltblut-core", "com.helger.kaltblut:kaltblut-verapdf"]
 version = "1.1.0"
-kind = "code"
+property = "kaltblut.version"
+kind = ["code"]
+rust = "port-java-to-rust/helger-kaltblut"
 
-[helger-phlox]
-maven = ["com.helger.phlox:phlox-ubl", "com.helger.phlox:phlox-cii", "com.helger.phlox:phlox-pdf"]
+[verapdf]
+maven = [
+    "org.verapdf:validation-model-jakarta",
+    "org.verapdf:core-jakarta",
+    "org.verapdf:parser",
+    "org.verapdf:pdf-model",
+    "org.verapdf:verapdf-xmp-core-jakarta",
+]
+version = "1.30.4"
+via = "kaltblut"
+kind = ["code", "data"]
+rust = "port-java-to-rust/verapdf"
+
+[phlox]
+maven = [
+    "com.helger.phlox:phlox-api",
+    "com.helger.phlox:phlox-template",
+    "com.helger.phlox:phlox-theme",
+    "com.helger.phlox:phlox-ubl",
+    "com.helger.phlox:phlox-cii",
+    "com.helger.phlox:phlox-pdf",
+]
 version = "0.7.0"
-kind = "code"
+property = "phlox.version"
+kind = ["code", "data"]
+rust = "port-java-to-rust/helger-phlox"
 
-[helger-pdflayout]
-maven = "com.helger:ph-pdf-layout"
-version = "8.5.0"
-# The layout engine phlox-pdf uses; writes the PDF itself (lopdf) instead of through PDFBox.
-kind = "code"
+[ph-pdf-layout]
+maven = ["com.helger:ph-pdf-layout", "com.helger:ph-pdf-layout-richtext"]
+version = "8.4.5"
+via = "phlox"
+# phlox 0.7.0 is built against it, and the Java app keeps to it.
+hold = "8.5.0 prints the page number placeholders of phlox's footer as text"
+kind = ["code"]
+rust = "port-java-to-rust/helger-pdflayout"
+
+[jmustache]
+maven = ["com.samskivert:jmustache"]
+version = "1.17"
+via = "phlox"
+kind = ["code"]
+rust = "port-java-to-rust/helger-phlox/src/mustache.rs"
+
+[commonmark]
+maven = ["org.commonmark:commonmark", "org.commonmark:commonmark-ext-gfm-tables", "org.commonmark:commonmark-ext-gfm-strikethrough"]
+version = "0.33.0"
+via = "ph-pdf-layout"
+kind = ["engine"]
+rust = "the pulldown-cmark crate"
+
+[zxing]
+maven = ["com.google.zxing:core"]
+version = "3.5.4"
+via = "phlox"
+kind = ["code"]
+rust = "port-java-to-rust/helger-phlox/src/pdf/qr.rs"
+
+[ph-codelists]
+maven = ["com.helger.codelists:ph-codelists-unit"]
+version = "1.0.0"
+via = "phlox"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phlox/src/data.rs"
+
+[ph-redact]
+maven = ["com.helger:ph-redact"]
+version = "2.0.0"
+property = "ph-redact.version"
+kind = ["code"]
+rust = "crates/fakt-core/src/anonymize.rs"
+
+[mustang]
+maven = ["org.mustangproject:library"]
+version = "2.27.0"
+property = "mustang.version"
+kind = ["code", "data"]
+rust = "crates/fakt-core/src/facturx_pdf.rs, pdf_save.rs"
+
+[pdfbox]
+maven = ["org.apache.pdfbox:pdfbox", "org.apache.pdfbox:fontbox", "org.apache.pdfbox:xmpbox"]
+version = "3.0.8"
+property = "pdfbox.version"
+kind = ["engine"]
+rust = "the lopdf crate, crates/fakt-core/src/pdf*.rs"
+
+[saxon]
+maven = ["net.sf.saxon:Saxon-HE"]
+version = "13.1"
+property = "saxon.version"
+kind = ["engine"]
+rust = "crates/fakt-xpath, port-java-to-rust/helger-phive/src/schematron.rs"
+
+[jaxb]
+maven = ["org.glassfish.jaxb:jaxb-runtime"]
+version = "4.0.10"
+property = "jaxb.version"
+kind = ["engine"]
+rust = "crates/fakt-core/src/convert/jaxb*.rs"
+
+[dnsjava]
+maven = ["dnsjava:dnsjava"]
+version = "3.7.1"
+via = "peppol-commons"
+kind = ["engine"]
+rust = "port-java-to-rust/helger-peppol/src/smp/naptr.rs"
+
+# Not from Maven.
+
+[java-app]
+version = "2.4.9"
+tag = "v2.4.9"
+kind = ["code", "data"]
+rust = "crates/fakt-core, crates/fakt-app, crates/fakt-views, crates/fakt-slint"
+
+[jdk]
+version = "25"
+kind = ["engine"]
+rust = "crates/fakt-xsd and port-java-to-rust/java-compat/src/xml (Xerces), port-java-to-rust/helger-peppol/src/smp (XMLDSig, PKIX)"
+
+[peppol-code-lists]
+page = "https://docs.peppol.eu/edelivery/codelists/"
+version = "9.8"
+kind = ["data"]
+rust = "crates/fakt-views/codelists"

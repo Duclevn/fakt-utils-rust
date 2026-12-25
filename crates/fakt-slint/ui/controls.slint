@@ -297,6 +297,7 @@ export component FlatButton inherits Rectangle {
     }
     touch := TouchArea {
         enabled: root.enabled;
+        mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
     Hint { text: root.tip; by-letter: root.tip-by-letter; }
@@ -726,6 +727,8 @@ export component Choice inherits Rectangle {
     Path { x: parent.width - (root.quiet ? 12px : 17px); width: 8px; height: 4px; viewbox-width: 8; viewbox-height: 4; commands: "M 0 0 L 8 0 L 4 4 Z"; fill: root.quiet ? Theme.accent-ink : Theme.arrow; }
     touch := TouchArea {
         enabled: root.enabled;
+        // As in Java: a hand over the filter that looks like a button, the arrow over a field with a list.
+        mouse-cursor: root.round ? pointer : default;
         clicked => {
             keys.focus();
             root.open();
@@ -807,6 +810,7 @@ export component Choice inherits Rectangle {
                         accessible-action-default => { list-keys.take(i); }
                         Text { x: 8px; width: parent.width - 16px; text: entry; color: list-keys.at == i ? Theme.on-accent : Theme.text; vertical-alignment: center; overflow: elide; accessible-role: none; }
                         TouchArea {
+                            mouse-cursor: default;
                             changed has-hover => { if self.has-hover { list-keys.at = i; } }
                             clicked => { list-keys.take(i); }
                         }
@@ -920,7 +924,7 @@ export component Radio inherits Rectangle {
         }
         changed has-focus => { if self.has-focus { Focus.tell(root.absolute-position, root.height); } }
     }
-    TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+    TouchArea { enabled: root.enabled; mouse-cursor: default; clicked => { root.clicked(); } }
 }
 
 export component LightScrollBar inherits SlateScrollBar {
@@ -1025,7 +1029,7 @@ export component MenuTitle inherits Rectangle {
     }
     if root.globe : Path { x: 8px; width: 14px; height: 14px; viewbox-width: 16; viewbox-height: 16; stroke: Theme.bar-text; stroke-width: 1.2px; commands: "M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13Z M1.5 8h13 M8 1.5C4.6 4 4.6 12 8 14.5C11.4 12 11.4 4 8 1.5Z"; }
     name := Text { x: root.globe ? 27.5px : 8px; text: root.title; font-size: Theme.menu-font; color: Theme.bar-text; vertical-alignment: center; accessible-role: none; }
-    touch := TouchArea { clicked => { root.open(); } }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.open(); } }
 }
 
 // An open menu, over the whole window: a press beside it closes it.
@@ -1158,6 +1162,7 @@ export component MenuLayer inherits Rectangle {
                             if entry.keys != "" : Text { text: entry.keys; font-size: root.font-size; color: item.ink; vertical-alignment: center; horizontal-alignment: right; accessible-role: none; }
                         }
                         TouchArea {
+                            mouse-cursor: default;
                             changed has-hover => { if self.has-hover { list-keys.at = i; } }
                             clicked => { list-keys.choose(i); }
                         }
@@ -1230,5 +1235,5 @@ export component PartTab inherits Rectangle {
     }
     Rectangle { y: parent.height - 2px; height: 2px; background: !root.selected ? transparent : root.page ? Theme.accent : Theme.underline; }
     if keys.has-focus && Focus.ring : Rectangle { x: -4px; y: 2px; width: parent.width + 8px; height: parent.height - 6px; border-radius: 5px; border-width: 2px; border-color: Theme.focus; }
-    touch := TouchArea { clicked => { root.chosen(); } }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(); } }
 }

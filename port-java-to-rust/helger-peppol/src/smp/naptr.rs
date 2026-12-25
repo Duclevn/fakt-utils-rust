@@ -174,13 +174,26 @@ pub fn applied_regex(naptr_regex: &str, domain_name: &str) -> Option<String> {
         while let Some(c) = chars.next() {
             match c {
                 '\\' => result.push(chars.next()?),
+                // `${name}`, or the longest number that is a group; one that is none makes the whole rule void.
+                '$' if chars.peek() == Some(&'{') => {
+                    chars.next();
+                    let name: String = chars.by_ref().take_while(|c| *c != '}').collect();
+                    pattern.capture_names().flatten().find(|n| *n == name)?;
+                    result.push_str(caps.name(&name).map_or("", |m| m.as_str()));
+                }
                 '$' => {
-                    let mut digits = String::new();
-                    while let Some(d) = chars.peek().filter(|d| d.is_ascii_digit()) {
-                        digits.push(*d);
+                    let mut index = chars.next()?.to_digit(10)? as usize;
+                    if index >= caps.len() {
+                        return None;
+                    }
+                    while let Some(d) = chars.peek().and_then(|d| d.to_digit(10)) {
+                        let longer = index * 10 + d as usize;
+                        if longer >= caps.len() {
+                            break;
+                        }
+                        index = longer;
                         chars.next();
                     }
-                    let index: usize = digits.parse().ok()?;
                     result.push_str(caps.get(index).map_or("", |m| m.as_str()));
                 }
                 _ => result.push(c),

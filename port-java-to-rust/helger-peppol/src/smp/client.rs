@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime};
 
 use roxmltree::{Document, Node};
 
-use super::dsig::{self, KeySelector};
+use super::dsig::{self, KeySelector, text};
 use super::pkix::{self, CheckResult, RevocationFetcher};
 use super::x509::{self, Certificate};
 use crate::id::{self, Identifier};
@@ -30,7 +30,8 @@ pub enum HttpFailure {
     Other(String),
 }
 
-/// The GET requests of the SMP client; HTTP redirects are followed by the transport.
+/// The GET requests of the SMP client. The transport follows no HTTP redirect: an SMP may only redirect with a
+/// signed answer.
 pub trait SmpHttp: Send + Sync {
     fn get(&self, url: &str) -> Result<HttpResponse, HttpFailure>;
 }
@@ -95,48 +96,65 @@ pub struct XmlDateTime {
 }
 
 impl XmlDateTime {
+    /// `PDTWebDateHelper.getXMLOffsetDateTimeFromXSD`: strict, so that a day that does not exist, 24:00:00, a tenth
+    /// digit of the seconds or an offset beyond 18 hours is no date. A year has a sign from 10000 on.
     pub fn parse(s: &str) -> Option<XmlDateTime> {
-        let s = s.trim();
-        let (date, time) = s.split_once('T')?;
-        let negative = date.starts_with('-');
-        let date = date.trim_start_matches('-');
-        let mut d = date.splitn(3, '-');
-        let year: i64 = d.next()?.parse().ok()?;
-        let year = if negative { -year } else { year };
-        let month: i64 = d.next()?.parse().ok()?;
-        let day: i64 = d.next()?.parse().ok()?;
-        let (clock, offset) = if let Some(c) = time.strip_suffix('Z') {
-            (c, Some(0))
-        } else if let Some(pos) = time.rfind(['+', '-']).filter(|&p| p >= 8) {
-            let (c, o) = time.split_at(pos);
-            let sign = if o.starts_with('-') { -1 } else { 1 };
-            let (h, m) = o[1..].split_once(':')?;
-            (c, Some(sign * (h.parse::<i32>().ok()? * 3600 + m.parse::<i32>().ok()? * 60)))
+        let s = s.trim_matches(|c| c <= ' ');
+        let number = |t: &str| -> Option<i64> { t.bytes().all(|b| b.is_ascii_digit()).then(|| t.parse().ok())? };
+        let two = |t: &str| number(t).filter(|_| t.len() == 2);
+
+        let (date, time) = s.split_once(['T', 't'])?;
+        let (sign, digits) = match date.as_bytes().first()? {
+            b'-' => (-1, &date[1..]),
+            b'+' => (1, &date[1..]),
+            _ => (1, date),
+        };
+        let (year, month_day) = digits.split_once('-')?;
+        let signed_as_needed = sign < 0 || date.starts_with('+') == (year.len() > 4);
+        let year = sign * number(year).filter(|y| (4..=9).contains(&year.len()) && signed_as_needed && (sign > 0 || *y > 0))?;
+        let (month, day) = month_day.split_once('-')?;
+        let (month, day) = (two(month)?, two(day)?);
+        let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+        let days = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        if !(1..=12).contains(&month) || day < 1 || day > days[month as usize - 1] {
+            return None;
+        }
+
+        let (clock, offset_seconds) = if let Some(clock) = time.strip_suffix(['Z', 'z']) {
+            (clock, Some(0))
+        } else if let Some((clock, offset)) = time.find(['+', '-']).map(|at| time.split_at(at)) {
+            let mut parts = offset[1..].split(':');
+            let (h, m) = (two(parts.next()?)?, two(parts.next()?)?);
+            let sec = parts.next().map_or(Some(0), two)?;
+            let seconds = h * 3600 + m * 60 + sec;
+            if parts.next().is_some() || m > 59 || sec > 59 || seconds > 18 * 3600 {
+                return None;
+            }
+            (clock, Some(if offset.starts_with('-') { -seconds } else { seconds } as i32))
         } else {
             (time, None)
         };
-        let mut c = clock.splitn(3, ':');
-        let hour: i64 = c.next()?.parse().ok()?;
-        let minute: i64 = c.next()?.parse().ok()?;
-        let sec_text = c.next()?;
-        let (secs, frac) = sec_text.split_once('.').unwrap_or((sec_text, ""));
-        let second: i64 = secs.parse().ok()?;
-        if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 24 || minute > 59 || second > 60 {
+        let mut parts = clock.split(':');
+        // Without seconds there is no offset either.
+        let (hour, minute, seconds) = (two(parts.next()?)?, two(parts.next()?)?, parts.next().or(offset_seconds.is_none().then_some("00"))?);
+        let (second, fraction) = seconds.split_once('.').unwrap_or((seconds, ""));
+        let second = two(second)?;
+        if parts.next().is_some() || hour > 23 || minute > 59 || second > 59 || fraction.len() > 9 {
             return None;
         }
-        let nanos = if frac.is_empty() { 0 } else { format!("{:0<9}", &frac[..frac.len().min(9)]).parse().ok()? };
+        let nanos = number(&format!("{fraction:0<9}"))? as u32;
         let local_seconds = super::der::days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second;
-        Some(XmlDateTime { local_seconds, nanos, offset_seconds: offset })
+        Some(XmlDateTime { local_seconds, nanos, offset_seconds })
     }
 
-    /// `toInstant ()`: the offset, or UTC where there is none.
+    /// `toInstant ()`: with its offset, or that of the system's time zone where it has none. A time the system's
+    /// clock cannot hold becomes the nearest round one it can.
     pub fn to_instant(&self) -> SystemTime {
-        let secs = self.local_seconds - self.offset_seconds.unwrap_or(0) as i64;
-        let base = if secs >= 0 {
-            SystemTime::UNIX_EPOCH + Duration::from_secs(secs as u64)
-        } else {
-            SystemTime::UNIX_EPOCH - Duration::from_secs((-secs) as u64)
-        };
+        let offset = self.offset_seconds.map_or_else(|| java_compat::date::offset_of_local(self.local_seconds), i64::from);
+        // From 1601 (where the clock of Windows starts) to the end of 9999.
+        let secs = (self.local_seconds - offset).clamp(-11_644_473_600, 253_402_300_799);
+        let whole = Duration::from_secs(secs.unsigned_abs());
+        let base = if secs >= 0 { SystemTime::UNIX_EPOCH + whole } else { SystemTime::UNIX_EPOCH - whole };
         base + Duration::from_nanos(self.nanos as u64)
     }
 
@@ -222,8 +240,15 @@ pub struct SignedServiceMetadata {
     pub redirect: Option<(String, String)>,
     /// The DER certificates in the signature's KeyInfo, in order.
     pub signing_certificates: Vec<Vec<u8>>,
-    /// The `X509SubjectName` texts in the signature's KeyInfo.
-    pub signing_subject_names: Vec<String>,
+    /// The entry that names the signer in each `X509Data` of the signature's KeyInfo.
+    pub signers: Vec<Signer>,
+}
+
+/// The first entry of an `X509Data` that `containsRedirectSubject` looks at.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Signer {
+    SubjectName(String),
+    Certificate(Vec<u8>),
 }
 
 /// `ServiceGroupType`.
@@ -265,10 +290,6 @@ fn child<'a, 'input>(node: Node<'a, 'input>, ns: &str, name: &str) -> Option<Nod
 
 fn children<'a, 'input>(node: Node<'a, 'input>, ns: &'a str, name: &'a str) -> impl Iterator<Item = Node<'a, 'input>> + 'a {
     node.children().filter(move |c| c.is_element() && c.tag_name().namespace() == Some(ns) && c.tag_name().name() == name)
-}
-
-fn text(node: Node) -> String {
-    node.children().filter_map(|c| c.text()).collect()
 }
 
 fn identifier(node: Option<Node>) -> Option<Identifier> {
@@ -313,19 +334,21 @@ pub fn parse_signed_service_metadata(bytes: &[u8]) -> Option<SignedServiceMetada
     let redirect = child(metadata, NS_SMP, "Redirect")
         .map(|r| (r.attribute("href").unwrap_or("").to_string(), child(r, NS_SMP, "CertificateUID").map(text).unwrap_or_default()));
     let signature = child(root, dsig::NS_DSIG, "Signature");
-    let mut subject_names = Vec::new();
+    let mut signers = Vec::new();
     if let Some(key_info) = signature.and_then(|s| child(s, dsig::NS_DSIG, "KeyInfo")) {
         for data in children(key_info, dsig::NS_DSIG, "X509Data") {
-            for name in children(data, dsig::NS_DSIG, "X509SubjectName") {
-                subject_names.push(text(name));
-            }
+            signers.extend(data.children().find_map(|entry| match entry.tag_name().name() {
+                "X509SubjectName" => Some(Signer::SubjectName(text(entry))),
+                "X509Certificate" => Some(Signer::Certificate(x509::base64_decode(&text(entry)).unwrap_or_default())),
+                _ => None,
+            }));
         }
     }
     Some(SignedServiceMetadata {
         service_information,
         redirect,
         signing_certificates: signature.map(dsig::key_info_certificates).unwrap_or_default(),
-        signing_subject_names: subject_names,
+        signers,
     })
 }
 
@@ -385,16 +408,19 @@ fn parse_document_type(s: &str) -> Option<Identifier> {
     id::create_document_type(scheme, value)
 }
 
+/// The time of day. A lookup reads many answers, and a certificate can expire meanwhile, so every check asks anew.
+pub type Clock<'a> = &'a (dyn Fn() -> SystemTime + Sync);
+
 /// The key selector of the signed response handler: the trust store and the revocation check.
 struct TrustStoreKeySelector<'a> {
     trust_store: &'a [Vec<u8>],
     fetcher: &'a dyn RevocationFetcher,
-    now: SystemTime,
+    clock: Clock<'a>,
 }
 
 impl KeySelector for TrustStoreKeySelector<'_> {
     fn check(&self, cert: &Certificate) -> Result<(), String> {
-        let result = pkix::check_certificate(cert, self.trust_store, self.now, self.fetcher);
+        let result = pkix::check_certificate(cert, self.trust_store, (self.clock)(), self.fetcher);
         if result == CheckResult::Valid {
             Ok(())
         } else {
@@ -487,7 +513,7 @@ impl<'a> SmpClient<'a> {
         }
     }
 
-    fn signed(&self, url: &str, now: SystemTime) -> Result<SignedServiceMetadata, SmpError> {
+    fn signed(&self, url: &str, clock: Clock) -> Result<SignedServiceMetadata, SmpError> {
         let body = self.execute(url)?;
         if body.is_empty() {
             return Err(SmpError::Message("SMP server response content is empty/could not be read".into()));
@@ -495,7 +521,7 @@ impl<'a> SmpClient<'a> {
         let text = decode(&body).ok_or_else(|| SmpError::Message("Error in validating signature returned from SMP server".into()))?;
         let doc = Document::parse_with_options(&text, roxmltree::ParsingOptions { allow_dtd: false, ..Default::default() })
             .map_err(|_| SmpError::Message("Error in validating signature returned from SMP server".into()))?;
-        let selector = TrustStoreKeySelector { trust_store: self.trust_store, fetcher: self.fetcher, now };
+        let selector = TrustStoreKeySelector { trust_store: self.trust_store, fetcher: self.fetcher, clock };
         if let Err(e) = dsig::check_signatures(&doc, &selector) {
             return Err(SmpError::Message(if e.starts_with("Signature failed") || e.starts_with("Reference digest") {
                 "Signature returned from SMP server was not valid with secure validation".into()
@@ -508,15 +534,15 @@ impl<'a> SmpClient<'a> {
 
     /// `getServiceMetadataOrNull`: verifies the signature, follows one SMP redirect and checks the
     /// returned identifiers.
-    pub fn service_metadata_or_null(&self, participant: &Identifier, document_type: &Identifier, now: SystemTime) -> Result<Option<SignedServiceMetadata>, SmpError> {
+    pub fn service_metadata_or_null(&self, participant: &Identifier, document_type: &Identifier, clock: Clock) -> Result<Option<SignedServiceMetadata>, SmpError> {
         let url = format!("{}{}/services/{}", self.host, uri_percent_encoded(participant), uri_percent_encoded(document_type));
-        let mut metadata = match self.signed(&url, now) {
+        let mut metadata = match self.signed(&url, clock) {
             Ok(m) => m,
             Err(SmpError::NotFound) => return Ok(None),
             Err(e) => return Err(e),
         };
         if let Some((href, certificate_uid)) = metadata.redirect.clone() {
-            metadata = match self.signed(&href, now) {
+            metadata = match self.signed(&href, clock) {
                 Ok(m) => m,
                 Err(SmpError::NotFound) => return Ok(None),
                 Err(e) => return Err(e),
@@ -532,22 +558,19 @@ impl<'a> SmpClient<'a> {
     }
 }
 
-/// `containsRedirectSubject` over the X509Data of the redirect target's signature.
+/// `containsRedirectSubject` over the X509Data of the redirect target's signature, one after the other.
 fn contains_redirect_subject(metadata: &SignedServiceMetadata, certificate_uid: &str) -> Result<bool, SmpError> {
-    if let Some(subject) = metadata.signing_subject_names.first() {
-        if !is_equal_rdn(certificate_uid, subject) {
-            return Err(SmpError::Message(format!(
-                "The certificate UID of the redirect did not match the certificate subject which is '{subject}'. Required certificate UID is '{certificate_uid}'"
-            )));
-        }
-        return Ok(true);
-    }
-    if let Some(der) = metadata.signing_certificates.first() {
-        let Some(cert) = Certificate::parse(der) else { return Ok(false) };
-        let subject = cert.subject_name();
+    for signer in &metadata.signers {
+        let (kind, subject) = match signer {
+            Signer::SubjectName(name) => ("certificate subject which is", name.clone()),
+            Signer::Certificate(der) => match Certificate::parse(der) {
+                Some(cert) => ("certificate/subject which", cert.subject_name()),
+                None => continue,
+            },
+        };
         if !is_equal_rdn(certificate_uid, &subject) {
             return Err(SmpError::Message(format!(
-                "The certificate UID of the redirect did not match the certificate/subject which '{subject}'. Required certificate UID is '{certificate_uid}'"
+                "The certificate UID of the redirect did not match the {kind} '{subject}'. Required certificate UID is '{certificate_uid}'"
             )));
         }
         return Ok(true);

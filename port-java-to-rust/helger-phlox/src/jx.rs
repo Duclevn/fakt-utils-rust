@@ -69,17 +69,26 @@ impl<'a, 'i> J<'a, 'i> {
         }
     }
 
-    /// The character content.
-    pub fn raw(self) -> Option<String> {
-        self.0.map(|e| {
-            let mut s = String::new();
-            for c in e.children() {
-                if c.is_text() {
-                    s.push_str(c.text().unwrap_or(""));
+    /// The character content before each child element and after the last one. JAXB sets the value again for each of
+    /// them, except for white space before a child.
+    fn texts(self) -> Option<Vec<String>> {
+        let mut texts = vec![String::new()];
+        for c in self.0?.children() {
+            if c.is_element() {
+                if texts.last().is_some_and(|t| t.chars().all(is_xml_space)) {
+                    texts.pop();
                 }
+                texts.push(String::new());
+            } else if c.is_text() {
+                texts.last_mut()?.push_str(c.text().unwrap_or(""));
             }
-            s
-        })
+        }
+        Some(texts)
+    }
+
+    /// The character content; of a value with an element in it, what follows the last one.
+    pub fn raw(self) -> Option<String> {
+        self.texts()?.pop()
     }
 
     pub fn value(self, ws: Ws) -> Option<String> {
@@ -90,9 +99,10 @@ impl<'a, 'i> J<'a, 'i> {
         self.0.and_then(|e| e.attribute(name)).map(|s| clean(s, ws))
     }
 
-    /// An `xsd:decimal` value: `null` when it does not parse.
+    /// An `xsd:decimal` value: `null` when it does not parse. A text that is no number leaves the one before it.
     pub fn dec(self) -> Option<Decimal> {
-        self.raw().and_then(|s| parse_decimal(&s))
+        let set = |value, s: String| if s.chars().all(is_xml_space) { None } else { parse_decimal(&s).or(value) };
+        self.texts()?.into_iter().fold(None, set)
     }
 
     /// An `xsd:date` value as the local date.
@@ -119,48 +129,55 @@ pub fn parse_decimal(s: &str) -> Option<Decimal> {
 
 /// An `xsd:date` lexical value (`2026-12-08`, with an optional zone), as the local date.
 pub fn parse_date(s: &str) -> Option<Date> {
-    if s.starts_with('-') {
+    let (sign, unsigned) = s.split_at(usize::from(s.starts_with(['+', '-'])));
+    let (year, rest) = unsigned.split_at(unsigned.find('-')?);
+    let zone = rest.get(6..)?;
+    if zone != "Z" {
+        parse_zone(zone)?;
+    }
+    if !year.bytes().all(|b| b.is_ascii_digit()) || year.len() < 4 || (year.len() == 4) != (sign != "+") && sign != "-" {
         return None;
     }
-    let date = s.get(..10)?;
-    let zone = &s[10..];
-    if !(zone.is_empty()
-        || zone == "Z"
-        || (zone.len() == 6 && (zone.starts_with('+') || zone.starts_with('-')) && &zone[3..4] == ":"))
-    {
+    // The month and the day of a leap year, and then those of this one.
+    let date = Date::parse(&format!("2000{}", &rest[..6]))?;
+    let year: i32 = year.parse().ok()?;
+    Date::new(if sign == "-" { -year } else { year }, date.month, date.day)
+}
+
+/// The offset of a date or time: none, or `+hh:mm`. Java's offsets end at 18 hours, and the adapter leaves out a
+/// greater one: `Some(None)`.
+fn parse_zone(zone: &str) -> Option<Option<&str>> {
+    if zone.is_empty() {
+        return Some(None);
+    }
+    let b = zone.as_bytes();
+    let number = |i: usize| (b[i].is_ascii_digit() && b[i + 1].is_ascii_digit()).then(|| (b[i] - b'0') * 10 + b[i + 1] - b'0');
+    if b.len() != 6 || !matches!(b[0], b'+' | b'-') || b[3] != b':' {
         return None;
     }
-    Date::parse(date)
+    let (hour, minute) = (number(1)?, number(4)?);
+    (hour < 24 && minute < 60).then_some((hour < 18 || (hour, minute) == (18, 0)).then_some(zone))
 }
 
 /// An `xsd:time` lexical value: the `toString ()` of the `OffsetTime`, or of the `LocalTime`
 /// when there is no zone (`false`).
 pub fn parse_time(s: &str) -> Option<(String, bool)> {
     let s = s.trim_matches(is_xml_space);
-    let (time, zone) = match s.find(['Z', '+']).or_else(|| s.rfind('-').filter(|i| *i >= 8)) {
-        Some(i) => (&s[..i], Some(&s[i..])),
-        None => (s, None),
+    let (time, zone) = s.find(['Z', 'z', '+', '-']).map_or((s, ""), |i| s.split_at(i));
+    let number = |t: &str| (t.len() == 2 && t.bytes().all(|b| b.is_ascii_digit())).then(|| t.parse::<u32>().ok()).flatten();
+    let parts: Vec<&str> = time.splitn(3, ':').collect();
+    // The seconds may only be missing where there is no zone.
+    let (h, m, sec) = match parts[..] {
+        [h, m, sec] => (number(h)?, number(m)?, sec),
+        [h, m] if zone.is_empty() => (number(h)?, number(m)?, "00"),
+        _ => return None,
     };
-    let mut p = time.splitn(3, ':');
-    let h: u32 = p.next()?.parse().ok()?;
-    let m: u32 = p.next()?.parse().ok()?;
-    let sec = p.next()?;
-    let (secs, frac) = match sec.split_once('.') {
-        Some((a, b)) => (a, Some(b)),
-        None => (sec, None),
-    };
-    let sv: u32 = secs.parse().ok()?;
-    if h > 23 || m > 59 || sv > 59 || secs.len() != 2 {
+    let (secs, frac) = sec.split_once('.').unwrap_or((sec, ""));
+    let sv = number(secs)?;
+    if h > 23 || m > 59 || sv > 59 || frac.len() > 9 || !frac.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let mut nanos: u64 = 0;
-    if let Some(f) = frac {
-        if f.is_empty() || !f.bytes().all(|b| b.is_ascii_digit()) {
-            return None;
-        }
-        let digits: String = f.chars().take(9).collect();
-        nanos = format!("{digits:0<9}").parse().ok()?;
-    }
+    let nanos: u64 = format!("{frac:0<9}").parse().ok()?;
     let mut out = format!("{h:02}:{m:02}");
     if sv > 0 || nanos > 0 {
         out.push_str(&format!(":{sv:02}"));
@@ -174,42 +191,40 @@ pub fn parse_time(s: &str) -> Option<(String, bool)> {
             }
         }
     }
-    match zone {
-        None => Some((out, false)),
-        Some("Z") => Some((out + "Z", true)),
-        Some(z) => {
-            if z == "+00:00" || z == "-00:00" {
-                Some((out + "Z", true))
-            } else if z.len() == 6 && &z[3..4] == ":" {
-                Some((out + z, true))
-            } else {
-                None
-            }
-        }
+    if zone.eq_ignore_ascii_case("Z") {
+        return Some((out + "Z", true));
     }
+    Some(match parse_zone(zone)? {
+        None => (out, false),
+        Some("+00:00" | "-00:00") => (out + "Z", true),
+        Some(zone) => (out + zone, true),
+    })
 }
 
-/// Decodes base64 as JAXB does, skipping characters outside the alphabet.
+/// Decodes base64 as JAXB does: characters outside the alphabet are skipped, and so is what does not fill four.
 pub fn decode_base64(s: &str) -> Vec<u8> {
+    const PADDING: u32 = 127;
     let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let mut buf = 0u32;
-    let mut bits = 0;
+    let mut four = Vec::with_capacity(4);
     for b in s.bytes() {
-        let v = match b {
+        four.push(u32::from(match b {
             b'A'..=b'Z' => b - b'A',
             b'a'..=b'z' => b - b'a' + 26,
             b'0'..=b'9' => b - b'0' + 52,
             b'+' => 62,
             b'/' => 63,
-            b'=' => break,
+            b'=' => 127,
             _ => continue,
-        } as u32;
-        buf = (buf << 6) | v;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push((buf >> bits) as u8);
-            buf &= (1 << bits) - 1;
+        }));
+        if let [a, b, c, d] = four[..] {
+            out.push((a << 2 | b >> 4) as u8);
+            if c != PADDING {
+                out.push((b << 4 | c >> 2) as u8);
+            }
+            if d != PADDING {
+                out.push((c << 6 | d) as u8);
+            }
+            four.clear();
         }
     }
     out
@@ -220,4 +235,55 @@ pub fn str_opt(s: Option<String>) -> Option<String> {
     let s = s?;
     let t = s.trim_matches(|c: char| c <= ' ');
     (!t.is_empty()).then(|| t.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn unescape(s: &str) -> String {
+        let s = s.strip_prefix('[').and_then(|s| s.strip_suffix(']')).unwrap();
+        let mut parts = s.split("\\u");
+        let mut units: Vec<u16> = parts.next().unwrap().encode_utf16().collect();
+        for part in parts {
+            units.push(u16::from_str_radix(&part[..4], 16).unwrap());
+            units.extend(part[4..].encode_utf16());
+        }
+        String::from_utf16(&units).unwrap()
+    }
+
+    /// tools/rule-parity/Values.java writes the file: what JAXB makes of each content of an element.
+    #[test]
+    fn reads_the_values_jaxb_reads() {
+        let mut lines = 0;
+        for line in include_str!("../tests/values.tsv").lines() {
+            let columns: Vec<&str> = line.split('\t').collect();
+            let xml = format!("<v>{}</v>", unescape(columns[1]));
+            let doc = roxmltree::Document::parse(&xml).unwrap();
+            let v = J::of(doc.root_element());
+            let or_null = |v: Option<String>| v.unwrap_or("null".into());
+            match columns[0].split_once('.').unwrap() {
+                ("cii", _) => {
+                    assert_eq!(or_null(v.dec().map(|d| d.to_plain_string())), columns[2], "{line}");
+                    assert_eq!(v.value(Ws::Collapse).unwrap(), unescape(columns[3]), "{line}");
+                    assert_eq!(v.value(Ws::Keep).unwrap(), unescape(columns[4]), "{line}");
+                }
+                (_, "time") => assert_eq!(or_null(v.raw().and_then(|s| parse_time(&s)).map(|(t, _)| t)), columns[2], "{line}"),
+                (_, "date" | "mdate") => {
+                    // Java's date keeps its zone.
+                    let date = columns[2].trim_end_matches('Z');
+                    let date = date.get(..date.len().wrapping_sub(6)).filter(|_| date.contains(':')).unwrap_or(date);
+                    assert_eq!(or_null(v.date().map(|d| d.to_string())), date, "{line}");
+                }
+                (_, "bool" | "mbool") => assert_eq!(v.is_true(), columns[2] == "true", "{line}"),
+                (_, "b64") => {
+                    let hex: String = v.base64().unwrap().iter().map(|b| format!("{b:02x}")).collect();
+                    assert_eq!(hex, columns[2].trim_matches('l').replace("nu", ""), "{line}");
+                }
+                other => panic!("{other:?}"),
+            }
+            lines += 1;
+        }
+        assert!(lines > 150);
+    }
 }

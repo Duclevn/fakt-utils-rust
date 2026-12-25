@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>eCFXlV0R/SS6t0AmOowggeKli2zQXR8Qai9X+MbsrmY=</DigestValue></Reference></SignedInfo><SignatureValue>VyBm4ig/<!-- c -->rhzrsPEBjWrznRgTT8gVLlqGbvFCBtQusJXOa+r6iqMRS+BgxQKlKSELlItdePGbILkT&#xD;
+68NAOYfK5Bu5SWsDo5wluQvmH8cD3TaJZC7qy0htSB4eDECNzvyVlsODmEtcTY3tuuvVTSbhLmzr&#xD;
+h9Fv2SDSCQ1LXpHnSe7iv/Q+Snp7JWuLbIWno8eTv6sd3Nyt4YWFk+gvu1Hs+m8Q6LLTYBiZ5scE&#xD;
+Qtu2+TZuzRv4PUoV4aM7WNU1QzYDHgI1gG5zjFtEgj8ix8OtfvHnNbT9eggLfAz6tRDeWHH6PVgx&#xD;
+V5keTXbSsqX5MXQUO2240b6RhifFRW+LkIZiBw==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC7zCC<!-- c -->AdegAwIBAgICAOQwDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMEIxHzAdBgNVBAMMFnhtbC1jb21tZW50cy1pbi12YWx1ZXMxEjAQBgNVBAoMCUZha3QgVGVz&#xD;
+dDELMAkGA1UEBhMCVk4wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCRG32QoRnV78t1&#xD;
+aOQgmDAD8P5mBowsUPOMIX5pSCpnhovC06acN4wvkiuTSoHe3b8Bm8DXLsEpXVzKWmjnNMknWhHw&#xD;
+3W4vnEQBaegtu3xJ6zcJgEZZb6gm6eCuPZEkEUkG4qgkTWu5MFTyJujAETaww/rsJmCL6gBEhTGm&#xD;
+xfxoqPp/7D0gafgmBT0NYfRHlhvH77lUaVKqFpzfeuY3q9DM7V3v0/sG34KuPkEVFRFCAFmflFyY&#xD;
+LHyycD6BxEnnMVKdwdk1x6ublO9y2yqc+/V/ZZZuvkUQ3Fr9advLAL/ZIloBbktzxcKrSlAUbTfK&#xD;
+Phhe/kK/T44xY9kRXjQ1SN1zAgMBAAEwDQYJKoZIhvcNAQELBQADggEBAIC3twbqW3IBZzJlCdAH&#xD;
+fNdVcStfuclLQ0pHglvpaNp4nDGhrdOhLqrKlzM1tOM4DE1jjF67wz7XXnd0WVQxfETstj7oqoPS&#xD;
+5G1BQJ3tBKSll8njJuyj/DTf6hTS4YnfhOzBpHRO76yrDP68P4BLK7RAo3GXJ471xs0D1IhgGnxs&#xD;
+UEn9GXxegE26QUE8hXeFOMzAP4LvUAdDraw1GwhdFPZTgqDF7K97gULhFepuaEPLaja3c1UZg8VB&#xD;
+fp4y7z8LBmuKWGi9/tvjN2eaD1ARy9UyW6wVGx5AfgjOu4bAkp3hUaaz1MhrCLMOz+ZKjQoCkG3V&#xD;
+FuBagcNQA++sxoMHJPc=</X509Certificate></X509Data></KeyInfo></Signature></a>

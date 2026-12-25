@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>eCFXlV0R/SS6t0AmOowggeKli2zQXR8Qai9X+MbsrmY=</DigestValue></Reference></SignedInfo><SignatureValue>VyBm4ig/rhzrsPEBjWrznRgTT8gVLlqGbvFCBtQusJXOa+r6iqMRS+BgxQKlKSELlItdePGbILkT&#xD;
+68NAOYfK5Bu5SWsDo5wluQvmH8cD3TaJZC7qy0htSB4eDECNzvyVlsODmEtcTY3tuuvVTSbhLmzr&#xD;
+h9Fv2SDSCQ1LXpHnSe7iv/Q+Snp7JWuLbIWno8eTv6sd3Nyt4YWFk+gvu1Hs+m8Q6LLTYBiZ5scE&#xD;
+Qtu2+TZuzRv4PUoV4aM7WNU1QzYDHgI1gG5zjFtEgj8ix8OtfvHnNbT9eggLfAz6tRDeWHH6PVgx&#xD;
+V5keTXbSsqX5MXQUO2240b6RhifFRW+LkIZiBw==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC4zCCAcugAwIBAgICAMowDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMDYxEzARBgNVBAMMCnhtbC1yc2EyNTYxEjAQBgNVBAoMCUZha3QgVGVzdDELMAkGA1UEBhMC&#xD;
+Vk4wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCRG32QoRnV78t1aOQgmDAD8P5mBows&#xD;
+UPOMIX5pSCpnhovC06acN4wvkiuTSoHe3b8Bm8DXLsEpXVzKWmjnNMknWhHw3W4vnEQBaegtu3xJ&#xD;
+6zcJgEZZb6gm6eCuPZEkEUkG4qgkTWu5MFTyJujAETaww/rsJmCL6gBEhTGmxfxoqPp/7D0gafgm&#xD;
+BT0NYfRHlhvH77lUaVKqFpzfeuY3q9DM7V3v0/sG34KuPkEVFRFCAFmflFyYLHyycD6BxEnnMVKd&#xD;
+wdk1x6ublO9y2yqc+/V/ZZZuvkUQ3Fr9advLAL/ZIloBbktzxcKrSlAUbTfKPhhe/kK/T44xY9kR&#xD;
+XjQ1SN1zAgMBAAEwDQYJKoZIhvcNAQELBQADggEBAEmobNm6K1O6Xv7iNArrJCAGfJ0dyI3a80mg&#xD;
+X5eC6FTZNrI2WZpoBfEkEbgM3VzPNpDcDZnefVvCYfOVazXYeUOmPlUJGgPvJVjvQ6kN2gIdKJ7h&#xD;
+mQ1M2sWaN++TVMoDOBvPjZU/vFGXl8iLhkapX/+qbCqFfdb2S01eZLuZTq8V1T9WUywphTLJH9Ed&#xD;
+R7ibqNASM4yz0t9EEkL6uj8UC89oNxmnnaiDhHUgZJdzTL1/65tDxUnt7hcmonJDflB8ZHplJZxM&#xD;
+iFrIZSsN91KQF6NkysV8FL9dEnLzyYQ4hZ3J/frciBeuSaSXpq7U9TgHgnYI3AGe/ncv/eTivNYv&#xD;
+VEI=</X509Certificate></X509Data></KeyInfo></Signature></a>

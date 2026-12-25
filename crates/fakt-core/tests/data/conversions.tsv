@@ -1,0 +1,63 @@
+ubl	<cbc:InvoicedQuantity unitCode="DAY">7.5</cbc:InvoicedQuantity>=>	refused: TO_CII
+ubl	<cbc:ID>INV-1</cbc:ID>=><cbc:ID/>	refused: CII_MISSING
+ubl	<cbc:ID>INV-1</cbc:ID>=><cbc:ID> </cbc:ID>	converted: <ram:ID> </ram:ID>
+ubl	<cac:Item>…</cac:Item>=>	refused: UBL_REJECTED
+ubl	seller-taxreg</cbc:CompanyID>…FC</cbc:ID>=>seller-taxreg</cbc:CompanyID><cac:TaxScheme><cbc:ID> VaT </cbc:ID>	converted: <ram:ID schemeID="VA">seller-taxreg</ram:ID>
+ubl	seller-taxreg</cbc:CompanyID>…FC</cbc:ID>=>seller-taxreg</cbc:CompanyID><cac:TaxScheme><cbc:ID>vat</cbc:ID>	converted: <ram:ID schemeID="VA">seller-taxreg</ram:ID>
+ubl	seller-taxreg</cbc:CompanyID>…FC</cbc:ID>=>seller-taxreg</cbc:CompanyID><cac:TaxScheme><cbc:ID> </cbc:ID>	converted: <ram:ID>seller-taxreg</ram:ID>
+ubl	seller-taxreg</cbc:CompanyID>…FC</cbc:ID>=>seller-taxreg</cbc:CompanyID><cac:TaxScheme><cbc:ID>&#160;VAT</cbc:ID>	converted: 
+ubl	seller-taxreg</cbc:CompanyID>…FC</cbc:ID>=>seller-taxreg</cbc:CompanyID><cac:TaxScheme><cbc:ID>x</cbc:ID>	converted: 
+ubl	<cbc:IssueDate>2026-01-02</cbc:IssueDate>=><cbc:IssueDate>-2026-01-02</cbc:IssueDate>	converted: <udt:DateTimeString format="102">-20260102</udt:DateTimeString>
+ubl	<cbc:IssueDate>2026-01-02</cbc:IssueDate>=><cbc:IssueDate>2026-01-02Z</cbc:IssueDate>	converted: 
+ubl	<cbc:IssueDate>2026-01-02</cbc:IssueDate>=><cbc:IssueDate>2026-01-02+05:00</cbc:IssueDate>	converted: 
+ubl	<cbc:IssueDate>2026-01-02</cbc:IssueDate>=><cbc:IssueDate>10000-01-02</cbc:IssueDate>	refused: CII_MISSING
+ubl	<cbc:IssueDate>2026-01-02</cbc:IssueDate>=><cbc:IssueDate>2026-02-30</cbc:IssueDate>	refused: UBL_REJECTED
+ubl	<cbc:IssueDate>2026-01-02</cbc:IssueDate>=><cbc:IssueDate>0001-01-01</cbc:IssueDate>	converted: <udt:DateTimeString format="102">00010101</udt:DateTimeString>
+ubl	<Invoice =><CreditNote  ;; Invoice-2"=>CreditNote-2" ;; </Invoice>=></CreditNote> ;; <cbc:InvoiceTypeCode>…</cbc:InvoiceTypeCode>=> ;; <cbc:TaxPointDate>…</cbc:TaxPointDate>=> ;; <cbc:Note>=><cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode><cbc:Note> ;; <cac:InvoiceLine>=><cac:CreditNoteLine> ;; </cac:InvoiceLine>=></cac:CreditNoteLine> ;; <cbc:InvoicedQuantity=><cbc:CreditedQuantity ;; </cbc:InvoicedQuantity>=></cbc:CreditedQuantity> ;; <cbc:DueDate>…</cbc:DueDate>=> ;; <cac:OriginatorDocumentReference>…</cac:OriginatorDocumentReference>=> ;; <cac:ProjectReference>…</cac:ProjectReference>=>	base cn
+cn		converted: 
+cn	<cbc:CreditedQuantity…</cbc:CreditedQuantity>=>	refused: TO_CII
+cn	<cac:Item>…</cac:Item>=>	refused: TO_CII
+cn	<cbc:ID>INV-1</cbc:ID>=><cbc:ID/>	refused: CII_MISSING
+cii		converted: 
+cii	<ram:TypeCode>380</ram:TypeCode>=><ram:TypeCode>381</ram:TypeCode>	converted: <CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cec="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"> <cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode> <cbc:PaymentDueDate>2026-02-03</cbc:PaymentDueDate> <cac:CreditNoteLine> <cbc:CreditedQuantity unitCode="DAY">7.5</cbc:CreditedQuantity> </cac:CreditNoteLine> </CreditNote>
+cii	<ram:TypeCode>380</ram:TypeCode>=><ram:TypeCode> 381 </ram:TypeCode>	converted: <CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cec="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"> <cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode> <cbc:PaymentDueDate>2026-02-03</cbc:PaymentDueDate> <cac:CreditNoteLine> <cbc:CreditedQuantity unitCode="DAY">7.5</cbc:CreditedQuantity> </cac:CreditNoteLine> </CreditNote>
+cii	<ram:TypeCode>380</ram:TypeCode>=><ram:TypeCode>&#160;381&#160;</ram:TypeCode>	converted: <cbc:InvoiceTypeCode> 381 </cbc:InvoiceTypeCode>
+cii	<ram:TypeCode>380</ram:TypeCode>=><ram:TypeCode>999</ram:TypeCode>	converted: <cbc:InvoiceTypeCode>999</cbc:InvoiceTypeCode>
+cii	<ram:TypeCode>380</ram:TypeCode>=><ram:TypeCode>326</ram:TypeCode>	converted: <cbc:InvoiceTypeCode>326</cbc:InvoiceTypeCode>
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="208">20260102250000+0000</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="208">20260102000000+2030</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="208">20260203240000+0100</udt:DateTimeString>	converted: <cbc:IssueDate>2026-02-04</cbc:IssueDate>
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="208">20260102120000+0000</udt:DateTimeString>	converted: 
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="208">20260102120060+0000</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="208">20260102000000+1801</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="102">20260231</udt:DateTimeString>	converted: <cbc:IssueDate>2026-02-28</cbc:IssueDate>
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="102">2026010101</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="102">-20260102</udt:DateTimeString>	converted: <cbc:IssueDate>-2026-01-02</cbc:IssueDate>
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="102">+120260102</udt:DateTimeString>	refused: UBL_SCHEMA
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="102"></udt:DateTimeString>	refused: UBL_SCHEMA
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="102">&#160;20260102</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="103">26537</udt:DateTimeString>	converted: <cbc:IssueDate>2027-01-03</cbc:IssueDate>
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="103">26538</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="2">310226</udt:DateTimeString>	converted: <cbc:IssueDate>2026-02-28</cbc:IssueDate>
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="999">20260102</udt:DateTimeString>	refused: UBL_ERRORS
+cii	<udt:DateTimeString format="102">20260102</udt:DateTimeString>=><udt:DateTimeString format="">20260102</udt:DateTimeString>	converted: 
+cii	20251102=>	converted: 
+cii	20260107=>	converted: <cac:Delivery />
+cii	20260203=>	converted: 
+cii	20260105=>	converted: <cac:InvoicePeriod />
+cii	20260104=>	converted: 
+cii	<udt:Indicator>true</udt:Indicator>=><udt:IndicatorString>1</udt:IndicatorString>	refused: UBL_ERRORS
+cii	<udt:Indicator>true</udt:Indicator>=><udt:IndicatorString>true</udt:IndicatorString>	converted: 
+cii	<udt:Indicator>true</udt:Indicator>=><udt:IndicatorString>TRUE</udt:IndicatorString>	refused: UBL_ERRORS
+cii	<udt:Indicator>true</udt:Indicator>=><udt:IndicatorString></udt:IndicatorString>	refused: UBL_ERRORS
+cii	<udt:Indicator>true</udt:Indicator>=>	refused: UBL_ERRORS
+cii	<ram:TypeCode>48</ram:TypeCode>=><ram:TypeCode>59</ram:TypeCode>	converted: <cbc:ID schemeID="SEPA">sepa-creditor</cbc:ID> <cbc:PaymentMeansCode name="means-card">59</cbc:PaymentMeansCode> <cac:PaymentMandate />
+cii	<ram:TypeCode>48</ram:TypeCode>=><ram:TypeCode>59</ram:TypeCode> ;; <ram:PayeeTradeParty>…</ram:PayeeTradeParty>=>	converted: <cbc:ID schemeID="SEPA">sepa-creditor</cbc:ID> <cbc:PaymentMeansCode name="means-card">59</cbc:PaymentMeansCode> <cac:PaymentMandate />
+cii	<ram:TypeCode>48</ram:TypeCode>=><ram:TypeCode>59</ram:TypeCode> ;; <ram:PayeeTradeParty>…</ram:PayeeTradeParty>=> ;; <ram:SellerTradeParty>…</ram:SellerTradeParty>=>	refused: TO_UBL
+cii	<ram:PayeeTradeParty>…</ram:PayeeTradeParty>=> ;; <ram:SellerTradeParty>…</ram:SellerTradeParty>=>	converted: <cac:AccountingSupplierParty />
+cii	<ram:TypeCode>48</ram:TypeCode>=><ram:TypeCode>59</ram:TypeCode> ;; <ram:PayeeTradeParty>…</ram:PayeeTradeParty>=> ;; <ram:SellerTradeParty>…</ram:SellerTradeParty>=> ;; <ram:CreditorReferenceID>…</ram:CreditorReferenceID>=>	converted: <cac:AccountingSupplierParty /> <cbc:PaymentMeansCode name="means-card">59</cbc:PaymentMeansCode> <cac:PaymentMandate />
+cii	</ram:ChargeAmount>\n        </ram:NetPriceProductTradePrice>=></ram:ChargeAmount><ram:BasisQuantity unitCode="DAY">1</ram:BasisQuantity></ram:NetPriceProductTradePrice>	converted: 
+cii	<ram:BasisQuantity unitCode="HUR">3=><ram:BasisQuantity>3 ;; </ram:ChargeAmount>\n        </ram:NetPriceProductTradePrice>=></ram:ChargeAmount><ram:BasisQuantity unitCode="DAY">1</ram:BasisQuantity></ram:NetPriceProductTradePrice>	converted: <cbc:BaseQuantity unitCode="DAY">3</cbc:BaseQuantity>
+cii	<ram:BasisQuantity unitCode="HUR">3=><ram:BasisQuantity>3 ;; </ram:ChargeAmount>\n        </ram:NetPriceProductTradePrice>=></ram:ChargeAmount><ram:BasisQuantity>1</ram:BasisQuantity></ram:NetPriceProductTradePrice>	converted: <cbc:BaseQuantity>3</cbc:BaseQuantity>
+cii	<ram:BasisQuantity unitCode="HUR">3=><ram:BasisQuantity>3	converted: <cbc:BaseQuantity>3</cbc:BaseQuantity>
+cii	<ram:BasisQuantity unitCode="HUR">3</ram:BasisQuantity>=> ;; </ram:ChargeAmount>\n        </ram:NetPriceProductTradePrice>=></ram:ChargeAmount><ram:BasisQuantity unitCode="DAY">1</ram:BasisQuantity></ram:NetPriceProductTradePrice>	converted: <cbc:BaseQuantity unitCode="DAY">1</cbc:BaseQuantity>

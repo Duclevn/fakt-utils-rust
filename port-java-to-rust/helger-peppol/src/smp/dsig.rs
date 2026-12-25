@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, HashSet};
 
 use roxmltree::{Document, Node, NodeId};
 
-use super::x509::{self, Certificate};
+use super::rsa::{self, Hash};
+use super::x509::{self, Certificate, Crl};
 
 pub const NS_DSIG: &str = "http://www.w3.org/2000/09/xmldsig#";
 const NS_XML: &str = "http://www.w3.org/XML/1998/namespace";
@@ -300,31 +301,55 @@ fn write_element(node: Node, set: &NodeSet, c14n: &C14n, rendered: &BTreeMap<Str
 }
 
 fn digest(alg: &str, data: &[u8]) -> Option<Vec<u8>> {
-    use ring::digest as d;
-    let a = match alg {
-        "http://www.w3.org/2001/04/xmlenc#sha256" => &d::SHA256,
-        "http://www.w3.org/2001/04/xmldsig-more#sha384" => &d::SHA384,
-        "http://www.w3.org/2001/04/xmlenc#sha512" => &d::SHA512,
+    let hash = match alg {
+        "http://www.w3.org/2001/04/xmldsig-more#sha224" => Hash::Sha224,
+        "http://www.w3.org/2001/04/xmlenc#sha256" => Hash::Sha256,
+        "http://www.w3.org/2001/04/xmldsig-more#sha384" => Hash::Sha384,
+        "http://www.w3.org/2001/04/xmlenc#sha512" => Hash::Sha512,
         _ => return None,
     };
-    Some(d::digest(a, data).as_ref().to_vec())
+    Some(hash.digest(data))
 }
 
-/// `TrustStoreBasedX509KeySelector.algorithmEquals` for the key algorithms ring can verify.
-fn signature_algorithm(uri: &str, key_alg: &str, curve_bits: u32) -> Option<&'static dyn ring::signature::VerificationAlgorithm> {
+/// How a signature is checked.
+enum Verifier {
+    Ring(&'static dyn ring::signature::VerificationAlgorithm),
+    RsaPkcs1(Hash),
+    RsaPss(Hash),
+}
+
+impl Verifier {
+    fn verify(&self, key: &[u8], message: &[u8], signature: &[u8]) -> bool {
+        match self {
+            Verifier::Ring(alg) => ring::signature::UnparsedPublicKey::new(*alg, key).verify(message, signature).is_ok(),
+            Verifier::RsaPkcs1(hash) => rsa::verify_pkcs1(key, *hash, message, signature),
+            Verifier::RsaPss(hash) => rsa::verify_pss(key, *hash, message, signature),
+        }
+    }
+}
+
+/// `TrustStoreBasedX509KeySelector.algorithmEquals` for the algorithms that can be checked here. Of those the JDK
+/// allows with secure validation, SHA-3, DSA, P-521 and ECDSA with SHA-224 are missing: such a signature is refused.
+fn signature_algorithm(uri: &str, key_alg: &str, key_bits: u32) -> Option<Verifier> {
     use ring::signature as s;
     let alg: &'static dyn s::VerificationAlgorithm = match (key_alg, uri) {
         ("RSA", "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256") => &s::RSA_PKCS1_1024_8192_SHA256_FOR_LEGACY_USE_ONLY,
+        ("RSA", "http://www.w3.org/2001/04/xmldsig-more#rsa-sha224") => return Some(Verifier::RsaPkcs1(Hash::Sha224)),
+        ("RSA", "http://www.w3.org/2001/04/xmldsig-more#rsa-sha384") if key_bits < 2048 => return Some(Verifier::RsaPkcs1(Hash::Sha384)),
+        ("RSA", "http://www.w3.org/2007/05/xmldsig-more#sha224-rsa-MGF1") => return Some(Verifier::RsaPss(Hash::Sha224)),
+        ("RSA", "http://www.w3.org/2007/05/xmldsig-more#sha256-rsa-MGF1") if key_bits < 2048 => return Some(Verifier::RsaPss(Hash::Sha256)),
+        ("RSA", "http://www.w3.org/2007/05/xmldsig-more#sha384-rsa-MGF1") if key_bits < 2048 => return Some(Verifier::RsaPss(Hash::Sha384)),
+        ("RSA", "http://www.w3.org/2007/05/xmldsig-more#sha512-rsa-MGF1") if key_bits < 2048 => return Some(Verifier::RsaPss(Hash::Sha512)),
         ("RSA", "http://www.w3.org/2001/04/xmldsig-more#rsa-sha384") => &s::RSA_PKCS1_2048_8192_SHA384,
         ("RSA", "http://www.w3.org/2001/04/xmldsig-more#rsa-sha512") => &s::RSA_PKCS1_1024_8192_SHA512_FOR_LEGACY_USE_ONLY,
         ("RSA", "http://www.w3.org/2007/05/xmldsig-more#sha256-rsa-MGF1") => &s::RSA_PSS_2048_8192_SHA256,
         ("RSA", "http://www.w3.org/2007/05/xmldsig-more#sha384-rsa-MGF1") => &s::RSA_PSS_2048_8192_SHA384,
         ("RSA", "http://www.w3.org/2007/05/xmldsig-more#sha512-rsa-MGF1") => &s::RSA_PSS_2048_8192_SHA512,
-        ("EC", "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256") if curve_bits == 256 => &s::ECDSA_P256_SHA256_FIXED,
-        ("EC", "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384") if curve_bits == 384 => &s::ECDSA_P384_SHA384_FIXED,
+        ("EC", "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256") if key_bits == 256 => &s::ECDSA_P256_SHA256_FIXED,
+        ("EC", "http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha384") if key_bits == 384 => &s::ECDSA_P384_SHA384_FIXED,
         _ => return None,
     };
-    Some(alg)
+    Some(Verifier::Ring(alg))
 }
 
 /// What a signature check needs besides the document: the key selector.
@@ -341,14 +366,18 @@ fn dsig_children<'a, 'input>(node: Node<'a, 'input>, name: &'a str) -> impl Iter
     node.children().filter(move |c| c.is_element() && c.tag_name().namespace() == Some(NS_DSIG) && c.tag_name().name() == name)
 }
 
+/// The text of an element: its text nodes, whatever comments stand between them.
+pub(super) fn text(node: Node) -> String {
+    node.children().filter(|c| c.is_text()).filter_map(|c| c.text()).collect()
+}
+
 /// The X509Certificate values of a Signature's KeyInfo, decoded, in document order.
 pub fn key_info_certificates(signature: Node) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
     let Some(key_info) = dsig_child(signature, "KeyInfo") else { return out };
     for data in dsig_children(key_info, "X509Data") {
         for cert in dsig_children(data, "X509Certificate") {
-            let text: String = cert.children().filter_map(|t| t.text()).collect();
-            if let Some(der) = x509::base64_decode(&text) {
+            if let Some(der) = x509::base64_decode(&text(cert)) {
                 out.push(der);
             }
         }
@@ -365,9 +394,10 @@ pub fn check_signatures(doc: &Document, selector: &dyn KeySelector) -> Result<()
     if signatures.is_empty() {
         return Err("Element <Signature> not found in SMP XML response".into());
     }
-    let ids = id_map(doc)?;
+    let mut ids = BTreeMap::new();
     let mut failure = None;
     for signature in signatures {
+        register_ids(signature, &mut ids);
         if let Err(e) = check_signature(doc, signature, selector, &ids) {
             failure.get_or_insert(e);
         }
@@ -375,22 +405,28 @@ pub fn check_signatures(doc: &Document, selector: &dyn KeySelector) -> Result<()
     failure.map_or(Ok(()), Err)
 }
 
-/// Elements by their `Id`, `ID` or `id` attribute; a duplicate is refused (`noDuplicateIds`).
-fn id_map<'a, 'input>(doc: &'a Document<'input>) -> Result<BTreeMap<String, NodeId>, String> {
-    let mut ids = BTreeMap::new();
-    for node in doc.descendants().filter(|n| n.is_element()) {
-        for name in ["Id", "ID", "id"] {
-            if let Some(v) = node.attribute(name) {
-                if ids.insert(v.to_string(), node.id()).is_some() {
-                    return Err(format!("Multiple Elements with the same ID {v} detected"));
-                }
-            }
+/// The elements whose `Id` reading a Signature makes an XML ID. An answer has no DTD, so nothing else of the
+/// document has one, whatever its attributes are called; not even Signature and SignedInfo.
+fn register_ids(signature: Node, ids: &mut BTreeMap<String, Vec<NodeId>>) {
+    const WITH_ID: [&str; 8] = ["SignatureValue", "KeyInfo", "Reference", "Object", "Manifest", "SignatureProperties", "SignatureProperty", "SignatureMethod"];
+    for node in signature.descendants().filter(|n| n.is_element() && n.tag_name().namespace() == Some(NS_DSIG) && WITH_ID.contains(&n.tag_name().name())) {
+        if let Some(id) = node.attribute("Id") {
+            ids.entry(id.to_string()).or_default().push(node.id());
         }
     }
-    Ok(ids)
 }
 
-fn check_signature(doc: &Document, signature: Node, selector: &dyn KeySelector, ids: &BTreeMap<String, NodeId>) -> Result<(), String> {
+/// `DOMKeyInfo`: every certificate and CRL of the KeyInfo has to be readable, also those the key is not taken from.
+fn readable_key_info(signature: Node) -> bool {
+    let Some(key_info) = dsig_child(signature, "KeyInfo") else { return true };
+    let mut data = dsig_children(key_info, "X509Data");
+    data.all(|data| {
+        dsig_children(data, "X509Certificate").all(|c| x509::base64_decode(&text(c)).is_some_and(|der| Certificate::parse(&der).is_some()))
+            && dsig_children(data, "X509CRL").all(|c| x509::base64_decode(&text(c)).is_some_and(|der| Crl::parse(&der).is_some()))
+    })
+}
+
+fn check_signature(doc: &Document, signature: Node, selector: &dyn KeySelector, ids: &BTreeMap<String, Vec<NodeId>>) -> Result<(), String> {
     let signed_info = dsig_child(signature, "SignedInfo").ok_or("SignedInfo is missing")?;
     let c14n_method = dsig_child(signed_info, "CanonicalizationMethod").ok_or("CanonicalizationMethod is missing")?;
     let c14n = C14n::from(c14n_method.attribute("Algorithm").unwrap_or(""), Some(c14n_method)).ok_or("unsupported canonicalization")?;
@@ -399,8 +435,11 @@ fn check_signature(doc: &Document, signature: Node, selector: &dyn KeySelector, 
     if references.is_empty() || references.len() > MAX_REFERENCES {
         return Err("invalid number of references".into());
     }
-    let value_text: String = dsig_child(signature, "SignatureValue").ok_or("SignatureValue is missing")?.children().filter_map(|t| t.text()).collect();
+    let value_text = text(dsig_child(signature, "SignatureValue").ok_or("SignatureValue is missing")?);
     let signature_value = x509::base64_decode(&value_text).ok_or("SignatureValue is not Base64")?;
+    if !readable_key_info(signature) {
+        return Err("Cannot create X509Certificate".into());
+    }
 
     // The key selector: every certificate is checked, and the first whose key fits is used.
     let mut key = None;
@@ -421,9 +460,9 @@ fn check_signature(doc: &Document, signature: Node, selector: &dyn KeySelector, 
 
     let set = NodeSet { apex: signed_info, excluded: HashSet::new(), comments: true };
     let canonical = canonicalize(&set, &c14n);
-    ring::signature::UnparsedPublicKey::new(alg, &public_key)
-        .verify(canonical.as_bytes(), &signature_value)
-        .map_err(|_| "Signature failed core validation".to_string())?;
+    if !alg.verify(&public_key, canonical.as_bytes(), &signature_value) {
+        return Err("Signature failed core validation".into());
+    }
 
     for reference in references {
         check_reference(doc, signature, reference, ids)?;
@@ -431,13 +470,17 @@ fn check_signature(doc: &Document, signature: Node, selector: &dyn KeySelector, 
     Ok(())
 }
 
-fn check_reference(doc: &Document, signature: Node, reference: Node, ids: &BTreeMap<String, NodeId>) -> Result<(), String> {
+fn check_reference(doc: &Document, signature: Node, reference: Node, ids: &BTreeMap<String, Vec<NodeId>>) -> Result<(), String> {
     let uri = reference.attribute("URI").ok_or("Reference without URI")?;
     let apex = if uri.is_empty() || uri == "#xpointer(/)" {
         doc.root()
     } else if let Some(id) = uri.strip_prefix('#') {
         let id = id.strip_prefix("xpointer(id('").and_then(|s| s.strip_suffix("'))")).unwrap_or(id);
-        doc.get_node(*ids.get(id).ok_or("unknown reference")?).ok_or("unknown reference")?
+        match ids.get(id).map(Vec::as_slice) {
+            Some([one]) => doc.get_node(*one).ok_or("unknown reference")?,
+            Some(_) => return Err(format!("Multiple Elements with the same ID {id} detected")),
+            None => return Err("unknown reference".into()),
+        }
     } else {
         return Err("external references are not allowed".into());
     };
@@ -460,7 +503,7 @@ fn check_reference(doc: &Document, signature: Node, reference: Node, ids: &BTree
     let c14n = c14n.unwrap_or(C14n { mode: Mode::Inclusive10, comments: false, inclusive_prefixes: Vec::new() });
     let octets = canonicalize(&set, &c14n);
     let digest_alg = dsig_child(reference, "DigestMethod").and_then(|m| m.attribute("Algorithm")).ok_or("DigestMethod is missing")?;
-    let expected_text: String = dsig_child(reference, "DigestValue").ok_or("DigestValue is missing")?.children().filter_map(|t| t.text()).collect();
+    let expected_text = text(dsig_child(reference, "DigestValue").ok_or("DigestValue is missing")?);
     let expected = x509::base64_decode(&expected_text).ok_or("DigestValue is not Base64")?;
     let actual = digest(digest_alg, octets.as_bytes()).ok_or("unsupported digest")?;
     if actual != expected {

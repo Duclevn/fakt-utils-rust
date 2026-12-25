@@ -3,17 +3,20 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {zstdDecompressSync} from 'node:zlib';
 import assert from 'node:assert/strict';
+import {cargo as findCargo} from '../upstream/upstream.mjs';
 
 const java = process.env.PARITY_JAVA || 'C:/AI/Fakt-utils-release';
-const repo = process.env.PARITY_M2 || 'C:/Users/ducle/.m2/repository';
+const repo = process.env.PARITY_M2 || os.homedir().replaceAll('\\','/') + '/.m2/repository';
 const root = 'tools/rule-parity/', work = 'target/rule-parity/';
-const bin = 'C:/Users/ducle/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin';
-const cli = java + '/facturx-cli/target/fakt-utils-cli-2.4.9.jar';
-const desktop = java + '/facturx-desktop/target/fakt-utils-2.4.9.jar';
+const cargoExe = findCargo(), bin = path.dirname(cargoExe);
+// `tools/upstream/upstream.mjs verify` gives the jars it built.
+const cli = process.env.PARITY_CLI || java + '/facturx-cli/target/fakt-utils-cli-2.4.9.jar';
+const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.4.9.jar';
 const rules = 'port-java-to-rust/helger-phive-rules/';
 const read = p => fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'').replaceAll('\r\n','\n');
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -22,11 +25,11 @@ const pack = a => a.map(x=>x.join('\t').replace(/\t+$/,'')).join('\n')+'\n';
 const clean = p => p.replace(/^\//,'');
 const record = process.argv.includes('--record');
 const onlyFiles = process.argv.includes('--files');
-const check = (file,data) => {
+const check = (file,data,folder=root) => {
     fs.writeFileSync(work+file,data);
-    if (record) fs.writeFileSync(root+file,data);
-    if (read(root+file)!==data) {
-        console.error('Pin changed. Compare '+root+file+' with '+work+file);
+    if (record) fs.writeFileSync(folder+file,data);
+    if (read(folder+file)!==data) {
+        console.error('Pin changed. Compare '+folder+file+' with '+work+file);
         process.exitCode=1;
     }
 };
@@ -42,11 +45,41 @@ const ex = ['jaxp.validation','impl.xs','xni.grammars','xs'].map(s=>'--add-expor
 const jdk = process.env.JAVA_HOME+'/bin/';
 run(jdk+'javac',['-proc:none',...ex,'-cp',cli,'-d',work,root+'Probe.java']);
 function probe(jar,args,log) {
-    return run(jdk+'java',['-Xmx768m','-XX:ActiveProcessorCount=4',...ex,'-cp',work+path.delimiter+jar,'Probe',...args],log);
+    return run(jdk+'java',['-Xmx768m','-XX:ActiveProcessorCount=1',...ex,'-cp',work+path.delimiter+jar,'Probe',...args],log);
 }
 // What the XML parser takes. crates/fakt-core/tests/xml_parity.rs holds Rust against it.
 run(jdk+'java',['--add-opens=java.xml/com.sun.org.apache.xerces.internal.util=ALL-UNNAMED','-cp',cli,root+'Parsing.java',work,root+'encodings.tsv']);
 for (const f of ['parsing.tsv','encodings.tsv']) check(f,read(work+f));
+// Schema validation (crates/fakt-xsd), XPath (crates/fakt-xpath), the values JAXB reads, and the conversions.
+const small=['-XX:ActiveProcessorCount=1','-cp',cli], data='crates/fakt-core/tests/data/';
+run(jdk+'java',[...small,root+'Schemas.java',work]);
+for (const f of ['datatypes.tsv','schemas.tsv']) check(f,read(work+f));
+run(jdk+'java',[...small,root+'Expressions.java',work]);
+check('expressions.tsv',read(work+'expressions.tsv'));
+run(jdk+'java',[...small,root+'Values.java',work]);
+check('values.tsv',read(work+'values.tsv'),'port-java-to-rust/helger-phlox/tests/');
+check('dates.tsv',read(work+'dates.tsv'),'port-java-to-rust/java-compat/tests/');
+run(jdk+'java',[...small,root+'Conversions.java',data,work+'conversions.tsv']);
+check('conversions.tsv',read(work+'conversions.tsv'),data);
+// PDF/A (port-java-to-rust/verapdf), and the whole validation of the same PDFs before and after the rules of 2027.
+const pdfs=work+'pdfs', vera='port-java-to-rust/verapdf/';
+fs.rmSync(pdfs,{recursive:true,force:true});
+run(cargoExe,['run','--quiet','--package','verapdf','--example','unpack','--',pdfs]);
+check('cases.tsv',run(jdk+'java',['-Dstdout.encoding=UTF-8',...small,vera+'tools/PdfA.java',pdfs]),vera+'tests/');
+check('cases-3a.tsv',run(jdk+'java',['-Dstdout.encoding=UTF-8',...small,vera+'tools/PdfA.java','as=3a',pdfs]),vera+'tests/');
+for (const day of ['2026-12-25','2027-01-04']) {
+    const f='pdf-verdicts-'+day+'.tsv';
+    run(jdk+'java',['-Dpeppolutils.referenceDate='+day,...small,root+'Verdicts.java',pdfs,work+f]);
+    check(f,read(work+f).replaceAll(path.normalize(pdfs)+path.sep,'FOLDER/'),data);
+}
+// Which of them take an edited invoice; those that differ in their XMP only are left out.
+const few=work+'few', edit=work+'edit.xml';
+fs.rmSync(few,{recursive:true,force:true});
+fs.mkdirSync(few);
+for (const f of fs.readdirSync(pdfs)) if (!f.startsWith('x_')) fs.copyFileSync(pdfs+'/'+f,few+'/'+f);
+fs.writeFileSync(edit,fs.readFileSync('tools/feature-parity/base.xml','utf8').replaceAll('INV-2026-0042','EDIT-542'));
+run(jdk+'java',['-Dpeppolutils.referenceDate=2026-12-25',...small,root+'Saves.java',few,edit,work+'saved',work+'pdf-saves.tsv']);
+check('pdf-saves.tsv',read(work+'pdf-saves.tsv'),data);
 const scan=lines(probe(cli,['scan',cli,desktop,repo]));
 const poms = ['pom.xml','facturx-core/pom.xml','facturx-cli/pom.xml','facturx-desktop/pom.xml'];
 check('versions.tsv',pack([...poms.map(p=>[p,sha(read(java+'/'+p))]),...scan.filter(a=>a[0]==='gav').sort()]));
@@ -148,7 +181,7 @@ for(const id of [...new Set([...registry.keys(),...rs.keys()])].sort()) {
 check('registry.tsv',pack(steps));
 console.log('VES',registry.size,rs.size,'steps',counts(steps.slice(1).map(a=>a.at(-1)==='='?'equal':a[6].includes('partial=')?'partial':'different')));
 if (!onlyFiles) {
-    const cargo = args=>run(bin+'/cargo.exe',['--offline','test','-j','3','-p','fakt-core','--test','rule_parity_java',...args]);
+    const cargo = args=>run(cargoExe,['--offline','test','-j','3','-p','fakt-core','--test','rule_parity_java',...args]);
     process.env.PATH=bin+path.delimiter+process.env.PATH;
     cargo(['export_inputs','--','--ignored']);
     const envelopes=probe(cli,['envelopes',work],'envelopes.log');
@@ -164,7 +197,7 @@ if (!onlyFiles) {
         process.exitCode=1;
         if(!String(err).includes('differences')) throw err;
     }
-    run(bin+'/cargo.exe',['--offline','test','-j','3','-p','fakt-core','--test','xml_parity']);
+    run(cargoExe,['--offline','test','-j','3','-p','fakt-core','--test','xml_parity']);
     const cases=lines(read(work+'cases.tsv'));
     const outputs=[...new Set(cases.map(x=>x[1]))].flatMap(day=>lines(read(work+'rust-'+day+'.tsv')));
     const results=new Map(outputs.map(([id,...row])=>[id,row]));

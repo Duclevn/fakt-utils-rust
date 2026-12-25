@@ -1,0 +1,13 @@
+[package]
+name = "verapdf"
+description = "Port of veraPDF's PDF/A-3 and PDF/A-4f validation (greenfield parser, model and rule engine)."
+version.workspace = true
+edition.workspace = true
+license = "MPL-2.0" # as veraPDF, see README.md
+
+[dependencies]
+java-compat.workspace = true
+flate2.workspace = true
+md-5.workspace = true
+regex.workspace = true
+roxmltree.workspace = true

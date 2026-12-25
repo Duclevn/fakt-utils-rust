@@ -352,7 +352,7 @@ pub struct Line {
 }
 
 fn java_strip(s: &str) -> &str {
-    s.trim_matches(|c: char| c.is_whitespace())
+    s.trim_matches(java_compat::is_whitespace)
 }
 
 fn is_xml_text(s: &str) -> bool {

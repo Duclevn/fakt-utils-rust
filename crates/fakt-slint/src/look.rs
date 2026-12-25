@@ -296,6 +296,27 @@ mod tests {
         assert_eq!((look.theme, look.zoom, kept_text_zoom(&settings), kept_language(&settings)), (Theme::Light, SIZES.1, 100, Language::En));
     }
 
+    /// Java shows a hand over what acts like a button and the arrow over lists and fields. Slint shows the arrow
+    /// where nobody thought of it, so every place that takes a click has to say which one it wants.
+    #[test]
+    fn every_place_to_click_says_what_the_pointer_looks_like() {
+        for file in std::fs::read_dir("ui").unwrap() {
+            let path = file.unwrap().path();
+            let source = std::fs::read_to_string(&path).unwrap();
+            for (at, _) in source.match_indices("TouchArea {") {
+                // What belongs to the area itself, without what lies inside its inner braces.
+                let (mut depth, mut own) = (0, String::new());
+                for c in source[at..].chars() {
+                    depth += (c == '{') as i32 - (c == '}') as i32;
+                    if depth == 1 && c != '{' && c != '}' { own.push(c); }
+                    if depth == 0 && c == '}' { break; }
+                }
+                let clicks = own.contains(" clicked =>");
+                assert!(!clicks || own.contains("mouse-cursor:"), "{}:{}", path.display(), source[..at].lines().count());
+            }
+        }
+    }
+
     /// Every text of the `.slint` files, as the table of texts has it: "one | many" for a plural, "context =>
     /// text" for one with a context.
     fn texts() -> std::collections::BTreeSet<String> {

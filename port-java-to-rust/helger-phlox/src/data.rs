@@ -5053,7 +5053,7 @@ pub static CURRENCIES: &[(&str, i32, &str)] = &[
     ("XBC", -1, "XBC"),
     ("XBD", -1, "XBD"),
     ("XCD", 2, "EC$"),
-    ("XCG", 2, "XCG"),
+    ("XCG", 2, "Cg."),
     ("XDR", -1, "XDR"),
     ("XFO", -1, "XFO"),
     ("XFU", -1, "XFU"),

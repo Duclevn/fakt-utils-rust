@@ -132,6 +132,41 @@ public class Parsing {
             "<?xml version=\"1.1\"?><a>&#1;</a>", "<?xml version=\"1.1\"?><a>&#x86;</a>", "<?xml version=\"1.1\"?><a>&#0;</a>", "<?xml version=\"1.1\"?><a>\u0001</a>", "<?xml version=\"1.1\"?><a>\u2028</a>", "<?xml version=\"1.1\"?>\u0085<a>x</a>", "<?xml version=\"1.1\"?>\u2028<a\u0085b=\"1\">x</a>", "<?xml version=\"1.1\"\u0085?><a>x</a>", "<?xml version=\"1.1\" encoding=\"UTF-8\"?><a>\u00E9</a>", "<?xml version='1.1'?><a>x</a>", "<?xml version = \"1.1\" ?><a>x</a>", "<?xml  version=\"1.1\"?><a>x</a>", "<?xml version=\"1.1\"?>\r\n<a>x\r\ny</a>", "<?xml version=\"1.1\"?><a\u00D7/>", "<?xml version=\"1.1\"?><a\u2070/>", "<?xml version=\"1.1\"?><\uD800\uDC00/>");
         add("one-one-latin1", join("<?xml version=\"1.1\" encoding=\"ISO-8859-1\"?><a>".getBytes(L1), new byte[] {(byte)0x86}, "</a>".getBytes(L1)));
         add("one-one-cp1252", join("<?xml version=\"1.1\" encoding=\"windows-1252\"?><a>".getBytes(L1), new byte[] {(byte)0x86}, "</a>".getBytes(L1)));
+        // Bytes of UTF-16 without a mark; those of other tables; lengths; and what only looks like a declaration.
+        for (String n : new String[] {null, "UTF-8", "UTF-16", "UTF-16LE", "UTF-16BE"}) for (boolean little : new boolean[] {true, false}) {
+            Charset c = little ? StandardCharsets.UTF_16LE : StandardCharsets.UTF_16BE;
+            add((little ? "le" : "be") + "-plain-" + n, ((n == null ? "<?xml version=\"1.0\"?>" : decl(n)) + "<a>\u00E9\u20AC</a>").getBytes(c));
+        }
+        add("le-plain-undeclared", "<a>x</a>".getBytes(StandardCharsets.UTF_16LE));
+        add("be-plain-undeclared", "<a>x</a>".getBytes(StandardCharsets.UTF_16BE));
+        add("le-plain-instruction", "<?p?><a>x</a>".getBytes(StandardCharsets.UTF_16LE));
+        add("le-plain-odd", join(le, new byte[] {0x20}));
+        for (String n : List.of("IBM850", "ISO-8859-15", "IBM-1252", "CP5348", "CESU-8", "KOI8-R", "MACROMAN", "UNICODE-1-1-UTF-8")) {
+            add("table-" + n, join(decl(n).getBytes(U8), "<a>".getBytes(U8), "\u00E9".getBytes(Charset.forName(n)), "</a>".getBytes(U8)));
+            add("table-ascii-" + n, (decl(n) + a).getBytes(U8));
+        }
+        for (String s : List.of("<?xml-stylesheet encoding=\"ISO-8859-1\"?>", "<?xmlish encoding='ISO-8859-1'?>", "<?xml-stylesheet href=\"encoding.xsl\" type=\"text/xsl\"?>", "<?xml version=\"1.0\" standalone='yes'?><?p encoding='ISO-8859-1'?>")) {
+            add("instruction-latin1-" + s.length(), join(s.getBytes(U8), "<a>".getBytes(U8), new byte[] {(byte)0xE9}, "</a>".getBytes(U8)));
+            add("instruction-utf8-" + s.length(), (s + "<a>\u00E9</a>").getBytes(U8));
+        }
+        for (int n : new int[] {500, 999, 1000, 1001}) {
+            String s = "n".repeat(n), p = "p".repeat(500), u = "\u00E9".repeat(n);
+            text("length-" + n, "<" + s + "/>", "<a " + s + "=\"1\"/>", "<a xmlns:" + s + "=\"u\"/>", "<a xmlns=\"" + s + "\"/>", "<a xmlns:p=\"" + s + "\"/>", "<?" + s + "?><a/>", "<a><?" + s + " x?></a>",
+                "<" + p + ":" + s + " xmlns:" + p + "=\"u\"/>", "<a xmlns:" + p + "=\"u\" " + p + ":" + s + "=\"1\"/>", "<" + u + "/>", "<a xmlns=\"" + u + "\"/>", "<a b=\"" + s + "\"/>", "<a xmlns:p=\"" + "&#110;".repeat(n) + "\"/>",
+                "<a>&" + s + ";</a>", "<a b=\" xmlns:p='" + s + "'\"/>", "<a><![CDATA[<" + s + "/>]]></a>");
+        }
+        for (int n : new int[] {199, 200, 201, 202, 10001}) {
+            var s = new StringBuilder("<a");
+            for (int i = 0; i < n; i++) s.append(" b").append(i).append("=\"1\"");
+            add("attributes-" + n, (s + "/>").getBytes(U8));
+            s = new StringBuilder("<a");
+            for (int i = 0; i < n; i++) s.append(" xmlns:b").append(i).append("=\"u\"");
+            add("namespaces-" + n, (s + "/>").getBytes(U8));
+        }
+        text("double", "<a xmlns:xml=\"http://www.w3.org/XML/1998/namespace\" xmlns:xml=\"http://www.w3.org/XML/1998/namespace\"/>", "<a xmlns:xml=\"http://www.w3.org/XML/1998/namespace\"><b xmlns:xml=\"http://www.w3.org/XML/1998/namespace\"/></a>",
+            "<a xml:lang=\"a\" xml:lang=\"b\"/>", "<a xmlns:xml = 'http://www.w3.org/XML/1998/namespace' b=\"1\" xmlns:xml\n=\"http://www.w3.org/XML/1998/namespace\"/>", "<a xmlns:p=\"\" xmlns:p=\"u\"/>", "<a xmlns=\"\" xmlns=\"\"/>",
+            "<a b=\" xmlns:xml='' xmlns:xml=''\"/>");
+        text("entities", "<a>" + "&amp;".repeat(3000) + "</a>", "<a>" + "&#65;".repeat(3000) + "</a>", "<a b=\"" + "&lt;".repeat(3000) + "\"/>", "<a>" + "&amp;".repeat(120000) + "</a>");
     }
 
     public static void main(String[] args) throws Exception {

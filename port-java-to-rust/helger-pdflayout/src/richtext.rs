@@ -590,12 +590,23 @@ pub struct Line {
     pub ends_with_hard_break: bool,
 }
 
-fn find_break(text: &[char], font: &LoadedFont, size: f32, avail: f32, by_char: bool) -> isize {
+/// `PLRichText._findBreakPoint`. Java measures a character beyond U+FFFF as its two halves, each as wide as the question
+/// mark that stands for it, and may break between them.
+fn find_break(text: &mut Vec<char>, font: &LoadedFont, size: f32, avail: f32, by_char: bool) -> isize {
     let mut sum = 0f32;
     let mut last_space: isize = -1;
     let mut buf = [0u8; 4];
-    for (i, &c) in text.iter().enumerate() {
-        let w = font.string_width(c.encode_utf8(&mut buf), size);
+    for i in 0..text.len() {
+        let c = text[i];
+        let is_pair = c > '\u{FFFF}';
+        let w = font.string_width(if is_pair { "?" } else { c.encode_utf8(&mut buf) }, size);
+        if is_pair && sum + w <= avail {
+            sum += w;
+            if by_char && sum + w > avail {
+                text.splice(i..=i, ['?', '?']);
+                return i as isize + 1;
+            }
+        }
         if sum + w > avail {
             return if by_char { i as isize } else { last_space };
         }
@@ -645,10 +656,10 @@ pub fn layout(runs: &[Run], avail: f32, fonts: &[LoadedFont]) -> Vec<Line> {
                     cur_w += sw;
                     rem.clear();
                 } else {
-                    let brk = find_break(&rem, font, size, fav, false);
+                    let brk = find_break(&mut rem, font, size, fav, false);
                     if brk <= 0 {
                         if cur.is_empty() {
-                            let force = find_break(&rem, font, size, fav, true).max(1) as usize;
+                            let force = find_break(&mut rem, font, size, fav, true).max(1) as usize;
                             let p: String = rem[..force].iter().collect();
                             let pw = font.string_width(&p, size);
                             cur.push(seg(p, run, pw));

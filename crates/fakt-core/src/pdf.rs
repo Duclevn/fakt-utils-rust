@@ -289,8 +289,7 @@ fn require_attachments_within_limits(doc: &Document) -> Result<()> {
 }
 
 fn parses(xml: &[u8]) -> bool {
-    // One that is too deep is the invoice all the same, and not another one of the PDF.
-    XmlDocument::parse_any_depth(xml).is_ok()
+    XmlDocument::parse(xml).is_ok()
 }
 
 /// `XmlSupport.decodePrefix(bytes, 512)` in lower case: the start of the XML as the JDK serializer
@@ -381,7 +380,17 @@ fn extract_from_attachments(bytes: &[u8]) -> Result<Vec<u8>> {
 }
 
 fn xml_from_tree(doc: &Document, root: &Dictionary) -> Result<Option<Vec<u8>>> {
-    for (key, value) in name_tree_nodes(doc, root).into_iter().flat_map(|node| name_tree_node(doc, node).0) {
+    for node in name_tree_nodes(doc, root) {
+        let names = embedded_file_names(doc, node).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
+        if let Some(xml) = xml_from_names(doc, names)? {
+            return Ok(Some(xml));
+        }
+    }
+    Ok(None)
+}
+
+fn xml_from_names(doc: &Document, names: Vec<(String, &lopdf::Object)>) -> Result<Option<Vec<u8>>> {
+    for (key, value) in names {
         let Some(spec) = as_dict(doc, value) else { continue };
         let filename = first_non_blank(&[file_spec_filename(doc, spec), get_string(doc, spec, b"UF"), Some(key)]);
         let Some(stream) = embedded_file(doc, spec, &[b"UF", b"F"]) else { continue };
@@ -409,8 +418,8 @@ fn xml_from_tree(doc: &Document, root: &Dictionary) -> Result<Option<Vec<u8>>> {
             || h.contains("urn:factur-x")
             || h.contains("urn:zugferd")
             || h.contains("invoice");
-        if xml_attachment && invoice_attachment {
-            return Ok(parses(&b).then_some(b));
+        if xml_attachment && invoice_attachment && parses(&b) {
+            return Ok(Some(b));
         }
     }
     Ok(None)

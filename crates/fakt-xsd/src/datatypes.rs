@@ -2,6 +2,9 @@
 
 use std::rc::Rc;
 
+use crate::dates;
+use crate::names::{is_name, is_name_char, is_ncname};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WhiteSpace {
     Preserve,
@@ -165,7 +168,7 @@ impl Builtin {
         use Builtin::*;
         match self {
             AnySimpleType | String | NormalizedString | Token => true,
-            AnyUri => v.match_indices('%').all(|(i, _)| v.as_bytes().get(i+1..i+3).is_some_and(|s| s.iter().all(u8::is_ascii_hexdigit))),
+            AnyUri => crate::uri::is_uri(v),
             Language => {
                 let mut parts = v.split('-');
                 let first = parts.next().unwrap_or("");
@@ -174,18 +177,16 @@ impl Builtin {
                     && parts.all(|p| (1..=8).contains(&p.len()) && p.chars().all(|c| c.is_ascii_alphanumeric()))
             }
             Name => is_name(v),
-            NCName | Id | IdRef | Entity => is_name(v) && !v.contains(':'),
-            IdRefs => !v.is_empty() && v.split(' ').all(|t| is_name(t) && !t.contains(':')),
+            NCName | Id | IdRef => is_ncname(v),
+            // It names something of a DTD, which no document can have.
+            Entity => false,
+            IdRefs => !v.is_empty() && v.split(' ').all(is_ncname),
             NmToken => !v.is_empty() && v.chars().all(is_name_char),
-            NmTokens => !v.is_empty() && v.split(' ').all(|t| !t.is_empty() && t.chars().all(is_name_char)),
-            QName => {
-                let mut it = v.splitn(2, ':');
-                let a = it.next().unwrap_or("");
-                match it.next() {
-                    Some(b) => is_name(a) && !a.contains(':') && is_name(b) && !b.contains(':'),
-                    None => is_name(a) && !a.contains(':'),
-                }
-            }
+            NmTokens => !v.is_empty() && v.split(' ').all(|t| t.chars().all(is_name_char)),
+            QName => match v.split_once(':') {
+                Some((prefix, local)) => is_ncname(prefix) && is_ncname(local),
+                None => is_ncname(v),
+            },
             Boolean => matches!(v, "true" | "false" | "1" | "0"),
             Decimal => decimal_ok(v),
             Integer => integer_value(v).is_some(),
@@ -202,22 +203,15 @@ impl Builtin {
             UnsignedShort => integer_value(v).is_some_and(|i| i >= 0 && i <= u16::MAX as i128),
             UnsignedByte => integer_value(v).is_some_and(|i| i >= 0 && i <= u8::MAX as i128),
             Double | Float => double_ok(v),
-            Date => date_ok(v),
-            Time => time_ok(v),
-            DateTime => match v.split_once('T') {
-                Some((d, t)) => date_part_ok(d) && time_ok(t),
-                None => false,
-            },
-            Duration => duration_ok(v),
-            GYear => {
-                let (b, _) = split_tz(v);
-                b.len() >= 4 && b.trim_start_matches('-').chars().all(|c| c.is_ascii_digit()) && tz_ok(v)
-            }
-            GYearMonth => {
-                let (b, _) = split_tz(v);
-                b.len() >= 7 && b.rsplit_once('-').is_some_and(|(y, m)| y.len() >= 4 && m.len() == 2 && m.parse::<u8>().is_ok_and(|m| (1..=12).contains(&m))) && tz_ok(v)
-            }
-            GMonth | GMonthDay | GDay => v.starts_with("--") || v.starts_with("---"),
+            Date => dates::is_date(v),
+            Time => dates::is_time(v),
+            DateTime => dates::is_date_time(v),
+            Duration => dates::is_duration(v),
+            GYear => dates::is_year(v),
+            GYearMonth => dates::is_year_month(v),
+            GMonth => dates::is_month(v),
+            GMonthDay => dates::is_month_day(v),
+            GDay => dates::is_day_of_month(v),
             Base64Binary => base64_ok(v),
             HexBinary => v.len() % 2 == 0 && v.chars().all(|c| c.is_ascii_hexdigit()),
         }
@@ -236,19 +230,6 @@ impl Builtin {
     pub fn length_in_octets(self) -> bool {
         matches!(self, Builtin::Base64Binary | Builtin::HexBinary)
     }
-}
-
-fn is_name_start(c: char) -> bool {
-    c.is_alphabetic() || c == '_' || c == ':'
-}
-
-fn is_name_char(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '_' | ':' | '-' | '.' | '\u{B7}') || ('\u{300}'..='\u{36F}').contains(&c) || ('\u{203F}'..='\u{2040}').contains(&c)
-}
-
-fn is_name(v: &str) -> bool {
-    let mut cs = v.chars();
-    matches!(cs.next(), Some(c) if is_name_start(c)) && cs.all(is_name_char)
 }
 
 fn decimal_ok(v: &str) -> bool {
@@ -276,7 +257,7 @@ pub fn integer_value(v: &str) -> Option<i128> {
 }
 
 fn double_ok(v: &str) -> bool {
-    if matches!(v, "INF" | "-INF" | "NaN" | "+INF") {
+    if matches!(v, "INF" | "-INF" | "NaN") {
         return true;
     }
     let (mant, exp) = match v.find(['e', 'E']) {
@@ -286,107 +267,20 @@ fn double_ok(v: &str) -> bool {
     decimal_ok(mant) && exp.is_none_or(|e| integer_value(e).is_some())
 }
 
-fn split_tz(v: &str) -> (&str, &str) {
-    if let Some(b) = v.strip_suffix('Z') {
-        return (b, "Z");
-    }
-    if v.len() > 6 {
-        let i = v.len() - 6;
-        if let Some(t) = v.get(i..) && (t.starts_with('+') || t.starts_with('-')) && t.as_bytes()[3] == b':' {
-            return (&v[..i], t);
-        }
-    }
-    (v, "")
-}
-
-fn tz_ok(v: &str) -> bool {
-    let (_, tz) = split_tz(v);
-    if tz.is_empty() || tz == "Z" {
-        return true;
-    }
-    let h: Option<u8> = tz.get(1..3).and_then(|x| x.parse().ok());
-    let m: Option<u8> = tz.get(4..6).and_then(|x| x.parse().ok());
-    matches!((h, m), (Some(h), Some(m)) if h < 14 && m < 60 || h == 14 && m == 0)
-}
-
-fn date_part_ok(d: &str) -> bool {
-    let body = d.strip_prefix('-').unwrap_or(d);
-    let mut it = body.rsplitn(3, '-');
-    let (Some(day), Some(mon), Some(year)) = (it.next(), it.next(), it.next()) else { return false };
-    if year.len() < 4 || mon.len() != 2 || day.len() != 2 {
-        return false;
-    }
-    if (year.len() > 4 && year.starts_with('0')) || year == "0000" ||
-        !mon.bytes().chain(day.bytes()).all(|c| c.is_ascii_digit()) {
-        return false;
-    }
-    let (Ok(y), Ok(m), Ok(dd)) = (year.parse::<i64>(), mon.parse::<u8>(), day.parse::<u8>()) else { return false };
-    if !(1..=12).contains(&m) || dd < 1 {
-        return false;
-    }
-    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-    let max = match m {
-        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
-        4 | 6 | 9 | 11 => 30,
-        _ => {
-            if leap { 29 } else { 28 }
-        }
-    };
-    dd <= max && year.bytes().all(|c| c.is_ascii_digit())
-}
-
-fn date_ok(v: &str) -> bool {
-    let (b, _) = split_tz(v);
-    date_part_ok(b) && tz_ok(v)
-}
-
-fn time_ok(v: &str) -> bool {
-    let (b, _) = split_tz(v);
-    let mut it = b.splitn(3, ':');
-    let (Some(h), Some(m), Some(s)) = (it.next(), it.next(), it.next()) else { return false };
-    let (sec, frac) = s.split_once('.').unwrap_or((s, "0"));
-    if h.len() != 2 || m.len() != 2 || sec.len() != 2 || frac.is_empty() || !frac.bytes().all(|c| c.is_ascii_digit()) {
-        return false;
-    }
-    let (Ok(h), Ok(m), Ok(sec)) = (h.parse::<u8>(), m.parse::<u8>(), sec.parse::<u8>()) else { return false };
-    let ok = (h < 24 && m < 60 && sec < 60) || (h == 24 && m == 0 && sec == 0 && frac.bytes().all(|c| c == b'0'));
-    ok && tz_ok(v)
-}
-
-fn duration_ok(v: &str) -> bool {
-    let b = v.strip_prefix('-').unwrap_or(v);
-    let Some(rest) = b.strip_prefix('P') else { return false };
-    if rest.is_empty() || rest.ends_with('T') {
-        return false;
-    }
-    let (date, time) = rest.split_once('T').unwrap_or((rest, ""));
-    let parts_ok = |s: &str, units: &[char]| {
-        let mut last = 0;
-        let mut num = String::new();
-        for c in s.chars() {
-            if c.is_ascii_digit() || c == '.' {
-                num.push(c);
-            } else {
-                let Some(i) = units.iter().position(|u| *u == c) else { return false };
-                if num.is_empty() || i < last || (num.contains('.') && c != 'S') {
-                    return false;
-                }
-                last = i + 1;
-                num.clear();
-            }
-        }
-        num.is_empty()
-    };
-    parts_ok(date, &['Y', 'M', 'D']) && parts_ok(time, &['H', 'M', 'S'])
-}
-
 fn base64_ok(v: &str) -> bool {
     let s: String = v.chars().filter(|c| *c != ' ').collect();
     if s.len() % 4 != 0 {
         return false;
     }
-    let pad = s.chars().rev().take_while(|c| *c == '=').count();
-    pad <= 2 && s[..s.len() - pad].chars().all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
+    let data = s.trim_end_matches('=');
+    // The bits of the last character that belong to no octet must be zero.
+    let rest_is_zero = match s.len() - data.len() {
+        0 => true,
+        1 => data.ends_with(|c| "AEIMQUYcgkosw048".contains(c)),
+        2 => data.ends_with(['A', 'Q', 'g', 'w']),
+        _ => false,
+    };
+    rest_is_zero && data.chars().all(|c| c.is_ascii_alphanumeric() || c == '+' || c == '/')
 }
 
 /// Octets a base64 or hex value decodes to.
@@ -442,7 +336,8 @@ impl Facets {
             "pattern" => {
                 self.pending_patterns.push(v.to_string());
                 let alts = self.pending_patterns.clone();
-                let joined = alts.iter().map(|p| format!("(?:{})", translate_xsd_regex(p))).collect::<Vec<_>>().join("|");
+                let alternatives: Result<Vec<_>, _> = alts.iter().map(|p| Ok(format!("(?:{})", crate::regexp::translate(p, false, false, false)?))).collect();
+                let joined = alternatives.map_err(|e: String| format!("pattern '{v}': {e}"))?.join("|");
                 let re = regex::Regex::new(&format!("^(?:{joined})$")).map_err(|e| format!("pattern '{v}': {e}"))?;
                 // All patterns of one restriction are alternatives, so one regex holds them.
                 self.patterns = vec![(alts, Rc::new(re))];
@@ -472,34 +367,6 @@ impl Facets {
 }
 
 /// XML Schema regular expressions are implicitly anchored and know `\i`, `\c` and class subtraction.
-fn translate_xsd_regex(p: &str) -> String {
-    let mut out = String::new();
-    let mut chars = p.chars().peekable();
-    while let Some(c) = chars.next() {
-        match c {
-            '\\' => match chars.next() {
-                Some('s') => out.push_str(r"[\x20\t\r\n]"),
-                Some('S') => out.push_str(r"[^\x20\t\r\n]"),
-                Some('i') => out.push_str(r"[\p{L}_:]"),
-                Some('I') => out.push_str(r"[^\p{L}_:]"),
-                Some('c') => out.push_str(r"[\p{L}\p{N}._:\-\u{B7}]"),
-                Some('C') => out.push_str(r"[^\p{L}\p{N}._:\-\u{B7}]"),
-                Some(o) => {
-                    out.push('\\');
-                    out.push(o);
-                }
-                None => out.push_str(r"\\"),
-            },
-            '^' | '$' => {
-                out.push('\\');
-                out.push(c);
-            }
-            o => out.push(o),
-        }
-    }
-    out
-}
-
 pub fn normalize(v: &str, ws: WhiteSpace) -> String {
     match ws {
         WhiteSpace::Preserve => v.to_string(),

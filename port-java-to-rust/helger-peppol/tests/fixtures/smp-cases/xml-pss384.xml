@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2007/05/xmldsig-more#sha384-rsa-MGF1"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#sha384"/><DigestValue>nkQTdw8HrfqzHrl2f7KwbzOZ3YkIvPw9muRfxe48qhSQwPGNj3TjXlIntYZSF40s</DigestValue></Reference></SignedInfo><SignatureValue>gNL9N01BgYVJLiwULykumgY2iJXdsfoLWbKtDrFSm7Tlw3+l9e0tEHrkRqccfcR/cq3DSbC7dDgQ&#xD;
+sFH3NE+gd9z6CJLpnvhoqMDqIRpKDuqhbZIQbCFkBelokARp5Nb5nJNrwh9RoFWCRVHJoe+n2dt3&#xD;
+pdDD4qdZGBXslCqAE9U2ZWT4Iz+vHKzIy36vbINixqXdwhKpZVdJu+qQRIYgPf2O2aVw8dFsUjZq&#xD;
+jjU6H38k7ys7iuxhEYyU1AJHXcykr8lLafGuHW3HqB65T7j9p3NkIy14msIknFIDqNUBIWFyY6J1&#xD;
+W3pe+c8XPbaOt/1M882n/eZ2/4BzulB6xtq1cQ==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC4zCCAcugAwIBAgICAM0wDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMDYxEzARBgNVBAMMCnhtbC1wc3MzODQxEjAQBgNVBAoMCUZha3QgVGVzdDELMAkGA1UEBhMC&#xD;
+Vk4wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCRG32QoRnV78t1aOQgmDAD8P5mBows&#xD;
+UPOMIX5pSCpnhovC06acN4wvkiuTSoHe3b8Bm8DXLsEpXVzKWmjnNMknWhHw3W4vnEQBaegtu3xJ&#xD;
+6zcJgEZZb6gm6eCuPZEkEUkG4qgkTWu5MFTyJujAETaww/rsJmCL6gBEhTGmxfxoqPp/7D0gafgm&#xD;
+BT0NYfRHlhvH77lUaVKqFpzfeuY3q9DM7V3v0/sG34KuPkEVFRFCAFmflFyYLHyycD6BxEnnMVKd&#xD;
+wdk1x6ublO9y2yqc+/V/ZZZuvkUQ3Fr9advLAL/ZIloBbktzxcKrSlAUbTfKPhhe/kK/T44xY9kR&#xD;
+XjQ1SN1zAgMBAAEwDQYJKoZIhvcNAQELBQADggEBAEaTjmFnOTtpOSTA9htTbP9H8EeHTZ93A8gq&#xD;
+FY9+xJt8k2OKyTdgwd9i79LVQhFJQivjKlXyE9Gel7mc0GvrmYHB3qRF6peq2TMF3jUwUJpYblvm&#xD;
+BXsz/iFlr4Xy87sMi7miYFusWVZNayTBD5qTqHL3crvJejb8u6Z91Lod3ep+76WWJWfkevU9JBF3&#xD;
+HU553JoyAynS/F8RUAqtT2sfGOEGeX658wPA4kdr+7ME91etB1RhvgLkk540W2mv45tVgn2j3UHd&#xD;
+ArnE9SIohAQeLtN9Zt4hNvb+WuzzXlV24aRCkPlJbDSbgGx2kRvJb3Vei515IpoOlMY0BUUsdSW5&#xD;
+n6M=</X509Certificate></X509Data></KeyInfo></Signature></a>

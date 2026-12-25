@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><DigestValue>eCFXlV0R/SS6t0AmOowggeKli2zQXR8Qai9X+MbsrmY=</DigestValue></Reference></SignedInfo><SignatureValue>VyBm4ig/rhzrsPEBjWrznRgTT8gVLlqGbvFCBtQusJXOa+r6iqMRS+BgxQKlKSELlItdePGbILkT&#xD;
+68NAOYfK5Bu5SWsDo5wluQvmH8cD3TaJZC7qy0htSB4eDECNzvyVlsODmEtcTY3tuuvVTSbhLmzr&#xD;
+h9Fv2SDSCQ1LXpHnSe7iv/Q+Snp7JWuLbIWno8eTv6sd3Nyt4YWFk+gvu1Hs+m8Q6LLTYBiZ5scE&#xD;
+Qtu2+TZuzRv4PUoV4aM7WNU1QzYDHgI1gG5zjFtEgj8ix8OtfvHnNbT9eggLfAz6tRDeWHH6PVgx&#xD;
+V5keTXbSsqX5MXQUO2240b6RhifFRW+LkIZiBw==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC8zCCAdugAwIBAgICAOIwDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMEYxIzAhBgNVBAMMGnhtbC1iYWQtc2Vjb25kLWNlcnRpZmljYXRlMRIwEAYDVQQKDAlGYWt0&#xD;
+IFRlc3QxCzAJBgNVBAYTAlZOMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkRt9kKEZ&#xD;
+1e/LdWjkIJgwA/D+ZgaMLFDzjCF+aUgqZ4aLwtOmnDeML5Irk0qB3t2/AZvA1y7BKV1cylpo5zTJ&#xD;
+J1oR8N1uL5xEAWnoLbt8Ses3CYBGWW+oJungrj2RJBFJBuKoJE1ruTBU8ibowBE2sMP67CZgi+oA&#xD;
+RIUxpsX8aKj6f+w9IGn4JgU9DWH0R5Ybx++5VGlSqhac33rmN6vQzO1d79P7Bt+Crj5BFRURQgBZ&#xD;
+n5RcmCx8snA+gcRJ5zFSncHZNcerm5TvctsqnPv1f2WWbr5FENxa/WnbywC/2SJaAW5Lc8XCq0pQ&#xD;
+FG03yj4YXv5Cv0+OMWPZEV40NUjdcwIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQAHI9qL+Tb0LblH&#xD;
+CHpiTn9IgPjGfA2vUwIIjHzfxmOriqyBQQNRh8vjOWLp8r8c0+sdTtcgU8UZSpJjcToWUnzfSVQY&#xD;
+VyHp2m3QI6gnHIu+fN1ETAEi9yZimr4fzgjNGjLWUWVApMs8IILka7wuMSKwZgOXTEPIbBHTNuts&#xD;
+/EhZxRKvQCCVqqlCghQZ8nL3iY6MAxSiEBSsTar1taMtv6oVnXJm2MgunwD91cBCrFnvkAPTBvkn&#xD;
+W9yvXNgWy0B6NhVMQKjwsy7sWm6UgRGqAINMPAYx+qCT2QgD5JS78Yz8w19La0kHMK2efjPWiXI3&#xD;
+6RJW0OCYcthg73thXNVJIRsn</X509Certificate><X509Certificate>AA==</X509Certificate></X509Data></KeyInfo></Signature></a>

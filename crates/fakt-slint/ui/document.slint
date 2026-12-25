@@ -36,6 +36,8 @@ component FileTab inherits Rectangle {
     accessible-item-selected: root.selected;
     accessible-action-default => { root.chosen(); }
     touch := TouchArea {
+        // The tab on screen is chosen already: a click does nothing.
+        mouse-cursor: root.selected ? default : pointer;
         clicked => { root.chosen(); }
         row := HorizontalLayout {
             padding-left: 9px;
@@ -268,7 +270,7 @@ component Tab inherits Rectangle {
         background: root.selected ? Theme.card-underline : transparent;
     }
     if keys.has-focus && Focus.ring : Rectangle { x: -4px; y: 5px; width: parent.width + 8px; height: parent.height - 11px; border-radius: 4px; border-width: 2px; border-color: Theme.card-focus; }
-    touch := TouchArea { enabled: root.enabled; clicked => { root.chosen(); } }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.chosen(); } }
     Hint { text: root.tip; }
 }
 

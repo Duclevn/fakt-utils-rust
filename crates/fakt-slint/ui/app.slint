@@ -210,6 +210,7 @@ export component AppWindow inherits Window {
     callback double-press <=> editor.double-press;
     callback right-press <=> editor.right-press;
     callback gutter-press <=> editor.gutter-press;
+    pure callback folds-at <=> editor.folds-at;
     callback gutter-hover <=> editor.gutter-hover;
     in property <string> gutter-tip <=> editor.gutter-tip;
     callback fold <=> editor.fold;

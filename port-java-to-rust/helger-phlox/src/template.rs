@@ -727,7 +727,7 @@ fn is_epc_whitespace(c: char) -> bool {
 
 fn single_line(text: Option<&str>) -> String {
     let Some(t) = text else { return String::new() };
-    let stripped: Vec<char> = t.trim().chars().collect();
+    let stripped: Vec<char> = t.trim_matches(java_compat::is_whitespace).chars().collect();
     let n = stripped.len();
     let mut out = String::new();
     let mut i = 0;
@@ -825,7 +825,8 @@ pub fn epc_payload(inv: &Obj) -> Option<String> {
         unstructured = String::new();
     } else if utf16_len(&unstructured) > 140 {
         let units: Vec<u16> = unstructured.encode_utf16().take(140).collect();
-        unstructured = String::from_utf16_lossy(&units);
+        // Java writes the half of a character that the cut leaves as a question mark.
+        unstructured = char::decode_utf16(units).map(|c| c.unwrap_or('?')).collect();
     }
     let mut sb = String::from("BCD\n002\n1\nSCT\n");
     if matches_bic(&bic) {

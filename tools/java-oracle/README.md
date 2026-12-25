@@ -92,3 +92,14 @@ java -cp ".:javadeps/*" SmpFixtures $F
 python3 crlserver.py $F &      # serves ca.crl, /ocsp-good/..., /ocsp-revoked/...
 java -cp ".:javadeps/*" SmpCertCheck $F > $F/cert-checks.txt
 ```
+
+`SmpCases.java` goes further: about 120 certificates with the CRLs, OCSP answers and stapled answers that tell the
+JDK's revocation check from one that is nearly like it, signatures of all RSA kinds with misleading ids, comments and
+certificates, and tables of dates and NAPTR rules. It serves its files itself, on the same port, and writes them with
+Java's answers (`expected.tsv`) for `tests/smp_cases.rs`. A run takes the time of day as its reference, because the
+JDK holds OCSP answers against the clock:
+
+```
+java -cp "fakt-utils-cli-2.4.9.jar;bcpkix.jar;bcprov.jar;bcutil.jar" SmpCases.java \
+  port-java-to-rust/helger-peppol/tests/fixtures/smp-cases
+```

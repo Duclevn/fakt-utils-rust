@@ -1,0 +1,723 @@
+actualblank.pdf	0
+actualinvoice.pdf	0
+alias.pdf	0
+alt.pdf	0
+ascii85.pdf	0
+asciiHex.pdf	0
+badRdf.pdf	1
+badRdf.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+badrel.pdf	0
+basefont.pdf	0
+bytes.pdf	1
+bytes.pdf	VERAPDF-6.6.2.1-2	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]	The bytes attribute shall not be used in the header of an XMP packet
+cidfont.pdf	2
+cidfont.pdf	VERAPDF-6.2.11.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/font[0](AAATIY+SourceSansPro-Bold)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. Type - name - (Required) The type of PDF object that this dictionary describes; must be Font for a font dictionary
+cidfont.pdf	VERAPDF-6.2.11.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/font[0](AAATIY+SourceSansPro-Bold)/DescendantFonts[0](AAATIY+SourceSansPro-Bold)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. Type - name - (Required) The type of PDF object that this dictionary describes; must be Font for a font dictionary
+colour.pdf	1
+colour.pdf	VERAPDF-6.2.5-6	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[556]/extGState[0](88 0 obj PDExtGState)/HT[0](94 0 obj PDHalftone)	The TransferFunction key in a halftone dictionary shall be used only as required by ISO 32000-1
+control.pdf	0
+cycle.pdf	1
+cycle.pdf	VERAPDF-6.7.3.4-2	root/document[0]/StructTreeRoot[0](69 0 obj PDStructTreeRoot)/K[0](75 0 obj SENonStandard Invoice)	A circular mapping shall not exist
+deMin.pdf	0
+deWL.pdf	0
+directfont.pdf	1
+directfont.pdf	VERAPDF-6.2.11.4.1-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](Helvetica)	The font programs for all fonts used for rendering within a conforming file shall be embedded within that file, as defined in ISO 32000-1:2008, 9.9
+directFontBad.pdf	4
+directFontBad.pdf	VERAPDF-6.2.11.2-5	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. LastChar - integer - (Required except for the standard 14 fonts) The last character code defined in the font's Widths array
+directFontBad.pdf	VERAPDF-6.2.11.2-6	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. Widths - array - (Required except for the standard 14 fonts; indirect reference preferred) An array of (LastChar − FirstChar + 1) widths
+directFontBad.pdf	VERAPDF-6.2.11.2-4	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. FirstChar - integer - (Required except for the standard 14 fonts) The first character code defined in the font's Widths array
+directFontBad.pdf	VERAPDF-6.2.11.4.1-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	The font programs for all fonts used for rendering within a conforming file shall be embedded within that file, as defined in ISO 32000-1:2008, 9.9
+emptyid.pdf	1
+emptyid.pdf	VERAPDF-6.1.3-1	root	The file trailer dictionary shall contain the ID keyword whose value shall be File Identifiers as defined in ISO 32000-1:2008, 14.4
+encoding.pdf	1
+encoding.pdf	VERAPDF-6.6.2.1-3	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]	The encoding attribute shall not be used in the header of an XMP packet
+eol.pdf	1
+eol.pdf	VERAPDF-ERROR		veraPDF validation could not be completed (org.verapdf.exceptions.VeraPDFParserException); PDF/A-3 conformance was not confirmed.
+extra.pdf	0
+extraName.pdf	0
+fallback.pdf	0
+font.pdf	0
+foreignMin.pdf	0
+foreignWL.pdf	0
+german.pdf	0
+germanbad.pdf	1
+germanbad.pdf	VERAPDF-6.5.2-1	root/document[0]	The document's Catalog shall not include an AA entry for an additional-actions dictionary
+germanrel.pdf	0
+glyph.pdf	50
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[3](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 39 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[4](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 36 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[5](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 32 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[6](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 45 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[7](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 46 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[9](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 5 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[10](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 48 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[11](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 43 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[12](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 42 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[13](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 41 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[14](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 47 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[15](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[16](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 20 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[17](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 2 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[18](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 19 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[19](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 13 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[3](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 14 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[12](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 15 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[13](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 23 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[14](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 16 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[15](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 10 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[16](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 4 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[17](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 6 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[62]/usedGlyphs[7](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1209 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[62]/usedGlyphs[8](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1279 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[62]/usedGlyphs[10](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1203 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[62]/usedGlyphs[11](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1207 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[62]/usedGlyphs[12](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1205 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[127]/usedGlyphs[0](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 3 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[127]/usedGlyphs[5](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 21 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[134]/usedGlyphs[6](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 34 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[134]/usedGlyphs[16](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 28 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[160]/usedGlyphs[2](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 7 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[190]/usedGlyphs[0](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1348 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[198]/usedGlyphs[6](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 17 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[206]/usedGlyphs[0](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 18 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[206]/usedGlyphs[1](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 22 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[206]/usedGlyphs[7](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 26 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[251]/usedGlyphs[14](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 49 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[251]/usedGlyphs[16](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 30 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[297]/usedGlyphs[8](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 12 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[297]/usedGlyphs[11](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 24 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[307]/usedGlyphs[4](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 8 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[315]/usedGlyphs[2](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 25 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[395]/usedGlyphs[8](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 31 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[395]/usedGlyphs[17](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 33 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[481]/usedGlyphs[10](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1257 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[496]/usedGlyphs[0](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1884 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[496]/usedGlyphs[2](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 1204 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+glyph.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[511]/usedGlyphs[1](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 40 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+hex.pdf	1
+hex.pdf	VERAPDF-6.1.6-1	root/indirectObjects[16](65 0)/directObject[0]/values[7]	Hexadecimal strings shall contain an even number of non-white-space characters
+icc5.pdf	1
+icc5.pdf	VERAPDF-6.2.3-1	root/document[0]/outputIntents[0]/outputIntents[0](68 0 obj PDOutputIntent)/destProfile[0]	The profile stream that is the value of the DestOutputProfile key shall either be an output profile (Device Class = "prtr") or a monitor profile (Device Class = "mntr"). The profiles shall have a colour space of either "GRAY", "RGB", or "CMYK"
+indirectFontBad.pdf	4
+indirectFontBad.pdf	VERAPDF-6.2.11.2-5	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. LastChar - integer - (Required except for the standard 14 fonts) The last character code defined in the font's Widths array
+indirectFontBad.pdf	VERAPDF-6.2.11.2-6	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. Widths - array - (Required except for the standard 14 fonts; indirect reference preferred) An array of (LastChar − FirstChar + 1) widths
+indirectFontBad.pdf	VERAPDF-6.2.11.2-4	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. FirstChar - integer - (Required except for the standard 14 fonts) The first character code defined in the font's Widths array
+indirectFontBad.pdf	VERAPDF-6.2.11.4.1-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](InvoiceSans)	The font programs for all fonts used for rendering within a conforming file shall be embedded within that file, as defined in ISO 32000-1:2008, 9.9
+inherit.pdf	1
+inherit.pdf	VERAPDF-6.2.2-2	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[556]/xObject[0]/contentStream[0](86 0 obj PDContentStream)	A content stream that references other objects, such as images and fonts that are necessary to fully render or process the stream, shall have an explicitly associated Resources dictionary as described in ISO 32000-1:2008, 7.8.3
+inputICC.pdf	4
+inputICC.pdf	VERAPDF-6.2.4.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[2]/colorSpace[0]/iccProfile[0]	The profile that forms the stream of an ICCBased colour space shall conform to ICC.1:1998-09, ICC.1:2001-12, ICC.1:2003-09 or ISO 15076-1
+inputICC.pdf	VERAPDF-6.2.4.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[3]/colorSpace[0]/iccProfile[0]	The profile that forms the stream of an ICCBased colour space shall conform to ICC.1:1998-09, ICC.1:2001-12, ICC.1:2003-09 or ISO 15076-1
+inputICC.pdf	VERAPDF-6.2.4.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[5]/fillCS[0]/iccProfile[0]	The profile that forms the stream of an ICCBased colour space shall conform to ICC.1:1998-09, ICC.1:2001-12, ICC.1:2003-09 or ISO 15076-1
+inputICC.pdf	VERAPDF-6.2.4.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/fillCS[0]/iccProfile[0]	The profile that forms the stream of an ICCBased colour space shall conform to ICC.1:1998-09, ICC.1:2001-12, ICC.1:2003-09 or ISO 15076-1
+keyName.pdf	0
+kids.pdf	0
+lang.pdf	1
+lang.pdf	VERAPDF-6.7.4-1	root/document[0]/Lang[0]	If the Lang entry is present in the document's Catalog dictionary or in a structure element dictionary or property list, its value shall be a language identifier as described in ISO 32000-1:2008, 14.9.2. A language identifier shall either be the empty text string, to indicate that the language is unknown, or a Language-Tag as defined in RFC 3066, Tags for the Identification of Languages
+legacyURI.pdf	0
+length.pdf	2
+length.pdf	VERAPDF-6.1.7.1-1	root/indirectObjects[14](67 0)/directObject[0]	The value of the Length key specified in the stream dictionary shall match the number of bytes in the file following the LINE FEED (0Ah) character after the stream keyword and preceding the EOL marker before the endstream keyword
+length.pdf	VERAPDF-6.1.7.1-1	root/document[0]/metadata[0](67 0 obj PDMetadata)/stream[0]	The value of the Length key specified in the stream dictionary shall match the number of bytes in the file following the LINE FEED (0Ah) character after the stream keyword and preceding the EOL marker before the endstream keyword
+missingver.pdf	0
+name.pdf	0
+noAf.pdf	2
+noAf.pdf	VERAPDF-6.8-4	root/EmbeddedFiles[0]	The additional information provided for associated files as well as the usage requirements for associated files indicate the relationship between the embedded file and the PDF document or the part of the PDF document with which it is associated
+noAf.pdf	VERAPDF-6.8-4	root/indirectObjects[9](77 0)/directObject[0]	The additional information provided for associated files as well as the usage requirements for associated files indicate the relationship between the embedded file and the PDF document or the part of the PDF document with which it is associated
+odd.pdf	0
+pageBad.pdf	2
+pageBad.pdf	VERAPDF-6.6.2.1-5	root/indirectObjects[11](73 0)/directObject[0]/metadata[0](79 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+pageBad.pdf	VERAPDF-6.6.2.1-4	root/indirectObjects[11](73 0)/directObject[0]/metadata[0](79 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. All content of all XMP packets shall be well-formed, as defined by Extensible Markup Language (XML) 1.0 (Third Edition), 2.1, and the RDF/XML Syntax Specification (Revised)
+pageXmp.pdf	1
+pageXmp.pdf	VERAPDF-6.6.2.1-5	root/indirectObjects[11](73 0)/directObject[0]/metadata[0](79 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+pdfx.pdf	1
+pdfx.pdf	VERAPDF-6.2.3-3	root/document[0]/outputIntents[0]/outputIntents[1](69 0 obj PDOutputIntent)	In addition, the DestOutputProfileRef key, as defined in ISO 15930-7:2010, Annex A, shall not be present in any PDF/X OutputIntent
+prefix.pdf	2
+prefix.pdf	VERAPDF-6.6.4-4	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/PDFAIdentification[0]	Property "part" of the PDF/A Identification Schema shall have namespace prefix "pdfaid"
+prefix.pdf	VERAPDF-6.6.4-5	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/PDFAIdentification[0]	Property "conformance" of the PDF/A Identification Schema shall have namespace prefix "pdfaid"
+prefixFX.pdf	0
+primary.pdf	0
+privateUse.pdf	7
+privateUse.pdf	VERAPDF-6.2.11.7.3-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[9](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 5 0  0 false)	For any character, regardless of its rendering mode, that is mapped to a code or codes in the Unicode Private Use Area (PUA), an ActualText entry as described in ISO 32000-1:2008, 14.9.4 shall be present for this character or a sequence of characters of which such a character is a part
+privateUse.pdf	VERAPDF-6.2.11.7.3-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[9]/usedGlyphs[17](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 2 0  0 false)	For any character, regardless of its rendering mode, that is mapped to a code or codes in the Unicode Private Use Area (PUA), an ActualText entry as described in ISO 32000-1:2008, 14.9.4 shall be present for this character or a sequence of characters of which such a character is a part
+privateUse.pdf	VERAPDF-6.2.11.7.3-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[16](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 4 0  0 false)	For any character, regardless of its rendering mode, that is mapped to a code or codes in the Unicode Private Use Area (PUA), an ActualText entry as described in ISO 32000-1:2008, 14.9.4 shall be present for this character or a sequence of characters of which such a character is a part
+privateUse.pdf	VERAPDF-6.2.11.7.3-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[55]/usedGlyphs[17](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 6 0  0 false)	For any character, regardless of its rendering mode, that is mapped to a code or codes in the Unicode Private Use Area (PUA), an ActualText entry as described in ISO 32000-1:2008, 14.9.4 shall be present for this character or a sequence of characters of which such a character is a part
+privateUse.pdf	VERAPDF-6.2.11.7.3-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[127]/usedGlyphs[0](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 3 0  0 false)	For any character, regardless of its rendering mode, that is mapped to a code or codes in the Unicode Private Use Area (PUA), an ActualText entry as described in ISO 32000-1:2008, 14.9.4 shall be present for this character or a sequence of characters of which such a character is a part
+privateUse.pdf	VERAPDF-6.2.11.7.3-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[160]/usedGlyphs[2](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 7 0  0 false)	For any character, regardless of its rendering mode, that is mapped to a code or codes in the Unicode Private Use Area (PUA), an ActualText entry as described in ISO 32000-1:2008, 14.9.4 shall be present for this character or a sequence of characters of which such a character is a part
+privateUse.pdf	VERAPDF-6.2.11.7.3-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](77 0 obj PDContentStream)/operators[307]/usedGlyphs[4](AAATIY+SourceSansPro-Bold AAATIY+SourceSansPro-Bold 8 0  0 false)	For any character, regardless of its rendering mode, that is mapped to a code or codes in the Unicode Private Use Area (PUA), an ActualText entry as described in ISO 32000-1:2008, 14.9.4 shall be present for this character or a sequence of characters of which such a character is a part
+rawtitle.pdf	0
+reserved.pdf	0
+role.pdf	1
+role.pdf	VERAPDF-6.7.3.4-1	root/document[0]/StructTreeRoot[0](69 0 obj PDStructTreeRoot)/K[0](75 0 obj SENonStandard Invoice)	All non-standard structure types shall be mapped to the nearest functionally equivalent standard type, as defined in ISO 32000-1:2008, 14.8.4, in the role map dictionary of the structure tree root
+roleP.pdf	0
+runLength.pdf	0
+scanner.pdf	1
+scanner.pdf	VERAPDF-6.2.3-1	root/document[0]/outputIntents[0]/outputIntents[0](68 0 obj PDOutputIntent)/destProfile[0]	The profile stream that is the value of the DestOutputProfile key shall either be an output profile (Device Class = "prtr") or a monitor profile (Device Class = "mntr"). The profiles shall have a colour space of either "GRAY", "RGB", or "CMYK"
+schema.pdf	4
+schema.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+schema.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[1]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+schema.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[2]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+schema.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+schemaPrefix.pdf	4
+schemaPrefix.pdf	VERAPDF-6.6.2.3.3-4	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]	Field 'prefix' of the PDF/A Schema value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaSchema'
+schemaPrefix.pdf	VERAPDF-6.6.2.3.3-3	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]	Field 'namespaceURI' of the PDF/A Schema value type in the PDF/A extension schema shall be present and shall have type URI and namespace prefix 'pdfaSchema'
+schemaPrefix.pdf	VERAPDF-6.6.2.3.3-2	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]	Field 'schema' of the PDF/A Schema value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaSchema'
+schemaPrefix.pdf	VERAPDF-6.6.2.3.3-5	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]	Field 'property' of the PDF/A Schema value type in the PDF/A extension schema shall have type Seq Property and namespace prefix 'pdfaSchema'
+schemaText.pdf	8
+schemaText.pdf	VERAPDF-6.6.2.3.3-10	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Field 'description' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'
+schemaText.pdf	VERAPDF-6.6.2.3.2-1	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Extension schemas shall be specified using the PDF/A extension schema container schema defined in 6.6.2.3.3. All fields described in each of the tables in 6.6.2.3.3 shall be present in any extension schema container schema
+schemaText.pdf	VERAPDF-6.6.2.3.3-10	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[1]	Field 'description' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'
+schemaText.pdf	VERAPDF-6.6.2.3.2-1	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[1]	Extension schemas shall be specified using the PDF/A extension schema container schema defined in 6.6.2.3.3. All fields described in each of the tables in 6.6.2.3.3 shall be present in any extension schema container schema
+schemaText.pdf	VERAPDF-6.6.2.3.3-10	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[2]	Field 'description' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'
+schemaText.pdf	VERAPDF-6.6.2.3.2-1	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[2]	Extension schemas shall be specified using the PDF/A extension schema container schema defined in 6.6.2.3.3. All fields described in each of the tables in 6.6.2.3.3 shall be present in any extension schema container schema
+schemaText.pdf	VERAPDF-6.6.2.3.3-10	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Field 'description' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'
+schemaText.pdf	VERAPDF-6.6.2.3.2-1	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Extension schemas shall be specified using the PDF/A extension schema container schema defined in 6.6.2.3.3. All fields described in each of the tables in 6.6.2.3.3 shall be present in any extension schema container schema
+simple.pdf	0
+simpleEncoding.pdf	8
+simpleEncoding.pdf	VERAPDF-6.2.11.6-2	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	All non-symbolic TrueType fonts shall have either MacRomanEncoding or WinAnsiEncoding as the value for the Encoding key in the Font dictionary or as the value for the BaseEncoding key in the dictionary that is the value of the Encoding key in the Font dictionary. In addition, all non-symbolic TrueType fonts shall not define a Differences array unless all of the glyph names in the Differences array are listed in the Adobe Glyph List and, if the font program is embedded, it shall contain at least the Microsoft Unicode (3,1 – Platform ID = 3, Encoding ID = 1) encoding in the 'cmap' table
+simpleEncoding.pdf	VERAPDF-6.2.11.4.1-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	The font programs for all fonts used for rendering within a conforming file shall be embedded within that file, as defined in ISO 32000-1:2008, 9.9
+simpleEncoding.pdf	VERAPDF-6.2.11.8-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[0](LiberationSans LiberationSans 65 0  0 false)	A PDF/A-3 compliant document shall not contain a reference to the .notdef glyph from any of the text showing operators, regardless of text rendering mode, in any content stream
+simpleEncoding.pdf	VERAPDF-6.2.11.7.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[0](LiberationSans LiberationSans 65 0  0 false)	The Font dictionary of all fonts shall define the map of all used character codes to Unicode values, either via a ToUnicode entry, or other mechanisms as defined in ISO 19005-3, 6.2.11.7.2
+simpleEncoding.pdf	VERAPDF-6.2.11.8-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[1](LiberationSans LiberationSans 66 0  0 false)	A PDF/A-3 compliant document shall not contain a reference to the .notdef glyph from any of the text showing operators, regardless of text rendering mode, in any content stream
+simpleEncoding.pdf	VERAPDF-6.2.11.7.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[1](LiberationSans LiberationSans 66 0  0 false)	The Font dictionary of all fonts shall define the map of all used character codes to Unicode values, either via a ToUnicode entry, or other mechanisms as defined in ISO 19005-3, 6.2.11.7.2
+simpleEncoding.pdf	VERAPDF-6.2.11.8-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[2](LiberationSans LiberationSans 67 0  0 false)	A PDF/A-3 compliant document shall not contain a reference to the .notdef glyph from any of the text showing operators, regardless of text rendering mode, in any content stream
+simpleEncoding.pdf	VERAPDF-6.2.11.7.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[2](LiberationSans LiberationSans 67 0  0 false)	The Font dictionary of all fonts shall define the map of all used character codes to Unicode values, either via a ToUnicode entry, or other mechanisms as defined in ISO 19005-3, 6.2.11.7.2
+simpleFirst.pdf	5
+simpleFirst.pdf	VERAPDF-6.2.11.2-6	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. Widths - array - (Required except for the standard 14 fonts; indirect reference preferred) An array of (LastChar − FirstChar + 1) widths
+simpleFirst.pdf	VERAPDF-6.2.11.2-4	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. FirstChar - integer - (Required except for the standard 14 fonts) The first character code defined in the font's Widths array
+simpleFirst.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[0](LiberationSans LiberationSans 65 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+simpleFirst.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[1](LiberationSans LiberationSans 66 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+simpleFirst.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[2](LiberationSans LiberationSans 67 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+simpleLast.pdf	5
+simpleLast.pdf	VERAPDF-6.2.11.2-5	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. LastChar - integer - (Required except for the standard 14 fonts) The last character code defined in the font's Widths array
+simpleLast.pdf	VERAPDF-6.2.11.2-6	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. Widths - array - (Required except for the standard 14 fonts; indirect reference preferred) An array of (LastChar − FirstChar + 1) widths
+simpleLast.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[0](LiberationSans LiberationSans 65 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+simpleLast.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[1](LiberationSans LiberationSans 66 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+simpleLast.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[2](LiberationSans LiberationSans 67 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+simpleWidths.pdf	2
+simpleWidths.pdf	VERAPDF-6.2.11.2-6	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	All fonts and font programs used in a conforming file, regardless of rendering mode usage, shall conform to the provisions in ISO 32000-1:2008, 9.6 and 9.7, as well as to the font specifications referenced by these provisions. Widths - array - (Required except for the standard 14 fonts; indirect reference preferred) An array of (LastChar − FirstChar + 1) widths
+simpleWidths.pdf	VERAPDF-6.2.11.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/usedGlyphs[1](LiberationSans LiberationSans 66 0  0 false)	For every font embedded in a conforming file and used for rendering, the glyph width information in the font dictionary and in the embedded font program shall be consistent
+space.pdf	1
+space.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+spacing.pdf	0
+symbolic.pdf	2
+symbolic.pdf	VERAPDF-6.2.11.6-3	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)	Symbolic TrueType fonts shall not contain an Encoding entry in the font dictionary
+symbolic.pdf	VERAPDF-6.2.11.6-4	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/font[0](LiberationSans)/fontFile[0]	The 'cmap' table in the embedded font program for a symbolic TrueType font shall contain either exactly one encoding or it shall contain, at least, the Microsoft Symbol (3,0 - Platform ID=3, Encoding ID=0) encoding
+tag.pdf	0
+threeB.pdf	0
+threeBbad.pdf	4
+threeBbad.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+threeBbad.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[1]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+threeBbad.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[2]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+threeBbad.pdf	VERAPDF-6.6.2.3.3-9	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Field 'category' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text, value external or internal and namespace prefix 'pdfaProperty'
+trailer.pdf	0
+transparency.pdf	1
+transparency.pdf	VERAPDF-6.2.10-2	root/document[0]/pages[0](72 0 obj PDPage)	If the document does not contain a PDF/A OutputIntent, then all Page objects that contain transparency shall include the Group key, and the attribute dictionary that forms the value of that Group key shall include a CS entry whose value shall be used as the default blending colour space
+turkish.pdf	0
+two.pdf	1
+two.pdf	VERAPDF-6.2.3-2	root/document[0]/outputIntents[0]	If a file's OutputIntents array contains more than one entry, as might be the case where a file is compliant with this part of ISO 19005 and at the same time with PDF/X-4 or PDF/E-1, then all entries that contain a DestOutputProfile key shall have as the value of that key the same indirect object, which shall be a valid ICC profile stream
+type.pdf	4
+type.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/Properties[11](urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0# - fx:ConformanceLevel)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+type.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/Properties[12](urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0# - fx:DocumentType)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+type.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/Properties[13](urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0# - fx:DocumentFileName)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+type.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]/Properties[14](urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0# - fx:Version)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+unknown.pdf	0
+unsupported.pdf	0
+untagged.pdf	2
+untagged.pdf	VERAPDF-6.7.2.2-1	root	The document catalog dictionary shall include a MarkInfo dictionary containing an entry, Marked, whose value shall be true
+untagged.pdf	VERAPDF-6.7.3.3-1	root/document[0]	The logical structure of the conforming file shall be described by a structure hierarchy rooted in the StructTreeRoot entry of the document's Catalog dictionary, as described in ISO 32000-1:2008, 14.7
+utf.pdf	0
+utf16.pdf	1
+utf16.pdf	VERAPDF-6.6.2.1-5	root/document[0]/metadata[0](67 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+v_a01_text_annot_ok.pdf	0
+v_a02_annot_noF.pdf	1
+v_a02_annot_noF.pdf	VERAPDF-6.3.2-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDMarkupAnnot)	Except for annotation dictionaries whose Subtype value is Popup, all annotation dictionaries shall contain the F key
+v_a03_annot_F_hidden.pdf	1
+v_a03_annot_F_hidden.pdf	VERAPDF-6.3.2-2	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDMarkupAnnot)	If present, the F key's Print flag bit shall be set to 1 and its Hidden, Invisible, ToggleNoView, and NoView flag bits shall be set to 0
+v_a04_annot_noAP.pdf	1
+v_a04_annot_noAP.pdf	VERAPDF-6.3.3-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDMarkupAnnot)	Every annotation (including those whose Subtype value is Widget, as used for form fields), except for the two cases listed below, shall have at least one appearance dictionary: - annotations where the value of the Rect key consists of an array where value 1 is equal to value 3 and value 2 is equal to value 4; - annotations whose Subtype value is Popup or Link
+v_a05_annot_zero_rect_noAP.pdf	0
+v_a06_annot_AP_ND.pdf	1
+v_a06_annot_AP_ND.pdf	VERAPDF-6.3.3-2	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](101 0 obj PDMarkupAnnot)	For all annotation dictionaries containing an AP key, the appearance dictionary that it defines as its value shall contain only the N key
+v_a07_annot_AP_N_dict.pdf	1
+v_a07_annot_AP_N_dict.pdf	VERAPDF-6.3.3-4	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDMarkupAnnot)	If an annotation dictionary's Subtype key has value other than Widget, or if FT key associated with Widget annotation has value other than Btn, the value of the N key shall be an appearance stream
+v_a08_widget_btn_N_stream.pdf	1
+v_a08_widget_btn_N_stream.pdf	VERAPDF-6.3.3-3	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDWidgetAnnot)	If an annotation dictionary's Subtype key has a value of Widget and its FT key has a value of Btn, the value of the N key shall be an appearance subdictionary
+v_a09_unknown_subtype.pdf	1
+v_a09_unknown_subtype.pdf	VERAPDF-6.3.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDAnnot)	Annotation types not defined in ISO 32000-1 shall not be permitted. Additionally, the 3D, Sound, Screen and Movie types shall not be permitted
+v_a10_3d.pdf	1
+v_a10_3d.pdf	VERAPDF-6.3.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PD3DAnnot)	Annotation types not defined in ISO 32000-1 shall not be permitted. Additionally, the 3D, Sound, Screen and Movie types shall not be permitted
+v_a11_popup_noF.pdf	0
+v_a12_link_js.pdf	1
+v_a12_link_js.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDLinkAnnot)/A[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_a13_link_named_print.pdf	1
+v_a13_link_named_print.pdf	VERAPDF-6.5.1-2	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDLinkAnnot)/A[0]	Named actions other than NextPage, PrevPage, FirstPage, and LastPage shall not be permitted
+v_a14_link_uri_next_launch.pdf	1
+v_a14_link_uri_next_launch.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDLinkAnnot)/A[0]/Next[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_a15_widget_A_AA.pdf	3
+v_a15_widget_A_AA.pdf	VERAPDF-6.4.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDWidgetAnnot)	A Widget annotation dictionary shall not contain the A or AA keys
+v_a15_widget_A_AA.pdf	VERAPDF-6.4.1-2	root/document[0]/AcroForm[0](101 0 obj PDAcroForm)/formFields[0](100 0 obj PDTextField)	A Field dictionary shall not contain the A or AA keys
+v_a15_widget_A_AA.pdf	VERAPDF-6.5.1-1	root/document[0]/AcroForm[0](101 0 obj PDAcroForm)/formFields[0](100 0 obj PDTextField)/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_a16_annot_combo1.pdf	3
+v_a16_annot_combo1.pdf	VERAPDF-6.3.2-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDAnnot)	Except for annotation dictionaries whose Subtype value is Popup, all annotation dictionaries shall contain the F key
+v_a16_annot_combo1.pdf	VERAPDF-6.3.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDAnnot)	Annotation types not defined in ISO 32000-1 shall not be permitted. Additionally, the 3D, Sound, Screen and Movie types shall not be permitted
+v_a16_annot_combo1.pdf	VERAPDF-6.3.3-2	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDAnnot)	For all annotation dictionaries containing an AP key, the appearance dictionary that it defines as its value shall contain only the N key
+v_a17_annot_combo2.pdf	3
+v_a17_annot_combo2.pdf	VERAPDF-6.3.3-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDAnnot)	Every annotation (including those whose Subtype value is Widget, as used for form fields), except for the two cases listed below, shall have at least one appearance dictionary: - annotations where the value of the Rect key consists of an array where value 1 is equal to value 3 and value 2 is equal to value 4; - annotations whose Subtype value is Popup or Link
+v_a17_annot_combo2.pdf	VERAPDF-6.3.2-2	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDAnnot)	If present, the F key's Print flag bit shall be set to 1 and its Hidden, Invisible, ToggleNoView, and NoView flag bits shall be set to 0
+v_a17_annot_combo2.pdf	VERAPDF-6.3.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDAnnot)	Annotation types not defined in ISO 32000-1 shall not be permitted. Additionally, the 3D, Sound, Screen and Movie types shall not be permitted
+v_a18_two_annots.pdf	3
+v_a18_two_annots.pdf	VERAPDF-6.3.2-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDMarkupAnnot)	Except for annotation dictionaries whose Subtype value is Popup, all annotation dictionaries shall contain the F key
+v_a18_two_annots.pdf	VERAPDF-6.3.3-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDMarkupAnnot)	Every annotation (including those whose Subtype value is Widget, as used for form fields), except for the two cases listed below, shall have at least one appearance dictionary: - annotations where the value of the Rect key consists of an array where value 1 is equal to value 3 and value 2 is equal to value 4; - annotations whose Subtype value is Popup or Link
+v_a18_two_annots.pdf	VERAPDF-6.3.3-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[1](100 0 obj PDMarkupAnnot)	Every annotation (including those whose Subtype value is Widget, as used for form fields), except for the two cases listed below, shall have at least one appearance dictionary: - annotations where the value of the Rect key consists of an array where value 1 is equal to value 3 and value 2 is equal to value 4; - annotations whose Subtype value is Popup or Link
+v_a19_link_dest_ok.pdf	0
+v_c01_catalog_AA.pdf	2
+v_c01_catalog_AA.pdf	VERAPDF-6.5.2-1	root/document[0]	The document's Catalog shall not include an AA entry for an additional-actions dictionary
+v_c01_catalog_AA.pdf	VERAPDF-6.5.1-1	root/document[0]/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_c02_catalog_needsrendering.pdf	1
+v_c02_catalog_needsrendering.pdf	VERAPDF-6.4.2-2	root	A document's Catalog shall not contain the NeedsRendering key
+v_c03_catalog_requirements.pdf	1
+v_c03_catalog_requirements.pdf	VERAPDF-6.11-1	root	The document catalog shall not contain the Requirements key
+v_c04_names_altpres.pdf	1
+v_c04_names_altpres.pdf	VERAPDF-6.10-1	root/document[0]	There shall be no AlternatePresentations entry in the document's name dictionary
+v_c05_page_AA.pdf	2
+v_c05_page_AA.pdf	VERAPDF-6.5.2-2	root/document[0]/pages[0](73 0 obj PDPage)	The Page dictionary shall not include an AA entry for an additional-actions dictionary
+v_c05_page_AA.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_c06_page_presteps.pdf	1
+v_c06_page_presteps.pdf	VERAPDF-6.10-2	root/document[0]/pages[0](73 0 obj PDPage)	There shall be no PresSteps entry in any Page dictionary
+v_c07_openaction_js.pdf	1
+v_c07_openaction_js.pdf	VERAPDF-6.5.1-1	root/document[0]/OpenAction[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_c08_outline_launch.pdf	1
+v_c08_outline_launch.pdf	VERAPDF-6.5.1-1	root/document[0]/Outlines[0](outline 100 0)/A[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_c09_catalog_all.pdf	7
+v_c09_catalog_all.pdf	VERAPDF-6.11-1	root	The document catalog shall not contain the Requirements key
+v_c09_catalog_all.pdf	VERAPDF-6.4.2-2	root	A document's Catalog shall not contain the NeedsRendering key
+v_c09_catalog_all.pdf	VERAPDF-6.5.2-1	root/document[0]	The document's Catalog shall not include an AA entry for an additional-actions dictionary
+v_c09_catalog_all.pdf	VERAPDF-6.5.2-2	root/document[0]/pages[0](73 0 obj PDPage)	The Page dictionary shall not include an AA entry for an additional-actions dictionary
+v_c09_catalog_all.pdf	VERAPDF-6.10-2	root/document[0]/pages[0](73 0 obj PDPage)	There shall be no PresSteps entry in any Page dictionary
+v_c09_catalog_all.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_c09_catalog_all.pdf	VERAPDF-6.5.1-1	root/document[0]/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_e01_ef_bad_filespec.pdf	3
+v_e01_ef_bad_filespec.pdf	VERAPDF-6.8-2	root/indirectObjects[14](100 0)/directObject[0]	The file specification dictionary for an embedded file shall contain the F and UF keys
+v_e01_ef_bad_filespec.pdf	VERAPDF-6.8-3	root/indirectObjects[14](100 0)/directObject[0]	The file specification dictionary shall contain key AFRelationship of type Name identifying the relationship between the embedded file and the content of the document
+v_e01_ef_bad_filespec.pdf	VERAPDF-6.8-1	root/indirectObjects[14](100 0)/directObject[0]/EF[0](99 0 obj EmbeddedFile)	The MIME type of an embedded file, or a subset of a file, shall be specified using the Subtype key of the file specification dictionary. If the MIME type is not known, the "application/octet-stream" shall be used
+v_e02_ef_not_associated.pdf	2
+v_e02_ef_not_associated.pdf	VERAPDF-6.8-1	root/indirectObjects[14](100 0)/directObject[0]/EF[0](99 0 obj EmbeddedFile)	The MIME type of an embedded file, or a subset of a file, shall be specified using the Subtype key of the file specification dictionary. If the MIME type is not known, the "application/octet-stream" shall be used
+v_e02_ef_not_associated.pdf	VERAPDF-6.8-4	root/indirectObjects[14](100 0)/directObject[0]	The additional information provided for associated files as well as the usage requirements for associated files indicate the relationship between the embedded file and the PDF document or the part of the PDF document with which it is associated
+v_f01_acroform_needappearances.pdf	1
+v_f01_acroform_needappearances.pdf	VERAPDF-6.4.1-3	root/document[0]/AcroForm[0](99 0 obj PDAcroForm)	The NeedAppearances flag of the interactive form dictionary shall either not be present or shall be false
+v_f02_acroform_xfa.pdf	1
+v_f02_acroform_xfa.pdf	VERAPDF-6.4.2-1	root/document[0]/AcroForm[0](100 0 obj PDAcroForm)	The document's interactive form dictionary that forms the value of the AcroForm key in the document's Catalog of a PDF/A-3 file, if present, shall not contain the XFA key
+v_f03_field_AA_separate_widget.pdf	2
+v_f03_field_AA_separate_widget.pdf	VERAPDF-6.4.1-2	root/document[0]/AcroForm[0](102 0 obj PDAcroForm)/formFields[0](101 0 obj PDTextField)	A Field dictionary shall not contain the A or AA keys
+v_f03_field_AA_separate_widget.pdf	VERAPDF-6.5.1-1	root/document[0]/AcroForm[0](102 0 obj PDAcroForm)/formFields[0](101 0 obj PDTextField)/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_f04_acroform_both.pdf	2
+v_f04_acroform_both.pdf	VERAPDF-6.4.1-3	root/document[0]/AcroForm[0](100 0 obj PDAcroForm)	The NeedAppearances flag of the interactive form dictionary shall either not be present or shall be false
+v_f04_acroform_both.pdf	VERAPDF-6.4.2-1	root/document[0]/AcroForm[0](100 0 obj PDAcroForm)	The document's interactive form dictionary that forms the value of the AcroForm key in the document's Catalog of a PDF/A-3 file, if present, shall not contain the XFA key
+v_g01_gs_TR_unused.pdf	0
+v_g02_gs_TR_used.pdf	1
+v_g02_gs_TR_used.pdf	VERAPDF-6.2.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]	An ExtGState dictionary shall not contain the TR key
+v_g03_gs_bm_bad.pdf	1
+v_g03_gs_bm_bad.pdf	VERAPDF-6.2.10-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]/bm[0]	Only blend modes that are specified in ISO 32000-1:2008 shall be used for the value of the BM key in an extended graphic state dictionary
+v_g04_gs_TR2_HTP.pdf	2
+v_g04_gs_TR2_HTP.pdf	VERAPDF-6.2.5-2	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]	An ExtGState dictionary shall not contain the TR2 key with a value other than Default
+v_g04_gs_TR2_HTP.pdf	VERAPDF-6.2.5-3	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]	An ExtGState dictionary shall not contain the HTP key
+v_g05_halftone.pdf	2
+v_g05_halftone.pdf	VERAPDF-6.2.5-4	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]/HT[0]	All halftones in a conforming PDF/A-3 file shall have the value 1 or 5 for the HalftoneType key
+v_g05_halftone.pdf	VERAPDF-6.2.5-5	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]/HT[0]	Halftones in a conforming PDF/A-3 file shall not contain a HalftoneName key
+v_g06_gs_ri_bad.pdf	1
+v_g06_gs_ri_bad.pdf	VERAPDF-6.2.6-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]/RI[0]	Where a rendering intent is specified, its value shall be one of the four values defined in ISO 32000-1:2008, Table 70: RelativeColorimetric, AbsoluteColorimetric, Perceptual or Saturation
+v_g07_ri_op_bad.pdf	1
+v_g07_ri_op_bad.pdf	VERAPDF-6.2.6-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/renderingIntent[0]	Where a rendering intent is specified, its value shall be one of the four values defined in ISO 32000-1:2008, Table 70: RelativeColorimetric, AbsoluteColorimetric, Perceptual or Saturation
+v_i01_image_interpolate.pdf	1
+v_i01_image_interpolate.pdf	VERAPDF-6.2.8-3	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]/xObject[0](99 0 obj PDXImage)	If an Image dictionary contains the Interpolate key, its value shall be false. For an inline image, the I key shall have a value of false
+v_i02_image_alternates_opi_bpc.pdf	3
+v_i02_image_alternates_opi_bpc.pdf	VERAPDF-6.2.8-2	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]/xObject[0](99 0 obj PDXImage)	An Image dictionary shall not contain the OPI key
+v_i02_image_alternates_opi_bpc.pdf	VERAPDF-6.2.8-4	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]/xObject[0](99 0 obj PDXImage)	If an Image dictionary contains the BitsPerComponent key, its value shall be 1, 2, 4, 8 or 16
+v_i02_image_alternates_opi_bpc.pdf	VERAPDF-6.2.8-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]/xObject[0](99 0 obj PDXImage)	An Image dictionary shall not contain the Alternates key
+v_i03_image_unused.pdf	0
+v_k01_long_string.pdf	2
+v_k01_long_string.pdf	VERAPDF-6.1.13-3	root/trailer[0]/Info[0]/values[7]	A conforming file shall not contain any string longer than 32767 bytes
+v_k01_long_string.pdf	VERAPDF-6.1.13-3	root/indirectObjects[29](72 0)/directObject[0]/values[7]	A conforming file shall not contain any string longer than 32767 bytes
+v_k02_long_name.pdf	1
+v_k02_long_name.pdf	VERAPDF-6.1.13-4	root/indirectObjects[16](65 0)/directObject[0]/keys[3]	A conforming file shall not contain any name longer than 127 bytes
+v_k03_big_int.pdf	1
+v_k03_big_int.pdf	VERAPDF-6.1.13-1	root/indirectObjects[16](65 0)/directObject[0]/values[5]	A conforming file shall not contain any integer greater than 2147483647. A conforming file shall not contain any integer less than -2147483648
+v_k04_stream_F_key.pdf	1
+v_k04_stream_F_key.pdf	VERAPDF-6.1.7.1-3	root/indirectObjects[32](99 0)/directObject[0]	A stream dictionary shall not contain the F, FFilter, or FDecodeParms keys
+v_k05_lzw_referenced.pdf	1
+v_k05_lzw_referenced.pdf	VERAPDF-6.1.7.2-1	root/indirectObjects[32](99 0)/directObject[0]/filters[0]	All standard stream filters listed in ISO 32000-1:2008, 7.4, Table 6 may be used, with the exception of LZWDecode. In addition, the Crypt filter shall not be used unless the value of the Name key in the decode parameters dictionary is Identity. Filters that are not listed in ISO 32000-1:2008, 7.4, Table 6 shall not be used
+v_k06_lzw_unreferenced.pdf	1
+v_k06_lzw_unreferenced.pdf	VERAPDF-6.1.7.2-1	root/indirectObjects[32](99 0)/directObject[0]/filters[0]	All standard stream filters listed in ISO 32000-1:2008, 7.4, Table 6 may be used, with the exception of LZWDecode. In addition, the Crypt filter shall not be used unless the value of the Name key in the decode parameters dictionary is Identity. Filters that are not listed in ISO 32000-1:2008, 7.4, Table 6 shall not be used
+v_k07_mediabox_small.pdf	1
+v_k07_mediabox_small.pdf	VERAPDF-6.1.13-11	root/document[0]/pages[0](73 0 obj PDPage)/CropBox[0]	The size of any of the page boundaries described in ISO 32000-1:2008, 14.11.2 shall not be less than 3 units in either direction, nor shall it be greater than 14 400 units in either direction
+v_k08_q_nesting.pdf	2
+v_k08_q_nesting.pdf	VERAPDF-6.1.13-8	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[585]	A conforming file shall not nest q/Q pairs by more than 28 nesting levels
+v_k08_q_nesting.pdf	VERAPDF-6.1.13-8	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[586]	A conforming file shall not nest q/Q pairs by more than 28 nesting levels
+v_k09_undefined_op.pdf	1
+v_k09_undefined_op.pdf	VERAPDF-6.2.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]	Content streams shall not contain any operators not defined in ISO 32000-1 even if such operators are bracketed by the BX/EX compatibility operators
+v_o01_oc_noname_as.pdf	3
+v_o01_oc_noname_as.pdf	VERAPDF-6.9-3	root/document[0]/OCProperties[0]/D[0]	If an optional content configuration dictionary contains the Order key, the array which is the value of this Order key shall contain references to all OCGs in the conforming file
+v_o01_oc_noname_as.pdf	VERAPDF-6.9-1	root/document[0]/OCProperties[0]/D[0]	Each optional content configuration dictionary that forms the value of the D key, or that is an element in the array that forms the value of the Configs key in the OCProperties dictionary, shall contain the Name key
+v_o01_oc_noname_as.pdf	VERAPDF-6.9-4	root/document[0]/OCProperties[0]/D[0]	The AS key shall not appear in any optional content configuration dictionary
+v_o02_oc_dup_names.pdf	1
+v_o02_oc_dup_names.pdf	VERAPDF-6.9-2	root/document[0]/OCProperties[0]/Configs[0]	Each optional content configuration dictionary shall contain the Name key, whose value shall be unique amongst all optional content configuration dictionaries within the PDF/A-3 file
+v_p01_transparency_no_group.pdf	0
+v_r01_post_eof.pdf	1
+v_r01_post_eof.pdf	VERAPDF-6.1.3-3	root	No data can follow the last end-of-file marker except a single optional end-of-line marker as described in ISO 32000-1:2008, 7.5.5
+v_s01_signature.pdf	1
+v_s01_signature.pdf	VERAPDF-6.4.3-1	root/document[0]/AcroForm[0](101 0 obj PDAcroForm)/formFields[0](100 0 obj PDSignatureField)/V[0](99 0 obj PDSignature)	When computing the digest for the file, it shall be computed over the entire file, including the signature dictionary but excluding the PDF Signature itself
+v_s02_perms_extra_keys.pdf	1
+v_s02_perms_extra_keys.pdf	VERAPDF-6.1.12-1	root/document[0]/Perms[0]	No keys other than UR3 and DocMDP shall be present in a permissions dictionary (ISO 32000-1:2008, 12.8.4, Table 258)
+v_s03_sigref_digest.pdf	2
+v_s03_sigref_digest.pdf	VERAPDF-6.4.3-1	root/document[0]/AcroForm[0](101 0 obj PDAcroForm)/formFields[0](100 0 obj PDSignatureField)/V[0](99 0 obj PDSignature)	When computing the digest for the file, it shall be computed over the entire file, including the signature dictionary but excluding the PDF Signature itself
+v_s03_sigref_digest.pdf	VERAPDF-6.1.12-2	root/document[0]/AcroForm[0](101 0 obj PDAcroForm)/formFields[0](100 0 obj PDSignatureField)/V[0](99 0 obj PDSignature)/Reference[0]	If DocMDP is present, then the Signature References dictionary (ISO 32000-1:2008, 12.8.1, Table 253) shall not contain the keys DigestLocation, DigestMethod, and DigestValue
+v_x01_form_PS.pdf	1
+v_x01_form_PS.pdf	VERAPDF-6.2.9-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/xObject[0]	A form XObject dictionary shall not contain any of the following: - the OPI key; - the Subtype2 key with a value of PS; - the PS key
+v_x02_form_ref.pdf	1
+v_x02_form_ref.pdf	VERAPDF-6.2.9-2	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/xObject[0]	A conforming file shall not contain any reference XObjects
+v_x03_postscript_xobject.pdf	1
+v_x03_postscript_xobject.pdf	VERAPDF-6.2.9-3	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/xObject[0](99 0 obj PDXObject)	A conforming file shall not contain any PostScript XObjects
+v_y01_form_twice_bad_ri.pdf	1
+v_y01_form_twice_bad_ri.pdf	VERAPDF-6.2.6-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/xObject[0]/contentStream[0](99 0 obj PDContentStream)/operators[0]/renderingIntent[0]	Where a rendering intent is specified, its value shall be one of the four values defined in ISO 32000-1:2008, Table 70: RelativeColorimetric, AbsoluteColorimetric, Perceptual or Saturation
+v_y02_appearance_bad_ri.pdf	1
+v_y02_appearance_bad_ri.pdf	VERAPDF-6.2.6-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDMarkupAnnot)/appearance[0]/contentStream[0](99 0 obj PDContentStream)/operators[0]/renderingIntent[0]	Where a rendering intent is specified, its value shall be one of the four values defined in ISO 32000-1:2008, Table 70: RelativeColorimetric, AbsoluteColorimetric, Perceptual or Saturation
+v_y03_mask_image_bpc.pdf	1
+v_y03_mask_image_bpc.pdf	VERAPDF-6.2.8-3	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]/xObject[0](99 0 obj PDXImage)	If an Image dictionary contains the Interpolate key, its value shall be false. For an inline image, the I key shall have a value of false
+v_y04_gs_indirect_twice.pdf	3
+v_y04_gs_indirect_twice.pdf	VERAPDF-6.2.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0](99 0 obj PDExtGState)	An ExtGState dictionary shall not contain the TR key
+v_y04_gs_indirect_twice.pdf	VERAPDF-6.2.10-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0](99 0 obj PDExtGState)/bm[0]	Only blend modes that are specified in ISO 32000-1:2008 shall be used for the value of the BM key in an extended graphic state dictionary
+v_y04_gs_indirect_twice.pdf	VERAPDF-6.2.6-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0](99 0 obj PDExtGState)/RI[0]	Where a rendering intent is specified, its value shall be one of the four values defined in ISO 32000-1:2008, Table 70: RelativeColorimetric, AbsoluteColorimetric, Perceptual or Saturation
+v_y05_image_intent_smask.pdf	2
+v_y05_image_intent_smask.pdf	VERAPDF-6.2.6-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]/xObject[0](100 0 obj PDXImage)/Intent[0]	Where a rendering intent is specified, its value shall be one of the four values defined in ISO 32000-1:2008, Table 70: RelativeColorimetric, AbsoluteColorimetric, Perceptual or Saturation
+v_y05_image_intent_smask.pdf	VERAPDF-6.2.8-3	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]/xObject[0](100 0 obj PDXImage)/SMask[0](99 0 obj PDSMaskImage)	If an Image dictionary contains the Interpolate key, its value shall be false. For an inline image, the I key shall have a value of false
+v_y06_single_content_undefined.pdf	1
+v_y06_single_content_undefined.pdf	VERAPDF-6.2.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0](99 0 obj PDContentStream)/operators[558]	Content streams shall not contain any operators not defined in ISO 32000-1 even if such operators are bracketed by the BX/EX compatibility operators
+v_y07_outline_tree.pdf	3
+v_y07_outline_tree.pdf	VERAPDF-6.5.1-1	root/document[0]/Outlines[0](outline 100 0)/A[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y07_outline_tree.pdf	VERAPDF-6.5.1-1	root/document[0]/Outlines[1](outline 102 0)/A[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y07_outline_tree.pdf	VERAPDF-6.5.1-1	root/document[0]/Outlines[2](outline 101 0)/A[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y08_acroform_direct_kids.pdf	3
+v_y08_acroform_direct_kids.pdf	VERAPDF-6.4.1-3	root/document[0]/AcroForm[0]	The NeedAppearances flag of the interactive form dictionary shall either not be present or shall be false
+v_y08_acroform_direct_kids.pdf	VERAPDF-6.4.1-2	root/document[0]/AcroForm[0]/formFields[0]	A Field dictionary shall not contain the A or AA keys
+v_y08_acroform_direct_kids.pdf	VERAPDF-6.5.1-1	root/document[0]/AcroForm[0]/formFields[0]/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y09_page_aa_multi.pdf	3
+v_y09_page_aa_multi.pdf	VERAPDF-6.5.2-2	root/document[0]/pages[0](73 0 obj PDPage)	The Page dictionary shall not include an AA entry for an additional-actions dictionary
+v_y09_page_aa_multi.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y09_page_aa_multi.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/AA[0]/Actions[1]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y10_annot_A_AA_markup.pdf	2
+v_y10_annot_A_AA_markup.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDMarkupAnnot)/A[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y10_annot_A_AA_markup.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](100 0 obj PDMarkupAnnot)/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_y11_cropbox_inherited.pdf	1
+v_y11_cropbox_inherited.pdf	VERAPDF-6.1.13-11	root/document[0]/pages[0](73 0 obj PDPage)/CropBox[0]	The size of any of the page boundaries described in ISO 32000-1:2008, 14.11.2 shall not be less than 3 units in either direction, nor shall it be greater than 14 400 units in either direction
+v_y12_filespec_in_names.pdf	4
+v_y12_filespec_in_names.pdf	VERAPDF-6.8-2	root/EmbeddedFiles[0]	The file specification dictionary for an embedded file shall contain the F and UF keys
+v_y12_filespec_in_names.pdf	VERAPDF-6.8-3	root/EmbeddedFiles[0]	The file specification dictionary shall contain key AFRelationship of type Name identifying the relationship between the embedded file and the content of the document
+v_y12_filespec_in_names.pdf	VERAPDF-6.8-2	root/indirectObjects[12](71 0)/directObject[0]	The file specification dictionary for an embedded file shall contain the F and UF keys
+v_y12_filespec_in_names.pdf	VERAPDF-6.8-3	root/indirectObjects[12](71 0)/directObject[0]	The file specification dictionary shall contain key AFRelationship of type Name identifying the relationship between the embedded file and the content of the document
+v_z01_everything.pdf	15
+v_z01_everything.pdf	VERAPDF-6.4.2-2	root	A document's Catalog shall not contain the NeedsRendering key
+v_z01_everything.pdf	VERAPDF-6.5.2-1	root/document[0]	The document's Catalog shall not include an AA entry for an additional-actions dictionary
+v_z01_everything.pdf	VERAPDF-6.5.2-2	root/document[0]/pages[0](73 0 obj PDPage)	The Page dictionary shall not include an AA entry for an additional-actions dictionary
+v_z01_everything.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_z01_everything.pdf	VERAPDF-6.2.5-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]	An ExtGState dictionary shall not contain the TR key
+v_z01_everything.pdf	VERAPDF-6.2.10-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[558]/extGState[0]/bm[0]	Only blend modes that are specified in ISO 32000-1:2008 shall be used for the value of the BM key in an extended graphic state dictionary
+v_z01_everything.pdf	VERAPDF-6.2.2-1	root/document[0]/pages[0](73 0 obj PDPage)/contentStream[0]/operators[559]	Content streams shall not contain any operators not defined in ISO 32000-1 even if such operators are bracketed by the BX/EX compatibility operators
+v_z01_everything.pdf	VERAPDF-6.3.2-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDAnnot)	Except for annotation dictionaries whose Subtype value is Popup, all annotation dictionaries shall contain the F key
+v_z01_everything.pdf	VERAPDF-6.3.3-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDAnnot)	Every annotation (including those whose Subtype value is Widget, as used for form fields), except for the two cases listed below, shall have at least one appearance dictionary: - annotations where the value of the Rect key consists of an array where value 1 is equal to value 3 and value 2 is equal to value 4; - annotations whose Subtype value is Popup or Link
+v_z01_everything.pdf	VERAPDF-6.3.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[0](99 0 obj PDAnnot)	Annotation types not defined in ISO 32000-1 shall not be permitted. Additionally, the 3D, Sound, Screen and Movie types shall not be permitted
+v_z01_everything.pdf	VERAPDF-6.5.1-1	root/document[0]/pages[0](73 0 obj PDPage)/annots[1](100 0 obj PDLinkAnnot)/A[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_z01_everything.pdf	VERAPDF-6.4.1-3	root/document[0]/AcroForm[0](104 0 obj PDAcroForm)	The NeedAppearances flag of the interactive form dictionary shall either not be present or shall be false
+v_z01_everything.pdf	VERAPDF-6.4.2-1	root/document[0]/AcroForm[0](104 0 obj PDAcroForm)	The document's interactive form dictionary that forms the value of the AcroForm key in the document's Catalog of a PDF/A-3 file, if present, shall not contain the XFA key
+v_z01_everything.pdf	VERAPDF-6.5.1-1	root/document[0]/AA[0]/Actions[0]	The Launch, Sound, Movie, ResetForm, ImportData, Hide, SetOCGState, Rendition, Trans, GoTo3DView and JavaScript actions shall not be permitted. Additionally, the deprecated set-state and no-op actions shall not be permitted
+v_z01_everything.pdf	VERAPDF-6.5.1-2	root/document[0]/OpenAction[0]	Named actions other than NextPage, PrevPage, FirstPage, and LastPage shall not be permitted
+warnFR.pdf	0
+wrongname.pdf	0
+xref.pdf	0
+x_000_base.pdf	0
+x_amp.pdf	1
+x_amp.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_amp2.pdf	0
+x_bom.pdf	0
+x_bom2.pdf	1
+x_bom2.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_conf_0.pdf	1
+x_conf_0.pdf	VERAPDF-6.6.4-3	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/PDFAIdentification[0]	A Level A conforming file shall specify the value of pdfaid:conformance as A. A Level B conforming file shall specify the value of pdfaid:conformance as B. A Level U conforming file shall specify the value of pdfaid:conformance as U
+x_conf_1.pdf	1
+x_conf_1.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_conf_2.pdf	0
+x_conf_3.pdf	0
+x_conf_4.pdf	1
+x_conf_4.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_conf_5.pdf	1
+x_conf_5.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_conf_6.pdf	1
+x_conf_6.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_ctrl.pdf	0
+x_ctrl_ref.pdf	0
+x_ctrl_ref_nul.pdf	0
+x_date_00.pdf	0
+x_date_01.pdf	0
+x_date_02.pdf	1
+x_date_02.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_03.pdf	0
+x_date_04.pdf	1
+x_date_04.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_05.pdf	0
+x_date_06.pdf	0
+x_date_07.pdf	0
+x_date_08.pdf	0
+x_date_09.pdf	1
+x_date_09.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_10.pdf	0
+x_date_11.pdf	1
+x_date_11.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_12.pdf	1
+x_date_12.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_13.pdf	0
+x_date_14.pdf	1
+x_date_14.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_15.pdf	1
+x_date_15.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_16.pdf	1
+x_date_16.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_17.pdf	0
+x_date_18.pdf	1
+x_date_18.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_date_19.pdf	1
+x_date_19.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[17](urn:mine# - e:When)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_decl_ISO-8859-1.pdf	0
+x_decl_nonsense.pdf	0
+x_decl_US-ASCII.pdf	0
+x_decl_UTF-16.pdf	0
+x_decl_UTF-8.pdf	0
+x_decl_utf8.pdf	0
+x_decl_v11.pdf	0
+x_decl_v2.pdf	1
+x_decl_v2.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_decl_windows-1252.pdf	0
+x_del.pdf	0
+x_doctype.pdf	1
+x_doctype.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_empty.pdf	1
+x_empty.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_enc_utf-16-be.pdf	1
+x_enc_utf-16-be.pdf	VERAPDF-6.6.2.1-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+x_enc_utf-16-le.pdf	1
+x_enc_utf-16-le.pdf	VERAPDF-6.6.2.1-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+x_enc_utf-16.pdf	1
+x_enc_utf-16.pdf	VERAPDF-6.6.2.1-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+x_enc_utf-32-be.pdf	1
+x_enc_utf-32-be.pdf	VERAPDF-6.6.2.1-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+x_enc_utf-32-le.pdf	1
+x_enc_utf-32-le.pdf	VERAPDF-6.6.2.1-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+x_enc_utf-32.pdf	1
+x_enc_utf-32.pdf	VERAPDF-6.6.2.1-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+x_id_attr.pdf	3
+x_id_attr.pdf	VERAPDF-6.6.4-6	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/PDFAIdentification[0]	Property "amd" of the PDF/A Identification Schema shall have namespace prefix "pdfaid"
+x_id_attr.pdf	VERAPDF-6.6.4-4	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/PDFAIdentification[0]	Property "part" of the PDF/A Identification Schema shall have namespace prefix "pdfaid"
+x_id_attr.pdf	VERAPDF-6.6.4-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/PDFAIdentification[0]	Property "conformance" of the PDF/A Identification Schema shall have namespace prefix "pdfaid"
+x_junk.pdf	1
+x_junk.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_latin1.pdf	0
+x_latin_mixed.pdf	0
+x_latin_tail.pdf	0
+x_ltype_00.pdf	1
+x_ltype_00.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_01.pdf	1
+x_ltype_01.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_02.pdf	1
+x_ltype_02.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_03.pdf	0
+x_ltype_04.pdf	1
+x_ltype_04.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_05.pdf	1
+x_ltype_05.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_06.pdf	1
+x_ltype_06.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_07.pdf	3
+x_ltype_07.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_07.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_07.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_ltype_08.pdf	3
+x_ltype_08.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_08.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_08.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_ltype_09.pdf	3
+x_ltype_09.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_09.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_09.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_ltype_10.pdf	1
+x_ltype_10.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_11.pdf	1
+x_ltype_11.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_12.pdf	1
+x_ltype_12.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_13.pdf	1
+x_ltype_13.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_14.pdf	1
+x_ltype_14.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_15.pdf	1
+x_ltype_15.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_16.pdf	1
+x_ltype_16.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_17.pdf	1
+x_ltype_17.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_18.pdf	1
+x_ltype_18.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_19.pdf	1
+x_ltype_19.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_20.pdf	1
+x_ltype_20.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_21.pdf	1
+x_ltype_21.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_22.pdf	3
+x_ltype_22.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_22.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_22.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[3]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_ltype_23.pdf	1
+x_ltype_23.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_ltype_24.pdf	1
+x_ltype_24.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[18](urn:mine# - e:List)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_no_rdf.pdf	1
+x_no_rdf.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_no_xmpmeta.pdf	0
+x_one.pdf	1
+x_one.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_packet_0.pdf	1
+x_packet_0.pdf	VERAPDF-6.6.2.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The bytes attribute shall not be used in the header of an XMP packet
+x_packet_1.pdf	1
+x_packet_1.pdf	VERAPDF-6.6.2.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The bytes attribute shall not be used in the header of an XMP packet
+x_packet_2.pdf	1
+x_packet_2.pdf	VERAPDF-6.6.2.1-3	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The encoding attribute shall not be used in the header of an XMP packet
+x_packet_3.pdf	1
+x_packet_3.pdf	VERAPDF-6.6.2.1-3	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The encoding attribute shall not be used in the header of an XMP packet
+x_packet_4.pdf	0
+x_packet_5.pdf	2
+x_packet_5.pdf	VERAPDF-6.6.2.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The bytes attribute shall not be used in the header of an XMP packet
+x_packet_5.pdf	VERAPDF-6.6.2.1-3	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The encoding attribute shall not be used in the header of an XMP packet
+x_packet_6.pdf	1
+x_packet_6.pdf	VERAPDF-6.6.2.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The bytes attribute shall not be used in the header of an XMP packet
+x_packet_7.pdf	0
+x_packet_late.pdf	1
+x_packet_late.pdf	VERAPDF-6.6.2.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]	The bytes attribute shall not be used in the header of an XMP packet
+x_part4f.pdf	3
+x_part4f.pdf	VERAPDF-6.1.2-1	root	The file header shall begin at byte zero and shall consist of "%PDF-2.n" followed by a single EOL marker, where 'n' is a single digit number between 0 (30h) and 9 (39h)
+x_part4f.pdf	VERAPDF-6.1.12-1	root/document[0]	If the Version key is present in the document catalog dictionary, the first character in its value shall be a 2 (32h) and the second character of its value shall be a PERIOD (2Eh) (decimal point). The third character shall be a decimal digit. The number of characters of the value of the Version key shall be exactly 3
+x_part4f.pdf	VERAPDF-6.7.3-5	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/PDFAIdentification[0]	The value of "pdfaid:rev" shall be "2020"
+x_part_0.pdf	1
+x_part_0.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_part_1.pdf	1
+x_part_1.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_part_2.pdf	0
+x_part_3.pdf	1
+x_part_3.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_part_4.pdf	1
+x_part_4.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_part_5.pdf	1
+x_part_5.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_part_6.pdf	0
+x_part_7.pdf	1
+x_part_7.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_part_8.pdf	1
+x_part_8.pdf	VERAPDF-FLAVOUR		PDF/A flavor '2b' is not acceptable for a hybrid invoice. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_part_array.pdf	1
+x_part_array.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_path_00.pdf	1
+x_path_00.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_path_01.pdf	1
+x_path_01.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_path_02.pdf	1
+x_path_02.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_path_03.pdf	1
+x_path_03.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_path_04.pdf	1
+x_path_04.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_path_05.pdf	0
+x_path_06.pdf	0
+x_path_07.pdf	0
+x_path_08.pdf	1
+x_path_08.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_path_09.pdf	1
+x_path_09.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_path_10.pdf	0
+x_path_11.pdf	0
+x_path_12.pdf	1
+x_path_12.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[21](urn:mine# - e:Path)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_sec_bad.pdf	2
+x_sec_bad.pdf	VERAPDF-6.6.2.1-5	root/indirectObjects[36](66 0)/directObject[0]/metadata[0](65 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. The XMP package must be encoded as UTF-8
+x_sec_bad.pdf	VERAPDF-6.6.2.1-4	root/indirectObjects[36](66 0)/directObject[0]/metadata[0](65 0 obj PDMetadata)/XMPPackage[0]	All metadata streams present in the PDF shall conform to the XMP Specification. All content of all XMP packets shall be well-formed, as defined by Extensible Markup Language (XML) 1.0 (Third Edition), 2.1, and the RDF/XML Syntax Specification (Revised)
+x_sec_bad_main.pdf	1
+x_sec_bad_main.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_sec_more.pdf	0
+x_sec_no_ext.pdf	0
+x_sec_no_main_ext.pdf	0
+x_sec_same.pdf	0
+x_sec_type_from_main.pdf	0
+x_sec_type_missing.pdf	3
+x_sec_type_missing.pdf	VERAPDF-6.6.2.3.1-2	root/indirectObjects[36](66 0)/directObject[0]/metadata[0](65 0 obj PDMetadata)/XMPPackage[0]/Properties[20](urn:mine# - e:Things)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_sec_type_missing.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[4]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_sec_type_missing.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[5]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_space_decl.pdf	1
+x_space_decl.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_two_rdf.pdf	1
+x_two_rdf.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_type_00.pdf	0
+x_type_01.pdf	0
+x_type_02.pdf	0
+x_type_03.pdf	1
+x_type_03.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_04.pdf	1
+x_type_04.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_05.pdf	1
+x_type_05.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_06.pdf	1
+x_type_06.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_07.pdf	3
+x_type_07.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_07.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_07.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_type_08.pdf	3
+x_type_08.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_08.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_08.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_type_09.pdf	3
+x_type_09.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_09.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_09.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_type_10.pdf	1
+x_type_10.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_11.pdf	0
+x_type_12.pdf	0
+x_type_13.pdf	1
+x_type_13.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_14.pdf	1
+x_type_14.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_15.pdf	1
+x_type_15.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_16.pdf	0
+x_type_17.pdf	1
+x_type_17.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_18.pdf	0
+x_type_19.pdf	0
+x_type_20.pdf	0
+x_type_21.pdf	1
+x_type_21.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_22.pdf	3
+x_type_22.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_22.pdf	VERAPDF-6.6.2.3.1-1	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_22.pdf	VERAPDF-6.6.2.3.3-8	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/ExtensionSchemasContainers[0]/ExtensionSchemaDefinitions[0]/ExtensionSchemaProperties[0]	Field 'valueType' of the PDF/A Property value type in the PDF/A extension schema shall be present and shall have type Text and namespace prefix 'pdfaProperty'. Value of valueType property shall be defined
+x_type_23.pdf	1
+x_type_23.pdf	VERAPDF-6.6.2.3.1-2	root/document[0]/metadata[0](31 0 obj PDMetadata)/XMPPackage[0]/Properties[15](urn:mine# - e:Plain)	All properties specified in XMP form shall use either the predefined schemas defined in the XMP Specification, ISO 19005-1 or this part of ISO 19005, or any extension schemas that comply with 6.6.2.3.2
+x_type_24.pdf	0
+x_ua1.pdf	1
+x_ua1.pdf	VERAPDF-FLAVOUR		PDF/A flavor 'ua1' is not acceptable for a hybrid invoice. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_ua2.pdf	1
+x_ua2.pdf	VERAPDF-FLAVOUR		PDF/A flavor 'ua2' is not acceptable for a hybrid invoice. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_ua3.pdf	1
+x_ua3.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_uax.pdf	1
+x_uax.pdf	VERAPDF-FLAVOUR		No PDF/A identification found in the XMP metadata. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_wrapped.pdf	0
+x_wt.pdf	1
+x_wt.pdf	VERAPDF-FLAVOUR		PDF/A flavor 'wt1r' is not acceptable for a hybrid invoice. Expected PDF/A-3 (3a, 3b or 3u) or PDF/A-4f.
+x_xapmeta.pdf	0

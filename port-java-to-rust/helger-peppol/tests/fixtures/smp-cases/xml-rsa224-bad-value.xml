@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha224"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#sha224"/><DigestValue>z2K68o4nppMNtbLRWX6ba0v3+aSBY2dXYCRFIw==</DigestValue></Reference></SignedInfo><SignatureValue>ADyWeLtHvtRLZ7j0YitK/NZ+Ndpg7/7PmwwRtYN7nqncnWBLdKGHkXI7PgvlBfsjXRHbhMP/yQmT&#xD;
+SqTVzI5TDAEnH4GAEBjwIKh2oAy4oQmfTQT4ykW17GCPHQgyckbrKME2iY4iANwvdghFCI7mmmJT&#xD;
+zGvkSwoWG3YTRcMqpgPLOskXX1I/Oed2pRpH4B3CpUnRXQF+6zy0IjA7OLH5q4IMtr2Inc5eWJFB&#xD;
+7zaklrRZIqIIFX6RmSHx4oBGRoFFzcl2hacik9gdUt9DYSuYqIrSQS35/fJtyP7BBPWJpPx3ADsn&#xD;
+b4sVlPMWk4h9vkDzsjV0gTR+3XiRNc/ms80MZg==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC7TCCAdWgAwIBAgICANgwDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMEAxHTAbBgNVBAMMFHhtbC1yc2EyMjQtYmFkLXZhbHVlMRIwEAYDVQQKDAlGYWt0IFRlc3Qx&#xD;
+CzAJBgNVBAYTAlZOMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkRt9kKEZ1e/LdWjk&#xD;
+IJgwA/D+ZgaMLFDzjCF+aUgqZ4aLwtOmnDeML5Irk0qB3t2/AZvA1y7BKV1cylpo5zTJJ1oR8N1u&#xD;
+L5xEAWnoLbt8Ses3CYBGWW+oJungrj2RJBFJBuKoJE1ruTBU8ibowBE2sMP67CZgi+oARIUxpsX8&#xD;
+aKj6f+w9IGn4JgU9DWH0R5Ybx++5VGlSqhac33rmN6vQzO1d79P7Bt+Crj5BFRURQgBZn5RcmCx8&#xD;
+snA+gcRJ5zFSncHZNcerm5TvctsqnPv1f2WWbr5FENxa/WnbywC/2SJaAW5Lc8XCq0pQFG03yj4Y&#xD;
+Xv5Cv0+OMWPZEV40NUjdcwIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQBDSvnNX1NKRBvv3xjyCswr&#xD;
+zR8o8H/05rIqHMGEJXtUtnKrlYhuZ9ym7GgavSFROyVXLiY6imyU0zxlpRfsHn4W274Wmtmv0Die&#xD;
+i0SsE/BGUxemEByTo5pIuYpNfv9aR60liMM6hw+WP/BUOp1RueHNI36vtZz9HyG3SuYz1SnF0amV&#xD;
+XDVZZ/XM6CkLGSGDhYtMZLRXaP8r4UOBxWpbruZ4Hk9bslM0Cdfc1ZSXXpFvXyUUPQVg1lN2CVjy&#xD;
+bj0TaidaRK2Dq5HA83NThy836MoRCIJqe0CP3VaH1eetwUh+Q6q6srgoXuIayxWQTE6z5q1EUI9T&#xD;
+Lk8YbcNHeTOOkID1</X509Certificate></X509Data></KeyInfo></Signature></a>

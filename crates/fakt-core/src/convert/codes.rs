@@ -7,15 +7,20 @@ pub const DOCUMENT_TYPE_CODE_ORIGINATOR_DOCUMENT: &str = "50";
 pub const DOCUMENT_TYPE_CODE_OBJECT_DOCUMENT: &str = "130";
 pub const DOCUMENT_TYPE_CODE_SUPPORTING_DOCUMENT: &str = "916";
 
+/// `String.trim ()`: what is at most a space goes, a no-break space stays.
+pub fn java_trim(s: &str) -> &str {
+    s.trim_matches(|c| c <= ' ')
+}
+
 /// `isValidDocumentReferenceTypeCode`: 50 and 130.
 pub fn is_valid_document_reference_type_code(code: Option<&str>) -> bool {
     matches!(code, Some("50") | Some("130"))
 }
 
-/// `EEN16931TaxSchemeCode.getFromUBLCodeEN2017OrNull (...).getCIICode ()`: `VAT` in any case is
-/// VA, any other value FC.
+/// `EEN16931TaxSchemeCode.getFromUBLCodeEN2017OrNull (...).getCIICode ()`: `VAT` in any case and
+/// between any spaces is VA, any other value FC.
 pub fn tax_scheme_from_ubl_en2017(code: Option<&str>) -> Option<&'static str> {
-    match code {
+    match code.map(java_trim) {
         None | Some("") => None,
         Some(c) if c.eq_ignore_ascii_case("VAT") => Some("VA"),
         Some(_) => Some("FC"),

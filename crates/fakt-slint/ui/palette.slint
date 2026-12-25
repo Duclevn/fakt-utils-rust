@@ -26,7 +26,7 @@ export component CommandPalette inherits Rectangle {
     init => { root.here = 1; }
     animate here { duration: Theme.enter; easing: ease-out; }
     opacity: root.here;
-    TouchArea { clicked => { Palette.closed(); } scroll-event(event) => { return accept; } }
+    TouchArea { mouse-cursor: default; clicked => { Palette.closed(); } scroll-event(event) => { return accept; } }
     function go(to: int) {
         if Palette.rows.length > 0 {
             Palette.at = Math.mod(to + Palette.rows.length, Palette.rows.length);
@@ -116,7 +116,7 @@ export component CommandPalette inherits Rectangle {
                         Text { min-width: 0px; preferred-width: 10px; text: row.reason == "" ? row.detail : row.reason; font-size: Theme.small; color: soft; horizontal-alignment: right; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; accessible-role: none; }
                         if row.keys != "" : Text { text: row.keys; font-size: Theme.small; color: row.reason != "" ? Theme.disabled : soft; vertical-alignment: center; accessible-role: none; }
                     }
-                    touch := TouchArea { clicked => { Palette.run(i); } }
+                    touch := TouchArea { mouse-cursor: default; clicked => { Palette.run(i); } }
                 }
             }
             HorizontalLayout {

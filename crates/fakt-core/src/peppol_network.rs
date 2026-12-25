@@ -17,7 +17,10 @@ use crate::peppol::{
     BillingCapability, BusinessEntity, BusinessName, DiscoveryDetails, EndpointDetails, EndpointMetadataStatus, Environment, NetworkClient, NetworkResult,
     ParticipantId, SmpCertificate,
 };
+use crate::peppol_tls::RevocationTls;
 use helger_peppol::State;
+use ureq::unversioned::resolver::DefaultResolver;
+use ureq::unversioned::transport::{ConnectProxyConnector, Connector, TcpConnector};
 
 const METADATA_FETCH_CONCURRENCY: usize = 3;
 /// At most this many document types get their metadata fetched, Billing first.
@@ -398,13 +401,20 @@ pub fn parse_business_card(xml: &[u8]) -> Vec<BusinessEntity> {
 
 /// The HTTP requests of a lookup: SMP queries, the business card, CRLs and OCSP.
 pub struct HttpTransport {
-    follow: ureq::Agent,
+    /// To the SMP: no redirects, and its certificates' revocation status is checked.
+    smp: ureq::Agent,
+    revocation: Arc<RevocationTransport>,
     no_follow: ureq::Agent,
+}
+
+/// The requests for CRLs and OCSP answers, which the JDK makes with redirects and without a revocation check.
+struct RevocationTransport {
+    follow: ureq::Agent,
 }
 
 impl Default for HttpTransport {
     fn default() -> Self {
-        let build = |redirects: u32| {
+        let config = |redirects: u32| {
             ureq::Agent::config_builder()
                 .tls_config(crate::peppol_directory::tls_config())
                 .max_redirects(redirects)
@@ -413,10 +423,40 @@ impl Default for HttpTransport {
                 .timeout_recv_response(Some(RESPONSE_TIMEOUT))
                 .timeout_recv_body(Some(RESPONSE_TIMEOUT))
                 .build()
-                .new_agent()
         };
-        HttpTransport { follow: build(50), no_follow: build(0) }
+        let revocation = Arc::new(RevocationTransport { follow: config(50).new_agent() });
+        // Without a working TLS setup there is no agent for the SMP, rather than one that skips the check.
+        let tls = RevocationTls::with_web_roots(revocation.clone()).expect("the built-in TLS setup");
+        let connector = ().chain(ConnectProxyConnector::default()).chain(TcpConnector::default()).chain(tls);
+        let smp = ureq::Agent::with_parts(config(0), connector, DefaultResolver::default());
+        HttpTransport { smp, revocation, no_follow: config(0).new_agent() }
     }
+}
+
+/// `SMPHttpClientSettings.DEFAULT_SMP_RETRY_COUNT` is one: how long to wait before the one retry of a 429 or 503,
+/// `None` where the SMP wants a longer wait than an answer may take. The 30 seconds of `DEFAULT_MAX_RETRY_AFTER`
+/// never count, for the retry strategy of Apache HttpClient has checked the response timeout first.
+pub fn retry_after(status: u16, header: Option<&str>, now: SystemTime) -> Option<Duration> {
+    if !matches!(status, 429 | 503) {
+        return None;
+    }
+    let millis = header.and_then(|value| {
+        let digits = value.strip_prefix(['+', '-']).unwrap_or(value);
+        if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+            return value.parse::<i64>().ok().map(|s| s.saturating_mul(1000));
+        }
+        let since_epoch = now.duration_since(SystemTime::UNIX_EPOCH).ok()?.as_millis() as i64;
+        crate::peppol_directory::http_date(value, now).map(|at| at.saturating_mul(1000).saturating_sub(since_epoch))
+    });
+    let wait = Duration::from_millis(millis.filter(|m| *m > 0).unwrap_or(1000) as u64);
+    (wait <= RESPONSE_TIMEOUT).then_some(wait)
+}
+
+/// The failures `DefaultHttpRequestRetryStrategy` retries at once: a connection that broke, but not one that was
+/// refused, timed out or failed in TLS.
+fn is_broken_connection(e: &ureq::Error) -> bool {
+    use std::io::ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset, UnexpectedEof};
+    matches!(e, ureq::Error::Io(io) if matches!(io.kind(), ConnectionReset | ConnectionAborted | BrokenPipe | UnexpectedEof))
 }
 
 fn failure(e: ureq::Error) -> HttpFailure {
@@ -439,7 +479,17 @@ fn read_body(response: &mut ureq::http::Response<ureq::Body>, limit: usize) -> R
 
 impl SmpHttp for HttpTransport {
     fn get(&self, url: &str) -> Result<HttpResponse, HttpFailure> {
-        let mut response = self.follow.get(url).call().map_err(failure)?;
+        let mut answer = self.smp.get(url).call();
+        let wait = match &answer {
+            Ok(r) => retry_after(r.status().as_u16(), r.headers().get("Retry-After").and_then(|v| v.to_str().ok()), SystemTime::now()),
+            Err(e) => is_broken_connection(e).then_some(Duration::ZERO),
+        };
+        if let Some(wait) = wait {
+            drop(answer);
+            std::thread::sleep(wait);
+            answer = self.smp.get(url).call();
+        }
+        let mut response = answer.map_err(failure)?;
         let status = response.status();
         let body = read_body(&mut response, 64 * 1024 * 1024).map_err(HttpFailure::Other)?;
         Ok(HttpResponse { status: status.as_u16(), reason: status.canonical_reason().unwrap_or("").to_string(), body })
@@ -447,6 +497,16 @@ impl SmpHttp for HttpTransport {
 }
 
 impl RevocationFetcher for HttpTransport {
+    fn get(&self, url: &str) -> Result<Vec<u8>, String> {
+        self.revocation.get(url)
+    }
+
+    fn post(&self, url: &str, content_type: &str, body: &[u8]) -> Result<Vec<u8>, String> {
+        self.revocation.post(url, content_type, body)
+    }
+}
+
+impl RevocationFetcher for RevocationTransport {
     fn get(&self, url: &str) -> Result<Vec<u8>, String> {
         let mut response = self.follow.get(url).call().map_err(|e| e.to_string())?;
         if response.status() != 200 {
@@ -537,9 +597,8 @@ impl NetworkClient for HelgerNetworkClient {
                 })
                 .ok();
         }
-        let now = (self.clock)();
-        let checked_at = LocalDateTime::of(now);
-        let fetch = |document_type: &Identifier| -> MetadataResult { client.service_metadata_or_null(&identifier, document_type, now).map_err(|e| e.message()) };
+        let checked_at = LocalDateTime::of((self.clock)());
+        let fetch = |document_type: &Identifier| -> MetadataResult { client.service_metadata_or_null(&identifier, document_type, self.clock.as_ref()).map_err(|e| e.message()) };
         let metadata = collect_document_metadata_parallel(&document_types, &fetch, checked_at, METADATA_FETCH_CONCURRENCY);
         let business_entities = await_business_card(&card_rx);
 

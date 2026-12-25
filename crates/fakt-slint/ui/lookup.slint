@@ -198,7 +198,7 @@ component Tile inherits Rectangle {
     }
     if Theme.contrast && root.selected : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.text; }
     if keys.has-focus && Focus.ring : Rectangle { x: Theme.contrast ? 3px : 0px; y: self.x; width: parent.width - 2 * self.x; height: parent.height - 2 * self.y; border-radius: 8px; border-width: 2px; border-color: Theme.focus; }
-    touch := TouchArea { clicked => { root.chosen(); } }
+    touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(); } }
 }
 
 component Badge inherits Rectangle {
@@ -305,7 +305,7 @@ component Line inherits VerticalLayout {
             }
         }
         if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.focus; }
-        touch := TouchArea { clicked => { Lookup.toggle(root.line.key); } }
+        touch := TouchArea { mouse-cursor: pointer; clicked => { Lookup.toggle(root.line.key); } }
         Hint { text: root.line.tip; by-letter: true; }
     }
 }
@@ -358,7 +358,7 @@ component Match inherits HorizontalLayout {
             }
         }
         if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.focus; }
-        touch := TouchArea { enabled: root.match.can-open; clicked => { root.open(); } }
+        touch := TouchArea { enabled: root.match.can-open; mouse-cursor: pointer; clicked => { root.open(); } }
         Hint { text: root.match.tip; }
     }
     VerticalLayout {

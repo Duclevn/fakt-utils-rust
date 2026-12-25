@@ -4,14 +4,15 @@ use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
 use std::cmp::Ordering;
 
+/// As Java's BigDecimal, a number has a scale, which can be negative: 1E2 is not 100 when it is written or divided by.
 #[derive(Clone, Debug)]
 pub struct Decimal {
     coefficient: BigInt,
-    scale: u32,
+    scale: i64,
 }
 
-fn power(n: u32) -> BigInt {
-    BigInt::from(10).pow(n)
+fn power(n: i64) -> BigInt {
+    BigInt::from(10).pow(n.max(0) as u32)
 }
 
 impl From<BigInt> for Decimal {
@@ -70,12 +71,47 @@ impl Decimal {
         self.coefficient.cmp(&BigInt::zero()) as i32
     }
 
+    /// The number the double `x` is exactly, as BigDecimal's constructor takes it.
+    pub fn from_double(x: f64) -> Option<Self> {
+        if !x.is_finite() {
+            return None;
+        }
+        let bits = x.abs().to_bits();
+        let exponent = (bits >> 52) as i32;
+        let fraction = bits & ((1 << 52) - 1);
+        let (mut mantissa, mut exponent) = if exponent == 0 { (fraction, -1074) } else { (fraction | 1 << 52, exponent - 1075) };
+        while mantissa != 0 && mantissa % 2 == 0 {
+            (mantissa, exponent) = (mantissa / 2, exponent + 1);
+        }
+        let mut coefficient = BigInt::from(mantissa);
+        if x < 0.0 {
+            coefficient = -coefficient;
+        }
+        if mantissa == 0 || exponent >= 0 {
+            return Some((coefficient << exponent.max(0)).into());
+        }
+        let scale = i64::from(-exponent);
+        Some(Self { coefficient: coefficient * BigInt::from(5).pow(scale as u32), scale })
+    }
+
+    /// Without zeros at its end, as every decimal of Saxon.
+    pub fn stripped(mut self) -> Self {
+        if self.is_zero() {
+            return BigInt::zero().into();
+        }
+        let digits = self.coefficient.to_string();
+        let zeros = (digits.len() - digits.trim_end_matches('0').len()) as i64;
+        self.coefficient /= power(zeros);
+        self.scale -= zeros;
+        self
+    }
+
     /// Like BigDecimal.toPlainString, retain the lexical scale even for zero.
     pub fn to_plain_string(&self) -> String {
-        let mut digits = self.coefficient.to_string();
-        if self.scale == 0 {
-            return digits;
+        if self.scale <= 0 {
+            return (&self.coefficient * power(-self.scale)).to_string();
         }
+        let mut digits = self.coefficient.to_string();
         let sign = usize::from(self.coefficient.is_negative());
         let scale = self.scale as usize;
         digits.insert_str(
@@ -87,8 +123,8 @@ impl Decimal {
     }
 
     pub fn plain(&self) -> String {
-        if self.scale == 0 || self.is_zero() {
-            return self.coefficient.to_string();
+        if self.scale <= 0 || self.is_zero() {
+            return (&self.coefficient * power(-self.scale)).to_string();
         }
         self.to_plain_string()
             .trim_end_matches('0')
@@ -105,7 +141,7 @@ impl Decimal {
         self
     }
 
-    fn scaled(&self, scale: u32) -> BigInt {
+    fn scaled(&self, scale: i64) -> BigInt {
         if self.scale == scale {
             self.coefficient.clone()
         } else {
@@ -119,11 +155,11 @@ impl Decimal {
     }
 
     pub fn integer(&self) -> BigInt {
-        &self.coefficient / power(self.scale)
+        &self.coefficient * power(-self.scale) / power(self.scale)
     }
 
     pub fn round(self, places: i64, mode: Round) -> Self {
-        let drop = i64::from(self.scale).saturating_sub(places);
+        let drop = self.scale.saturating_sub(places);
         if drop <= 0 {
             return self;
         }
@@ -131,7 +167,7 @@ impl Decimal {
         {
             return BigInt::zero().into();
         }
-        let factor = power(drop as u32);
+        let factor = power(drop);
         let mut q = &self.coefficient / &factor;
         let remainder = &self.coefficient % &factor;
         let up = match mode {
@@ -150,11 +186,11 @@ impl Decimal {
             q += remainder.signum();
         }
         if places < 0 {
-            q *= power(places.unsigned_abs() as u32);
+            q *= power(places.saturating_neg());
         }
         Self {
             coefficient: q,
-            scale: places.max(0) as u32,
+            scale: places.max(0),
         }
     }
 
@@ -175,15 +211,12 @@ impl Decimal {
             Mod => self.scaled(scale) % other.scaled(scale),
             IDiv => return Ok(Atomic::Int(self.scaled(scale) / other.scaled(scale))),
             Mul => {
-                scale = self
-                    .scale
-                    .checked_add(other.scale)
-                    .ok_or_else(|| XPathError::Arithmetic("decimal scale overflow".into()))?;
+                scale = self.scale + other.scale;
                 self.coefficient * other.coefficient
             }
             Div => {
                 // Saxon 13 Calculator.internalDecimalDivide uses HALF_DOWN.
-                scale = 18 + self.scale.saturating_sub(other.scale);
+                scale = 18 + (self.scale - other.scale).max(0);
                 let x = self.scaled(other.scale + scale);
                 let y = other.coefficient;
                 let mut q = &x / &y;
@@ -193,7 +226,7 @@ impl Decimal {
                 q
             }
         };
-        Ok(Atomic::Dec(Self { coefficient, scale }))
+        Ok(Atomic::Dec(Self { coefficient, scale }.stripped()))
     }
 }
 

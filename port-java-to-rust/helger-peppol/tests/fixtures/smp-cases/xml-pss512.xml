@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?><a xmlns="urn:a" id="whole"><b Id="part">text</b><c ID="third"/><Signature xmlns="http://www.w3.org/2000/09/xmldsig#" Id="signature"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/><SignatureMethod Algorithm="http://www.w3.org/2007/05/xmldsig-more#sha512-rsa-MGF1"/><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha512"/><DigestValue>C4akzKviHWW75LnaPPWjRzp+Rk5D2ek87tqM++xNqoEld3VOvOjdNjVUDVhioeC0bsR29Vgz3IuA&#xD;
+sb4NtUNzDA==</DigestValue></Reference></SignedInfo><SignatureValue>dPahaz5HaAf5RUgrTXxH4rNejxKHjLKHH+94ukelYdkPgGXgOQ24Veb1Sf6SULVKkeK6FG8ytX7d&#xD;
+cJo4OGbLvWH0JRzAy23rHaZI3yvt2WEQPKOtXIsa8LPvz2uY+l8HC/APR3dXQ1/OfFSz5lUOrkA+&#xD;
+gu/O5CeSEym3121bA+HjqIAmzHxKxN/+mD+XDW4Ig8ov0BPpin3PfGIT9kGiFJmMcz4UziNcKnsd&#xD;
+nIse9W7C5hTXaHFEaf3QaVVxAsTulnOUs/mB3+W3hbv48o/4YtfE1KlvKL+22WUCnDEnU7hwurNC&#xD;
+PQQEA61iMnP7hFeaIPqEvMDOfGL5fmrnaMl+bQ==</SignatureValue><KeyInfo><X509Data><X509Certificate>MIIC4zCCAcugAwIBAgICAM8wDQYJKoZIhvcNAQELBQAwMzEQMA4GA1UEAwwHQ2FzZSBDQTESMBAG&#xD;
+A1UECgwJRmFrdCBUZXN0MQswCQYDVQQGEwJCRTAeFw0yNTEyMjUwMDIwMDBaFw0zMTEyMjQwMDIw&#xD;
+MDBaMDYxEzARBgNVBAMMCnhtbC1wc3M1MTIxEjAQBgNVBAoMCUZha3QgVGVzdDELMAkGA1UEBhMC&#xD;
+Vk4wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCRG32QoRnV78t1aOQgmDAD8P5mBows&#xD;
+UPOMIX5pSCpnhovC06acN4wvkiuTSoHe3b8Bm8DXLsEpXVzKWmjnNMknWhHw3W4vnEQBaegtu3xJ&#xD;
+6zcJgEZZb6gm6eCuPZEkEUkG4qgkTWu5MFTyJujAETaww/rsJmCL6gBEhTGmxfxoqPp/7D0gafgm&#xD;
+BT0NYfRHlhvH77lUaVKqFpzfeuY3q9DM7V3v0/sG34KuPkEVFRFCAFmflFyYLHyycD6BxEnnMVKd&#xD;
+wdk1x6ublO9y2yqc+/V/ZZZuvkUQ3Fr9advLAL/ZIloBbktzxcKrSlAUbTfKPhhe/kK/T44xY9kR&#xD;
+XjQ1SN1zAgMBAAEwDQYJKoZIhvcNAQELBQADggEBAAZdzVvHl3ioBE0qfymQxstVQiZfMWmGB3oD&#xD;
+xZxUbFA92D2jzHwys+rtFOL1hu0RXIijmxMdVAkuLgAunynYBsVqElnz8tcvnExjYVfOO/0qq+Gh&#xD;
+BQRFkvAyaGQrBiRWFZ8dJ3Fnhv/WjVWYLTkNoULizjMJ3s5OG/a/yVLsnhUqPdYizyTmOidXxLnv&#xD;
+jJ+uUwwEee1ZvuT3jVE6MtfXriIdNjPKMQUdFhmpQOQdDAnwAlAzWA7WdNo7K7Mhdo5aOiBReMI5&#xD;
+cvUSPen8RK7WGP15LJbxMEhGH/A/tEUi6jvvlmUt+MUG1pIay3g0/H76ZBYtNRaPie6syCHtsj6m&#xD;
+DF4=</X509Certificate></X509Data></KeyInfo></Signature></a>

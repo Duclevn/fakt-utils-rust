@@ -1,6 +1,6 @@
 //! Port of Helger's Kaltblut: reads hybrid Factur-X / ZUGFeRD PDFs (XMP metadata, the /AF
-//! invoice file, attachments) and applies the BR-HYBRID rules, plus a subset of veraPDF's
-//! PDF/A-3 checks.
+//! invoice file, attachments) and applies the BR-HYBRID rules, and has the `verapdf` crate
+//! check the PDF/A-3 conformance.
 //!
 //! Upstream version: see `port-java-to-rust/UPSTREAM.toml`.
 
@@ -10,10 +10,6 @@ pub mod format;
 pub mod java_map;
 pub mod model;
 pub mod pdf;
-pub mod pdfa;
-pub mod pdfa_content;
-pub mod pdfa_model;
-pub mod pdfa_rules;
 pub mod text;
 pub mod validator;
 

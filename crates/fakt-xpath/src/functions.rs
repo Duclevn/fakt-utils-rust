@@ -39,13 +39,12 @@ pub fn constructor<'d>(local: &str, args: Vec<Seq<'d>>) -> Result<Seq<'d>, XPath
     let t = match local {
         "string" | "normalizedString" | "token" => AtomicType::String,
         "decimal" => AtomicType::Decimal,
-        "integer" | "int" | "long" | "short" | "nonNegativeInteger" | "positiveInteger" => AtomicType::Integer,
         "double" => AtomicType::Double,
         "float" => AtomicType::Float,
         "boolean" => AtomicType::Boolean,
         "date" => AtomicType::Date,
         "untypedAtomic" => AtomicType::UntypedAtomic,
-        _ => return Err(XPathError::Unsupported(format!("constructor xs:{local}"))),
+        _ => AtomicType::integer(local).ok_or_else(|| XPathError::Unsupported(format!("constructor xs:{local}")))?,
     };
     if args.len() != 1 {
         return Err(XPathError::Unsupported(format!("xs:{local}#{}", args.len())));
@@ -76,87 +75,47 @@ fn round_numeric(a: Atomic, places: i64, half_even: bool) -> Atomic {
     let mode = if half_even { Round::Even } else { Round::Nearest };
     match a {
         Atomic::Int(i) => Atomic::Int(Decimal::from(i).round(places, mode).integer()),
-        Atomic::Dec(d) => Atomic::Dec(d.round(places, mode)),
+        Atomic::Dec(d) => Atomic::Dec(d.round(places, mode).stripped()),
+        Atomic::Dbl(x) if x == 0.0 || !x.is_finite() => Atomic::Dbl(x),
+        // Through the exact decimal, so that 2.675 goes down.
         Atomic::Dbl(x) => {
-            if !x.is_finite() {
-                return Atomic::Dbl(x);
-            }
-            let f = 10f64.powi(places as i32);
-            let y = x * f;
-            let r = if half_even {
-                let fl = y.floor();
-                let diff = y - fl;
-                if diff > 0.5 {
-                    fl + 1.0
-                } else if diff < 0.5 {
-                    fl
-                } else if fl % 2.0 == 0.0 {
-                    fl
-                } else {
-                    fl + 1.0
-                }
-            } else {
-                (y + 0.5).floor()
-            };
-            Atomic::Dbl(r / f)
+            let rounded = Decimal::from_double(x).map_or(x, |d| Atomic::Dec(d.round(places, mode)).to_double());
+            Atomic::Dbl(if rounded == 0.0 && x < 0.0 { -0.0 } else { rounded })
         }
         other => other,
     }
 }
 
-/// Converts an XML Schema regular expression into one the `regex` crate accepts.
-fn translate_regex(p: &str, flags: &str) -> Result<String, XPathError> {
-    let mut out = String::new();
-    let mut inline = String::new();
-    for f in flags.chars() {
-        match f {
-            'i' => inline.push('i'),
-            's' => inline.push('s'),
-            'm' => inline.push('m'),
-            'x' => {}
-            _ => return Err(XPathError::Dynamic(format!("unsupported regex flag {f}"))),
-        }
-    }
-    if !inline.is_empty() {
-        out.push_str(&format!("(?{inline})"));
-    }
-    // XPath flag x strips XML whitespace outside classes. Rust's flag x
-    // would also remove spaces inside classes and start comments at '#'.
-    let extended = flags.contains('x');
-    let mut depth = 0usize;
-    let mut chars = p.chars();
-    while let Some(c) = chars.next() {
-        match c {
-            '[' => { depth += 1; out.push(c); }
-            ']' => { depth = depth.saturating_sub(1); out.push(c); }
-            ' ' | '\n' | '\t' | '\r' if extended && depth == 0 => {}
-            '\\' => match chars.next() {
-                Some('s') => out.push_str(r"[\x20\t\r\n]"),
-                Some('S') => out.push_str(r"[^\x20\t\r\n]"),
-                Some('i') => out.push_str(r"[\p{L}_:]"),
-                Some('I') => out.push_str(r"[^\p{L}_:]"),
-                Some('c') => out.push_str(r"[\p{L}\p{N}._:\-]"),
-                Some('C') => out.push_str(r"[^\p{L}\p{N}._:\-]"),
-                Some(o) => {
-                    out.push('\\');
-                    out.push(o);
-                }
-                None => return Err(XPathError::Dynamic("incomplete regex escape".into())),
-            },
-            other => out.push(other),
-        }
-    }
-    Ok(out)
-}
-
 impl<'d> Evaluator<'d, '_> {
+    /// The expression for `replace` and `tokenize`, which refuse one that matches nothing at all.
+    fn regex_of_something(&mut self, pattern: &str, flags: &str) -> Result<Rc<regex::Regex>, XPathError> {
+        let regex = self.regex(pattern, flags)?;
+        if regex.is_match("") {
+            return Err(XPathError::Dynamic(format!("the regex '{pattern}' matches an empty string")));
+        }
+        Ok(regex)
+    }
+
     fn regex(&mut self, pattern: &str, flags: &str) -> Result<Rc<regex::Regex>, XPathError> {
         let key = (pattern.to_string(), flags.to_string());
         if let Some(r) = self.regex_cache.get(&key) {
             return Ok(r.clone());
         }
-        let translated = translate_regex(pattern, flags)?;
-        let r = Rc::new(regex::Regex::new(&translated).map_err(|e| XPathError::Dynamic(format!("invalid regex '{pattern}': {e}")))?);
+        let wrong = |e: String| XPathError::Dynamic(format!("invalid regex '{pattern}': {e}"));
+        if let Some(f) = flags.chars().find(|f| !"ismxq".contains(*f)) {
+            return Err(XPathError::Dynamic(format!("unsupported regex flag {f}")));
+        }
+        let translated = if flags.contains('q') {
+            regex::escape(pattern)
+        } else {
+            fakt_xsd::regexp::translate(pattern, true, flags.contains('s'), flags.contains('x')).map_err(wrong)?
+        };
+        let compiled = regex::RegexBuilder::new(&translated)
+            .case_insensitive(flags.contains('i'))
+            .dot_matches_new_line(flags.contains('s'))
+            .multi_line(flags.contains('m'))
+            .build();
+        let r = Rc::new(compiled.map_err(|e| wrong(e.to_string()))?);
         self.regex_cache.insert(key, r.clone());
         Ok(r)
     }
@@ -298,7 +257,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
             } else {
                 f64::INFINITY
             };
-            let end = start + len;
+            let end = if args.len() == 3 { start + len } else { f64::INFINITY };
             let out: String = a
                 .chars()
                 .enumerate()
@@ -344,7 +303,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                     Atomic::Int(v) => v,
                     _ => unreachable!(),
                 };
-                out.push(cp.to_u32().and_then(char::from_u32).ok_or_else(|| XPathError::Dynamic(format!("invalid codepoint {cp}")))?);
+                out.push(cp.to_u32().and_then(char::from_u32).filter(|c| is_xml_char(*c)).ok_or_else(|| XPathError::Dynamic(format!("invalid codepoint {cp}")))?);
             }
             s(out)
         }
@@ -360,12 +319,18 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
             arity(name, &args, 3, 4)?;
             let a = str_arg(&args[0])?;
             let p = str_arg(&args[1])?;
-            let rep = str_arg(&args[2])?.replace("${", "$${").replace('$', "$$").replace("$$$$", "$$");
-            // XPath uses $1 for groups like the regex crate; undo the escaping for group references.
-            let rep = fix_group_refs(&str_arg(&args[2])?, rep);
+            let rep = str_arg(&args[2])?;
             let fl = if args.len() == 4 { str_arg(&args[3])? } else { String::new() };
-            let re = ev.regex(&p, &fl)?;
-            s(re.replace_all(&a, rep.as_str()).into_owned())
+            let re = ev.regex_of_something(&p, &fl)?;
+            let parts = if fl.contains('q') { vec![Replacement::Text(rep)] } else { replacement(&rep, re.captures_len() - 1)? };
+            s(re.replace_all(&a, |found: &regex::Captures<'_>| {
+                let part = |part: &Replacement| match part {
+                    Replacement::Text(text) => text.clone(),
+                    Replacement::Group(n) => found.get(*n).map_or("", |m| m.as_str()).to_string(),
+                };
+                parts.iter().map(part).collect::<String>()
+            })
+            .into_owned())
         }
         "tokenize" => {
             arity(name, &args, 1, 3)?;
@@ -378,7 +343,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                 if a.is_empty() {
                     vec![]
                 } else {
-                    let re = ev.regex(&p, &fl)?;
+                    let re = ev.regex_of_something(&p, &fl)?;
                     re.split(&a).map(|t| Item::Atomic(Atomic::str(t))).collect()
                 }
             }
@@ -454,6 +419,9 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
             match name {
                 "sum" | "avg" => {
                     let mut acc = vals[0].clone();
+                    if !acc.is_numeric() {
+                        return Err(XPathError::Type(format!("{name} of {}", type_name(&acc))));
+                    }
                     for v in vals.iter().skip(1) {
                         acc = crate::eval::arith(crate::ast::ArithOp::Add, acc, v.clone())?;
                     }
@@ -463,6 +431,10 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                     vec![Item::Atomic(acc)]
                 }
                 _ => {
+                    if vals.iter().any(|v| matches!(v, Atomic::Dbl(x) if x.is_nan())) {
+                        return Ok(Some(vec![Item::Atomic(Atomic::Dbl(f64::NAN))]));
+                    }
+                    let has_double = vals.iter().any(|v| matches!(v, Atomic::Dbl(_)));
                     let mut best = vals[0].clone();
                     for v in vals.iter().skip(1) {
                         let ord = compare_atomic(v, &best)?;
@@ -474,7 +446,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                             best = v.clone();
                         }
                     }
-                    vec![Item::Atomic(best)]
+                    vec![Item::Atomic(if has_double { Atomic::Dbl(best.to_double()) } else { best })]
                 }
             }
         }
@@ -482,11 +454,8 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
             arity(name, &args, 1, 2)?;
             let mut out: Vec<Atomic> = Vec::new();
             for i in &args[0] {
-                let a = match i.atomize() {
-                    Atomic::Untyped(x) => Atomic::Str(x),
-                    o => o,
-                };
-                let dup = out.iter().any(|o| matches!(compare_atomic(o, &a), Ok(Some(std::cmp::Ordering::Equal))));
+                let a = i.atomize();
+                let dup = out.iter().any(|o| is_same(o, &a));
                 if !dup {
                     out.push(a);
                 }
@@ -536,7 +505,27 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                 .map(|(_, x)| x.clone())
                 .collect()
         }
-        "insert-before" | "remove" => return Err(XPathError::Unsupported(format!("function {name}"))),
+        "insert-before" | "remove" => {
+            let is_insert = name == "insert-before";
+            arity(name, &args, 2 + usize::from(is_insert), 2 + usize::from(is_insert))?;
+            let at = match single_atomic(&args[1])? {
+                Some(Atomic::Int(i)) => i,
+                Some(Atomic::Untyped(t)) => t.trim().parse().map_err(|_| XPathError::Cast(format!("'{t}' as xs:integer")))?,
+                _ => return Err(XPathError::Type(format!("the position of {name}() is no integer"))),
+            };
+            let length = args[0].len();
+            // Counted from 1. What is out of range inserts at an end, and removes nothing.
+            let index = if at < 1.into() { 0 } else { (1..=length).find(|i| at == (*i).into()).unwrap_or(length + 1) };
+            let mut args = args.into_iter();
+            let mut all = args.next().unwrap();
+            if is_insert {
+                let at = index.max(1) - 1;
+                all.splice(at..at, args.nth(1).unwrap());
+            } else if (1..=length).contains(&index) {
+                all.remove(index - 1);
+            }
+            all
+        }
         "name" | "local-name" | "namespace-uri" => {
             arity(name, &args, 0, 1)?;
             let n = node_arg(&args, f)?;
@@ -559,9 +548,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
         "document-uri" | "base-uri" => vec![Item::Atomic(Atomic::Str(ev.document_uri.clone()))],
         "deep-equal" => {
             arity(name, &args, 2, 2)?;
-            let a: Vec<String> = args[0].iter().map(|i| i.string_value()).collect();
-            let b: Vec<String> = args[1].iter().map(|i| i.string_value()).collect();
-            bool_seq(a == b)
+            bool_seq(args[0].len() == args[1].len() && args[0].iter().zip(&args[1]).all(|(a, b)| is_deep_equal(a, b)))
         }
         "format-integer" => {
             arity(name, &args, 2, 2)?;
@@ -613,29 +600,67 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
     Ok(Some(r))
 }
 
-fn fix_group_refs(original: &str, escaped: String) -> String {
-    // Rebuild the replacement: XPath `$n` refers to group n, `\$` is a literal dollar.
-    let mut out = String::new();
-    let mut chars = original.chars().peekable();
+fn is_xml_char(c: char) -> bool {
+    matches!(c, '\t' | '\n' | '\r' | ' '..='\u{fffd}' | '\u{10000}'..)
+}
+
+/// Equal for `distinct-values` and `deep-equal`, to which NaN is itself.
+fn is_same(a: &Atomic, b: &Atomic) -> bool {
+    matches!((a, b), (Atomic::Dbl(x), Atomic::Dbl(y)) if x.is_nan() && y.is_nan()) || matches!(compare_atomic(a, b), Ok(Some(std::cmp::Ordering::Equal)))
+}
+
+fn is_deep_equal(a: &Item<'_>, b: &Item<'_>) -> bool {
+    match (a, b) {
+        (Item::Atomic(a), Item::Atomic(b)) => is_same(a, b),
+        (Item::Node(a), Item::Node(b)) => is_deep_equal_node(a, b),
+        _ => false,
+    }
+}
+
+fn is_deep_equal_node(a: &XNode<'_>, b: &XNode<'_>) -> bool {
+    if a.is_attribute() != b.is_attribute() || a.node.node_type() != b.node.node_type() || a.local_name() != b.local_name() || a.namespace_uri() != b.namespace_uri() {
+        return false;
+    }
+    if a.is_attribute() || !(a.node.is_element() || a.node.is_root()) {
+        return a.string_value() == b.string_value();
+    }
+    let (x, y) = (a.node, b.node);
+    let children = |n: roxmltree::Node<'_, '_>| n.children().filter(|c| c.is_element() || c.is_text()).count();
+    x.attributes().len() == y.attributes().len()
+        && x.attributes().all(|p| y.attributes().any(|q| p.name() == q.name() && p.namespace() == q.namespace() && p.value() == q.value()))
+        && children(x) == children(y)
+        && x.children()
+            .filter(|c| c.is_element() || c.is_text())
+            .zip(y.children().filter(|c| c.is_element() || c.is_text()))
+            .all(|(p, q)| is_deep_equal_node(&XNode { node: p, attr: None }, &XNode { node: q, attr: None }))
+}
+
+enum Replacement {
+    Text(String),
+    Group(usize),
+}
+
+/// The replacement string of `replace`: `$12` is group 12, or group 1 and a 2 when there are fewer.
+fn replacement(text: &str, groups: usize) -> Result<Vec<Replacement>, XPathError> {
+    let wrong = || XPathError::Dynamic(format!("invalid replacement '{text}'"));
+    let mut out = Vec::new();
+    let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
             '\\' => match chars.next() {
-                Some('$') => out.push_str("$$"),
-                Some('\\') => out.push('\\'),
-                Some(o) => out.push(o),
-                None => {}
+                Some(c @ ('\\' | '$')) => out.push(Replacement::Text(c.into())),
+                _ => return Err(wrong()),
             },
             '$' => {
-                let mut num = String::new();
-                while let Some(d) = chars.peek().filter(|d| d.is_ascii_digit()) {
-                    num.push(*d);
+                let mut group = chars.next().and_then(|c| c.to_digit(10)).ok_or_else(wrong)? as usize;
+                while let Some(d) = chars.peek().and_then(|c| c.to_digit(10)).filter(|d| group * 10 + *d as usize <= groups) {
+                    group = group * 10 + d as usize;
                     chars.next();
                 }
-                out.push_str(&format!("${{{num}}}"));
+                out.push(Replacement::Group(group));
             }
-            o => out.push(o),
+            c => out.push(Replacement::Text(c.into())),
         }
     }
-    let _ = escaped;
-    out
+    Ok(out)
 }

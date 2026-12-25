@@ -349,6 +349,8 @@ impl App {
         ui.global::<About>().on_copy_list(move || weak.upgrade().is_some_and(|app| app.guarded(|| app.copy_libraries())));
 
         let weak = Rc::downgrade(self);
+        ui.on_folds_at(move |y| weak.upgrade().is_some_and(|app| app.folds_at(y)));
+        let weak = Rc::downgrade(self);
         ui.on_key(move |event| weak.upgrade().map_or(EventResult::Reject, |app| app.guarded(|| app.key(&event))));
         let weak = Rc::downgrade(self);
         ui.on_shortcut(move |event| {
@@ -1112,6 +1114,15 @@ impl App {
         let is_text = usize::try_from(view).is_ok_and(|view| state.painter.is_text(view));
         let tip = state.session.document().filter(|_| is_text).and_then(|d| tip_of_row(self.language(), d, y));
         self.ui.set_gutter_tip(tip.unwrap_or_default().into());
+    }
+
+    /// Whether the row there has an arrow that folds or unfolds it. The window asks while the pointer moves.
+    fn folds_at(&self, y: f32) -> bool {
+        let Ok(mut state) = self.state.try_borrow_mut() else { return false };
+        state.session.document_mut().is_some_and(|d| {
+            let r = d.view.row_of_pointer(y);
+            d.view.buffer.folded(r) || d.view.buffer.foldable(r)
+        })
     }
 
     fn gutter(self: &Rc<Self>, y: f32, fold: bool) {

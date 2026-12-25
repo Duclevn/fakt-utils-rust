@@ -8,11 +8,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {cargo as findCargo} from '../upstream/upstream.mjs';
 
 const java = process.env.PARITY_JAVA || 'C:/AI/Fakt-utils-release';
-const cargo = 'C:/Users/ducle/.rustup/toolchains/stable-x86_64-pc-windows-msvc/bin/cargo.exe';
+const cargo = findCargo();
 const target = java + '/facturx-desktop/target/', work = 'target/line-parity/', files = work + 'files/', opened = work + 'java/';
-const jars = [target + 'original-fakt-utils-2.4.9.jar', java + '/facturx-cli/target/fakt-utils-cli-2.4.9.jar', target + 'fakt-utils-2.4.9.jar'].join(path.delimiter);
+const jars = [[target, /^original-fakt-utils-[\d.]+\.jar$/], [java + '/facturx-cli/target/', /^fakt-utils-cli-[\d.]+\.jar$/], [target, /^fakt-utils-[\d.]+\.jar$/]]
+    .map(([dir, name]) => dir + fs.readdirSync(dir).find(f => name.test(f))).join(path.delimiter);
 const run = (cmd, args) => {
     const r = spawnSync(cmd, args, {encoding: 'utf8', maxBuffer: 256 * 1024 * 1024});
     if (r.error) throw r.error;

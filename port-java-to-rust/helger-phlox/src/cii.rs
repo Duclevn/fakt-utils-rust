@@ -4,7 +4,7 @@
 //! codes).
 
 use crate::decimal::Decimal;
-use java_compat::Date;
+use java_compat::{Date, cii_date};
 use roxmltree::Node;
 
 use crate::format;
@@ -182,112 +182,15 @@ fn read_contacts(tp: X, target: &mut Obj, terms: [&str; 3], term_target: &mut Ve
     }
 }
 
-/// `EEN16931DateFormatCode.parseDateTime`: a format 208 value (`uuuuMMddHHmmssZ`) as its date and
-/// the `toString ()` of its `OffsetTime`.
-fn parse_208(s: &str) -> Option<(Date, String)> {
-    let b = s.as_bytes();
-    if b.len() != 19 || !b[..14].iter().all(u8::is_ascii_digit) {
-        return None;
-    }
-    let sign = b[14];
-    if (sign != b'+' && sign != b'-') || !b[15..].iter().all(u8::is_ascii_digit) {
-        return None;
-    }
-    let num = |r: std::ops::Range<usize>| s[r].parse::<u32>().ok();
-    let date = smart_date(num(0..4)? as i32, num(4..6)?, num(6..8)?)?;
-    let (h, mi, se) = (num(8..10)?, num(10..12)?, num(12..14)?);
-    if h > 23 || mi > 59 || se > 59 {
-        return None;
-    }
-    let (oh, om) = (num(15..17)?, num(17..19)?);
-    if oh > 18 || om > 59 {
-        return None;
-    }
-    let mut t = format!("{h:02}:{mi:02}");
-    if se > 0 {
-        t.push_str(&format!(":{se:02}"));
-    }
-    if oh == 0 && om == 0 {
-        t.push('Z');
-    } else {
-        t.push_str(&format!("{}{oh:02}:{om:02}", sign as char));
-    }
-    Some((date, t))
-}
-
-/// `ResolverStyle.SMART` for year, month and day: the day must be 1 to 31 and is cut to the end of
-/// the month.
-fn smart_date(y: i32, m: u32, d: u32) -> Option<Date> {
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
-        return None;
-    }
-    (0..4).find_map(|k| if d > k { Date::new(y, m, d - k) } else { None })
-}
-
-fn all_digits(s: &str, n: usize) -> bool {
-    s.len() == n && s.bytes().all(|b| b.is_ascii_digit())
-}
-
-/// `EEN16931DateFormatCode.parseLocalDate`.
-fn parse_local_date(code: &str, s: &str) -> Option<Date> {
-    if s.is_empty() {
-        return None;
-    }
-    match code {
-        "101" => {
-            if !all_digits(s, 6) {
-                return None;
-            }
-            smart_date(2000 + s[0..2].parse::<i32>().ok()?, s[2..4].parse().ok()?, s[4..6].parse().ok()?)
-        }
-        "102" => {
-            if s.len() < 8 || !s.bytes().all(|b| b.is_ascii_digit()) {
-                return None;
-            }
-            let yl = s.len() - 4;
-            smart_date(s[..yl].parse().ok()?, s[yl..yl + 2].parse().ok()?, s[yl + 2..].parse().ok()?)
-        }
-        "103" => {
-            if !all_digits(s, 5) {
-                return None;
-            }
-            let y = 2000 + s[0..2].parse::<i32>().ok()?;
-            let w: i64 = s[2..4].parse().ok()?;
-            let e: i64 = s[4..5].parse().ok()?;
-            if !(1..=53).contains(&w) || !(1..=7).contains(&e) {
-                return None;
-            }
-            let jan4 = Date::new(y, 1, 4)?;
-            let dow = (jan4.epoch_day() + 3).rem_euclid(7);
-            let week1_monday = jan4.epoch_day() - dow;
-            Some(Date::from_epoch_day(week1_monday + (w - 1) * 7 + (e - 1)))
-        }
-        "105" => {
-            if !all_digits(s, 5) {
-                return None;
-            }
-            let y = 2000 + s[0..2].parse::<i32>().ok()?;
-            let doy: i64 = s[2..5].parse().ok()?;
-            let len = if Date::new(y, 2, 29).is_some() { 366 } else { 365 };
-            if !(1..=len).contains(&doy) {
-                return None;
-            }
-            Some(Date::new(y, 1, 1)?.plus_days(doy - 1))
-        }
-        "208" => parse_208(s).map(|(d, _)| d),
-        _ => None,
-    }
-}
-
 /// `parseFormattedDate (value, format, errors)`.
 fn parse_formatted_date(value: Option<String>, format: Option<String>, w: &mut Warnings) -> Option<Date> {
     let date = str_opt(value)?;
     let code = str_opt(format).unwrap_or_else(|| "102".to_string());
-    if !matches!(code.as_str(), "2" | "3" | "4" | "101" | "102" | "103" | "105" | "208") {
+    if !cii_date::CODES.contains(&code.as_str()) {
         w.warn(format!("Unsupported CII date format code '{code}' on value '{date}'"));
         return None;
     }
-    let ret = parse_local_date(&code, &date);
+    let ret = cii_date::parse_local_date(&date, &code);
     if ret.is_none() {
         w.warn(format!("Could not parse CII date '{date}' with format code '{code}'"));
     }
@@ -1383,7 +1286,7 @@ impl CiiReader {
         let format = s.attr("format", Ws::Keep);
         if str_opt(format.clone()).as_deref() == Some(FORMAT_CODE_DATE_TIME) {
             let value = str_opt(s.value(Ws::Keep));
-            match value.as_deref().and_then(parse_208) {
+            match value.as_deref().and_then(cii_date::parse_date_time) {
                 None => {
                     w.warn("Could not parse the invoice issue date and time".to_string());
                     if let Some(v) = value {

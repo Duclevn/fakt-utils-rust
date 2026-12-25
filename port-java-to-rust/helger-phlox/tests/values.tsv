@@ -1,0 +1,173 @@
+cii.mixed	[12<x/>34.00]	34.00	[34.00]	[34.00]
+cii.mixed	[12<x/>]	null	[]	[]
+cii.mixed	[<x/>12]	12	[12]	[12]
+cii.mixed	[12<x/> ]	null	[]	[ ]
+cii.mixed	[12 <x/>\u000a]	null	[]	[\u000a]
+cii.mixed	[1<!--c-->2]	12	[12]	[12]
+cii.mixed	[1<?p q?>2]	12	[12]	[12]
+cii.mixed	[12<x>5</x>34]	34	[34]	[34]
+cii.mixed	[<x/>]	null	[]	[]
+cii.mixed	[12<x/>ab]	12	[ab]	[ab]
+cii.mixed	[ab<x/>12]	12	[12]	[12]
+cii.mixed	[]	null	[]	[]
+cii.mixed	[  ]	null	[]	[  ]
+cii.mixed	[12<x/><y/>]	null	[]	[]
+cii.mixed	[<![CDATA[12]]>3]	123	[123]	[123]
+cii.mixed	[12<x/>&#160;]	12	[\u00a0]	[\u00a0]
+cii.mixed	[ 12 ]	12	[12]	[ 12 ]
+cii.dec	[1]	1	[1]	[1]
+cii.dec	[+1]	1	[+1]	[+1]
+cii.dec	[-1]	-1	[-1]	[-1]
+cii.dec	[+-1]	null	[+-1]	[+-1]
+cii.dec	[--1]	null	[--1]	[--1]
+cii.dec	[1.]	1	[1.]	[1.]
+cii.dec	[-.5]	-0.5	[-.5]	[-.5]
+cii.dec	[.5]	0.5	[.5]	[.5]
+cii.dec	[.]	null	[.]	[.]
+cii.dec	[]	null	[]	[]
+cii.dec	[1e2]	null	[1e2]	[1e2]
+cii.dec	[1E-2]	null	[1E-2]	[1E-2]
+cii.dec	[\uff11\uff12]	12	[\uff11\uff12]	[\uff11\uff12]
+cii.dec	[\u0661\u0662.\u0665]	12.5	[\u0661\u0662.\u0665]	[\u0661\u0662.\u0665]
+cii.dec	[1\u0662]	12	[1\u0662]	[1\u0662]
+cii.dec	[-\u0663]	-3	[-\u0663]	[-\u0663]
+cii.dec	[1,5]	null	[1,5]	[1,5]
+cii.dec	[0x1]	null	[0x1]	[0x1]
+cii.dec	[1 2]	null	[1 2]	[1 2]
+cii.dec	[ 12 ]	12	[12]	[ 12 ]
+cii.dec	[\u00a012]	null	[\u00a012]	[\u00a012]
+cii.dec	[1_0]	null	[1_0]	[1_0]
+cii.dec	[000]	0	[000]	[000]
+cii.dec	[0.000]	0.000	[0.000]	[0.000]
+cii.dec	[1.50]	1.50	[1.50]	[1.50]
+cii.dec	[\uff0d1]	null	[\uff0d1]	[\uff0d1]
+cii.dec	[1\u066b5]	null	[1\u066b5]	[1\u066b5]
+cii.dec	[1\uff0e5]	null	[1\uff0e5]	[1\uff0e5]
+cii.dec	[12f]	null	[12f]	[12f]
+cii.dec	[NaN]	null	[NaN]	[NaN]
+cii.dec	[1d]	null	[1d]	[1d]
+cii.dec	[\ud835\udfcf\ud835\udfd0]	null	[\ud835\udfcf\ud835\udfd0]	[\ud835\udfcf\ud835\udfd0]
+ubl.time	[14:55]	14:55
+ubl.time	[14:55:21]	14:55:21
+ubl.time	[14:55:21.1234567891Z]	null
+ubl.time	[14:55:21.123456789Z]	14:55:21.123456789Z
+ubl.time	[14:55:21.1Z]	14:55:21.100Z
+ubl.time	[14:55:21+01:00]	14:55:21+01:00
+ubl.time	[14:55:21-18:00]	14:55:21-18:00
+ubl.time	[14:55:21+18:01]	14:55:21
+ubl.time	[14:55:21+19:00]	14:55:21
+ubl.time	[24:00:00]	null
+ubl.time	[24:00:00Z]	null
+ubl.time	[25:00:00]	null
+ubl.time	[14:55:60]	null
+ubl.time	[14:55Z]	null
+ubl.time	[14:55+02:00]	null
+ubl.time	[1:2:3]	null
+ubl.time	[14]	null
+ubl.time	[14:55:21.]	14:55:21
+ubl.time	[14:55:21,5]	null
+ubl.time	[ 14:55:21 ]	14:55:21
+ubl.time	[14:55:21z]	14:55:21Z
+ubl.time	[14:55:21+0100]	null
+ubl.time	[14:55:21+01]	null
+ubl.time	[14:55:21-00:00]	14:55:21Z
+ubl.time	[14:55:21+00:30]	14:55:21+00:30
+ubl.time	[14:55:21 Z]	null
+ubl.time	[2026-01-01T14:55:21]	null
+ubl.time	[T14:55:21]	null
+ubl.time	[14:55:21.000Z]	14:55:21Z
+ubl.time	[14:55:21.120]	14:55:21.120
+ubl.time	[14:55:00]	14:55
+ubl.time	[00:00:00Z]	00:00Z
+ubl.time	[14:55:21+01:60]	null
+ubl.time	[14:55:21.1234567]	14:55:21.123456700
+ubl.time	[14:55:21-14:01]	14:55:21-14:01
+ubl.time	[14:5:21]	null
+ubl.time	[14:55:2]	null
+ubl.date	[2026-02-28]	2026-02-28
+ubl.date	[2026-02-30]	null
+ubl.date	[2026-02-28Z]	2026-02-28Z
+ubl.date	[2026-02-28+01:00]	2026-02-28+01:00
+ubl.date	[2026-02-28+18:01]	2026-02-28
+ubl.date	[2026-02-28+25:00]	null
+ubl.date	[2026-02-28+0100]	null
+ubl.date	[2026-2-8]	null
+ubl.date	[26-02-28]	null
+ubl.date	[12026-02-28]	null
+ubl.date	[+12026-02-28]	+12026-02-28
+ubl.date	[-2026-02-28]	-2026-02-28
+ubl.date	[0000-01-01]	0000-01-01
+ubl.date	[2026-02-28T10:00:00]	null
+ubl.date	[2026-02-28T10:00:00Z]	null
+ubl.date	[ 2026-02-28 ]	2026-02-28
+ubl.date	[20260228]	null
+ubl.date	[2026-02]	null
+ubl.date	[2026-02-28-05:00]	2026-02-28-05:00
+ubl.date	[2026-02-28 +01:00]	null
+ubl.date	[2026-02-28z]	null
+ubl.date	[2026/02/28]	null
+ubl.date	[28.02.2026]	null
+ubl.date	[2026-02-28+01]	null
+ubl.date	[-12026-02-28]	-12026-02-28
+ubl.date	[2026-02-29]	null
+ubl.date	[2024-02-29]	2024-02-29
+ubl.date	[2026-13-01]	null
+ubl.date	[2026-00-10]	null
+ubl.bool	[true]	true
+ubl.bool	[1]	true
+ubl.bool	[TRUE]	false
+ubl.bool	[ true ]	true
+ubl.bool	[0]	false
+ubl.bool	[yes]	false
+ubl.bool	[]	false
+ubl.bool	[tru]	false
+ubl.bool	[t]	null
+ubl.bool	[true1]	false
+ubl.bool	[\u000atrue]	true
+ubl.bool	[false]	false
+ubl.b64	[QUJD]	414243
+ubl.b64	[QUJ]	
+ubl.b64	[QUI=]	4142
+ubl.b64	[QQ==]	41
+ubl.b64	[Q]	
+ubl.b64	[QUJD=QUJD]	414243fd0509
+ubl.b64	[QU JD]	414243
+ubl.b64	[Q*UJD]	414243
+ubl.b64	[QUJDRA]	414243
+ubl.b64	[=]	null
+ubl.b64	[QQ==QUJD]	41414243
+ubl.b64	[QUJDR]	414243
+ubl.mbool	[true<x/>false]	false
+ubl.mbool	[true<x/>]	false
+ubl.mbool	[<x/>true]	true
+ubl.mbool	[true<x/> ]	false
+ubl.mbool	[true <x/>\u000a]	false
+ubl.mbool	[1<!--c-->2]	false
+ubl.mbool	[1<?p q?>2]	false
+ubl.mbool	[true<x>5</x>34]	false
+ubl.mbool	[<x/>]	false
+ubl.mbool	[true<x/>ab]	false
+ubl.mbool	[ab<x/>true]	true
+ubl.mbool	[]	false
+ubl.mbool	[  ]	false
+ubl.mbool	[true<x/><y/>]	false
+ubl.mbool	[<![CDATA[true]]>3]	false
+ubl.mbool	[true<x/>&#160;]	false
+ubl.mbool	[ true ]	true
+ubl.mdate	[2026-01-01<x/>2026-02-02]	2026-02-02
+ubl.mdate	[2026-01-01<x/>]	null
+ubl.mdate	[<x/>2026-01-01]	2026-01-01
+ubl.mdate	[2026-01-01<x/> ]	null
+ubl.mdate	[2026-01-01 <x/>\u000a]	null
+ubl.mdate	[1<!--c-->2]	null
+ubl.mdate	[1<?p q?>2]	null
+ubl.mdate	[2026-01-01<x>5</x>34]	null
+ubl.mdate	[<x/>]	null
+ubl.mdate	[2026-01-01<x/>ab]	null
+ubl.mdate	[ab<x/>2026-01-01]	2026-01-01
+ubl.mdate	[]	null
+ubl.mdate	[  ]	null
+ubl.mdate	[2026-01-01<x/><y/>]	null
+ubl.mdate	[<![CDATA[2026-01-01]]>3]	null
+ubl.mdate	[2026-01-01<x/>&#160;]	null
+ubl.mdate	[ 2026-01-01 ]	2026-01-01

@@ -8,7 +8,6 @@ use crate::pdf::*;
 
 pub struct HybridDocument {
     pub(crate) doc: Document,
-    pub(crate) bytes: Vec<u8>,
     limits: HybridLimits,
     metadata: Option<HybridMetadata>,
     attachments: Option<Vec<HybridAttachment>>,
@@ -23,7 +22,7 @@ impl HybridDocument {
             return Err(format!("PDF exceeds limit of {} bytes", limits.max_pdf_bytes));
         }
         let doc = Document::load_mem(bytes).map_err(|e| e.to_string())?;
-        Ok(HybridDocument { doc, bytes: bytes.to_vec(), limits, metadata: None, attachments: None })
+        Ok(HybridDocument { doc, limits, metadata: None, attachments: None })
     }
 
     pub fn page_count(&self) -> usize {
@@ -144,7 +143,8 @@ fn collect_tree<'a>(
         return Ok(());
     }
     visited.push(node);
-    let (names, kids) = name_tree_node(doc, node);
+    let names = embedded_file_names(doc, node)?;
+    let kids = name_tree_node(doc, node).1;
     let mut batch = Vec::new();
     for (k, v) in names {
         if let Some(spec) = as_dict(doc, v) {

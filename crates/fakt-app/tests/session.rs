@@ -482,7 +482,7 @@ fn a_very_deep_invoice_is_refused_everywhere() {
     let folder = Folder::new("deep");
     let shallow = convertible_invoice_xml("DEEP");
     let at = shallow.rfind("</").unwrap();
-    for (levels, is_fine) in [(900, true), (300_000, false)] {
+    for (levels, is_fine) in [(90, true), (900, false), (300_000, false)] {
         let xml = format!("{}{}{}{}", &shallow[..at], "<x>".repeat(levels), "</x>".repeat(levels), &shallow[at..]);
         let mut app = App::new();
         app.open(&folder.file("deep.xml", xml)).unwrap();

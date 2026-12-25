@@ -100,10 +100,11 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
     }
     let tree = Document::from_roxmltree(doc);
     let root = tree.root().expect("a root element");
-    let mut cii = ubl2cii::convert(root, credit);
+    let mut cii = ubl2cii::convert(root, credit).map_err(|m| facturx!(TO_CII, "Could not convert UBL to CII: {}", m))?;
     restore_zero_tax_total(root, &mut cii);
     let xml = jaxb::write(&cii, ubl2cii::NAMESPACES, &CII_D16B).into_bytes();
-    if xml.is_empty() {
+    // ph's marshaller writes nothing that its schema refuses.
+    if !schema_errors(CII_D16B_XSD, XmlDocument::parse(&xml)?.doc()).is_empty() {
         return Err(facturx!(CII_MISSING, "The UBL-to-CII converter did not produce a CII XML document."));
     }
     crate::document::require_xml_within_limit(&xml)?;

@@ -195,15 +195,16 @@ impl Determinator {
         Ok(Determinator { syntaxes, providers })
     }
 
-    /// Finds the details of `doc`, or `None` when no syntax matches its root element.
+    /// Finds the details of `doc`, or of the document its SBDH or XHE envelope holds; `None` when no syntax
+    /// matches the root element.
     pub fn find(&self, doc: &roxmltree::Document<'_>) -> Result<Option<DocumentDetails>, DddError> {
-        let root = doc.root_element();
+        let root = unwrap(doc.root_element());
         let ns = root.tag_name().namespace().unwrap_or("");
         let local = root.tag_name().name();
         let Some(syntax) = self.syntaxes.iter().find(|s| s.ns == ns && s.root == local) else { return Ok(None) };
         let mut values: BTreeMap<SourceField, Option<String>> = BTreeMap::new();
         for f in SourceField::ALL {
-            values.insert(f, self.get_value(syntax, f, doc)?);
+            values.insert(f, self.get_value(syntax, f, doc, root)?);
         }
         let mut det = DocumentDetails {
             syntax_id: syntax.id.clone(),
@@ -246,10 +247,10 @@ impl Determinator {
     }
 
     /// `DDDSyntax.getValue`: the first getter that yields a value, trimmed.
-    fn get_value(&self, syntax: &Syntax, field: SourceField, doc: &roxmltree::Document<'_>) -> Result<Option<String>, DddError> {
+    fn get_value(&self, syntax: &Syntax, field: SourceField, doc: &roxmltree::Document<'_>, root: roxmltree::Node<'_, '_>) -> Result<Option<String>, DddError> {
         let Some(getters) = syntax.getters.get(&field) else { return Ok(None) };
         let mut ev = fakt_xpath::Evaluator::new(doc, &fakt_xpath::NoHost);
-        let focus = fakt_xpath::Focus::node(fakt_xpath::XNode::new(doc.root_element()));
+        let focus = fakt_xpath::Focus::node(fakt_xpath::XNode::new(root));
         for (_, e) in getters {
             if let Some(v) = getter_value(&mut ev, e, &focus)? {
                 return Ok(Some(v.trim_matches(|c: char| c <= ' ').to_string()));
@@ -257,6 +258,45 @@ impl Determinator {
         }
         Ok(None)
     }
+}
+
+/// `DDDDocumentUnwrapperSBDH` and `DDDDocumentUnwrapperXHE`: the document that the envelopes around it hold.
+pub fn unwrap<'a, 'i>(mut root: roxmltree::Node<'a, 'i>) -> roxmltree::Node<'a, 'i> {
+    const SBDH: &str = "http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader";
+    const XHE: &str = "http://docs.oasis-open.org/bdxr/ns/XHE/1/ExchangeHeaderEnvelope";
+    const XHE_PARTS: &str = "http://docs.oasis-open.org/bdxr/ns/XHE/1/AggregateComponents";
+    loop {
+        let inner = if root.has_tag_name((SBDH, "StandardBusinessDocument")) {
+            root.children().find(|c| c.is_element() && !c.has_tag_name((SBDH, "StandardBusinessDocumentHeader")))
+        } else if root.has_tag_name((XHE, "XHE")) {
+            let part = |of: Option<roxmltree::Node<'a, 'i>>, name| of?.children().find(|c| c.has_tag_name((XHE_PARTS, name)));
+            ["Payloads", "Payload", "PayloadContent"].into_iter().fold(Some(root), part).and_then(|c| c.first_element_child())
+        } else {
+            None
+        };
+        match inner {
+            Some(inner) => root = inner,
+            None => return root,
+        }
+    }
+}
+
+/// The text up to where a CDATA section starts or ends: Java gets the first text node of its DOM, which keeps
+/// the sections apart. An invoice whose identifier is split like that is not of the format it seems to be.
+fn first_text(node: roxmltree::Node<'_, '_>) -> String {
+    const CDATA: &str = "<![CDATA[";
+    // The range of the node ends there too; its text goes on.
+    let (source, range) = (node.document().input_text(), node.range());
+    let first = &source[range.clone()];
+    if let Some(section) = first.strip_prefix(CDATA) {
+        return section.strip_suffix("]]>").unwrap_or(section).to_string();
+    }
+    if !source[range.end..].starts_with(CDATA) {
+        return node.text().unwrap_or_default().to_string();
+    }
+    let alone = format!("<x>{first}</x>");
+    let parsed = roxmltree::Document::parse(&alone).ok();
+    parsed.and_then(|d| d.root_element().text().map(str::to_string)).unwrap_or_default()
 }
 
 /// `DDDGetterXPath.getValue`: one node gives its text unless it is a structured element; no node
@@ -270,6 +310,9 @@ fn getter_value<'d>(ev: &mut fakt_xpath::Evaluator<'d, '_>, e: &Expr, focus: &fa
                 let n = nodes[0];
                 if n.is_element() && n.node.children().any(|c| c.is_element()) {
                     return Ok(None);
+                }
+                if n.node.is_text() {
+                    return Ok(Some(first_text(n.node)));
                 }
                 return Ok(Some(n.string_value()));
             }
@@ -356,6 +399,37 @@ mod tests {
         assert_eq!(d.syntax_id, "ubl2-invoice");
         assert_eq!(d.business_document_id.as_deref(), Some("INV-1"));
         assert!(d.vesid.as_deref().unwrap().starts_with("eu.peppol.bis3:invoice:"), "{:?}", d.vesid);
+    }
+
+    /// As Java 2.4.9 finds them.
+    #[test]
+    fn an_identifier_ends_where_a_cdata_section_starts() {
+        let found = |id: &str| {
+            let xml = format!("<Invoice xmlns='urn:oasis:names:specification:ubl:schema:xsd:Invoice-2' xmlns:b='urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2'><b:CustomizationID>{id}</b:CustomizationID></Invoice>");
+            Determinator::new().unwrap().find(&roxmltree::Document::parse(&xml).unwrap()).unwrap().unwrap()
+        };
+        let peppol = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+        assert_eq!(found(&format!("<![CDATA[{peppol}]]>")).customization_id.as_deref(), Some(peppol));
+        assert_eq!(found(&peppol.replace("16931", "<![CDATA[16931]]>")).customization_id.as_deref(), Some("urn:cen.eu:en"));
+        assert_eq!(found("a&amp;b<![CDATA[c]]>").customization_id.as_deref(), Some("a&b"));
+        assert_eq!(found("<![CDATA[a]]>b<![CDATA[c]]>").customization_id.as_deref(), Some("a"));
+        assert_eq!(found("<![CDATA[]]>x").customization_id.as_deref(), Some(""));
+        assert_eq!(found(" <![CDATA[a]]> ").customization_id.as_deref(), Some(""));
+        assert_eq!(found("a<!-- c -->b").customization_id, None);
+        let en = found("urn:cen.eu:en16931:2017<![CDATA[#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0]]>");
+        assert_eq!(en.vesid.as_deref(), Some("eu.cen.en16931:ubl:latest"));
+    }
+
+    #[test]
+    fn envelopes_are_opened() {
+        let cii = "<c:CrossIndustryInvoice xmlns:c='urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100'/>";
+        let xhe = format!("<x:XHE xmlns:x='http://docs.oasis-open.org/bdxr/ns/XHE/1/ExchangeHeaderEnvelope' xmlns:a='http://docs.oasis-open.org/bdxr/ns/XHE/1/AggregateComponents'><a:Payloads><a:Payload><a:PayloadContent>{cii}</a:PayloadContent></a:Payload></a:Payloads></x:XHE>");
+        let sbdh = format!("<s:StandardBusinessDocument xmlns:s='http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader'><s:StandardBusinessDocumentHeader/>{xhe}</s:StandardBusinessDocument>");
+        for xml in [&xhe, &sbdh] {
+            let d = Determinator::new().unwrap().find(&roxmltree::Document::parse(xml).unwrap()).unwrap().unwrap();
+            assert_eq!(d.syntax_id, "cii");
+        }
+        assert_eq!(Determinator::new().unwrap().find(&roxmltree::Document::parse(&xhe.replace(cii, "")).unwrap()).unwrap(), None);
     }
 
     #[test]

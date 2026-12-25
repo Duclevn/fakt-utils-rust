@@ -67,7 +67,7 @@ fn decimal_text(d: &Decimal) -> String {
 }
 
 fn date_string(d: &Date) -> String {
-    format!("{:04}{:02}{:02}", d.year, d.month, d.day)
+    format!("{}{:04}{:02}{:02}", if d.year < 0 { "-" } else { "" }, d.year.abs(), d.month, d.day)
 }
 
 /// `convertFormattedDateTime`: a `qdt:FormattedDateTimeType`.
@@ -550,7 +550,14 @@ fn header_monetary_summation(total: X, tax_totals: &[X], tax_currency: Option<&s
     ret
 }
 
-fn line_item(line: X, credit: bool) -> Element {
+fn line_item(line: X, credit: bool) -> Result<Element, String> {
+    // en16931-ubl2cii reads both without asking whether they are there.
+    let quantity_name = if credit { "CreditedQuantity" } else { "InvoicedQuantity" };
+    for name in ["Item", quantity_name] {
+        if line.c(name).is_none() {
+            return Err(format!("line '{}' has no {name}", line.c("ID").norm().unwrap_or_default()));
+        }
+    }
     let mut ret = ram("IncludedSupplyChainTradeLineItem");
     let mut dld = ram("AssociatedDocumentLineDocument");
     if let Some(v) = line.c("ID").norm() {
@@ -693,7 +700,7 @@ fn line_item(line: X, credit: bool) -> Element {
     set(&mut ret, lta);
 
     let mut ltd = ram("SpecifiedLineTradeDelivery");
-    let q = line.c(if credit { "CreditedQuantity" } else { "InvoicedQuantity" });
+    let q = line.c(quantity_name);
     let mut bq = ram("BilledQuantity");
     if let Some(u) = q.attr("unitCode") {
         attr(&mut bq, "unitCode", &u);
@@ -753,7 +760,7 @@ fn line_item(line: X, credit: bool) -> Element {
     }
     set(&mut lts, sum);
     set(&mut ret, lts);
-    ret
+    Ok(ret)
 }
 
 fn header_trade_settlement(doc: X, credit: bool) -> Element {
@@ -964,7 +971,7 @@ fn header_trade_settlement(doc: X, credit: bool) -> Element {
 }
 
 /// Converts a UBL 2.1 invoice (or credit note, when `credit`) whose root is `root`.
-pub fn convert(root: &Element, credit: bool) -> Element {
+pub fn convert(root: &Element, credit: bool) -> Result<Element, String> {
     let doc = X::of(root);
     let mut cii = rsm("CrossIndustryInvoice");
     {
@@ -1005,7 +1012,7 @@ pub fn convert(root: &Element, credit: bool) -> Element {
     {
         let mut tx = rsm("SupplyChainTradeTransaction");
         for line in doc.all(if credit { "CreditNoteLine" } else { "InvoiceLine" }) {
-            add(&mut tx, line_item(line, credit));
+            add(&mut tx, line_item(line, credit)?);
         }
         {
             let mut hta = ram("ApplicableHeaderTradeAgreement");
@@ -1090,5 +1097,5 @@ pub fn convert(root: &Element, credit: bool) -> Element {
         set(&mut tx, header_trade_settlement(doc, credit));
         set(&mut cii, tx);
     }
-    cii
+    Ok(cii)
 }

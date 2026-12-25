@@ -15,11 +15,11 @@ Ngày 24/12/2026 trên nhánh `slint-views`. Em dùng JDK 25 chạy trực tiế
 
 Em tạo Factur-X từ [CII mẫu](tools/feature-parity/base.xml) và ZUGFeRD XRECHNUNG từ UBL Đức. [Bộ thử Rust](crates/fakt-core/tests/feature_parity.rs) và [vera_corpus](crates/fakt-core/examples/vera_corpus.rs) thay từng thành phần của Factur-X. Hai bên đọc cùng tệp. Có XMP sai cú pháp, sai tên, phiên bản, cấp tuân thủ, thiếu XML, XML rỗng hoặc hỏng, thiếu EF, UF, Names, AF, AF lặp, sáu biến thể AFRelationship, mất phông, mất hồ sơ màu, chữ ký giả lập, annotation, action, form, ảnh, dữ liệu sau EOF. PDFBox tạo hai tệp mã hóa.
 
-- **Rust từng cho qua tệp mã hóa có mật khẩu mở trống.** lopdf tự mở rồi bỏ khóa Encrypt. [Bộ kiểm tra trailer](port-java-to-rust/helger-kaltblut/src/pdfa_model.rs) nay xét cả trạng thái mã hóa ban đầu và báo `VERAPDF-6.1.3-2`. Tệp phải nhập mật khẩu dừng với `PDF-XML`, hết lỗi thừa `KALTBLUT-ERROR`.
-- **Rust từng cho qua khi xóa ToUnicode.** [Bộ đọc nội dung](port-java-to-rust/helger-kaltblut/src/pdfa_content.rs) kiểm tra mã ký tự thực sự được vẽ với Identity-H/V. Thiếu ánh xạ hoặc chỉ ánh xạ một phần báo `6.2.11.7.2-1`, ánh xạ về U+0000 báo thêm `6.2.11.7.2-2`. PDF/A-3B thiếu bảng vẫn qua như Java. Xóa CIDToGIDMap của CIDFontType2 kích hoạt bốn mã trong bảng. Kiểm tra này suy ra các hệ quả khi thiếu bảng, chưa đo bề rộng từng glyph trong mọi phông.
+- **Rust từng cho qua tệp mã hóa có mật khẩu mở trống.** lopdf tự mở rồi bỏ khóa Encrypt. [Bộ kiểm tra PDF/A](port-java-to-rust/verapdf/src/model.rs) nay xét cả trạng thái mã hóa ban đầu và báo `VERAPDF-6.1.3-2`. Tệp phải nhập mật khẩu dừng với `PDF-XML`, hết lỗi thừa `KALTBLUT-ERROR`.
+- **Rust từng cho qua khi xóa ToUnicode.** [Bộ kiểm tra PDF/A](port-java-to-rust/verapdf/README.md) kiểm tra mã ký tự thực sự được vẽ với Identity-H/V. Thiếu ánh xạ hoặc chỉ ánh xạ một phần báo `6.2.11.7.2-1`, ánh xạ về U+0000 báo thêm `6.2.11.7.2-2`. PDF/A-3B thiếu bảng vẫn qua như Java. Xóa CIDToGIDMap của CIDFontType2 kích hoạt bốn mã trong bảng. Kiểm tra này suy ra các hệ quả khi thiếu bảng, chưa đo bề rộng từng glyph trong mọi phông.
 - Java vẫn cho qua `rel-Invalid` với cảnh báo BR-HYBRID-11. Đổi cấp XMP từ EN 16931 sang BASIC trong `level` cũng qua. Thiếu Names vẫn còn đường AF. Anh không nên lấy việc qua các ca này làm bằng chứng mọi trường đã nhất quán.
 
-Chưa chứng minh toàn bộ PDF/A-3A, 3B, 3U hay 4f, phông đơn byte, CMap tùy biến, mọi dạng ICC, các bản cập nhật nối tiếp, chữ ký thật, chuỗi tin cậy hoặc tính toàn vẹn mật mã của chữ ký. Các ca hỏng chủ yếu phát sinh từ một mẫu Factur-X. Độ phủ ZUGFeRD thấp hơn.
+**Từ 25/12/2026** phần PDF/A là bản chuyển đầy đủ của veraPDF trong crate [verapdf](port-java-to-rust/verapdf/README.md), thay cho phần viết một nửa trước đó. Số liệu so nằm trong [RULE-PARITY.md](RULE-PARITY.md). Chưa kiểm chữ ký thật, chuỗi tin cậy hoặc tính toàn vẹn mật mã của chữ ký trong PDF.
 
 ## 2. Ghi, tạo và sửa vỏ PDF
 
@@ -65,11 +65,11 @@ Từ gốc kho Rust với JDK 25, Node và bộ nhớ đệm Cargo hiện có. [
 ```powershell
 $bin = 'C:\Users\ducle\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin'
 $env:Path = "$bin;$env:JAVA_HOME\bin;$env:Path"
-$env:RUST_TEST_THREADS = '2'
-$env:RAYON_NUM_THREADS = '4'
+$env:RUST_TEST_THREADS = '1'
+$env:RAYON_NUM_THREADS = '1'
 node tools/feature-parity/audit.mjs
-cargo --offline test -j 4 --workspace --exclude fakt-slint --no-fail-fast
-cargo --offline test -j 3 -p fakt-slint
+cargo --offline test -j 1 --workspace --exclude fakt-slint --no-fail-fast
+cargo --offline test -j 1 -p fakt-slint
 ```
 
 Để kiểm lại [bảng trường](tools/feature-parity/terms.tsv), chạy các lệnh trong [terms.ps1](tools/feature-parity/terms.ps1) từ gốc kho sau khi chạy công cụ Node. Kết quả ở `target/feature/terms.tsv`. Trên máy này PowerShell chặn chạy trực tiếp tệp .ps1 nên em đã chạy phần lệnh trong phiên PowerShell hiện tại, không đổi chính sách hệ thống.

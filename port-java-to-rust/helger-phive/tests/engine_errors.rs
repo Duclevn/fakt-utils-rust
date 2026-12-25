@@ -31,28 +31,34 @@ fn a_false_guard_differs_from_an_evaluation_failure() {
     assert!(execute(guarded!("missing:unknown()"), &doc, "test.xml").is_err());
 }
 
+/// Saxon takes a pattern that fails for one that does not match, and tries the next rule.
 #[test]
-fn match_failures_propagate_in_both_pattern_paths() {
-    let doc = roxmltree::Document::parse("<Invoice/>").unwrap();
+fn a_pattern_that_fails_does_not_match() {
+    let doc = roxmltree::Document::parse("<Invoice>x</Invoice>").unwrap();
     for pattern in [
         "Invoice[1 div 0]",
         "descendant::Invoice[1 div 0]",
         "descendant-or-self::Invoice[1 div 0]",
         "descendant-or-self::node()[1 div 0]",
         "key('bad', 'value')",
-        "Invoice[(1,2)]",
+        "Invoice[$bad = 1]",
     ] {
         let sheet = format!(
             r#"<xsl:stylesheet version="2.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
-            xmlns:svrl="http://purl.oclc.org/dsdl/svrl">
-            <xsl:key name="bad" match="1" use="'value'"/>
+            xmlns:svrl="http://purl.oclc.org/dsdl/svrl" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+            <xsl:key name="bad" match="Invoice" use="1 div 0"/>
+            <xsl:variable name="bad" select="xs:decimal(/Invoice)"/>
             <xsl:template match="/"><svrl:schematron-output>
               <xsl:apply-templates select="/" mode="M"/>
             </svrl:schematron-output></xsl:template>
-            <xsl:template match="{pattern}" mode="M"/>
+            <xsl:template match="{pattern}" mode="M" priority="2"/>
+            <xsl:template match="Invoice" mode="M" priority="1">
+              <xsl:choose><xsl:when test="false()"/><xsl:otherwise><svrl:failed-assert test="false()"><xsl:attribute name="id">NEXT</xsl:attribute><svrl:text>next</svrl:text></svrl:failed-assert></xsl:otherwise></xsl:choose>
+            </xsl:template>
         </xsl:stylesheet>"#
         );
-        let program = CompiledSchematron::load(&sheet).unwrap();
-        assert!(program.validate(&doc, "test.xml").is_err(), "{pattern}");
+        let findings = CompiledSchematron::load(&sheet).unwrap().validate(&doc, "test.xml").unwrap();
+        let ids: Vec<_> = findings.iter().filter_map(|f| f.id.as_deref()).collect();
+        assert_eq!(ids, ["NEXT"], "{pattern}");
     }
 }

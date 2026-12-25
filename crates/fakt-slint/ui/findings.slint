@@ -437,6 +437,7 @@ export component FindingsDrawer inherits Rectangle {
                                 Cell { width: root.line-width; text: finding.line; color: Theme.text-soft; horizontal-alignment: right; accessible-role: none; }
                             }
                             row-touch := TouchArea {
+                                mouse-cursor: default;
                                 clicked => {
                                     scope.focus();
                                     root.choose(finding.id);

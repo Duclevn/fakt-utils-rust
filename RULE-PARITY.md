@@ -86,24 +86,54 @@ Không có tệp luật VES chỉ ở Rust, thiếu ở Rust hay khác nội dun
 
 ### Phiên bản mới sẽ được phát hiện thế nào
 
-Việc cập nhật Maven hoặc thay JAR Java không tự đổi tài nguyên Rust. `xtask/src/main.rs:12–18` đọc bản kê cục bộ hoặc chạy đóng gói khi được gọi. Chưa thấy bước CI tự lấy bộ luật Java mới để so. Bài thử Rust dùng kết quả Java đã cố định nên một thay đổi chỉ ở Java có thể không bị phát hiện. Chạy `audit.mjs --hashes` sẽ phát hiện thay đổi POM, tọa độ, danh mục hoặc hash. Phép so toàn bộ còn kiểm tra registry và chạy lại Java. Nếu đổi tên JAR phiên bản, công cụ hiện ghim 2.4.9 sẽ cần cập nhật đường dẫn và kiểm tra lại bản chuẩn. JAR cũ còn trên đĩa không chứng minh được hành vi của bản mới. Không dùng `--record` để kiểm tra thông thường vì tùy chọn đó ghi lại dữ liệu chuẩn.
+`node tools/upstream/upstream.mjs status` báo thư viện nào có bản mới. [docs/UPSTREAM.md](docs/UPSTREAM.md) ghi các bước lấy bản đó và so lại với Java.
+
+## So thêm ngày 25/12/2026
+
+| Phép so với Java | Số ca | Khác kết luận |
+|---|---:|---:|
+| Hóa đơn thật bị sửa hỏng theo mọi cách ([mutations.mjs](tools/rule-parity/mutations.mjs)) | 33.522 | 0 |
+| Hóa đơn thật bị sửa hỏng, chuyển đổi UBL ↔ CII | 22.784 | 0 |
+| Gói hóa đơn thử (1.783 XML, 133 PDF) | 1.916 | 0 |
+| PDF: kết luận xác thực của cả app | 3.202 | 0 |
+| PDF của bộ mẫu veraPDF, đọc như 3a, 3b, 3u, 4f và như chúng tự khai | 2.906 | 0 |
+| PDF có XMP sinh ngẫu nhiên | 1.061 | 0 |
+| Lưu hóa đơn đã sửa vào PDF: lưu hay từ chối | 296 | 0 |
+| Tra cứu Peppol trên mạng thật | 8 | 0 |
+
+Java cũng xác thực lại các PDF mà Rust đã lưu và chấp nhận tất cả.
+
+## Khác biệt có chủ ý hoặc đã biết
+
+Trong 33.522 ca trên có một số ca mà chính bộ luật Java dừng giữa chừng vì lỗi. Rust gọi đúng tên luật bị vi phạm, và cả hai đều bác. Công cụ xếp riêng chúng là `java gave up`.
+
+Không mục nào dưới đây làm Rust chấp nhận thứ Java từ chối.
+
+- **Ngày trống khi chuyển đổi.** JAXB bên Java bỏ luôn phần còn lại của nhóm chứa ngày trống. Rust chỉ bỏ ngày đó.
+- **PDF mã hóa.** Rust chỉ báo `VERAPDF-6.1.3-2`. Java giải mã rồi báo thêm lỗi khác, hoặc báo `VERAPDF-FLAVOUR`. Cả hai đều bác.
+- **XMP có phần tử tên `xml:…`** bị Rust bác.
+- **Biểu thức XPath lạ** mà JDK nhận, như `a:b:c`, không được Rust coi là XPath.
+- **Hóa đơn EHF cũ của Na Uy** không được Rust nhận dạng. Java chạy nhầm bộ luật Pháp trên chúng. Cả hai đều bác.
+- **Thứ tự phát hiện** của cùng một đối tượng PDF trong Java phụ thuộc mã băm ngẫu nhiên, nên không so.
+- **Mạng Peppol.** Rust từ chối chữ ký hoặc chứng thư dùng CRL gián tiếp, CRL ký bằng khóa khác, SHA-3, DSA, P-521 và ECDSA-SHA224. Java có thể nhận.
+- **Bản PDF hiển thị** ghi số và ngày theo ngôn ngữ của app. Java luôn dùng kiểu Anh.
 
 ## Điều chưa chứng minh
 
 - Không có bằng chứng đồng nhất cho mọi luật, phiên bản, tổ hợp đầu vào hoặc mọi nhánh của một luật. Nạp chương trình thành công chỉ xác nhận khả năng nạp. Các mốc chuyển phiên bản theo đồng hồ thực chưa được quan sát ở mọi múi giờ. Sau ngày chuyển phiên bản, chuẩn đã lưu có thể cần chạy lại bằng đúng JAR CLI.
-- Rust thực hiện một phần XPath, XSLT và XSD. Chưa kiểm chứng đầy đủ quy tắc Unicode, collation, phép trộn với double, ngày thiếu múi giờ, mọi dạng `anyURI`, `gMonth`, `gMonthDay`, `gDay`, nhóm thay thế và biểu thức chính quy XML Schema. Các hàm chưa hỗ trợ như `insert-before` vẫn có thể gây lỗi chặn. Chưa kiểm tra chi phí tài nguyên với số dài sát giới hạn tệp.
-- Chưa đối chiếu kết luận toàn bộ PDF lai, PDF/A, XMP, trích xuất tệp đính kèm, mạng Peppol, hiển thị hay lưu. Không suy rộng kết quả XML sang các chức năng đó.
+- Rust thực hiện một phần XPath, XSLT và XSD. Chưa kiểm chứng đầy đủ quy tắc Unicode, collation, phép trộn với double, ngày thiếu múi giờ, mọi dạng `anyURI`, `gMonth`, `gMonthDay`, `gDay`, nhóm thay thế và biểu thức chính quy XML Schema. Hàm chưa hỗ trợ gây lỗi chặn, không bao giờ làm một luật bị bỏ qua. Chưa kiểm tra chi phí tài nguyên với số dài sát giới hạn tệp.
+- Các phép so ở trên cho thấy hai bên trả lời giống nhau trên những ca đã thử. Chúng không chứng minh điều đó cho mọi tệp.
 
 ## Chạy lại từ thư mục Rust
 
-PowerShell, JDK 25, Node 26.13.0 và bộ nhớ đệm Cargo cục bộ. Chạy lần lượt. Công cụ đối chiếu dùng tối đa bốn tác vụ Cargo, gọi từng JVM riêng, ghi kết quả tạm trong `target/rule-parity`. Có thể xem đường dẫn và thông báo Java trong `messages.tsv` tại đó.
+PowerShell, JDK 25, Node 26.13.0 và bộ nhớ đệm Cargo cục bộ. Chạy lần lượt. Công cụ đối chiếu gọi từng JVM riêng, ghi kết quả tạm trong `target/rule-parity`. Có thể xem đường dẫn và thông báo Java trong `messages.tsv` tại đó.
 
 ```powershell
 $bin = 'C:\Users\ducle\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin'
 $env:Path = "$bin;$env:JAVA_HOME\bin;$env:Path"
-$env:RUST_TEST_THREADS = '2'
+$env:RUST_TEST_THREADS = '1'
 node tools/rule-parity/audit.mjs
-cargo --offline test -j 4 --workspace --exclude fakt-slint
+cargo --offline test -j 1 --workspace --exclude fakt-slint
 ```
 
 Bài `export_inputs` dùng để xuất đầu vào theo yêu cầu, được công cụ gọi riêng với `--ignored`. Khi so thường xuyên không thêm `--record`.

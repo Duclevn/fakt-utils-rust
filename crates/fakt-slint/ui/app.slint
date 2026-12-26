@@ -137,6 +137,8 @@ export component AppWindow inherits Window {
     in-out property <Menu> menu;
     // Those of the menu that is open.
     in property <[MenuEntry]> menu-entries;
+    // What opens beside the entry that leads to another menu.
+    in property <[MenuEntry]> menu-more;
     in property <string> menu-title;
     property <Point> menu-at;
     // How wide the user made the lookup: beside an invoice, and beside the start page.
@@ -228,7 +230,10 @@ export component AppWindow inherits Window {
     property <bool> is-asking: root.dialog != Dialog.none;
     property <length> pixel: 1phx;
     // A little more: rounded down it must still be one.
-    function measure() { Theme.edge = max(1px, 1.01 * root.pixel); }
+    function measure() {
+        Theme.edge = max(1px, 1.01 * root.pixel);
+        Theme.fine-ring = 1.01 * max(1, round(1.5px / root.pixel)) * root.pixel;
+    }
     init => { root.measure(); }
     changed pixel => { root.measure(); }
     changed width => { Tips.width = root.width; }
@@ -568,8 +573,9 @@ export component AppWindow inherits Window {
         here: menu-presence.here;
         title: root.menu-title;
         at: root.menu-at;
-        font-size: root.is-of-bar(root.last-menu) || root.last-menu == Menu.appearance ? Theme.menu-font : Theme.font;
+        font-size: root.is-of-bar(root.last-menu) ? Theme.menu-font : Theme.font;
         entries: root.menu-entries;
+        more-entries: root.menu-more;
         run(action) => {
             root.menu = Menu.none;
             root.menu-closed();
@@ -579,7 +585,7 @@ export component AppWindow inherits Window {
             root.menu = Menu.none;
             root.menu-closed();
         }
-        turn(by) => { if root.menu == Menu.appearance { root.open-menu(Menu.tools); } else if root.is-of-bar(root.menu) { root.open-menu(bar.beside(root.menu, by)); } }
+        turn(by) => { if root.is-of-bar(root.menu) { root.open-menu(bar.beside(root.menu, by)); } }
         over(x, y) => { root.point-at-menu(x, y); }
     }
     palette-presence := Presence { open: root.palette-open; }

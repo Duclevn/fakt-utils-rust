@@ -198,7 +198,7 @@ component Tile inherits Rectangle {
         }
     }
     if Theme.contrast && root.selected : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.text; }
-    if keys.has-focus && Focus.ring : Rectangle { x: Theme.contrast ? 3px : 0px; y: self.x; width: parent.width - 2 * self.x; height: parent.height - 2 * self.y; border-radius: 8px; border-width: 2px; border-color: Theme.focus; }
+    if keys.has-focus && Focus.ring : Rectangle { x: Theme.contrast ? 3px : 0px; y: self.x; width: parent.width - 2 * self.x; height: parent.height - 2 * self.y; border-radius: 8px; border-width: Theme.ring; border-color: Theme.focus; }
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(); } }
 }
 
@@ -306,7 +306,7 @@ component Line inherits VerticalLayout {
                 Rectangle { width: 8px; height: 8px; border-radius: 4px; background: root.line.tone == Tone.none ? transparent : root.line.tone == Tone.warning ? Theme.warning-icon : Lookup.ink(root.line.tone); }
             }
         }
-        if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.focus; }
+        if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: Theme.ring; border-color: Theme.focus; }
         touch := TouchArea { mouse-cursor: pointer; clicked => { Lookup.toggle(root.line.key); } }
         Hint { text: root.line.tip; by-letter: true; }
     }
@@ -360,7 +360,7 @@ component Match inherits HorizontalLayout {
                 Icon { size: 14px; commands: Icons.next; fill: root.match.can-open ? Theme.text-soft : transparent; }
             }
         }
-        if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: 2px; border-color: Theme.focus; }
+        if keys.has-focus && Focus.ring : Rectangle { border-radius: 10px; border-width: Theme.ring; border-color: Theme.focus; }
         touch := TouchArea { enabled: root.match.can-open; mouse-cursor: pointer; clicked => { root.open(); } }
         Hint { text: root.match.tip; }
     }
@@ -524,22 +524,27 @@ export component LookupPanel inherits Rectangle {
                     }
                     if Lookup.shown == LookupShown.participant : Rectangle {
                         height: 37px;
-                        clip: true;
                         accessible-role: tab-list;
                         accessible-label: @tr("Lookup result");
-                        HorizontalLayout {
-                            x: 2px;
-                            y: 2px;
-                            width: parent.width - 2px;
-                            height: 34px;
-                            spacing: 10px;
-                            for name[i] in [@tr("Overview"), @tr("SMP & AP"), @tr("Business Card"), @tr("Document types")] : PartTab {
-                                text: name;
-                                count: i < Lookup.counts.length && root.width > 380px ? Lookup.counts[i] : "";
-                                selected: Lookup.tab == i;
-                                chosen => { Lookup.choose-tab(i); }
+                        // The ring around a tab reaches beyond its text.
+                        Rectangle {
+                            x: -5px;
+                            width: parent.width + 10px;
+                            clip: true;
+                            HorizontalLayout {
+                                x: 7px;
+                                y: 2px;
+                                width: parent.width - 12px;
+                                height: 34px;
+                                spacing: 10px;
+                                for name[i] in [@tr("Overview"), @tr("SMP & AP"), @tr("Business Card"), @tr("Document types")] : PartTab {
+                                    text: name;
+                                    count: i < Lookup.counts.length && root.width > 380px ? Lookup.counts[i] : "";
+                                    selected: Lookup.tab == i;
+                                    chosen => { Lookup.choose-tab(i); }
+                                }
+                                Rectangle { horizontal-stretch: 1; }
                             }
-                            Rectangle { horizontal-stretch: 1; }
                         }
                     }
                     if Lookup.shown == LookupShown.participant : Rectangle {

@@ -146,7 +146,7 @@ component Table inherits Card {
                                 return reject;
                             }
                         }
-                        if head-keys.has-focus && Focus.ring : Rectangle { x: -4px; width: parent.width - 4px; border-radius: Theme.corner; border-width: 2px; border-color: Theme.focus; }
+                        if head-keys.has-focus && Focus.ring : Rectangle { x: -4px; width: parent.width - 4px; border-radius: Theme.corner; border-width: Theme.ring; border-color: Theme.focus; }
                     }
                 }
                 Hairline { last: true; y: parent.height - 1px; }
@@ -199,7 +199,7 @@ component Table inherits Card {
             }
         }
     }
-    if keys.has-focus && Focus.ring : Rectangle { border-radius: 8px; border-width: 2px; border-color: Theme.focus; }
+    if keys.has-focus && Focus.ring : Rectangle { border-radius: 8px; border-width: Theme.ring; border-color: Theme.focus; }
 }
 
 component CodeLink inherits Rectangle {
@@ -227,7 +227,7 @@ component CodeLink inherits Rectangle {
         padding-bottom: 1px;
         Text { text: root.text; color: touch.has-hover ? Theme.link-hover : Theme.link; font-family: root.mono ? Theme.code-font : Theme.ui-font; wrap: word-wrap; accessible-role: none; }
     }
-    if keys.has-focus && Focus.ring : Rectangle { x: -3px; width: parent.width + 6px; border-radius: 4px; border-width: 2px; border-color: Theme.focus; }
+    if keys.has-focus && Focus.ring : Rectangle { x: -3px; width: parent.width + 6px; border-radius: 4px; border-width: Theme.ring; border-color: Theme.focus; }
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -333,25 +333,32 @@ export component CodeListsPage inherits Rectangle {
             height: 27px;
             spacing: 6px;
             strip := Rectangle {
-                clip: true;
                 horizontal-stretch: 1;
+                min-width: 0px;
                 accessible-role: tab-list;
                 accessible-label: @tr("Peppol code lists");
                 property <bool> is-full: names.preferred-width > root.room;
                 property <length> at;
                 function reveal(from: length, width: length) { self.at = max(from + width - self.width, min(self.at, from)); }
-                names := HorizontalLayout {
-                    x: strip.is-full ? -strip.at : 0px;
-                    width: self.preferred-width;
-                    spacing: 22px;
-                    for title[i] in CodeLists.titles : part := PartTab {
-                        page: true;
-                        text: title;
-                        selected: CodeLists.list == i;
-                        chosen => { CodeLists.choose-list(i); }
-                        // The chosen one is seen whole, also when it was chosen in the list beside.
-                        property <length> seen-in: self.selected ? strip.width + self.x * 0 : -1px;
-                        changed seen-in => { if self.selected { strip.reveal(self.x, self.width); } }
+                // The ring around a tab reaches beyond its text.
+                Rectangle {
+                    x: -5px;
+                    width: parent.width + 10px;
+                    clip: true;
+                    names := HorizontalLayout {
+                        x: 5px - (strip.is-full ? strip.at : 0px);
+                        width: self.preferred-width;
+                        spacing: 22px;
+                        for title[i] in CodeLists.titles : part := PartTab {
+                            page: true;
+                            text: title;
+                            selected: CodeLists.list == i;
+                            chosen => { CodeLists.choose-list(i); }
+                            focused => { strip.reveal(self.x, self.width); }
+                            // The chosen one is seen whole, also when it was chosen in the list beside.
+                            property <length> seen-in: self.selected ? strip.width + self.x * 0 : -1px;
+                            changed seen-in => { if self.selected { strip.reveal(self.x, self.width); } }
+                        }
                     }
                 }
             }

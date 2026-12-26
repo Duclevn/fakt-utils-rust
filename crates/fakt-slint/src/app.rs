@@ -981,7 +981,8 @@ impl App {
                     _ => 0,
                 });
             }
-            Action::Appearance => return self.open_bar_menu(Menu::Appearance),
+            // Its menu opens beside it.
+            Action::Appearance => return,
             Action::FallingSnow => return self.turn_snow(),
             _ if let Some(theme) = look::Theme::ALL.into_iter().find(|t| t.action() == action) => return self.choose_theme(theme),
             _ if let Some((language, _)) = look::LANGUAGES.into_iter().find(|l| l.1 == action) => return self.choose_language(language),

@@ -28,6 +28,9 @@ export global Theme {
     // How thick the edge of a card, a button or a field is. The window sees to it that it is a pixel at least: Slint
     // leaves out what is thinner, as 1px is where the window's contents are made smaller.
     in-out property <length> edge: 1px;
+    // The ring around what has the keyboard, in whole pixels: a little thinner than 2px where these are many.
+    in-out property <length> fine-ring: 2px;
+    out property <length> ring: root.contrast ? 2px : root.fine-ring;
     // How long things move: what comes on screen, and what leaves it; what opens and pushes its surroundings aside;
     // and a colour under the pointer.
     out property <duration> enter: root.still ? 0ms : 140ms;

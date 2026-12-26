@@ -363,6 +363,8 @@ component Side inherits Card {
             ground: Theme.accent;
             ground-hover: Theme.accent-hover;
             ground-armed: Theme.accent-armed;
+            ring: self.ink;
+            ring-inside: true;
             enabled: TestInvoice.can-create;
             clicked => { TestInvoice.create(); }
         }

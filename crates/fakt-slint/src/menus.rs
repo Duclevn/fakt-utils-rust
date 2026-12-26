@@ -58,6 +58,8 @@ impl App {
     pub fn fill_menu(&self, menu: Menu) {
         let entries = self.entries(menu);
         fill(self.ui.get_menu_entries(), entries, |m| self.ui.set_menu_entries(m));
+        let more = if menu == Menu::Tools { self.entries(Menu::Appearance) } else { vec![] };
+        fill(self.ui.get_menu_more(), more, |m| self.ui.set_menu_more(m));
         self.ui.set_menu_title(self.language().text(title(menu)).into());
     }
 

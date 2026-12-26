@@ -62,7 +62,7 @@ export component TopBar inherits Rectangle {
 
     public pure function place-of(menu: Menu) -> Point {
         return {
-            x: root.absolute-position.x + (menu == Menu.file ? file-menu.x : menu == Menu.tools || menu == Menu.appearance ? tools-menu.x : menu == Menu.about ? about-menu.x : menu == Menu.language ? language-menu.x : root.theme-from),
+            x: root.absolute-position.x + (menu == Menu.file ? file-menu.x : menu == Menu.tools ? tools-menu.x : menu == Menu.about ? about-menu.x : menu == Menu.language ? language-menu.x : root.theme-from),
             y: root.absolute-position.y + (menu == Menu.theme ? 31px : 29.5px),
         };
     }

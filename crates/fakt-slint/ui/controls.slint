@@ -269,6 +269,10 @@ export component FlatButton inherits Rectangle {
     in property <color> ink-off: root.ground == transparent ? root.ink.with-alpha(0.45) : Theme.disabled;
     in property <color> ground-off: root.ground == transparent ? transparent : Theme.disabled-ground;
     in property <color> ring: Theme.focus;
+    // A coloured button has its ring a little inside, in the colour of its text: that of the focus would be lost on
+    // it, and that of the text on what is around it.
+    in property <bool> ring-inside;
+    property <bool> rings: keys.has-focus && Focus.ring;
     in property <length> corner: Theme.corner;
     in property <length> pad: root.text == "" ? 6px : 10px;
     in property <length> pad-left: root.pad;
@@ -287,8 +291,9 @@ export component FlatButton inherits Rectangle {
     background: !root.enabled ? root.ground-off : touch.pressed ? root.ground-armed : touch.has-hover ? root.ground-hover : root.ground;
     // A press shows at once.
     animate background { duration: touch.pressed ? 0ms : Theme.tint; easing: ease-out; }
-    border-width: (keys.has-focus && Focus.ring) ? 2px : root.edge != transparent || (Theme.contrast && root.ground != transparent) ? Theme.edge : 0px;
-    border-color: (keys.has-focus && Focus.ring) || root.edge == transparent ? root.ring : root.enabled ? root.edge : Theme.line;
+    border-width: root.rings && !root.ring-inside ? Theme.ring : root.edge != transparent || (Theme.contrast && root.ground != transparent) ? Theme.edge : 0px;
+    border-color: root.rings || root.edge == transparent ? root.ring : root.enabled ? root.edge : Theme.line;
+    if root.rings && root.ring-inside : Rectangle { x: 3px; y: 3px; width: parent.width - 6px; height: parent.height - 6px; border-radius: max(2px, root.corner - 3px); border-width: Theme.ring; border-color: root.ring; }
 
     accessible-role: button;
     accessible-label: root.label;
@@ -408,6 +413,8 @@ export component AmberButton inherits FlatButton {
     ground-hover: Theme.amber-hover;
     ground-armed: Theme.amber-armed;
     icon-ink: Theme.amber-mark;
+    ring: self.ink;
+    ring-inside: true;
     corner: Theme.card-corner;
     pad: 13px;
 }
@@ -419,6 +426,8 @@ component SplitPart inherits FlatButton {
     ground-hover: transparent;
     ground-armed: transparent;
     pad: 13px;
+    ring: self.ink;
+    ring-inside: true;
 }
 
 // A button with a menu of its own at its right end.
@@ -710,7 +719,7 @@ export component Choice inherits Rectangle {
     border-radius: root.round ? self.height / 2 : Theme.corner;
     background: root.round ? (touch.has-hover || popup.is-open ? Theme.tonal-hover : Theme.tonal) : root.quiet ? (touch.has-hover || popup.is-open ? Theme.hover : transparent) : Theme.surface;
     animate background { duration: Theme.tint; easing: ease-out; }
-    border-width: (keys.has-focus && Focus.ring) || root.invalid ? 2px : root.quiet && !Theme.contrast ? 0px : Theme.edge;
+    border-width: root.invalid ? 2px : (keys.has-focus && Focus.ring) ? Theme.ring : root.quiet && !Theme.contrast ? 0px : Theme.edge;
     border-color: root.invalid ? Theme.error-icon : (keys.has-focus && Focus.ring) ? Theme.focus : root.round ? Theme.tonal-edge : popup.is-open ? Theme.focus : Theme.control-edge;
     opacity: root.enabled ? 1 : 0.6;
     accessible-role: combobox;
@@ -954,7 +963,7 @@ export component Radio inherits Rectangle {
                 height: 14px;
                 border-radius: 7px;
                 background: Theme.surface;
-                border-width: (keys.has-focus && Focus.ring) ? 2px : Theme.edge;
+                border-width: (keys.has-focus && Focus.ring) ? Theme.ring : Theme.edge;
                 border-color: (keys.has-focus && Focus.ring) ? Theme.focus : root.checked ? Theme.accent : Theme.control-edge;
                 Rectangle {
                     width: 6px;
@@ -1065,7 +1074,7 @@ export component MenuTitle inherits Rectangle {
     height: 23px;
     background: touch.has-hover || root.is-open ? Theme.bar-hover : transparent;
     animate background { duration: root.is-open ? 0ms : Theme.tint; easing: ease-out; }
-    border-width: (keys.has-focus && Focus.ring) ? 2px : 0px;
+    border-width: (keys.has-focus && Focus.ring) ? Theme.ring : 0px;
     border-color: Theme.bar-focus;
     accessible-role: button;
     accessible-label: root.label;
@@ -1089,29 +1098,28 @@ export component MenuTitle inherits Rectangle {
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.open(); } }
 }
 
-// An open menu, over the whole window: a press beside it closes it.
-export component MenuLayer inherits Rectangle {
+// The entries of a menu, or of one that opens from it.
+component MenuList inherits Rectangle {
     in property <string> title;
     in property <[MenuEntry]> entries;
-    in property <Point> at;
-    // Menus of the bar have a larger text.
-    in property <length> font-size: Theme.font;
-    // It comes in from a little above, and fades out where it is. Then it takes nothing any more.
+    in property <length> font-size;
     in property <bool> is-open;
-    in property <float> here;
+    // It takes the keyboard as soon as it is there.
+    in property <bool> first;
+    // The entry whose own menu is open, or -1, and how far down that one is.
+    in property <int> led: -1;
+    out property <length> led-y;
+    in-out property <int> at <=> list-keys.at;
     callback run(Action);
     callback closed;
-    // To the menu beside it: 1 or -1.
+    // The left or the right arrow: -1 or 1.
     callback turn(int);
-    // The pointer is over the window here, beside the list.
-    callback over(length, length);
-    changed title => { list-keys.at = -1; }
-    changed is-open => {
-        if root.is-open {
-            list-keys.at = -1;
-            list-keys.focus();
-        }
-    }
+    // The pointer came over an entry, or the keys did.
+    callback pointed(int);
+    callback moved-to(int);
+    // The entry with a menu of its own was chosen.
+    callback lead(int);
+    public function take-focus() { list-keys.focus(); }
 
     // As wide as the longest name and the longest key need.
     names := VerticalLayout {
@@ -1129,59 +1137,50 @@ export component MenuLayer inherits Rectangle {
         visible: false;
         for entry in root.entries : Text { text: entry.keys; font-size: root.font-size; }
     }
-    property <length> own-width: names.preferred-width + 17px + (shortcuts.preferred-width > 0px ? shortcuts.preferred-width + 6px : 0px);
+    out property <length> own-width: names.preferred-width + 17px + (shortcuts.preferred-width > 0px ? shortcuts.preferred-width + 6px : 0px);
 
-    outside := TouchArea {
+    height: rows.preferred-height;
+    background: Theme.surface;
+    border-radius: Theme.card-corner;
+    border-width: Theme.edge;
+    border-color: Theme.line;
+    drop-shadow-blur: 14px;
+    drop-shadow-offset-y: 5px;
+    drop-shadow-color: Theme.shadow-menu;
+    accessible-role: list;
+    accessible-label: root.title;
+    accessible-delegate-focus: list-keys.at;
+    accessible-item-count: root.entries.length;
+    TouchArea { enabled: root.is-open; }
+    list-keys := FocusScope {
         enabled: root.is-open;
-        pointer-event(event) => { if event.kind == PointerEventKind.down { root.closed(); } }
-        moved => { root.over(self.mouse-x, self.mouse-y); }
-        changed mouse-x => { root.over(self.mouse-x, self.mouse-y); }
-        scroll-event(event) => { return accept; }
-    }
-    Rectangle {
-        x: max(4px, min(root.at.x, root.width - self.width - 4px));
-        y: max(4px, min(root.at.y, root.height - self.height - 4px)) - (root.is-open ? (1 - root.here) * 6px : 0px);
-        opacity: root.here;
-        width: min(root.own-width, root.width - 8px);
-        height: rows.preferred-height;
-        background: Theme.surface;
-        border-radius: Theme.card-corner;
-        border-width: Theme.edge;
-        border-color: Theme.line;
-        drop-shadow-blur: 14px;
-        drop-shadow-offset-y: 5px;
-        drop-shadow-color: Theme.shadow-menu;
-        accessible-role: list;
-        accessible-label: root.title;
-        accessible-delegate-focus: list-keys.at;
-        accessible-item-count: root.entries.length;
-        TouchArea { enabled: root.is-open; }
-        list-keys := FocusScope {
-            enabled: root.is-open;
-            property <int> at: -1;
-            init => { self.focus(); }
-            function move(by: int) {
-                self.at = self.at < 0 && by < 0 ? root.entries.length - 1 : Math.mod(self.at + by + root.entries.length, root.entries.length);
+        property <int> at: -1;
+        init => { if root.first { self.focus(); } }
+        function move(by: int) {
+            self.at = self.at < 0 && by < 0 ? root.entries.length - 1 : Math.mod(self.at + by + root.entries.length, root.entries.length);
+            root.moved-to(self.at);
+        }
+        function choose(i: int) {
+            if root.entries[i].enabled {
+                if root.entries[i].opens { root.lead(i); } else { root.run(root.entries[i].action); }
             }
-            function choose(i: int) {
-                if root.entries[i].enabled { root.run(root.entries[i].action); }
+        }
+        key-pressed(event) => {
+            if event.text == Key.DownArrow || event.text == Key.Tab {
+                self.move(1);
+            } else if event.text == Key.UpArrow || event.text == Key.Backtab {
+                self.move(-1);
+            } else if event.text == Key.LeftArrow {
+                root.turn(-1);
+            } else if event.text == Key.RightArrow {
+                if self.at >= 0 && root.entries[self.at].opens && root.entries[self.at].enabled { root.lead(self.at); } else { root.turn(1); }
+            } else if event.text == Key.Escape || event.text == Key.F10 {
+                root.closed();
+            } else if (event.text == Key.Return || event.text == Key.Space) && self.at >= 0 {
+                self.choose(self.at);
             }
-            key-pressed(event) => {
-                if event.text == Key.DownArrow || event.text == Key.Tab {
-                    self.move(1);
-                } else if event.text == Key.UpArrow || event.text == Key.Backtab {
-                    self.move(-1);
-                } else if event.text == Key.LeftArrow {
-                    root.turn(-1);
-                } else if event.text == Key.RightArrow {
-                    root.turn(1);
-                } else if event.text == Key.Escape || event.text == Key.F10 {
-                    root.closed();
-                } else if (event.text == Key.Return || event.text == Key.Space) && self.at >= 0 {
-                    self.choose(self.at);
-                }
-                return accept;
-            }
+            return accept;
+        }
             rows := VerticalLayout {
                 padding: 5px;
                 for entry[i] in root.entries : VerticalLayout {
@@ -1190,6 +1189,8 @@ export component MenuLayer inherits Rectangle {
                         Hairline { }
                     }
                     item := Rectangle {
+                        property <bool> leads: root.led == i;
+                        changed leads => { if self.leads { root.led-y = self.absolute-position.y - root.absolute-position.y; } }
                         property <bool> on: list-keys.at == i && entry.enabled;
                         property <color> ink: self.on ? Theme.on-accent : entry.enabled ? Theme.text : Theme.menu-off;
                         border-radius: Theme.corner;
@@ -1227,12 +1228,115 @@ export component MenuLayer inherits Rectangle {
                         TouchArea {
                             enabled: root.is-open;
                             mouse-cursor: default;
-                            changed has-hover => { if self.has-hover { list-keys.at = i; } }
+                            changed has-hover => {
+                                if self.has-hover {
+                                    list-keys.at = i;
+                                    root.pointed(i);
+                                }
+                            }
                             clicked => { list-keys.choose(i); }
                         }
                     }
                 }
             }
+    }
+}
+
+// An open menu, over the whole window: a press beside it closes it.
+export component MenuLayer inherits Rectangle {
+    in property <string> title;
+    in property <[MenuEntry]> entries;
+    // What the entry that leads to another menu opens beside it.
+    in property <[MenuEntry]> more-entries;
+    in property <Point> at;
+    // Menus of the bar have a larger text.
+    in property <length> font-size: Theme.font;
+    // It comes in from a little above, and fades out where it is. Then it takes nothing any more.
+    in property <bool> is-open;
+    in property <float> here;
+    callback run(Action);
+    callback closed;
+    // To the menu beside it: 1 or -1.
+    callback turn(int);
+    // The pointer is over the window here, beside the list.
+    callback over(length, length);
+    // The entry whose own menu is open, or -1.
+    property <int> led: -1;
+    function back() {
+        root.led = -1;
+        main.take-focus();
+    }
+    function begin() {
+        root.led = -1;
+        main.at = -1;
+    }
+    changed title => { root.begin(); }
+    changed is-open => {
+        if root.is-open {
+            root.begin();
+            main.take-focus();
+        }
+    }
+    // On its way to the other menu the pointer may cross the entries between.
+    leaving := Timer { interval: 250ms; running: false; triggered => { self.running = false; if main.at != root.led { root.led = -1; } } }
+
+    outside := TouchArea {
+        enabled: root.is-open;
+        pointer-event(event) => { if event.kind == PointerEventKind.down { root.closed(); } }
+        moved => { root.over(self.mouse-x, self.mouse-y); }
+        changed mouse-x => { root.over(self.mouse-x, self.mouse-y); }
+        scroll-event(event) => { return accept; }
+    }
+    main := MenuList {
+        x: max(4px, min(root.at.x, root.width - self.width - 4px));
+        y: max(4px, min(root.at.y, root.height - self.height - 4px)) - (root.is-open ? (1 - root.here) * 6px : 0px);
+        opacity: root.here;
+        width: min(self.own-width, root.width - 8px);
+        title: root.title;
+        entries: root.entries;
+        font-size: root.font-size;
+        is-open: root.is-open;
+        first: true;
+        led: root.led;
+        run(action) => { root.run(action); }
+        closed => { root.closed(); }
+        turn(by) => { root.turn(by); }
+        pointed(i) => {
+            self.take-focus();
+            if root.entries[i].opens && root.entries[i].enabled {
+                leaving.running = false;
+                if root.led != i { sub.at = -1; }
+                root.led = i;
+            } else if root.led >= 0 {
+                leaving.running = true;
+            }
+        }
+        moved-to(i) => { root.led = -1; }
+        lead(i) => {
+            root.led = i;
+            sub.at = 0;
+            sub.take-focus();
+        }
+    }
+    beside := Presence { open: root.is-open && root.led >= 0; }
+    sub := MenuList {
+        property <length> right: main.x + main.width - 3px;
+        x: self.right + self.width <= root.width - 4px ? self.right : max(4px, main.x - self.width + 3px);
+        y: max(4px, min(main.y + main.led-y - 5px, root.height - self.height - 4px));
+        visible: beside.seen;
+        opacity: beside.here * root.here;
+        width: min(self.own-width, root.width - 8px);
+        title: root.led >= 0 ? root.entries[root.led].text : "";
+        entries: root.more-entries;
+        font-size: root.font-size;
+        is-open: beside.open;
+        run(action) => { root.run(action); }
+        closed => { root.back(); }
+        turn(by) => { if by < 0 { root.back(); } else { root.turn(by); } }
+        pointed(i) => {
+            leaving.running = false;
+            main.at = root.led;
+            self.take-focus();
         }
     }
 }
@@ -1258,6 +1362,8 @@ export component PartTab inherits Rectangle {
     in property <string> count;
     in property <bool> selected;
     callback chosen;
+    // It has the keyboard now.
+    callback focused;
     // On a page of its own, and not in a panel.
     in property <bool> page;
     height: root.page ? 27px : 34px;
@@ -1277,7 +1383,12 @@ export component PartTab inherits Rectangle {
             }
             return reject;
         }
-        changed has-focus => { if self.has-focus { Focus.tell(root.absolute-position, root.height); } }
+        changed has-focus => {
+            if self.has-focus {
+                Focus.tell(root.absolute-position, root.height);
+                root.focused();
+            }
+        }
     }
     row := HorizontalLayout {
         spacing: 3px;
@@ -1298,6 +1409,6 @@ export component PartTab inherits Rectangle {
         }
     }
     Underline { y: parent.height - 2px; on: root.selected; ink: root.page ? Theme.accent : Theme.underline; }
-    if keys.has-focus && Focus.ring : Rectangle { x: -4px; y: 2px; width: parent.width + 8px; height: parent.height - 6px; border-radius: 5px; border-width: 2px; border-color: Theme.focus; }
+    if keys.has-focus && Focus.ring : Rectangle { x: -4px; y: 2px; width: parent.width + 8px; height: parent.height - 6px; border-radius: 5px; border-width: Theme.ring; border-color: Theme.focus; }
     touch := TouchArea { mouse-cursor: pointer; clicked => { root.chosen(); } }
 }

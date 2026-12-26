@@ -1,139 +1,137 @@
-# Đối chiếu luật xác thực XML với Java CLI v2.4.9
+# Validation rules compared with the Java CLI v2.4.9
 
-Ngày kiểm tra 24/12/2026. **Rust khớp Java CLI trên cả 292 ca XML** về kết luận, tuyến nhận dạng, phiên bản, tập mã lỗi và cảnh báo theo tầng và mức. Trong đó, Java bác 220 ca và chấp nhận 72 ca. **Không còn ca Rust cho qua khi Java bác** trong tập này. Đối chiếu riêng 22 ca phong bì SBDH cũng khớp kết luận và mã từng bước. Một bước trung gian khác trạng thái khi có hai hóa đơn trong cùng phong bì.
+Checked on 24 December 2026. **Rust agrees with the Java CLI on all 292 XML cases** in the verdict, the detected route, the version, and the set of error and warning codes by layer and severity. Java refuses 220 of them and accepts 72. In this set, **there is no case left that Rust accepts and Java refuses**. A separate comparison of 22 SBDH envelopes also agrees in the verdict and in the codes of each step. One intermediate step has a different state when an envelope holds two invoices.
 
-| Phép so với Java CLI | Số ca | Rust cho qua sai | Rust bác sai | Cùng kết luận nhưng khác mã, mức hoặc tuyến |
+| Comparison with the Java CLI | Cases | Wrongly accepted by Rust | Wrongly refused by Rust | Same verdict, but another code, severity or route |
 |---|---:|---:|---:|---:|
-| Trước khi sửa | 159 | 7 | 0 | 4 |
-| Chạy lại 159 ca ban đầu | 159 | 0 | 0 | 0 |
-| Ca XML bổ sung | 103 | 0 | 0 | 0 |
-| Ca về khai báo XML (thêm sau RC1) | 30 | 0 | 0 | 0 |
-| Chạy trực tiếp các bộ luật SBDH | 22 | 0 | 0 | 0 |
+| Before the fixes | 159 | 7 | 0 | 4 |
+| The first 159 cases again | 159 | 0 | 0 | 0 |
+| Further XML cases | 103 | 0 | 0 | 0 |
+| Cases about the XML declaration (added after RC1) | 30 | 0 | 0 | 0 |
+| SBDH rule sets run directly | 22 | 0 | 0 | 0 |
 
-Các ca XML gồm 213 nội dung khác nhau theo SHA-256. Một nội dung có thể được thử với nhiều hồ sơ, ngày hoặc phiên bản. Tập thử được chọn để tìm sai lệch. Các số liệu không ước lượng tần suất lỗi trong thực tế.
+The XML cases hold 213 different contents by SHA-256. One content may be tried with several profiles, dates or versions. The set was chosen to find differences. The figures do not estimate how often errors occur in practice.
 
-## Chuẩn và cách kiểm tra
+## The reference and the method
 
-- Chuẩn là `facturx-cli/target/fakt-utils-cli-2.4.9.jar` của `C:\AI\Fakt-utils-release`, tag `v2.4.9`, commit `d310e65ba977e7f18c661b307ba96bad9d04410c`. Rust được kiểm tra trong thư mục hiện tại, trên nhánh `slint-views`, gồm cả các thay đổi chưa commit. Báo cáo ban đầu dùng commit `11a4fd169a50bc6880a5d9f73fec9b12261939a6`.
-- [Bộ thử Rust](crates/fakt-core/tests/rule_parity_java.rs) và [các biến thể bổ sung](tools/rule-parity/extra.rs) tạo đầu vào. [Probe.java](tools/rule-parity/Probe.java) chạy trên JDK 25, gọi `FacturxService.validateXml` của Java để tạo [java.tsv](tools/rule-parity/java.tsv). Rust chạy `fakt_core::validate_xml`. Kỳ vọng lấy từ Java. Cả hai bên nhận cùng byte XML, hồ sơ, ngày tham chiếu và yêu cầu phiên bản.
-- So từng ca theo việc có lỗi chặn, VESID, phiên bản thực dùng, mặc định khi khác bản đã chọn, các tuyến France CTC và tập `tầng:mức:mã`. Tính cả `RULES-NOT-RUN`. Lỗi kỹ thuật cũng chặn nhưng không được thay thế phát hiện nghiệp vụ. Không so thứ tự, số lần lặp cùng mã, văn bản tiếng Anh, vị trí hoặc toàn bộ INFO.
-- [desktop.tsv](tools/rule-parity/desktop.tsv) và [differences.tsv](tools/rule-parity/differences.tsv) vẫn ghi kết quả desktop để kiểm toán. Desktop thiếu phiên bản ở `en-retired-clean`, `en-retired-endpoint`, `en-retired`, `fx-retired`, `fr-old` nên trả `RULE-SET-VERSION-UNAVAILABLE`. Chỉ `en-retired-clean` đổi kết luận. Rust tiếp tục chạy các phiên bản cũ giống CLI. Không lấy các khác biệt đóng gói này làm điều kiện bác Rust.
+- The reference is `facturx-cli/target/fakt-utils-cli-2.4.9.jar` of `C:\AI\Fakt-utils-release`, tag `v2.4.9`, commit `d310e65ba977e7f18c661b307ba96bad9d04410c`. Rust was checked in the working tree of the branch `slint-views`, including changes not yet committed. The first report used commit `11a4fd169a50bc6880a5d9f73fec9b12261939a6`.
+- [The Rust tests](crates/fakt-core/tests/rule_parity_java.rs) and [the further variants](tools/rule-parity/extra.rs) make the inputs. [Probe.java](tools/rule-parity/Probe.java) runs on JDK 25 and calls Java's `FacturxService.validateXml` to make [java.tsv](tools/rule-parity/java.tsv). Rust runs `fakt_core::validate_xml`. The expected results come from Java. Both sides get the same XML bytes, profile, reference date and requested version.
+- Each case is compared by whether there are blocking errors, the VESID, the version used, the default when it differs from the chosen version, the France CTC routes, and the set of `layer:severity:code`. `RULES-NOT-RUN` counts too. Technical errors also block, but do not stand in for business findings. The order, repetitions of a code, the English texts, the positions and the full INFO list are not compared.
+- [desktop.tsv](tools/rule-parity/desktop.tsv) and [differences.tsv](tools/rule-parity/differences.tsv) still record what the Java desktop app says, for auditing. It lacks versions in `en-retired-clean`, `en-retired-endpoint`, `en-retired`, `fx-retired` and `fr-old`, and so answers `RULE-SET-VERSION-UNAVAILABLE`. Only `en-retired-clean` changes its verdict. Rust goes on running the old versions, as the CLI does. These differences come from packaging and are no reason for Rust to refuse.
+- [Parsing.java](tools/rule-parity/Parsing.java) records what Java's XML parser accepts and refuses: 556 small documents in [parsing.tsv](tools/rule-parity/parsing.tsv) and 1,024 names of encodings in [encodings.tsv](tools/rule-parity/encodings.tsv). [xml_parity.rs](crates/fakt-core/tests/xml_parity.rs) holds Rust to them. 11 documents differ on purpose and are listed with their reasons in the test. In no case does Rust accept what Java refuses.
 
-- [Parsing.java](tools/rule-parity/Parsing.java) ghi lại những gì bộ đọc XML của Java nhận và từ chối: 556 tài liệu nhỏ trong [parsing.tsv](tools/rule-parity/parsing.tsv) và 1.024 tên bảng mã trong [encodings.tsv](tools/rule-parity/encodings.tsv). [xml_parity.rs](crates/fakt-core/tests/xml_parity.rs) giữ Rust theo đó. 11 tài liệu khác có chủ ý, liệt kê kèm lý do trong bài thử. Không ca nào Rust nhận khi Java từ chối.
+## Errors that were fixed
 
-## Những lỗi đã sửa
-
-| Nhóm | Kết quả đã kiểm chứng |
+| Group | Verified result |
 |---|---|
-| Giá vượt biên | `precision` và `price-below` đều báo `PEPPOL-EN16931-R120`. Giá đúng biên 100,02 vẫn hợp lệ, kể cả khi có nhiều số 0 cuối. `quantity-edge` kiểm tra phần lẻ rất nhỏ ở số lượng. |
-| Số lớn | `bis-huge` báo lỗi R120. `xr-huge` giữ lỗi `BR-DE-8`, `BR-DE-9` và cảnh báo `BR-DE-TMP-32`, R120. Không còn `PHIVE-ERROR` thay các phát hiện này. Đã thử thêm số 85 chữ số trong giá, lượng, tiền dòng, thuế và tổng tiền UBL, CII. |
-| Nhận dạng | `profile-nbsp`, `profile-em`, `profile-narrow` bị bác với `VESID-NOT-DETERMINED`. Dấu cách ASCII và tab vẫn được bỏ ở biên. |
-| Cảnh báo | `iban-nbsp`, `iban-em`, `iban-narrow` có thêm `DE-R-019` đúng mức WARNING. Khoảng trắng XML trong IBAN không gây cảnh báo này. |
-| Thuộc tính XSI | Trên phần tử không cho phép nil, cả `true`, `1`, `false`, `0` và giá trị sai đều bị bác. Thuộc tính XSI lạ, kiểu không liên quan, kiểu cha, tiền tố chưa khai báo và URI có mã phần trăm sai đều bị bác với `XSD` và `RULES-NOT-RUN`. Đúng kiểu có dấu cách vẫn qua. Java chấp nhận `schemaLocation` chỉ có một URI trong ca `location-odd`. |
-| Ngày và phiên bản | `peppol-post` dùng 2026.5 giống Java dù đặt ngày tham chiếu 22/02/2027. Factur-X và ZUGFeRD chuyển phiên bản theo ngày tham chiếu 04/01/2027. Kiểm tra cả ngày không tồn tại, ngày viết thiếu số 0, năm nhuận và chọn bản tường minh. |
+| Prices beyond the limit | `precision` and `price-below` both report `PEPPOL-EN16931-R120`. A price exactly at the limit of 100.02 stays valid, also with many trailing zeros. `quantity-edge` checks a very small fraction in the quantity. |
+| Large numbers | `bis-huge` reports R120. `xr-huge` keeps the errors `BR-DE-8` and `BR-DE-9` and the warnings `BR-DE-TMP-32` and R120. `PHIVE-ERROR` no longer takes their place. Numbers of 85 digits were also tried in prices, quantities, line amounts, taxes and totals of UBL and CII. |
+| Detection | `profile-nbsp`, `profile-em` and `profile-narrow` are refused with `VESID-NOT-DETERMINED`. ASCII spaces and tabs at the ends are still dropped. |
+| Warnings | `iban-nbsp`, `iban-em` and `iban-narrow` now have `DE-R-019` with severity WARNING. XML white space in an IBAN does not cause this warning. |
+| XSI attributes | On an element that may not be nil, `true`, `1`, `false`, `0` and wrong values are all refused. Unknown XSI attributes, unrelated types, parent types, undeclared prefixes and URIs with a wrong percent code are refused with `XSD` and `RULES-NOT-RUN`. The right type with spaces around it still passes. Java accepts a `schemaLocation` with a single URI in the case `location-odd`. |
+| Dates and versions | `peppol-post` uses 2026.5 as Java does, although the reference date is 22 February 2027. Factur-X and ZUGFeRD change their version by the reference date of 4 January 2027. Dates that do not exist, dates without leading zeros, leap years and an explicit version were checked too. |
 
-**Số học.** [XPath](crates/fakt-xpath/src/decimal.rs) dùng số nguyên độ dài tùy ý và số chữ số thập phân. Phân tích hằng, ép kiểu, cộng, trừ, nhân, so sánh và làm tròn không còn phụ thuộc giới hạn của `rust_decimal` hoặc `i128`. Phép chia thập phân theo `Calculator.internalDecimalDivide` của Saxon 13 trong JAR, giữ ít nhất 18 chữ số sau dấu thập phân, làm tròn HALF_DOWN. [XSD](crates/fakt-xsd/src/datatypes.rs) so giới hạn và giá trị liệt kê dạng thập phân theo chữ số, tránh mất phần lẻ khi qua `f64`.
+**Arithmetic.** [XPath](crates/fakt-xpath/src/decimal.rs) uses integers of any length and a number of decimal places. Reading literals, casting, adding, subtracting, multiplying, comparing and rounding no longer depend on the limits of `rust_decimal` or `i128`. Decimal division follows `Calculator.internalDecimalDivide` of the Saxon 13 in the JAR: at least 18 digits after the decimal point, rounded HALF_DOWN. [XSD](crates/fakt-xsd/src/datatypes.rs) compares decimal limits and enumerated values by their digits, so no fraction is lost on the way through `f64`.
 
-**Khoảng trắng và XSD.** DDD áp dụng quy tắc `String.trim()` của Java. Các đường dùng `String.strip()` như Flux và ngày tham chiếu phân biệt khoảng trắng không ngắt dòng. Các phép ép kiểu XPath, tách từ, biểu thức chính quy `\s` và `\S` trong XPath/XSD dùng bốn ký tự trắng XML. Hai ca `content-em`, `content-narrow` bị bác khi chèn khoảng trắng Unicode vào nội dung chỉ cho phép phần tử. [Bộ xác thực](crates/fakt-xsd/src/validate.rs) kiểm tra kiểu khai báo, quan hệ dẫn xuất, kiểu trừu tượng, thuộc tính bắt buộc cả khi nil, và nội dung phần tử. [Bài thử XSD](crates/fakt-xsd/tests/instance.rs) kiểm tra cả nhánh được phép.
+**White space and XSD.** DDD follows Java's `String.trim()`. The paths that use `String.strip()`, such as Flux and the reference date, tell non-breaking spaces apart. Casts and tokenizing in XPath and the regular expressions `\s` and `\S` in XPath and XSD use the four white space characters of XML. The two cases `content-em` and `content-narrow` are refused for Unicode white space in content that may only hold elements. [The validator](crates/fakt-xsd/src/validate.rs) checks the declared type, derivation, abstract types, required attributes even when nil, and the content of elements. [The XSD tests](crates/fakt-xsd/tests/instance.rs) also check the branches that are allowed.
 
-**Chọn luật.** [registry.rs](crates/fakt-core/src/registry.rs) dùng ngày địa phương cho tuyến chọn theo ngày, hoặc `FAKT_UTILS_REFERENCE_DATE` tương ứng `peppolutils.referenceDate` bên Java. Ngày sai quay về hôm nay. Bản mới nhất đã có hiệu lực được chọn, hoặc bản cũ nhất nếu chưa bản nào bắt đầu. Riêng `latest-active`, PHIVE tra theo thời điểm thực trước khi ứng dụng xét bí danh. Mốc Peppol đăng ký lúc 00:00 UTC. Ngày tham chiếu không thay đồng hồ này. `latest` của EN chọn 1.3.17. XRechnung 3.0 ánh xạ sang 3.0.2 và có thể ghi đè mức phát hiện, như `BR-CL-23` trong `xr-unit`.
+**Choosing the rules.** [registry.rs](crates/fakt-core/src/registry.rs) uses the local date where the choice goes by date, or `FAKT_UTILS_REFERENCE_DATE`, the counterpart of `peppolutils.referenceDate` in Java. A wrong date falls back to today. The newest version in force is chosen, or the oldest if none has started. For `latest-active` alone, PHIVE looks at the real time before the app considers aliases. Peppol's dates are registered at 00:00 UTC. The reference date does not replace this clock. `latest` of EN chooses 1.3.17. XRechnung 3.0 maps to 3.0.2 and may override the severity of findings, such as `BR-CL-23` in `xr-unit`.
 
-**Lỗi thực thi.** [Điều kiện và lựa chọn phần XML](port-java-to-rust/helger-phive/src/ves.rs) truyền lỗi phân tích, đánh giá XPath và chuyển sang boolean lên trên. Chỉ điều kiện thực sự sai mới cho kết quả không áp dụng. [Mẫu Schematron](port-java-to-rust/helger-phive/src/schematron.rs) truyền lỗi cả khi xét từng bước lẫn khi tính tập nút, không lưu lỗi thành tập rỗng. Đường xác thực dùng kết quả có thể báo lỗi của DDD. Lỗi DDD hoặc PHIVE chặn xác thực. Hủy theo yêu cầu vẫn dừng mà không tạo kết luận. [Bài thử gốc](crates/fakt-core/tests/rule_parity_engine.rs) và [bài thử bổ sung](port-java-to-rust/helger-phive/tests/engine_errors.rs) chủ động gây lỗi. Các thử nghiệm này không khẳng định từng lỗi đã xảy ra trên hóa đơn thực.
+**Errors while running.** [Conditions and the selection of a part of the XML](port-java-to-rust/helger-phive/src/ves.rs) pass on errors of parsing, of evaluating XPath and of converting to boolean. Only a condition that is really false makes a step not applicable. [Schematron patterns](port-java-to-rust/helger-phive/src/schematron.rs) pass on errors both step by step and when they compute node sets, and never keep an error as an empty set. Validation uses the DDD result that can report errors. An error in DDD or PHIVE blocks the validation. Cancelling on request still stops without a verdict. [The original tests](crates/fakt-core/tests/rule_parity_engine.rs) and [the further tests](port-java-to-rust/helger-phive/tests/engine_errors.rs) cause such errors on purpose. They do not claim that each of them has occurred with a real invoice.
 
-## SBDH và nạp chương trình
+## SBDH and loading the programs
 
-- Nạp được **314/314** điểm vào, gồm 67 XSD và 247 XSLT. `BusinessScope.xsd` tham chiếu `ScopeAttributes` trước khai báo. Rust giữ tham chiếu nhóm đến khi đọc xong các tài liệu, rồi kiểm tra nhóm thiếu và chu trình.
-- **881/881** bước trong 365 VES trùng các trường đã đối chiếu, gồm 375 XSD và 506 XSLT. Trước khi sửa có 42 bước mất lựa chọn một phần tài liệu. [DumpRegistry.java](port-java-to-rust/helger-phive-rules/tools/DumpRegistry.java) và [rules_pack.rs](xtask/src/rules_pack.rs) giữ XPath và namespace dùng trong lựa chọn. Cả 42 bước yêu cầu đúng một phần tử, gồm 20 XSD và 22 XSLT. Bước kiểm tra toàn phong bì vẫn thấy cả header và nội dung. Các bước riêng dùng cây con có namespace kế thừa.
-- [envelopes.tsv](tools/rule-parity/envelopes.tsv) do JAR CLI chạy trực tiếp qua `ValidationExecutionManager.executeValidation`. Rust gọi `helger_phive::execute` với cùng VES. 22 lượt chạy trên 12 nội dung, đủ 10 VES SBDH, gồm Invoice, CreditNote, tự lập hóa đơn và Singapore. 21 lượt bị bác, một lượt hợp lệ. Đã quan sát 17 mã riêng biệt, gồm `BR-CO-16` và các luật GST Singapore. Khi người gửi và người nhận không khớp, Java báo `BR-SBDH-1`, `BR-SBDH-2` với hóa đơn thông thường và `BR-SBDH-3`, `BR-SBDH-4` với hóa đơn tự lập. Hàm XSLT trả giá trị bằng `xsl:value-of` nay có thể chuyển nút văn bản sang kiểu boolean như trong `u:slack`.
-- **Còn khác trạng thái trung gian** ở `double-body`. Java ghi VALID ở bước kiểm tra toàn phong bì. Rust ghi SKIPPED vì hai payload làm tham số nhận một giá trị trở nên mơ hồ. Cả hai cùng bác tại XSD của payload do số phần tử khác một và bỏ các bước sau. Chưa chứng minh tuyến DDD thông thường tự chọn các VES này.
+- **314 of 314** entry points load: 67 XSD and 247 XSLT. `BusinessScope.xsd` refers to `ScopeAttributes` before its declaration. Rust keeps group references until all documents are read, then checks for missing groups and cycles.
+- **881 of 881** steps in 365 VES agree in the compared fields: 375 XSD and 506 XSLT. Before the fix, 42 steps lost their selection of a part of the document. [DumpRegistry.java](port-java-to-rust/helger-phive-rules/tools/DumpRegistry.java) and [rules_pack.rs](xtask/src/rules_pack.rs) keep the XPath and the namespaces of the selection. All 42 steps, 20 XSD and 22 XSLT, require exactly one element. The step that checks the whole envelope still sees the header and the content. The others use the subtree with its inherited namespaces.
+- [envelopes.tsv](tools/rule-parity/envelopes.tsv) comes from the CLI JAR directly, through `ValidationExecutionManager.executeValidation`. Rust calls `helger_phive::execute` with the same VES. There are 22 runs on 12 contents that cover all 10 SBDH VES: Invoice, CreditNote, self-billing and Singapore. 21 runs are refused and one is valid. 17 different codes were seen, among them `BR-CO-16` and the GST rules of Singapore. When the sender and the receiver do not match, Java reports `BR-SBDH-1` and `BR-SBDH-2` for a usual invoice and `BR-SBDH-3` and `BR-SBDH-4` for self-billing. An XSLT function that returns its value with `xsl:value-of` can now turn a text node into a boolean, as in `u:slack`.
+- **One intermediate state still differs**, in `double-body`. Java records VALID for the step that checks the whole envelope. Rust records SKIPPED, because two payloads make a parameter that takes one value ambiguous. Both refuse at the XSD of the payload, since the number of elements is not one, and skip the later steps. It has not been shown that the usual DDD route chooses these VES by itself.
 
-## Độ phủ theo chiều phát hiện vi phạm
+## Coverage by violations found
 
-[coverage.tsv](tools/rule-parity/coverage.tsv) ghi cả 365 VES. Đường `validateXml` chọn 30 VES, trong đó 22 VES phát sinh mã lỗi nghiệp vụ. Tính riêng 10 VES chạy trực tiếp ở trên, còn 325 VES chưa được chạy trên tài liệu. Các số trong bảng dưới chỉ tính đường `validateXml`.
+[coverage.tsv](tools/rule-parity/coverage.tsv) lists all 365 VES. `validateXml` chooses 30 of them, and 22 of those gave business error codes. The 10 VES run directly above are counted apart, which leaves 325 VES that have not been run on a document. The figures below count `validateXml` only.
 
-| Thước đo | 159 ca ban đầu | 262 ca hiện tại |
+| Measure | First 159 cases | 262 cases |
 |---|---:|---:|
-| Mã lỗi Java phân biệt trên tất cả VES | 129 | 182 |
-| Mã cảnh báo Java phân biệt | 8 | 11 |
-| Cặp VES và mã lỗi | 394 | 492 |
-| Cặp VES và mã cảnh báo | 19 | 23 |
-| Mã lỗi Peppol Invoice 2026.5 | 51 | 101 |
-| Mã lỗi XRechnung UBL Invoice 3.0.2 | 33 | 58 |
-| Mã lỗi EN CII 1.3.17 | 28 | 51 |
+| Different Java error codes over all VES | 129 | 182 |
+| Different Java warning codes | 8 | 11 |
+| Pairs of VES and error code | 394 | 492 |
+| Pairs of VES and warning code | 19 | 23 |
+| Error codes of Peppol Invoice 2026.5 | 51 | 101 |
+| Error codes of XRechnung UBL Invoice 3.0.2 | 33 | 58 |
+| Error codes of EN CII 1.3.17 | 28 | 51 |
 
-Rust đã phát hiện đủ 492 cặp lỗi và 23 cặp cảnh báo cùng mức. Các ca mới thay đổi loại thuế, giá, đơn vị, tiền tệ, chiết khấu, phụ phí, thông tin thanh toán và quốc gia. Ví dụ `local-DK` kích hoạt `DK-R-014`, `local-NL` kích hoạt `NL-R-003`, `NL-R-004`. Mã được gán cho VES theo đường dẫn XSLT của phát hiện Java. Không tính XSD, mã kỹ thuật, `invalid` và `valid`. Số ID tĩnh trong XSLT chỉ để tham khảo vì có luật dùng chung, bị lọc hoặc tạo ID động.
+Rust found all 492 error pairs and 23 warning pairs with the same severity. The newer cases vary the tax category, price, unit, currency, allowances, charges, payment details and country. For example, `local-DK` triggers `DK-R-014`, and `local-NL` triggers `NL-R-003` and `NL-R-004`. A code belongs to a VES by the path of the XSLT in Java's finding. XSD, technical codes, `invalid` and `valid` are not counted. The number of static IDs in the XSLT is only a hint, as rules are shared, filtered or make their IDs as they run.
 
-## Đối chiếu từng tệp và từng bước kiểm tra
+## Every file and every step compared
 
-[files.tsv](tools/rule-parity/files.tsv) liệt kê từng đường dẫn, JAR Maven, SHA-256 và kết quả cho CLI, desktop, Rust sau giải nén và văn bản. `=` nghĩa là trùng SHA-256 của Maven, `-` là thiếu, `= after LF` là trùng sau chuẩn hóa xuống dòng. [versions.tsv](tools/rule-parity/versions.tsv) ghi tọa độ Maven và hash bốn POM. [registry.tsv](tools/rule-parity/registry.tsv) ghi từng phiên bản bộ luật (VES), thứ tự thực thi, ngày bắt đầu, cờ deprecated, dừng khi lỗi, XSD phụ thuộc, XPath điều kiện, namespace và mức ghi đè. Cột cuối ghi trực tiếp dữ liệu Rust nếu khác.
+[files.tsv](tools/rule-parity/files.tsv) lists each path, its Maven JAR, its SHA-256 and the result for the CLI, the desktop app, and Rust after unpacking and as text. `=` means the SHA-256 of Maven, `-` is missing, and `= after LF` is equal once the line ends are normalized. [versions.tsv](tools/rule-parity/versions.tsv) has the Maven coordinates and the hashes of four POMs. [registry.tsv](tools/rule-parity/registry.tsv) has each version of a rule set (VES), the order of its steps, its start date, the deprecated flag, stopping on an error, the XSDs it needs, the XPath of its condition, namespaces and overridden severities. The last column has Rust's own data where it differs.
 
-Công cụ đọc `pom.properties` từ JAR CLI, mở JAR đúng tọa độ dưới `C:\Users\ducle\.m2\repository`, gọi `VesRegistries.create()`, yêu cầu từng provider tạo schema và lấy nguồn từ grammar pool của Xerces. Với XSLT, công cụ lấy đường dẫn do executor trả về và lần theo tham chiếu tĩnh `document()` hoặc `doc()` trong JAR. Không phát hiện `xsl:include/import` trên các stylesheet đã chọn. Công cụ giải nén độc lập 66 khối Zstandard, cắt theo offset và độ dài của `generated.rs`, rồi băm byte. Phương pháp không chứng minh được các URI dựng động bất kỳ.
+The tool reads `pom.properties` from the CLI JAR, opens the JAR of the same coordinates in the local Maven repository, calls `VesRegistries.create()`, asks each provider for its schema and takes the sources from the grammar pool of Xerces. For XSLT it takes the path that the executor returns and follows static references by `document()` or `doc()` within the JAR. It found no `xsl:include` or `xsl:import` in the chosen stylesheets. It unpacks the 66 Zstandard blocks on its own, cuts them by the offsets and lengths of `generated.rs`, and hashes the bytes. The method cannot prove anything about URIs that are built at run time.
 
-| Tài nguyên được chọn | Maven và CLI | Rust trùng từng byte | Có trong desktop và trùng | Thiếu ở desktop |
+| Chosen resource | Maven and CLI | Rust, equal byte for byte | In the desktop app, and equal | Missing in the desktop app |
 |---|---:|---:|---:|---:|
-| XSD kể cả import và include | 262 | 262 | 158 | 104 |
-| XSLT Schematron đã biên dịch | 247 | 247 | 170 | 77 |
-| XML bảng mã | 45 | 45 | 17 | 28 |
-| Nguồn .sch chạy trực tiếp | 0 | 0 | 0 | 0 |
-| **Tổng** | **554** | **554** | **345** | **209** |
+| XSD with imports and includes | 262 | 262 | 158 | 104 |
+| Compiled Schematron XSLT | 247 | 247 | 170 | 77 |
+| XML code lists | 45 | 45 | 17 | 28 |
+| .sch sources run directly | 0 | 0 | 0 | 0 |
+| **Total** | **554** | **554** | **345** | **209** |
 
-Không có tệp luật VES chỉ ở Rust, thiếu ở Rust hay khác nội dung so với CLI. Cả 345 tệp desktop giữ lại đều trùng Rust. Có 234/365 VES đủ tài nguyên chính theo phép thử của desktop. 131 VES còn lại thiếu ít nhất một tài nguyên chính. Không suy ra từ đó rằng tất cả 234 VES đều chạy thành công.
+No VES rule file is only in Rust, missing in Rust or different from the CLI's. All 345 files that the desktop app keeps equal Rust's. 234 of 365 VES have all their main resources by the desktop app's own test. The other 131 lack at least one. This does not mean that all 234 run successfully.
 
-- Năm JAR `phive-rules-*` cùng phiên bản **5.1.4** đóng góp lần lượt `zugferd` 252, `france` 90, `peppol` 83, `en16931` 50 và `xrechnung` 29 tệp. Phần còn lại gồm `ph-cii-d16b` và `ph-cii-d22b` 4.1.4 (4 và 8), `ph-ubl21` và `ph-ubl23` 10.3.0 (16 và 12), `ph-sbdh` 6.1.0 (6), cùng bốn JAR `ph-xsds-*` 4.1.2 cho CCTS, XAdES 1.3.2, XAdES 1.4.1 và XMLDSig (mỗi JAR một tệp).
-- Java dùng phive 13.0.3, phive-rules-shared 2.0.0, ph-schematron 11.2.2 và Saxon-HE 13.1. 506 bước nghiệp vụ trỏ tới XSLT. Hai tệp `iso-schematron-2006.sch` và `iso-schematron-2016.sch` nằm trong `ph-schematron-api`, không phải luật hóa đơn được đăng ký. Nhóm `outside VES` liệt kê chúng cùng 110 XSD và một XSLT EDIFACT của các gói luật nằm ngoài tập sử dụng. Không tính stylesheet ẩn danh hóa hay trình bày.
-- Hai XML nhận dạng `ddd/syntaxes.xml`, `ddd/value-providers.xml` của DDD 1.0.0 trùng sau đổi CRLF về LF. Bốn XSD rời của `helger-peppol/src/smp/client.rs:240–243` cũng trùng sau chuẩn hóa, dùng cho trả lời SMP. Chúng được ghi riêng trong nhóm `SMP` và không tính vào 554. Git ghi LF trong index và CRLF tại thư mục làm việc.
-- `xtask/src/rules_pack.rs` tái tạo bảng Rust từ metadata, suy ra phụ thuộc XSD, trích mức và điều kiện, đóng gói nguyên byte. `helger-phive-rules/src/lib.rs` bỏ BOM và có thể thay byte UTF-8 lỗi. Không thấy thay đổi hash văn bản trên 554 tệp này.
+- Five `phive-rules-*` JARs of the same version **5.1.4** contribute: `zugferd` 252 files, `france` 90, `peppol` 83, `en16931` 50 and `xrechnung` 29. The rest are `ph-cii-d16b` and `ph-cii-d22b` 4.1.4 (4 and 8), `ph-ubl21` and `ph-ubl23` 10.3.0 (16 and 12), `ph-sbdh` 6.1.0 (6), and four `ph-xsds-*` JARs 4.1.2 for CCTS, XAdES 1.3.2, XAdES 1.4.1 and XMLDSig (one file each).
+- Java uses phive 13.0.3, phive-rules-shared 2.0.0, ph-schematron 11.2.2 and Saxon-HE 13.1. 506 business steps point to XSLT. The two files `iso-schematron-2006.sch` and `iso-schematron-2016.sch` are in `ph-schematron-api` and are not registered invoice rules. The group `outside VES` lists them together with 110 XSDs and one EDIFACT XSLT of the rule packages that are not used. Stylesheets for anonymizing or for display are not counted.
+- The two XML files for detection of DDD 1.0.0, `ddd/syntaxes.xml` and `ddd/value-providers.xml`, are equal once CRLF becomes LF. So are the four separate XSDs of `helger-peppol/src/smp/client.rs:240–243`, which are for SMP answers. They are listed apart in the group `SMP` and are not among the 554. Git keeps LF in the index and CRLF in the working tree.
+- `xtask/src/rules_pack.rs` makes the Rust tables again from the metadata, works out which XSDs are needed, takes over severities and conditions, and packs the bytes unchanged. `helger-phive-rules/src/lib.rs` drops the BOM and may replace wrong UTF-8 bytes. No text hash of these 554 files changed.
 
-### Phiên bản mới sẽ được phát hiện thế nào
+### How a new version is noticed
 
-`node tools/upstream/upstream.mjs status` báo thư viện nào có bản mới. [docs/UPSTREAM.md](docs/UPSTREAM.md) ghi các bước lấy bản đó và so lại với Java.
+`node tools/upstream/upstream.mjs status` names the libraries with a newer version. [docs/UPSTREAM.md](docs/UPSTREAM.md) has the steps to take it over and compare with Java again.
 
-## So thêm ngày 25/12/2026
+## Further comparisons on 25 December 2026
 
-| Phép so với Java | Số ca | Khác kết luận |
+| Comparison with Java | Cases | Different verdicts |
 |---|---:|---:|
-| Hóa đơn thật bị sửa hỏng theo mọi cách ([mutations.mjs](tools/rule-parity/mutations.mjs)) | 33.522 | 0 |
-| Hóa đơn thật bị sửa hỏng, chuyển đổi UBL ↔ CII | 22.784 | 0 |
-| Gói hóa đơn thử (1.783 XML, 133 PDF) | 1.916 | 0 |
-| PDF: kết luận xác thực của cả app | 3.202 | 0 |
-| PDF của bộ mẫu veraPDF, đọc như 3a, 3b, 3u, 4f và như chúng tự khai | 2.906 | 0 |
-| PDF có XMP sinh ngẫu nhiên | 1.061 | 0 |
-| Lưu hóa đơn đã sửa vào PDF: lưu hay từ chối | 296 | 0 |
-| Tra cứu Peppol trên mạng thật | 8 | 0 |
+| Invoices damaged in every way ([mutations.mjs](tools/rule-parity/mutations.mjs)) | 33,522 | 0 |
+| Damaged invoices, converted UBL ↔ CII | 22,784 | 0 |
+| The pack of test invoices (1,783 XML, 133 PDF) | 1,916 | 0 |
+| PDF: the verdict of the whole app | 3,202 | 0 |
+| PDFs of the veraPDF corpus, read as 3a, 3b, 3u, 4f and as what they claim to be | 2,906 | 0 |
+| PDFs with randomly made XMP | 1,061 | 0 |
+| Saving an edited invoice into a PDF: saved or refused | 296 | 0 |
+| Peppol lookups on the real network | 8 | 0 |
 
-Java cũng xác thực lại các PDF mà Rust đã lưu và chấp nhận tất cả.
+Java also validated the PDFs that Rust had saved and accepted all of them.
 
-## Khác biệt có chủ ý hoặc đã biết
+## Differences that are intended or known
 
-Trong 33.522 ca trên có một số ca mà chính bộ luật Java dừng giữa chừng vì lỗi. Rust gọi đúng tên luật bị vi phạm, và cả hai đều bác. Công cụ xếp riêng chúng là `java gave up`.
+In some of the 33,522 cases above, Java's own rule set stops halfway with an error. Rust names the rule that is violated, and both refuse. The tool lists them apart as `java gave up`.
 
-Không mục nào dưới đây làm Rust chấp nhận thứ Java từ chối.
+None of the following makes Rust accept what Java refuses.
 
-- **Ngày trống khi chuyển đổi.** JAXB bên Java bỏ luôn phần còn lại của nhóm chứa ngày trống. Rust chỉ bỏ ngày đó.
-- **PDF mã hóa.** Rust chỉ báo `VERAPDF-6.1.3-2`. Java giải mã rồi báo thêm lỗi khác, hoặc báo `VERAPDF-FLAVOUR`. Cả hai đều bác.
-- **XMP có phần tử tên `xml:…`** bị Rust bác.
-- **Biểu thức XPath lạ** mà JDK nhận, như `a:b:c`, không được Rust coi là XPath.
-- **Hóa đơn EHF cũ của Na Uy** không được Rust nhận dạng. Java chạy nhầm bộ luật Pháp trên chúng. Cả hai đều bác.
-- **Thứ tự phát hiện** của cùng một đối tượng PDF trong Java phụ thuộc mã băm ngẫu nhiên, nên không so.
-- **Mạng Peppol.** Rust từ chối chữ ký hoặc chứng thư dùng CRL gián tiếp, CRL ký bằng khóa khác, SHA-3, DSA, P-521 và ECDSA-SHA224. Java có thể nhận.
-- **Bản PDF hiển thị** ghi số và ngày theo ngôn ngữ của app. Java luôn dùng kiểu Anh.
+- **An empty date in a conversion.** JAXB in Java drops the rest of the group that holds the empty date. Rust drops only the date.
+- **Encrypted PDFs.** Rust reports only `VERAPDF-6.1.3-2`. Java decrypts and reports more errors, or reports `VERAPDF-FLAVOUR`. Both refuse.
+- **XMP with an element named `xml:…`** is refused by Rust.
+- **Odd XPath expressions** that the JDK accepts, such as `a:b:c`, are not XPath to Rust.
+- **Old Norwegian EHF invoices** are not detected by Rust. Java runs the French rules on them by mistake. Both refuse.
+- **The order of findings** about the same PDF object depends on random hash codes in Java, so it is not compared.
+- **The Peppol network.** Rust refuses signatures or certificates that use indirect CRLs, CRLs signed with another key, SHA-3, DSA, P-521 and ECDSA-SHA224. Java may accept them.
+- **The PDF for display** writes numbers and dates in the language of the app. Java always writes them in the English way.
 
-## Điều chưa chứng minh
+## What is not proven
 
-- Không có bằng chứng đồng nhất cho mọi luật, phiên bản, tổ hợp đầu vào hoặc mọi nhánh của một luật. Nạp chương trình thành công chỉ xác nhận khả năng nạp. Các mốc chuyển phiên bản theo đồng hồ thực chưa được quan sát ở mọi múi giờ. Sau ngày chuyển phiên bản, chuẩn đã lưu có thể cần chạy lại bằng đúng JAR CLI.
-- Rust thực hiện một phần XPath, XSLT và XSD. Chưa kiểm chứng đầy đủ quy tắc Unicode, collation, phép trộn với double, ngày thiếu múi giờ, mọi dạng `anyURI`, `gMonth`, `gMonthDay`, `gDay`, nhóm thay thế và biểu thức chính quy XML Schema. Hàm chưa hỗ trợ gây lỗi chặn, không bao giờ làm một luật bị bỏ qua. Chưa kiểm tra chi phí tài nguyên với số dài sát giới hạn tệp.
-- Các phép so ở trên cho thấy hai bên trả lời giống nhau trên những ca đã thử. Chúng không chứng minh điều đó cho mọi tệp.
+- There is no proof of equality for every rule, version, combination of inputs or branch of a rule. Loading a program shows only that it can be loaded. The change of versions by the real clock has not been observed in every time zone. After such a change, the recorded reference may have to be made again with the same CLI JAR.
+- Rust implements a part of XPath, XSLT and XSD. Not fully verified are the Unicode rules, collations, arithmetic mixed with doubles, dates without a time zone, every form of `anyURI`, `gMonth`, `gMonthDay`, `gDay`, substitution groups and the regular expressions of XML Schema. A function that is not supported causes a blocking error and never makes a rule be skipped. The cost of numbers almost as long as the file limit has not been checked.
+- The comparisons above show that both sides answer alike in the cases tried. They do not prove it for every file.
 
-## Chạy lại từ thư mục Rust
+## Running it again
 
-PowerShell, JDK 25, Node 26.13.0 và bộ nhớ đệm Cargo cục bộ. Chạy lần lượt. Công cụ đối chiếu gọi từng JVM riêng, ghi kết quả tạm trong `target/rule-parity`. Có thể xem đường dẫn và thông báo Java trong `messages.tsv` tại đó.
+PowerShell, JDK 25, Node 26.13.0 and a filled local Cargo cache. Run one after the other, from the root of the repository, with the Rust toolchain on the path. The tool starts a JVM of its own for each comparison and writes to `target/rule-parity`. Java's paths and messages are in `messages.tsv` there.
 
 ```powershell
-$bin = 'C:\Users\ducle\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin'
-$env:Path = "$bin;$env:JAVA_HOME\bin;$env:Path"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
 $env:RUST_TEST_THREADS = '1'
 node tools/rule-parity/audit.mjs
 cargo --offline test -j 1 --workspace --exclude fakt-slint
 ```
 
-Bài `export_inputs` dùng để xuất đầu vào theo yêu cầu, được công cụ gọi riêng với `--ignored`. Khi so thường xuyên không thêm `--record`.
+The test `export_inputs` writes the inputs on request; the tool calls it with `--ignored`. Leave out `--record` for a usual comparison.

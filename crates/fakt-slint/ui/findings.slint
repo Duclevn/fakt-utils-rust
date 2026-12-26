@@ -1,4 +1,4 @@
-import { Theme, Icons, Icon } from "theme.slint";
+import { Theme, Icons, Icon, Hairline } from "theme.slint";
 import { ListView, FlatButton, AmberButton, CopyButton, Choice, Link, LightScrollBar, Scroll, Value, Action, Menu } from "controls.slint";
 import { FindingView, FindingCard, MissingTag } from "finding.slint";
 
@@ -44,9 +44,15 @@ component HeadCell inherits Cell {
 // The validation results under the text: a bar with the outcome, and the list.
 export component FindingsDrawer inherits Rectangle {
     in property <CheckState> check;
-    // What it lists fades in.
+    // It slides over what is above it. How much of the list is out, and how far it is on its way to its whole height.
     property <float> here: root.open ? 1 : 0;
-    animate here { duration: Theme.enter; easing: ease-out; }
+    animate here { duration: root.open ? Theme.slide : Theme.enter; easing: ease-out; }
+    property <float> tall: root.maximized ? 1 : 0;
+    animate tall { duration: Theme.slide; easing: ease-out; }
+    property <bool> seen: root.open || root.here > 0;
+    // The room it takes from what is above it. That changes once, when nothing uncovered is seen of it, so that the
+    // text is not laid out anew at every step.
+    out property <length> room: root.bar-height + (!root.open || root.here < 1 ? 0px : root.maximized && root.tall >= 1 ? root.whole-height - root.bar-height : root.usual-list);
     in property <[FindingRow]> findings;
     in property <int> errors;
     in property <int> warnings;
@@ -116,7 +122,8 @@ export component FindingsDrawer inherits Rectangle {
     property <length> bar-height: !root.with-tools ? 31px : root.two-lines ? 61px : 33px;
     property <length> usual-height: root.check == CheckState.failed ? 207px : !root.has-list ? 43px : root.card-shown ? 260px : root.head + min(5, root.findings.length) * root.row-high + root.foot;
     // A card in the list has room for its buttons, however low the window is.
-    property <length> list-height: root.maximized ? root.whole-height - root.bar-height : max(root.card-shown ? min(170px, root.whole-height - root.bar-height - 60px) : 0px, root.shared-height);
+    property <length> list-height: root.usual-list + (root.whole-height - root.bar-height - root.usual-list) * root.tall;
+    property <length> usual-list: max(root.card-shown ? min(170px, root.whole-height - root.bar-height - 60px) : 0px, root.shared-height);
     property <length> shared-height: min(root.most-height, root.chosen-height > 0px ? root.chosen-height : max(root.head + root.row-high + root.foot, min(root.usual-height, root.whole-height * 40% - root.bar-height)));
     property <bool> with-element: root.width >= 870px;
     // For the scroll bar, when there is one.
@@ -138,7 +145,7 @@ export component FindingsDrawer inherits Rectangle {
         return @tr("passed");
     }
 
-    height: root.bar-height + (root.open ? root.list-height : 0px);
+    height: root.bar-height + root.list-height * root.here;
     background: Theme.drawer;
     VerticalLayout {
         // Its own place keeps its size out of the window's: the list's height comes from there.
@@ -147,7 +154,8 @@ export component FindingsDrawer inherits Rectangle {
         Rectangle {
             height: root.bar-height;
             background: Theme.drawer-bar;
-            Rectangle { y: 0; height: 1px; background: Theme.drawer-edge; }
+            // The card's own edge goes on here: one outline around the text and around the results.
+            Hairline { y: 0; ink: Theme.card-edge; }
             // Dragging the bar gives the list more or less room.
             bar := TouchArea {
                 property <length> from;
@@ -276,7 +284,8 @@ export component FindingsDrawer inherits Rectangle {
                     VerticalLayout {
                         alignment: center;
                         BarButton {
-                            icon: root.open ? Icons.down : Icons.up;
+                            folds: true;
+                            arrow: root.open ? 90deg : -90deg;
                             label: root.open ? @tr("Hide the validation results") : @tr("Show the validation results");
                             tip: root.tip == "" ? self.label : self.label + "\n" + root.tip;
                             clicked => { root.open = !root.open; }
@@ -305,7 +314,7 @@ export component FindingsDrawer inherits Rectangle {
                 }
             }
         }
-        if root.open && root.check == CheckState.failed : Rectangle {
+        if root.seen && root.check == CheckState.failed : Rectangle {
             height: root.list-height;
             Scroll {
                 pad: 14px;
@@ -320,7 +329,7 @@ export component FindingsDrawer inherits Rectangle {
                     Value { text: root.failure; }
                     if root.failure-details != "" : HorizontalLayout {
                         spacing: 8px;
-                        Link { icon: root.details ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Technical details"); clicked => { root.details = !root.details; } }
+                        Link { folds: true; arrow: root.details ? 90deg : 0deg; icon-size: 14px; pad: 0px; text: @tr("Technical details"); clicked => { root.details = !root.details; } }
                         Rectangle { horizontal-stretch: 1; }
                         CopyButton { value: root.failure-details; what: @tr("the technical details"); copy(value) => { return root.copy(value); } }
                     }
@@ -328,10 +337,9 @@ export component FindingsDrawer inherits Rectangle {
                 }
             }
         }
-        if root.open && root.check != CheckState.failed && root.has-list : Rectangle {
-            opacity: root.here;
+        if root.seen && root.check != CheckState.failed && root.has-list : Rectangle {
             height: root.head;
-            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.drawer-line; }
+            Hairline { last: true; y: parent.height - 1px; ink: Theme.drawer-line; }
             HorizontalLayout {
                 padding-left: 30px;
                 padding-right: 8px + root.bar-room;
@@ -347,9 +355,8 @@ export component FindingsDrawer inherits Rectangle {
             accessible-role: list;
             accessible-label: @tr("Validation results");
             accessible-delegate-focus: root.selected;
-            height: root.open && root.check != CheckState.failed ? root.list-height - (root.has-list ? root.head : 0px) : 0px;
-            visible: root.open && root.check != CheckState.failed;
-            opacity: root.here;
+            height: root.seen && root.check != CheckState.failed ? root.list-height - (root.has-list ? root.head : 0px) : 0px;
+            visible: root.seen && root.check != CheckState.failed;
             enabled: root.open && root.has-list && root.check != CheckState.failed;
             key-pressed(event) => {
                 if event.text == Key.DownArrow {
@@ -403,13 +410,14 @@ export component FindingsDrawer inherits Rectangle {
                             y: 0;
                             height: root.row-high;
                             background: is-selected ? Theme.drawer-selected : row-touch.has-hover ? Theme.row-hover : transparent;
+                            animate background { duration: is-selected ? 0ms : Theme.tint; easing: ease-out; }
                             accessible-role: list-item;
                             accessible-label: (finding.error ? @tr("Error") : @tr("Warning")) + " " + finding.code + ": " + finding.message + (finding.element != "" ? ", " + finding.element : "") + (finding.line != "" ? ", " + finding.line : "");
                             accessible-item-index: finding.id;
                             accessible-item-selectable: true;
                             accessible-item-selected: is-selected;
                             accessible-action-default => { root.choose(finding.id); }
-                            if is-selected && Theme.contrast : Rectangle { border-width: 1px; border-color: Theme.line; }
+                            if is-selected && Theme.contrast : Rectangle { border-width: Theme.edge; border-color: Theme.line; }
                             if is-selected : Rectangle { x: 0; width: 3px; background: scope.has-focus ? Theme.focus : Theme.row-edge; }
                             HorizontalLayout {
                                 padding-left: 8px;
@@ -465,7 +473,11 @@ export component FindingsDrawer inherits Rectangle {
                     size: finding-list.visible-height / finding-list.content-height;
                     go-to(at) => { finding-list.content-y = -self.over * max(0, min(1, at)); }
                 }
-                if root.card-shown && root.open : card := FindingCard {
+                if root.card-shown && root.seen : card := FindingCard {
+                    property <float> here: 0;
+                    init => { self.here = 1; }
+                    animate here { duration: Theme.enter; easing: ease-out; }
+                    opacity: self.here;
                     property <length> row-y: finding-list.content-y + root.card-row * root.row-high;
                     property <length> under: finding-list.visible-height - self.row-y - root.row-high;
                     above: self.under < self.height + 6px && self.row-y > self.under;
@@ -477,7 +489,7 @@ export component FindingsDrawer inherits Rectangle {
                     details <=> root.details;
                     run(action) => { root.run(action); }
                 }
-                if scope.has-focus && !root.has-list : Rectangle { border-width: 1px; border-color: Theme.focus; }
+                if scope.has-focus && !root.has-list : Rectangle { border-width: Theme.edge; border-color: Theme.focus; }
                 if !root.has-list && root.check != CheckState.never : HorizontalLayout {
                     alignment: center;
                     spacing: 6px;

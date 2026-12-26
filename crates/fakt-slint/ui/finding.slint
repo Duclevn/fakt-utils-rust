@@ -1,5 +1,5 @@
-import { Theme, Icons, Icon } from "theme.slint";
-import { FlatButton, Link, Hint, LightScrollBar, Action } from "controls.slint";
+import { Theme, Icons, Icon, Hairline } from "theme.slint";
+import { FlatButton, Link, Hint, LightScrollBar, Unfolding, Action } from "controls.slint";
 
 export struct FindingFact {
     name: string,
@@ -40,7 +40,7 @@ export component MissingTag inherits Rectangle {
     height: 16px;
     border-radius: 8px;
     background: Theme.surface;
-    border-width: 1px;
+    border-width: Theme.edge;
     border-color: root.ink;
     word := Text { text: @tr("Missing"); font-size: Theme.small; color: root.ink; vertical-alignment: center; horizontal-alignment: center; }
 }
@@ -55,12 +55,14 @@ component Clamped inherits VerticalLayout {
     property <bool> open;
     property <length> most: root.lines * one.preferred-height + 1px;
     property <bool> is-long: words.preferred-height > root.most;
+    property <float> here: root.open ? 1 : 0;
+    animate here { duration: Theme.slide; easing: ease-out; }
     alignment: start;
     horizontal-stretch: 1;
     changed text => { root.open = false; }
     Rectangle {
         clip: true;
-        height: root.is-long && !root.open ? root.most : words.preferred-height;
+        height: root.is-long ? root.most + (words.preferred-height - root.most) * root.here : words.preferred-height;
         words := Text {
             y: 0;
             width: 100%;
@@ -110,7 +112,7 @@ export component FindingCard inherits Rectangle {
     property <color> ink: root.finding.error ? Theme.error : Theme.warning-badge;
 
     height: min(body.preferred-height, root.most-height);
-    background: root.finding.error ? Theme.error-icon : Theme.warning-icon;
+    background: Theme.finding;
     border-radius: Theme.note-corner;
     drop-shadow-blur: 22px;
     drop-shadow-offset-y: 7px;
@@ -137,7 +139,19 @@ export component FindingCard inherits Rectangle {
         commands: root.above ? "M 0 0 L 24 0 L 12 12 Z" : "M 0 12 L 24 12 L 12 0 Z";
         fill: Theme.finding;
     }
-    // The coloured bar at the left is what this leaves free.
+    // The coloured bar at the left is what the card leaves free of this. Only its left end is drawn: under the whole
+    // card it would shine through while that fades in.
+    Rectangle {
+        x: 0;
+        width: 13px;
+        clip: true;
+        Rectangle {
+            x: 0;
+            width: root.width;
+            border-radius: Theme.note-corner;
+            background: root.finding.error ? Theme.error-icon : Theme.warning-icon;
+        }
+    }
     Rectangle {
         x: 4px;
         width: parent.width - 4px;
@@ -145,7 +159,7 @@ export component FindingCard inherits Rectangle {
         border-top-left-radius: 9px;
         border-bottom-left-radius: 9px;
         background: Theme.finding;
-        border-width: Theme.finding-edge == transparent ? 0px : 1px;
+        border-width: Theme.finding-edge == transparent ? 0px : Theme.edge;
         border-color: Theme.finding-edge;
     }
     Rectangle {
@@ -198,43 +212,52 @@ export component FindingCard inherits Rectangle {
             }
             if root.finding.note != "" : Text { text: root.finding.note; font-size: Theme.small; color: Theme.text-soft; wrap: word-wrap; }
             if root.finding.guidance != "" : Text { text: @tr("Expected / allowed values: {}", root.finding.guidance); font-size: Theme.small; color: Theme.text; wrap: word-wrap; }
-            Rectangle { height: 1px; background: Theme.finding-line; }
-            HorizontalLayout {
-                spacing: 8px;
-                TechButton {
-                    icon: root.details ? Icons.down : Icons.next;
-                    text: @tr("Technical details");
-                    accessible-expandable: true;
-                    accessible-expanded: root.details;
-                    clicked => { root.details = !root.details; }
+            Hairline { ink: Theme.finding-line; }
+            VerticalLayout {
+                HorizontalLayout {
+                    spacing: 8px;
+                    TechButton {
+                        folds: true;
+                        arrow: root.details ? 90deg : 0deg;
+                        text: @tr("Technical details");
+                        accessible-expandable: true;
+                        accessible-expanded: root.details;
+                        clicked => { root.details = !root.details; }
+                    }
+                    Text {
+                        text: root.details ? "" : root.finding.summary;
+                        font-size: Theme.small;
+                        color: Theme.text-soft;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                    }
+                    TechButton { icon: Icons.copy; text: @tr("Copy"); tip: @tr("Copy this finding with its technical context"); clicked => { root.run(Action.copy-finding); } }
                 }
-                Text {
-                    text: root.details ? "" : root.finding.summary;
-                    font-size: Theme.small;
-                    color: Theme.text-soft;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                    min-width: 0px;
+                facts := Unfolding {
+                    open: root.details;
+                    if facts.seen : VerticalLayout {
+                        padding-top: 6px;
+                        Rectangle {
+                            background: Theme.surface;
+                            border-radius: Theme.corner;
+                            border-width: Theme.edge;
+                            border-color: Theme.line;
+                            VerticalLayout {
+                                padding: 9px;
+                                padding-top: 7px;
+                                padding-bottom: 7px;
+                                spacing: 4px;
+                                for fact in root.finding.facts : HorizontalLayout {
+                                    spacing: 10px;
+                                    Text { width: 160px; text: fact.name; color: Theme.text-soft; font-size: Theme.small; wrap: word-wrap; }
+                                    Clamped { text: fact.value; mono: fact.mono; size: Theme.small; }
+                                }
+                            }
+                        }
+                    }
                 }
-                TechButton { icon: Icons.copy; text: @tr("Copy"); tip: @tr("Copy this finding with its technical context"); clicked => { root.run(Action.copy-finding); } }
-            }
-            if root.details : Rectangle {
-              background: Theme.surface;
-              border-radius: Theme.corner;
-              border-width: 1px;
-              border-color: Theme.line;
-              VerticalLayout {
-                padding: 9px;
-                padding-top: 7px;
-                padding-bottom: 7px;
-                spacing: 4px;
-                for fact in root.finding.facts : HorizontalLayout {
-                    spacing: 10px;
-                    Text { width: 160px; text: fact.name; color: Theme.text-soft; font-size: Theme.small; wrap: word-wrap; }
-                    Clamped { text: fact.value; mono: fact.mono; size: Theme.small; }
-                }
-            }
             }
         }
         if root.over > 0px : LightScrollBar {

@@ -62,8 +62,10 @@ impl App {
         });
     }
 
-    pub fn find(&self, step: impl FnOnce(&mut Finder, &mut fakt_editor::Buffer) -> Found) {
+    pub fn find(self: &Rc<Self>, step: impl FnOnce(&mut Finder, &mut fakt_editor::Buffer) -> Found) {
         let what = self.ui.get_find_what();
+        self.finish_glide();
+        let before = self.text_top();
         let found = {
             let state = &mut *self.state.borrow_mut();
             // The card would lie over what is found.
@@ -80,6 +82,7 @@ impl App {
         };
         self.show_found(&what, found);
         self.refresh();
+        self.glide_from(before);
     }
 
     pub fn replace(self: &Rc<Self>, all: bool) {

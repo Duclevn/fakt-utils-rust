@@ -7,7 +7,7 @@ use crate::{Action, AppWindow, Pages};
 use fakt_app::{Kind, Showing};
 use i_slint_backend_testing::{ElementHandle, ElementQuery};
 use slint::platform::{Key, WindowEvent};
-use slint::winit_030::winit::event::{ElementState, Ime, WindowEvent as WinitEvent};
+use slint::winit_030::winit::event::{ElementState, Ime, MouseScrollDelta, WindowEvent as WinitEvent};
 use slint::{ComponentHandle, Model, SharedString};
 use std::cell::RefCell;
 use std::io::{BufRead, Write};
@@ -18,6 +18,8 @@ thread_local! {
     static APP: RefCell<Weak<App>> = const { RefCell::new(Weak::new()) };
     static KEY_AT: RefCell<Option<Instant>> = const { RefCell::new(None) };
     static TIMES: RefCell<Vec<f64>> = const { RefCell::new(vec![]) };
+    /// When each frame began, and how long it took to draw.
+    static FRAMES: RefCell<Vec<(Instant, f64)>> = const { RefCell::new(vec![]) };
     static TIMER: slint::Timer = slint::Timer::default();
 }
 
@@ -41,7 +43,19 @@ pub fn start(app: &Rc<App>) {
         // The test program is gone.
         let _ = slint::invoke_from_event_loop(|| drop(slint::quit_event_loop()));
     });
-    slint::Timer::single_shot(Duration::from_millis(300), || say("up"));
+    slint::Timer::single_shot(Duration::from_millis(300), || {
+        allow_motion();
+        say("up");
+    });
+}
+
+/// Slint too asks the system whether things may move, at the start and whenever the window gets the keyboard.
+fn allow_motion() {
+    if std::env::var("FAKT_UTILS_STILL").is_ok_and(|still| still == "0")
+        && let Ok(slint) = slint::private_unstable_api::ensure_context()
+    {
+        slint.set_motion_preference(Default::default());
+    }
 }
 
 /// Called for every event of the window, before the app looks at it.
@@ -51,9 +65,12 @@ pub fn seen(event: &WinitEvent) {
             say(&format!("[key {:?} text {:?}]", event.logical_key, event.text));
             KEY_AT.set(Some(Instant::now()));
         }
+        WinitEvent::Focused(true) => drop(slint::invoke_from_event_loop(allow_motion)),
         WinitEvent::Ime(ime @ (Ime::Preedit(..) | Ime::Commit(_))) => say(&format!("[{ime:?}]")),
         WinitEvent::RedrawRequested => {
             // Slint draws right after this; what is queued now runs once it has.
+            let began = Instant::now();
+            let _ = slint::invoke_from_event_loop(move || FRAMES.with_borrow_mut(|f| f.push((began, began.elapsed().as_secs_f64() * 1000.))));
             if let Some(at) = KEY_AT.take() {
                 let _ = slint::invoke_from_event_loop(move || TIMES.with_borrow_mut(|t| t.push(at.elapsed().as_secs_f64() * 1000.)));
             }
@@ -63,16 +80,23 @@ pub fn seen(event: &WinitEvent) {
 }
 
 fn times() -> String {
-    TIMES.with_borrow_mut(|t| {
-        if t.is_empty() {
-            return "none".into();
-        }
-        t.sort_by(f64::total_cmp);
-        let n = t.len();
-        let text = format!("{n} times: median {:.1} ms, p95 {:.1} ms, max {:.1} ms", t[n / 2], t[(n * 95 / 100).min(n - 1)], t[n - 1]);
-        t.clear();
-        text
-    })
+    summary(TIMES.take())
+}
+
+fn summary(mut t: Vec<f64>) -> String {
+    if t.is_empty() {
+        return "none".into();
+    }
+    t.sort_by(f64::total_cmp);
+    let n = t.len();
+    format!("{n} times: median {:.1} ms, p95 {:.1} ms, max {:.1} ms", t[n / 2], t[(n * 95 / 100).min(n - 1)], t[n - 1])
+}
+
+/// How long the frames since the last call took, and how far apart they were.
+fn frames() -> String {
+    let frames = FRAMES.take();
+    let apart = frames.windows(2).map(|f| (f[1].0 - f[0].0).as_secs_f64() * 1000.).collect();
+    format!("frames drawn in {}; apart {}", summary(frames.into_iter().map(|f| f.1).collect()), summary(apart))
 }
 
 fn press(ui: &AppWindow, text: SharedString) {
@@ -367,6 +391,7 @@ fn run(app: &Rc<App>, line: &str) {
             });
         }
         "times" => return say(&times()),
+        "frames" => return say(&frames()),
         "key" => {
             let mut held: Vec<SharedString> = vec![];
             for part in rest.split('+') {
@@ -418,6 +443,12 @@ fn run(app: &Rc<App>, line: &str) {
             });
         }
         "wheel" => ui.invoke_wheel(0., rest.parse().unwrap_or(0.)),
+        // Turns the wheel over a place by so many notches, down when negative; parts of one are a touchpad's.
+        "turn-wheel" => {
+            let n = numbers();
+            app.point_at(n[0], n[1]);
+            app.wheel(&MouseScrollDelta::LineDelta(0., n[2]));
+        }
         "press" => {
             let n = numbers();
             ui.invoke_press(n[0], n[1], false);
@@ -438,6 +469,19 @@ fn run(app: &Rc<App>, line: &str) {
             ui.window().dispatch_event(WindowEvent::PointerMoved { position });
             ui.window().dispatch_event(WindowEvent::PointerPressed { position, button });
             ui.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+        }
+        // Presses there and lets go later.
+        "down" | "up" => {
+            let n = numbers();
+            let (position, button) = (slint::LogicalPosition::new(n[0], n[1]), slint::platform::PointerEventButton::Left);
+            app.point_at(position.x, position.y);
+            if command == "down" {
+                app.pressed();
+                ui.window().dispatch_event(WindowEvent::PointerMoved { position });
+                ui.window().dispatch_event(WindowEvent::PointerPressed { position, button });
+            } else {
+                ui.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+            }
         }
         // Moves the pointer, and tells what a row of the text then says beside its number.
         "hover" => {

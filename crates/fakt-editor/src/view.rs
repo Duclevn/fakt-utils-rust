@@ -289,6 +289,11 @@ impl View {
 
     // Scrolling.
 
+    /// How far down it is scrolled.
+    pub fn top(&self) -> f32 {
+        self.top as f32
+    }
+
     pub fn scroll_by(&mut self, right: f32, down: f32) {
         self.top = (self.top + down as f64).clamp(0., self.max_top());
         self.left = (self.left + right).clamp(0., self.max_left());

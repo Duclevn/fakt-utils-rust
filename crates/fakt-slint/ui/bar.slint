@@ -14,6 +14,7 @@ component WindowButton inherits Rectangle {
     callback clicked;
     width: 46px;
     background: root.pressed ? root.armed : root.hovered ? root.hover : transparent;
+    animate background { duration: root.pressed ? 0ms : Theme.tint; easing: ease-out; }
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }

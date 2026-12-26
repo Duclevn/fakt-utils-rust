@@ -1,6 +1,6 @@
 import "../fonts/CascadiaMono-Regular.ttf";
-import { Theme, Look, Icons, Icon, CardEdge } from "theme.slint";
-import { Pointer, Tips, Action, Menu, MenuEntry, MenuLayer, FlatButton, Focus, Lists, Hint, Entering } from "controls.slint";
+import { Theme, Look, Icons, Icon, CardEdge, Hairline } from "theme.slint";
+import { Pointer, Tips, Action, Menu, MenuEntry, MenuLayer, FlatButton, Focus, Lists, Hint, Entering, Presence } from "controls.slint";
 import { TopBar } from "bar.slint";
 import { Christmas, Flake, Lamp, Lights } from "christmas.slint";
 import { FindingView, FindingFact } from "finding.slint";
@@ -226,6 +226,11 @@ export component AppWindow inherits Window {
 
     // What opens over the tip of a button, or takes the button's place, ends the tip.
     property <bool> is-asking: root.dialog != Dialog.none;
+    property <length> pixel: 1phx;
+    // A little more: rounded down it must still be one.
+    function measure() { Theme.edge = max(1px, 1.01 * root.pixel); }
+    init => { root.measure(); }
+    changed pixel => { root.measure(); }
     changed width => { Tips.width = root.width; }
     changed height => { Tips.height = root.height; }
     changed palette-open => { Tips.hush(); }
@@ -266,9 +271,12 @@ export component AppWindow inherits Window {
     public function focus-pages() { if root.keys-of-results > 0 { root.focus-results(); } else { page-view.take-focus(); } }
     public function focus-start() { keys.focus(); }
     public function focus-lookup() { panel.take-focus(); }
+    // The menu that is open, or that is just going.
+    property <Menu> last-menu;
     function open-menu-at(menu: Menu, x: length, y: length) {
         root.menu-at = { x: x, y: y };
         root.fill-menu(menu);
+        root.last-menu = menu;
         root.menu = menu;
     }
     // Beside the caret; in the text when the caret is out of sight.
@@ -354,7 +362,7 @@ export component AppWindow inherits Window {
                 // Without room for three, the lookup takes the document's place.
                 property <bool> covers: root.lookup-open && self.width < (self.has-invoice ? 240px + 440px + 348px + 4 * self.gap : 380px + 348px + 3 * self.gap);
                 property <length> panel-most: self.covers ? self.width - self.left-width - (self.has-invoice ? 3 : 2) * self.gap : self.width - self.left-width - (self.has-invoice ? 440px + 4 * self.gap : 380px + 3 * self.gap);
-                property <length> panel-width: !root.lookup-open ? 0px : self.covers ? self.panel-most : max(340px, min(self.panel-most, self.has-invoice ? (root.lookup-width > 0px ? root.lookup-width : self.width * 31.25% - 12px) : root.lookup-width-alone > 0px ? root.lookup-width-alone : self.width * 50% - 12px));
+                property <length> panel-width: !panel-presence.seen ? 0px : self.covers ? self.panel-most : max(340px, min(self.panel-most, self.has-invoice ? (root.lookup-width > 0px ? root.lookup-width : self.width * 31.25% - 12px) : root.lookup-width-alone > 0px ? root.lookup-width-alone : self.width * 50% - 12px));
                 property <length> card-x: self.has-invoice ? self.left-width + 2 * self.gap : self.gap;
                 property <length> card-width: self.width - self.card-x - self.gap - (root.lookup-open ? self.panel-width + self.gap : 0px);
 
@@ -458,37 +466,41 @@ export component AppWindow inherits Window {
                                 Text { text: root.notice; color: Theme.card-text; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: assertive; }
                             }
                         }
-                        drawer := FindingsDrawer {
-                            most-height: max(80px, work.height - 280px);
-                            whole-height: work.height - work.row-height - 8px - 33px;
-                            maximized <=> root.results-maximized;
-                            check: root.check;
-                            findings: root.findings;
-                            errors: root.errors;
-                            warnings: root.warnings;
-                            rules-caption: root.rules-caption;
-                            rules: root.rules;
-                            version-name: root.version-name;
-                            versions: root.versions;
-                            version: root.version;
-                            sets: root.sets;
-                            set: root.set;
-                            rules-not-run: root.rules-not-run;
-                            tip: root.results-tip;
-                            failure: root.failure;
-                            failure-details: root.failure-details;
-                            selected: root.selected-finding;
-                            card-row: root.finding-row;
-                            finding: root.finding;
-                            details <=> root.finding-details;
-                            menu: root.menu;
-                            choose(i) => { root.choose-finding(i); }
-                            choose-version(i) => { root.choose-version(i); }
-                            choose-set(i) => { root.choose-set(i); }
-                            run(action) => { root.run(action); }
-                            open-menu(menu, x, y) => { root.open-menu-at(menu, x, y); }
-                            copy(value) => { return root.copy(value); }
-                            back-to-text => { root.focus-text(); }
+                        Rectangle {
+                            height: drawer.room;
+                            drawer := FindingsDrawer {
+                                y: parent.height - self.height;
+                                most-height: max(80px, work.height - 280px);
+                                whole-height: work.height - work.row-height - 8px - 33px;
+                                maximized <=> root.results-maximized;
+                                check: root.check;
+                                findings: root.findings;
+                                errors: root.errors;
+                                warnings: root.warnings;
+                                rules-caption: root.rules-caption;
+                                rules: root.rules;
+                                version-name: root.version-name;
+                                versions: root.versions;
+                                version: root.version;
+                                sets: root.sets;
+                                set: root.set;
+                                rules-not-run: root.rules-not-run;
+                                tip: root.results-tip;
+                                failure: root.failure;
+                                failure-details: root.failure-details;
+                                selected: root.selected-finding;
+                                card-row: root.finding-row;
+                                finding: root.finding;
+                                details <=> root.finding-details;
+                                menu: root.menu;
+                                choose(i) => { root.choose-finding(i); }
+                                choose-version(i) => { root.choose-version(i); }
+                                choose-set(i) => { root.choose-set(i); }
+                                run(action) => { root.run(action); }
+                                open-menu(menu, x, y) => { root.open-menu-at(menu, x, y); }
+                                copy(value) => { return root.copy(value); }
+                                back-to-text => { root.focus-text(); }
+                            }
                         }
                     }
                     CardEdge { edge: Theme.card-edge; }
@@ -507,14 +519,20 @@ export component AppWindow inherits Window {
                     }
                     moved => { if self.pressed { self.make(max(340px, min(work.panel-most, work.panel-width + self.pressed-x - self.mouse-x))); } }
                     double-clicked => { self.make(0px); }
-                    Rectangle { x: 3px; width: 2px; height: 40px; border-radius: 1px; background: divider.has-hover || divider.pressed ? Theme.control-edge : transparent; }
+                    Rectangle {
+                        x: 3px;
+                        width: 2px;
+                        height: 40px;
+                        border-radius: 1px;
+                        background: divider.has-hover || divider.pressed ? Theme.control-edge : transparent;
+                        animate background { duration: Theme.tint; easing: ease-out; }
+                    }
                 }
+                panel-presence := Presence { open: root.lookup-open && root.page == Page.none; }
                 panel := LookupPanel {
-                    visible: root.lookup-open && root.page == Page.none;
-                    property <float> here: self.visible ? 1 : 0;
-                    animate here { duration: Theme.enter; easing: ease-out; }
-                    opacity: self.here;
-                    x: work.width - work.gap - self.width + (1 - self.here) * 12px;
+                    visible: panel-presence.seen;
+                    opacity: panel-presence.here;
+                    x: work.width - work.gap - self.width + (1 - panel-presence.here) * 12px;
                     y: work.has-invoice ? work.row-height : work.gap;
                     width: max(100px, work.panel-width);
                     height: work.height - self.y - 8px;
@@ -528,7 +546,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 height: Theme.status-high;
                 background: Theme.status-ground;
-                Rectangle { y: 0; height: 1px; background: Theme.status-edge; }
+                Hairline { y: 0; ink: Theme.status-edge; }
                 if Theme.christmas : Lights { x: 0; y: 0; width: 100%; }
                 HorizontalLayout {
                     y: Theme.christmas ? 8px : 1px;
@@ -544,10 +562,13 @@ export component AppWindow inherits Window {
         }
     }
 
-    if root.menu != Menu.none : MenuLayer {
+    menu-presence := Presence { open: root.menu != Menu.none; }
+    if menu-presence.seen : MenuLayer {
+        is-open: menu-presence.open;
+        here: menu-presence.here;
         title: root.menu-title;
         at: root.menu-at;
-        font-size: root.is-of-bar(root.menu) || root.menu == Menu.appearance ? Theme.menu-font : Theme.font;
+        font-size: root.is-of-bar(root.last-menu) || root.last-menu == Menu.appearance ? Theme.menu-font : Theme.font;
         entries: root.menu-entries;
         run(action) => {
             root.menu = Menu.none;
@@ -561,9 +582,13 @@ export component AppWindow inherits Window {
         turn(by) => { if root.menu == Menu.appearance { root.open-menu(Menu.tools); } else if root.is-of-bar(root.menu) { root.open-menu(bar.beside(root.menu, by)); } }
         over(x, y) => { root.point-at-menu(x, y); }
     }
-    if root.palette-open : CommandPalette { }
+    palette-presence := Presence { open: root.palette-open; }
+    if palette-presence.seen : CommandPalette { is-open: palette-presence.open; here: palette-presence.here; }
 
-    if root.dialog == Dialog.question : Question {
+    question-presence := Presence { open: root.dialog == Dialog.question; }
+    if question-presence.seen : Question {
+        is-open: question-presence.open;
+        here: question-presence.here;
         title: root.question-title;
         message: root.question-message;
         details: root.question-details;

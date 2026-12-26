@@ -293,8 +293,9 @@ impl App {
     }
 
     /// Goes to a finding: its card, over its place in the XML. The card of one without a place lies in the list.
-    pub fn show_finding(&self, i: Option<usize>) {
+    pub fn show_finding(self: &Rc<Self>, i: Option<usize>) {
         self.uncover();
+        let before = self.text_top();
         let lang = self.language();
         let row = {
             let state = &mut *self.state.borrow_mut();
@@ -331,6 +332,7 @@ impl App {
             self.show_findings();
         }
         self.refresh();
+        self.glide_from(before);
         self.ui.invoke_show_finding(row.1 as i32);
         if let Some(said) = row.2 {
             self.ui.set_status(said.into());

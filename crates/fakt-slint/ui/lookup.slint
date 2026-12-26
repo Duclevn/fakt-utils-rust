@@ -1,5 +1,5 @@
-import { Theme, Icons, Icon } from "theme.slint";
-import { Turning, FlatButton, PageLink, Field, Choice, CopyButton, Value, Scroll, PartTab, Hint, OutlineButton, Focus } from "controls.slint";
+import { Theme, Icons, Icon, Hairline } from "theme.slint";
+import { Turning, FlatButton, PageLink, Field, Choice, CopyButton, Value, Scroll, PartTab, Hint, OutlineButton, Focus, Presence } from "controls.slint";
 
 // How something stands: by a colour, and by words beside it.
 export enum Tone { none, good, warning, bad, info, busy }
@@ -146,6 +146,7 @@ component Tile inherits Rectangle {
     height: root.flat ? 23px : 39px;
     border-radius: 8px;
     background: root.selected ? Theme.segment : touch.has-hover ? Theme.tonal-hover : transparent;
+    animate background { duration: Theme.tint; easing: ease-out; }
     drop-shadow-blur: root.selected ? 3px : 0px;
     drop-shadow-offset-y: 1px;
     drop-shadow-color: root.selected ? Theme.segment-shadow : transparent;
@@ -209,7 +210,7 @@ component Badge inherits Rectangle {
     in property <length> font-size: Theme.small;
     height: 17px;
     border-radius: 8.5px;
-    border-width: 1px;
+    border-width: Theme.edge;
     border-color: root.soft ? Theme.peppol-edge : Lookup.ink(root.tone);
     background: root.soft ? Theme.peppol-soft : Theme.surface;
     horizontal-stretch: 0;
@@ -259,12 +260,13 @@ component Line inherits VerticalLayout {
     if root.line.kind == LineKind.title : Text { height: 24px; text: root.line.label; font-weight: 700; color: Theme.text; vertical-alignment: center; }
     if root.line.kind == LineKind.divider : Rectangle {
         height: 13px;
-        Rectangle { y: 6px; height: 1px; background: Theme.line; }
+        Hairline { y: 6px; }
     }
     if root.line.kind == LineKind.section || root.line.kind == LineKind.document : row := Rectangle {
         height: root.line.kind == LineKind.document ? 33px : 30px;
         border-radius: 10px;
         background: touch.has-hover ? Theme.peppol-row-hover : root.line.open ? Theme.document-open : transparent;
+        animate background { duration: Theme.tint; easing: ease-out; }
         accessible-role: button;
         accessible-label: root.line.what;
         accessible-expandable: true;
@@ -319,6 +321,7 @@ component Match inherits HorizontalLayout {
         horizontal-stretch: 1;
         border-radius: 10px;
         background: touch.has-hover && root.match.can-open ? Theme.peppol-row-hover : transparent;
+        animate background { duration: Theme.tint; easing: ease-out; }
         accessible-role: button;
         accessible-label: root.match.label;
         accessible-enabled: root.match.can-open;
@@ -378,7 +381,7 @@ export component LookupPanel inherits Rectangle {
     public function take-focus() { field.take-focus(); }
     background: Theme.panel;
     border-radius: Theme.sheet-corner;
-    border-width: 1px;
+    border-width: Theme.edge;
     border-color: Theme.sheet-edge;
     clip: true;
     accessible-role: groupbox;
@@ -473,7 +476,7 @@ export component LookupPanel inherits Rectangle {
                     if Lookup.shown == LookupShown.nothing : Rectangle {
                         background: Theme.surface;
                         border-radius: 8px;
-                        border-width: 1px;
+                        border-width: Theme.edge;
                         border-color: Theme.line;
                         VerticalLayout {
                             padding: 18px;
@@ -508,7 +511,7 @@ export component LookupPanel inherits Rectangle {
                         second-name := Text { visible: false; text: Lookup.tiles.length > 1 ? Lookup.tiles[1].name : ""; accessible-role: none; }
                         longest-state := Text { visible: false; text: @tr("Not registered"); font-size: Theme.small; accessible-role: none; }
                         background: Theme.tonal;
-                        border-width: 1px;
+                        border-width: Theme.edge;
                         border-color: Theme.tonal-edge;
                         border-radius: 10px;
                         accessible-role: radio-group;
@@ -542,7 +545,7 @@ export component LookupPanel inherits Rectangle {
                     if Lookup.shown == LookupShown.participant : Rectangle {
                         background: Theme.surface;
                         border-radius: 8px;
-                        border-width: Theme.contrast ? 1px : 0px;
+                        border-width: Theme.contrast ? Theme.edge : 0px;
                         border-color: Theme.line;
                         VerticalLayout {
                             padding: 8px;
@@ -563,7 +566,7 @@ export component LookupPanel inherits Rectangle {
                     if Lookup.state != "" : Rectangle {
                         background: Lookup.state-tone == Tone.bad ? Theme.error-ground : Lookup.state-tone == Tone.warning ? Theme.warning-ground : Theme.surface;
                         border-radius: 8px;
-                        border-width: 1px;
+                        border-width: Theme.edge;
                         border-color: Lookup.state-tone == Tone.bad ? Theme.error-edge : Lookup.state-tone == Tone.warning ? Theme.warning-edge : Theme.line;
                         VerticalLayout {
                             padding: 14px;
@@ -594,7 +597,13 @@ export component LookupPanel inherits Rectangle {
     // Another answer starts at its top.
     property <string> answer: Lookup.heading + Lookup.tab + Lookup.tile;
     changed answer => { results.to(0px); }
-    if Lookup.copied != "" : Rectangle {
+    copied := Presence { open: Lookup.copied != ""; }
+    // Still there while the note fades out.
+    property <string> copied-last;
+    property <string> copied-now: Lookup.copied;
+    changed copied-now => { if root.copied-now != "" { root.copied-last = root.copied-now; } }
+    if copied.seen : Rectangle {
+        opacity: copied.here;
         x: 14px;
         y: parent.height - self.height - 14px;
         width: min(parent.width - 28px, note.preferred-width);
@@ -608,8 +617,8 @@ export component LookupPanel inherits Rectangle {
             spacing: 8px;
             Icon { size: 14px; commands: Icons.done; fill: Theme.copied; }
             Text { text: @tr("Copied"); color: Theme.tip-text; }
-            Text { text: Lookup.copied; font-family: Theme.code-font; font-size: Theme.small; color: Theme.copied-value; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: polite; }
+            Text { text: root.copied-last; font-family: Theme.code-font; font-size: Theme.small; color: Theme.copied-value; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; accessible-live-region: polite; }
         }
-        Timer { interval: 2500ms; running: true; triggered => { Lookup.copied = ""; } }
+        Timer { interval: 2500ms; running: copied.open; triggered => { Lookup.copied = ""; } }
     }
 }

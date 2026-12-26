@@ -1,4 +1,4 @@
-import { Theme, Icons, Icon } from "theme.slint";
+import { Theme, Icons, Icon, Hairline } from "theme.slint";
 import { ListView, Hint, LightScrollBar, PageHeader, PartTab, Field, Choice, Scroll, Value, PageLink, CopyButton, FlatButton, Focus } from "controls.slint";
 
 export struct CodeColumn { header: string, width: float, mono: bool }
@@ -56,7 +56,7 @@ component StateBadge inherits Rectangle {
     width: words.preferred-width + 18px;
     border-radius: 9px;
     background: Theme.surface;
-    border-width: 1px;
+    border-width: Theme.edge;
     border-color: CodeLists.ink(root.tone);
     words := Text { text: root.text; font-size: Theme.small; color: CodeLists.ink(root.tone); vertical-alignment: center; horizontal-alignment: center; }
 }
@@ -64,7 +64,7 @@ component StateBadge inherits Rectangle {
 component Card inherits Rectangle {
     background: Theme.surface;
     border-radius: Theme.card-corner;
-    border-width: 1px;
+    border-width: Theme.edge;
     border-color: Theme.line;
     clip: true;
 }
@@ -149,7 +149,7 @@ component Table inherits Card {
                         if head-keys.has-focus && Focus.ring : Rectangle { x: -4px; width: parent.width - 4px; border-radius: Theme.corner; border-width: 2px; border-color: Theme.focus; }
                     }
                 }
-                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+                Hairline { last: true; y: parent.height - 1px; }
             }
             Rectangle {
                 vertical-stretch: 1;
@@ -158,6 +158,7 @@ component Table inherits Card {
                         width: list.width - 16px;
                         height: 30px;
                         background: CodeLists.selected == i || touch.has-hover ? Theme.row-hover : transparent;
+                        animate background { duration: CodeLists.selected == i ? 0ms : Theme.tint; easing: ease-out; }
                         accessible-role: list-item;
                         accessible-label: row.label;
                         accessible-item-index: i;
@@ -173,7 +174,7 @@ component Table inherits Card {
                                 if cell != "\u{1}" : Text { x: 0; width: parent.width - 8px; text: cell; color: c == 0 || CodeLists.selected == i ? Theme.text : Theme.text-value; font-family: c < CodeLists.columns.length && CodeLists.columns[c].mono ? Theme.code-font : Theme.ui-font; vertical-alignment: center; overflow: elide; accessible-role: none; }
                             }
                         }
-                        Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+                        Hairline { last: true; y: parent.height - 1px; }
                         touch := TouchArea {
                             mouse-cursor: default;
                             clicked => {
@@ -255,7 +256,7 @@ component Details inherits Card {
             Rectangle {
                 background: Theme.code-well;
                 border-radius: Theme.card-corner;
-                border-width: 1px;
+                border-width: Theme.edge;
                 border-color: Theme.line;
                 HorizontalLayout {
                     padding: 17px;

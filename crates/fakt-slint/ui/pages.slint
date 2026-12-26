@@ -26,6 +26,8 @@ export global Pages {
 
     callback resized;
     callback wheel(length, length, bool);
+    // By a key: so far down.
+    callback glide(length);
     callback drag(length, length);
     callback scroll-to(float);
     callback scroll-across(float);
@@ -60,17 +62,17 @@ export component PageView inherits Rectangle {
                 return reject;
             }
             if event.text == Key.DownArrow {
-                Pages.wheel(0px, -60px, false);
+                Pages.glide(100px);
             } else if event.text == Key.UpArrow {
-                Pages.wheel(0px, 60px, false);
+                Pages.glide(-100px);
             } else if event.text == Key.LeftArrow {
                 Pages.wheel(60px, 0px, false);
             } else if event.text == Key.RightArrow {
                 Pages.wheel(-60px, 0px, false);
             } else if event.text == Key.PageDown || (event.text == Key.Space && !event.modifiers.shift) {
-                Pages.wheel(0px, -0.9 * root.height, false);
+                Pages.glide(0.9 * root.height);
             } else if event.text == Key.PageUp || event.text == Key.Space {
-                Pages.wheel(0px, 0.9 * root.height, false);
+                Pages.glide(-0.9 * root.height);
             } else if event.text == Key.Home {
                 Pages.to-end(false);
             } else if event.text == Key.End {
@@ -94,7 +96,7 @@ export component PageView inherits Rectangle {
                 width: parent.width + (ring + 1) * 2px;
                 height: parent.height + (2 * ring + 2) * 1px;
                 border-radius: (ring + 1) * 1px;
-                border-width: (ring + 2) * 1px;
+                border-width: (ring + 2) * Theme.edge;
                 border-color: Theme.shadow-page;
             }
             Rectangle { background: white; }
@@ -148,7 +150,7 @@ export component PageView inherits Rectangle {
         // For a user who goes by keys.
         focus-gained(reason) => { self.by-key = reason == FocusReason.tab-navigation; }
         property <bool> by-key;
-        if keys.has-focus && keys.by-key : Rectangle { border-width: 1px; border-color: Theme.card-focus; }
+        if keys.has-focus && keys.by-key : Rectangle { border-width: Theme.edge; border-color: Theme.card-focus; }
     }
     SlateScrollBar { x: root.pages-width; width: 16px; reach: root.width; shown: keys.has-focus; at: Pages.down-at; size: Pages.down-size; go-to(at) => { Pages.scroll-to(at); } }
     if Pages.across-size < 1 : SlateScrollBar {

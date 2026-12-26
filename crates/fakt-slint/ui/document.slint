@@ -1,4 +1,4 @@
-import { Theme, Icons, Icon } from "theme.slint";
+import { Theme, Icons, Icon, Hairline, Underline } from "theme.slint";
 import { Action, Menu, SplitButton, SlateButton, SlateTool, FlatButton, Hint, Focus } from "controls.slint";
 import { CheckState } from "findings.slint";
 import { Pages } from "pages.slint";
@@ -29,6 +29,7 @@ component FileTab inherits Rectangle {
     max-width: root.fixed > 0px ? root.fixed : row.preferred-width;
     height: Theme.control;
     background: touch.has-hover && !root.selected ? Theme.hover : transparent;
+    animate background { duration: Theme.tint; easing: ease-out; }
     border-radius: 5px;
     accessible-role: AccessibleRole.tab;
     accessible-label: root.tab.changed-text ? @tr("{}, unsaved", root.tab.title) : root.tab.title;
@@ -73,7 +74,7 @@ component FileTab inherits Rectangle {
             return reject;
         }
     }
-    if root.selected && !root.alone : Rectangle { y: parent.height; height: 2px; background: Theme.underline; }
+    Underline { y: parent.height; on: root.selected && !root.alone; ink: Theme.underline; }
     if keys.has-focus && Focus.ring : Rectangle { border-radius: 5px; border-width: 2px; border-color: Theme.focus; }
     Hint { text: root.tab.tip; by-letter: true; }
 }
@@ -176,7 +177,7 @@ export component DocumentRow inherits Rectangle {
                     width: self.visible ? badge-row.preferred-width : 0px;
                     border-radius: 10px;
                     background: Theme.badge;
-                    border-width: 1px;
+                    border-width: Theme.edge;
                     border-color: Theme.badge-edge;
                     accessible-role: text;
                     accessible-label: @tr("Invoice profile: {}", root.profile);
@@ -264,11 +265,7 @@ component Tab inherits Rectangle {
         vertical-alignment: center;
         accessible-role: none;
     }
-    Rectangle {
-        y: parent.height - 3px;
-        height: 2px;
-        background: root.selected ? Theme.card-underline : transparent;
-    }
+    Underline { y: parent.height - 3px; on: root.selected; ink: Theme.card-underline; }
     if keys.has-focus && Focus.ring : Rectangle { x: -4px; y: 5px; width: parent.width + 8px; height: parent.height - 11px; border-radius: 4px; border-width: 2px; border-color: Theme.card-focus; }
     touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.chosen(); } }
     Hint { text: root.tip; }
@@ -333,7 +330,7 @@ export component CardHeader inherits HorizontalLayout {
     if root.showing == Showing.xml && !root.tight : Tool { icon: Icons.format; text: root.narrow ? "" : @tr("Pretty print"); label: @tr("Pretty print XML"); clicked => { root.run(Action.pretty-print); } }
     if root.showing == Showing.xml && !root.tight : Tool { icon: Icons.copy; text: root.narrow ? "" : @tr("Copy"); label: @tr("Copy the whole XML to the clipboard"); clicked => { root.run(Action.copy-xml); } }
     if root.showing == Showing.xml && root.is-made : Tool { icon: Icons.save; text: root.narrow ? "" : @tr("Save as"); label: @tr("Save as"); clicked => { root.run(Action.save-as); } }
-    if root.showing == Showing.xml && !root.tight : Rectangle { width: 17px; Rectangle { width: 1px; height: 16px; background: Theme.card-line; } }
+    if root.showing == Showing.xml && !root.tight : Rectangle { width: 17px; Hairline { upright: true; width: 1px; height: 16px; ink: Theme.card-line; } }
     if root.showing == Showing.xml : Tool { icon: Icons.search; label: @tr("Find (Ctrl+F)"); clicked => { root.run(Action.find); } }
     if root.showing != Showing.xml : Tool { icon: Icons.print; label: @tr("Print from the PDF viewer (Ctrl+P)"); enabled: Pages.count > 0; clicked => { root.run(Action.print); } }
     if root.showing != Showing.xml : Text { text: " " + (Pages.count == 0 ? "" : root.tight ? Pages.page + " / " + Pages.count : @tr("Page {} / {}", Pages.page, Pages.count)); color: Theme.card-soft; vertical-alignment: center; }

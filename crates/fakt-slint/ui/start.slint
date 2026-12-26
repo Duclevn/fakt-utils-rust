@@ -71,7 +71,9 @@ component FileRow inherits Rectangle {
                 remove := FlatButton {
                     icon: Icons.close;
                     icon-size: 14px;
-                    ink: root.near ? Theme.text-soft : transparent;
+                    ink: Theme.text-soft;
+                    opacity: root.near ? 1 : 0;
+                    animate opacity { duration: Theme.tint; easing: ease-out; }
                     label: @tr("Remove {}", root.file.name);
                     clicked => { root.forget(); }
                 }

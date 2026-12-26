@@ -1,5 +1,5 @@
 import { Theme, Icons, Icon } from "theme.slint";
-import { SlateButton, SlateField, SlateScrollBar, Action, Hint } from "controls.slint";
+import { SlateButton, SlateField, SlateScrollBar, Presence, Unfolding, Action, Hint } from "controls.slint";
 import { FindingView, FindingCard } from "finding.slint";
 
 export enum RowFold { none, open, closed }
@@ -47,7 +47,7 @@ component FindBar inherits Rectangle {
     height: rows.preferred-height;
     background: Theme.find-ground;
     border-radius: Theme.card-corner;
-    border-width: 1px;
+    border-width: Theme.edge;
     border-color: Theme.find-edge;
     drop-shadow-blur: 12px;
     drop-shadow-offset-y: 3px;
@@ -56,10 +56,9 @@ component FindBar inherits Rectangle {
     rows := VerticalLayout {
         padding: 9px;
         padding-right: 11px;
-        spacing: 6px;
         HorizontalLayout {
             spacing: 8px;
-            SlateButton { width: 34px; icon: root.replacing ? Icons.down : Icons.next; icon-size: 18px; label: @tr("Replace"); accessible-expandable: true; accessible-expanded: root.replacing; clicked => { root.replacing = !root.replacing; } }
+            SlateButton { width: 34px; folds: true; arrow: root.replacing ? 90deg : 0deg; icon-size: 18px; label: @tr("Replace"); accessible-expandable: true; accessible-expanded: root.replacing; clicked => { root.replacing = !root.replacing; } }
             what-field := SlateField {
                 horizontal-stretch: 1;
                 placeholder: @tr("Find");
@@ -73,22 +72,26 @@ component FindBar inherits Rectangle {
             SlateButton { width: 34px; icon: Icons.down; icon-size: 18px; label: @tr("Next match (Enter)"); enabled: root.any; clicked => { root.step(true); } }
             SlateButton { width: 34px; icon: Icons.close; icon-size: 18px; label: @tr("Close (Esc)"); clicked => { root.left(); } }
         }
-        if root.replacing : HorizontalLayout {
-            padding-left: 42px;
-            spacing: 8px;
-            // Under the other one; narrower where the words beside it need the room.
-            SlateField {
-                min-width: 60px;
-                preferred-width: what-field.width;
-                horizontal-stretch: 0;
-                placeholder: @tr("Replace");
-                text <=> root.with;
-                entered(back) => { root.replace(false); }
-                left => { root.left(); }
+        second := Unfolding {
+            open: root.replacing;
+            if second.seen : HorizontalLayout {
+                padding-top: 6px;
+                padding-left: 42px;
+                spacing: 8px;
+                // Under the other one; narrower where the words beside it need the room.
+                SlateField {
+                    min-width: 60px;
+                    preferred-width: what-field.width;
+                    horizontal-stretch: 0;
+                    placeholder: @tr("Replace");
+                    text <=> root.with;
+                    entered(back) => { root.replace(false); }
+                    left => { root.left(); }
+                }
+                SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace"); label: @tr("Replace this match"); enabled: root.what != ""; clicked => { root.replace(false); } }
+                SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace all"); enabled: root.what != ""; clicked => { root.replace(true); } }
+                Rectangle { horizontal-stretch: 1; }
             }
-            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace"); label: @tr("Replace this match"); enabled: root.what != ""; clicked => { root.replace(false); } }
-            SlateButton { horizontal-stretch: 0; height: Theme.field; text: @tr("Replace all"); enabled: root.what != ""; clicked => { root.replace(true); } }
-            Rectangle { horizontal-stretch: 1; }
         }
     }
 }
@@ -214,7 +217,7 @@ export component XmlEditor inherits Rectangle {
             height: self.end - self.y;
             property <length> end: pane.y-of(root.finding-view) + root.line-height;
             background: root.finding.error ? Theme.error-line : Theme.warning-line;
-            if Theme.contrast : Rectangle { x: -1px; width: parent.width + 2px; border-width: 1px; border-color: Theme.cream; }
+            if Theme.contrast : Rectangle { x: -1px; width: parent.width + 2px; border-width: Theme.edge; border-color: Theme.cream; }
         }
 
         text-area := Rectangle {
@@ -235,7 +238,7 @@ export component XmlEditor inherits Rectangle {
                         width: missing-tag.preferred-width + 8px;
                         height: root.line-height - 2px;
                         border-radius: 3px;
-                        border-width: 1px;
+                        border-width: Theme.edge;
                         border-color: row.level == 2 ? Theme.mark-error : Theme.dots-warning;
                         missing-tag := Text { x: 4px; text: row.ghost-tag; font-family: Theme.mono-font; font-size: root.font-size; font-italic: true; color: row.level == 2 ? Theme.ghost-error : Theme.ghost-warning; vertical-alignment: center; accessible-role: none; }
                     }
@@ -427,17 +430,19 @@ export component XmlEditor inherits Rectangle {
             go-to(at) => { root.scroll-across(at); }
         }
 
-        // The finding over the text: under its row, or above it near the pane's lower edge.
+        // The finding over the text: under its row, or above it near the pane's lower edge. It comes in from there.
+        card-presence := Presence { open: root.finding-shown; }
         card := FindingCard {
             property <length> row-y: pane.y-of(root.finding-view);
             property <bool> has-row: root.finding-view >= 0;
             property <length> under: self.row-y + root.line-height + 8px;
-            visible: root.finding-shown && (!self.has-row || (self.row-y + root.line-height > 0px && self.row-y < pane.height));
+            opacity: card-presence.here;
+            visible: card-presence.seen && root.finding.code != "" && (!self.has-row || (self.row-y + root.line-height > 0px && self.row-y < pane.height));
             x: 56px;
             property <length> room-above: self.row-y - 14px;
             property <length> room-under: pane.height - self.under - 6px;
             // In a very low pane it covers its row rather than its own buttons.
-            y: !self.has-row ? 12px : max(4px, min(pane.height - self.height - 4px, self.above ? self.row-y - 8px - self.height : self.under));
+            y: !self.has-row ? 12px : max(4px, min(pane.height - self.height - 4px, self.above ? self.row-y - 8px - self.height : self.under)) + (root.finding-shown ? (1 - card-presence.here) * (self.above ? 6px : -6px) : 0px);
             width: min(pane.width - self.x - 18px, 700px);
             most-height: max(min(120px, pane.height - 8px), self.has-row ? max(self.room-above, self.room-under) : pane.height - 24px);
             above: self.has-row && self.height > self.room-under && self.room-above > self.room-under;
@@ -446,11 +451,13 @@ export component XmlEditor inherits Rectangle {
             run(action) => { root.run(action); }
         }
 
+        find-presence := Presence { open: root.find-shown; }
         find-bar := FindBar {
             room: parent.width - 26px;
             x: max(0px, parent.width - self.width - 22px);
-            y: 8px;
-            visible: root.find-shown;
+            y: 8px - (1 - find-presence.here) * 6px;
+            opacity: find-presence.here;
+            visible: find-presence.seen;
             what <=> root.find-what;
             with <=> root.find-with;
             status: root.find-status;

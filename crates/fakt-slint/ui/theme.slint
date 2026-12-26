@@ -25,8 +25,15 @@ export global Theme {
 
     // The user wants no movement, says the system.
     in property <bool> still;
-    // What comes on screen moves in for this long.
+    // How thick the edge of a card, a button or a field is. The window sees to it that it is a pixel at least: Slint
+    // leaves out what is thinner, as 1px is where the window's contents are made smaller.
+    in-out property <length> edge: 1px;
+    // How long things move: what comes on screen, and what leaves it; what opens and pushes its surroundings aside;
+    // and a colour under the pointer.
     out property <duration> enter: root.still ? 0ms : 140ms;
+    out property <duration> leave: root.still ? 0ms : 90ms;
+    out property <duration> slide: root.still ? 0ms : 180ms;
+    out property <duration> tint: root.still ? 0ms : 90ms;
 
     pure function of(light: color, dark: color, dimmed: color, christmas: color, contrast: color) -> color {
         return root.look == Look.light ? light : root.look == Look.dark ? dark : root.look == Look.dimmed ? dimmed : root.look == Look.christmas ? christmas : contrast;
@@ -203,7 +210,6 @@ export global Theme {
     out property <color> drawer:               root.of(#f7f9fc, #303640, #2c3030, #faf9f5, root.ground-c);  // -app-tool-surface @drawer
     out property <color> drawer-bar:           root.of(#e8eef6, #373f4b, #393e3e, #f1ece2, root.ground-c);
     out property <color> drawer-line:          root.of(#e4e7ec, #181a1f, #303030, #e4e7ec, root.ink-c);  // -app-tool-border
-    out property <color> drawer-edge:          root.of(#d0d5dd, #343a45, #989997, #d0d5dd, root.ink-c);  // -app-tool-border-strong
     out property <color> drawer-selected:      root.of(#eef3fa, #353b46, #404040, #f6efe3, root.ground-c);  // -app-finding-row-selected
     out property <color> drawer-error:         root.of(#b42318, #ff9b9e, #ff9684, #b21f35, root.ink-c);
     out property <color> drawer-warning:       root.of(#884900, #f3cb78, #f5ce63, #884900, root.ink-c);
@@ -304,6 +310,60 @@ export component Icon inherits Path {
     stroke-width: 0px;
 }
 
+// An arrow that turns: to the right for what is closed, down for what is open; up for what opens upwards.
+export component Chevron inherits Path {
+    in property <length> size: 16px;
+    in property <angle> to;
+    property <angle> turn: root.to;
+    animate turn { duration: Theme.slide; easing: ease-out; }
+    property <float> cos: Math.cos(root.turn);
+    property <float> sin: Math.sin(root.turn);
+    // The icon lies a little off the middle of its square, and stays in its place while it turns.
+    pure function px(x: float, y: float) -> float { return 11.7 + 0.3 * Math.abs(root.sin) + x * root.cos - y * root.sin; }
+    pure function py(x: float, y: float) -> float { return 12 - 0.325 * Math.abs(root.sin) + x * root.sin + y * root.cos; }
+    width: root.size;
+    height: root.size;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke-width: 0px;
+    MoveTo { x: root.px(0.9, 0); y: root.py(0.9, 0); }
+    LineTo { x: root.px(-3.7, -4.6); y: root.py(-3.7, -4.6); }
+    LineTo { x: root.px(-2.3, -6); y: root.py(-2.3, -6); }
+    LineTo { x: root.px(3.7, 0); y: root.py(3.7, 0); }
+    LineTo { x: root.px(-2.3, 6); y: root.py(-2.3, 6); }
+    LineTo { x: root.px(-3.7, 4.6); y: root.py(-3.7, 4.6); }
+    Close { }
+}
+
+// A line as thin as a card's edge. A rectangle 1px high covers one row of pixels or two on most displays, by where it
+// lies; this one always lies on whole pixels.
+export component Hairline inherits Rectangle {
+    in property <brush> ink: Theme.line;
+    in property <bool> upright;
+    // The last pixels of what it lies in, not the first ones under what is above it.
+    in property <bool> last;
+    height: 1px;
+    property <length> thin: max(1phx, floor(1px / 1phx) * 1phx);
+    pure function snap(at: length) -> length { return round(at / 1phx) * 1phx - at; }
+    Rectangle {
+        x: root.upright ? root.snap(root.absolute-position.x) : 0px;
+        y: root.upright ? 0px : root.last ? root.snap(root.absolute-position.y + root.height) + root.height - root.thin : root.snap(root.absolute-position.y);
+        width: root.upright ? root.thin : parent.width;
+        height: root.upright ? parent.height : root.thin;
+        background: root.ink;
+    }
+}
+
+// The line under the chosen one of several tabs. It grows from its middle.
+export component Underline inherits Rectangle {
+    in property <bool> on;
+    in property <color> ink;
+    property <float> here: root.on ? 1 : 0;
+    animate here { duration: root.on ? Theme.slide : Theme.leave; easing: ease-out; }
+    height: 2px;
+    Rectangle { width: parent.width * root.here; background: root.ink; visible: root.here > 0; }
+}
+
 // Lies over a card: its edge, and the ground of the window where the card's round corners leave it free. What is
 // inside a card is drawn over the corners, for the renderer cuts along straight lines only.
 export component CardEdge inherits Rectangle {
@@ -325,7 +385,7 @@ export component CardEdge inherits Rectangle {
         fill: root.ground;
         commands: turn == 0 ? "M0 0H16A16 16 0 0 0 0 16Z" : turn == 1 ? "M16 0V16A16 16 0 0 0 0 0Z" : turn == 2 ? "M16 16H0A16 16 0 0 0 16 0Z" : "M0 16V0A16 16 0 0 0 16 16Z";
     }
-    Rectangle { border-radius: root.corner; border-width: 1px; border-color: root.edge; }
+    Rectangle { border-radius: root.corner; border-width: Theme.edge; border-color: root.edge; }
 }
 
 component Stroke inherits Path {

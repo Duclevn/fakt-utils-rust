@@ -1,5 +1,5 @@
 import { AboutSlint, ListView } from "std-widgets.slint";
-import { Theme, Icons, Icon, Logo } from "theme.slint";
+import { Theme, Icons, Icon, Logo, Hairline } from "theme.slint";
 import { PageHeader, PartTab, Field, Scroll, Value, Link, PageLink, OutlineButton, Focus } from "controls.slint";
 
 export struct AboutFact { name: string, text: string }
@@ -50,7 +50,7 @@ component Web inherits HorizontalLayout {
 component Card inherits Rectangle {
     background: Theme.surface;
     border-radius: Theme.card-corner;
-    border-width: 1px;
+    border-width: Theme.edge;
     border-color: Theme.line;
     clip: true;
 }
@@ -119,7 +119,7 @@ component Words inherits Card {
                 Told { text: @tr("The editor's font is Cascadia Mono by Microsoft, under the SIL Open Font License 1.1."); }
                 HorizontalLayout {
                     alignment: start;
-                    Link { icon: root.licence-shown ? Icons.down : Icons.next; icon-size: 14px; pad: 0px; text: @tr("Font licence"); clicked => { root.licence-shown = !root.licence-shown; } }
+                    Link { folds: true; arrow: root.licence-shown ? 90deg : 0deg; icon-size: 14px; pad: 0px; text: @tr("Font licence"); clicked => { root.licence-shown = !root.licence-shown; } }
                 }
                 if root.licence-shown : Text { text: About.font-licence; font-size: Theme.small; color: Theme.text-soft; wrap: word-wrap; }
                 // The attribution Slint's royalty-free licence asks for, no larger than its words need. It has
@@ -189,7 +189,7 @@ component Libraries inherits Card {
                     }
                     Text { text: library.version; font-family: Theme.code-font; font-size: Theme.small; color: Theme.text; vertical-alignment: center; accessible-role: none; }
                 }
-                Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+                Hairline { last: true; y: parent.height - 1px; }
             }
         }
     }

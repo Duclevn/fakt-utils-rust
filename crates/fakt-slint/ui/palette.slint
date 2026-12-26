@@ -22,11 +22,12 @@ export global Palette {
 
 // Finds and runs commands by their names.
 export component CommandPalette inherits Rectangle {
-    property <float> here: 0;
-    init => { root.here = 1; }
-    animate here { duration: Theme.enter; easing: ease-out; }
+    // It comes in from a little above, and fades out where it is. Then it takes nothing any more.
+    in property <bool> is-open;
+    in property <float> here;
+    changed is-open => { if root.is-open { field.to-end(); } }
     opacity: root.here;
-    TouchArea { mouse-cursor: default; clicked => { Palette.closed(); } scroll-event(event) => { return accept; } }
+    TouchArea { enabled: root.is-open; mouse-cursor: default; clicked => { Palette.closed(); } scroll-event(event) => { return accept; } }
     function go(to: int) {
         if Palette.rows.length > 0 {
             Palette.at = Math.mod(to + Palette.rows.length, Palette.rows.length);
@@ -41,12 +42,12 @@ export component CommandPalette inherits Rectangle {
         }
     }
     Rectangle {
-        y: 40px - (1 - root.here) * 8px;
+        y: 40px - (root.is-open ? (1 - root.here) * 8px : 0px);
         width: min(600px, parent.width - 24px);
         height: rows.preferred-height;
         background: Theme.surface;
         border-radius: 10px;
-        border-width: 1px;
+        border-width: Theme.edge;
         border-color: Theme.line-strong;
         drop-shadow-blur: 24px;
         drop-shadow-offset-y: 8px;

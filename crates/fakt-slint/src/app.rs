@@ -12,7 +12,7 @@ use crate::{
     About, Action, AppWindow, CheckState, CodeLists, Dialog, DocumentTab, FindingView, Focus, Lists, Lookup as LookupPanel, Menu, Overview, Page, Pages, Palette, Showing as Shown, Start, TestInvoice, Theme, clipboard,
     keyboard, words,
 };
-use crate::glide::{Glide, View};
+use crate::glide::{Glide, Glides};
 use crate::look::{self, Look};
 use crate::{Christmas, Pointer, Tips};
 use crate::{christmas, codelists, findings, lookup, overview, palette, testinvoice};
@@ -89,6 +89,8 @@ pub struct App {
     pub language: Cell<Language>,
     pub look: Cell<Look>,
     pub glide: Glide,
+    /// The keys held down that make the wheel do something else.
+    held: Cell<winit::keyboard::ModifiersState>,
     pub christmas: christmas::Decoration,
     pub state: RefCell<State>,
 }
@@ -152,7 +154,7 @@ impl App {
             was_broken: false,
         };
         let (language, look, text_zoom) = (look::kept_language(&state.settings), Look::kept(&state.settings), look::kept_text_zoom(&state.settings));
-        let app = Rc::new(App { ui, language: Cell::new(language), look: Cell::new(look), glide: Glide::default(), christmas: christmas::Decoration::default(), state: RefCell::new(state) });
+        let app = Rc::new(App { ui, language: Cell::new(language), look: Cell::new(look), glide: Glide::default(), held: Cell::default(), christmas: christmas::Decoration::default(), state: RefCell::new(state) });
         app.connect(inbox);
         app.state.borrow_mut().painter.set_zoom(&app.ui, text_zoom);
         app.state.borrow_mut().session.set_language(language);
@@ -228,10 +230,7 @@ impl App {
         on!(on_choose_version, |app, i| app.if_free(|app| app.choose_version(i)));
         on!(on_choose_set, |app, i| app.if_free(|app| app.choose_set(i)));
         on!(on_input_edited, |app, text| app.edit(|d, font| d.view.set_input_line(&text, font)));
-        on!(on_press, |app, x, y, select| {
-            app.glide.stop();
-            app.act(|d, font| d.view.press(x, y, select, font))
-        });
+        on!(on_press, |app, x, y, select| app.act(|d, font| d.view.press(x, y, select, font)));
         on!(on_drag, |app, x, y| app.act(|d, font| d.view.drag(x, y, font)));
         on!(on_release, |app| app.with_document(|d| d.view.release()));
         on!(on_double_press, |app, x, y| app.act(|d, font| d.view.select_word(x, y, font)));
@@ -241,11 +240,8 @@ impl App {
             let row = d.view.row_on_screen(view.max(0) as usize);
             d.view.buffer.toggle_fold(row);
         }));
-        on!(on_wheel, |app, x, y| app.wheel(View::Text, x, y));
-        on!(on_scroll_to, |app, at| {
-            app.glide.stop();
-            app.act(|d, _| d.view.scroll_to(at))
-        });
+        on!(on_wheel, |app, x, y| app.act(|d, _| d.view.scroll_by(-x, -y)));
+        on!(on_scroll_to, |app, at| app.act(|d, _| d.view.scroll_to(at)));
         on!(on_scroll_across, |app, at| app.act(|d, _| d.view.scroll_across_to(at)));
         on!(on_resized, |app| app.refresh());
         on!(on_find_edited, |app| app.find(Finder::nearest));
@@ -268,18 +264,19 @@ impl App {
         }
         on_pages!(on_resized, |app| app.refresh());
         on_pages!(on_wheel, |app, x, y, zoom| match (zoom, y) {
-            (false, _) => app.wheel(View::Pages, x, y),
+            (false, _) => app.turn_pages(|s, scale| s.scroll_by(-x * scale, -y * scale)),
             (true, y) if y != 0. => app.zoom_pages(if y > 0. { 10 } else { -10 }),
             _ => {}
         });
         on_pages!(on_drag, |app, x, y| app.turn_pages(|s, scale| s.scroll_by(-x * scale, -y * scale)));
-        on_pages!(on_scroll_to, |app, at| {
-            app.glide.stop();
-            app.turn_pages(|s, _| s.scroll_to(at))
-        });
+        on_pages!(on_glide, |app, down| app.glide(Glides::Pages, down));
+        on_pages!(on_scroll_to, |app, at| app.turn_pages(|s, _| s.scroll_to(at)));
         on_pages!(on_scroll_across, |app, at| app.turn_pages(|s, _| s.scroll_across_to(at)));
         on_pages!(on_turn, |app, by| app.turn_pages(|s, _| s.go_to(s.current().saturating_add_signed(by as isize))));
-        on_pages!(on_to_end, |app, last| app.turn_pages(|s, _| s.scroll_to(if last { 1. } else { 0. })));
+        on_pages!(on_to_end, |app, last| {
+            app.glide.stop();
+            app.turn_pages(|s, _| s.scroll_to(if last { 1. } else { 0. }))
+        });
 
         // Assistive programs reach what lies under a question too: nothing there acts while it is asked, nor while
         // the user waits.
@@ -398,6 +395,8 @@ impl App {
         #[cfg(feature = "drive")]
         crate::drive::seen(event);
         match event {
+            W::ModifiersChanged(held) => self.held.set(held.state()),
+            W::MouseWheel { delta, .. } if self.held.get().is_empty() && self.wheel(delta) => return Hook::PreventDefault,
             W::KeyboardInput { event, is_synthetic: false, .. } if event.state == ElementState::Pressed => {
                 if let Some(text) = keyboard::typed_instead(&event.logical_key, event.text.as_deref()) {
                     let text = SharedString::from(text);
@@ -452,10 +451,12 @@ impl App {
         let at = self.ui.global::<Pointer>();
         at.set_x(x);
         at.set_y(y);
+        self.glide.pointer.set(slint::LogicalPosition::new(x, y));
     }
 
     /// The user goes by the pointer, and has read the tip of what is pressed.
     pub fn pressed(&self) {
+        self.finish_glide();
         self.ui.global::<Focus>().set_ring(false);
         self.ui.global::<Tips>().invoke_hush();
     }
@@ -750,9 +751,12 @@ impl App {
             let (view, x) = d.view.place(d.place_of(i)?, &state.painter.font);
             Some((findings::ghost_place(d, i).unwrap_or(view), x))
         });
-        ui.set_finding_view(place.map_or(-1, |(view, _)| view as i32));
-        ui.set_finding_x(place.map_or(0., |(_, x)| x));
         ui.set_finding_shown(place.is_some());
+        // The card fades out where it was.
+        if let Some((view, x)) = place {
+            ui.set_finding_view(view as i32);
+            ui.set_finding_x(x);
+        }
         let frame = d.view.frame(&state.painter.font);
         state.painter.draw(ui, self.language(), frame);
     }
@@ -760,7 +764,7 @@ impl App {
     // Views of the document.
 
     pub fn show(&self, showing: Showing) {
-        self.glide.stop();
+        self.finish_glide();
         self.with_document(|d| {
             if views(d).contains(&showing) {
                 d.showing = showing;
@@ -874,7 +878,7 @@ impl App {
     // Keys, input methods and actions.
 
     fn key(self: &Rc<Self>, event: &KeyEvent) -> EventResult {
-        self.glide.stop();
+        self.finish_glide();
         if event.text == SharedString::from(slint::platform::Key::Escape) {
             if self.state.borrow().card {
                 self.do_action(Action::CloseFinding);
@@ -987,7 +991,7 @@ impl App {
             _ => {}
         }
         // All else is about the invoice, and shows it.
-        self.glide.stop();
+        self.finish_glide();
         self.close_page();
         if action == Action::Open {
             return self.leave(After::Open(None));

@@ -3,6 +3,8 @@
 Rust port of [Fakt-utils](https://github.com/Duclevn/Fakt-utils-release): open, validate, edit and convert
 e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC) offline.
 
+Website: [fakt-utils.com](https://fakt-utils.com)
+
 The Rust app carries the Java app's version number with an R in front: **R2.4.9 Alpha 3** follows Java 2.4.9.
 
 > [!WARNING]

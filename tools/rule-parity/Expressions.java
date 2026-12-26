@@ -14,7 +14,7 @@ import net.sf.saxon.lib.Feature;
 import net.sf.saxon.s9api.*;
 
 class Expressions {
-    static final String DOCUMENT = "<r xmlns:p='urn:p'><a n='01'>1</a><a n='02'>2</a><b>02</b><c/><d> 7 </d><e>1.50</e><p:f>x</p:f><g> a  b </g><!--c--><?pi ok?><h>2024-02-29</h><i>1e2</i><j>true</j></r>";
+    static final String DOCUMENT = "<r xmlns:p='urn:p'><a n='01'>1</a><a n='02'>2</a><b>02</b><c/><d> 7 </d><e>1.50</e><p:f>x</p:f><g> a  b </g><!--c--><?pi ok?><h>2024-02-29</h><i>1e2</i><j>true</j><k>-0.00</k><l>0.00</l><m>1,5</m><n>384</n></r>";
     static final Set<String> expressions = new LinkedHashSet<>();
 
     static void add(String lines) {
@@ -359,6 +359,73 @@ class Expressions {
             -2 * 3
             - 2.50
             -(-3)
+            """);
+        // An operand that cannot be computed. Nothing here turns on the sign of zero, where Saxon departs from the standard.
+        add("""
+            /r/n[/r/m = 384 and /r/none]
+            /r/n[/r/m = 384 and . = 1]
+            /r/n[. = 1 and /r/m = 384]
+            count(/r/n[/r/m = 384 and /r/none])
+            exists(/r/n[/r/m = 384 and . = 1])
+            /r/n[/r/m = 384 or . = 384]
+            /r/n[not(/r/m = 384 or . = 384)]
+            /r/n[not(/r/m = 384 and . = 384)]
+            /r/n[not(/r/m = 384 and . = 1)]
+            not(/r/m = 384 and /r/none)
+            not(/r/m = 384 or /r/n)
+            if (/r/m = 384 and /r/none) then 1 else 2
+            if (/r/m = 384 or /r/n) then 1 else 2
+            every $x in /r/n satisfies ($x = 384 or /r/m = 384)
+            every $x in /r/n satisfies (/r/m = 384 or $x = 384)
+            some $x in /r/n satisfies (/r/m = 384 and $x = 1)
+            some $x in /r/n satisfies ($x = 1 and /r/m = 384)
+            /r/n[/r/m = 384][. = 1]
+            /r/n[. = 1][/r/m = 384]
+            for $x in /r/n[/r/m = 384 and . = 1] return 5
+            (/r/m = 384 and /r/none) = false()
+            boolean(/r/m = 384 and /r/none)
+            /r/m = 384 and /r/m = 5 or true()
+            (/r/m = 384 or /r/n) and /r/n
+            /r/m = 384 or /r/m = 385
+            /r/m = 384 and /r/m = 385
+            /r/n = (1, 384) or /r/m = 1
+            /r/m = (1, 2)
+            (/r/m, /r/n) = 384
+            (/r/n, /r/m) = 384
+            (1,5) = /r/m
+            1.5 > xs:untypedAtomic('INF')
+            xs:untypedAtomic('') = 1
+            xs:untypedAtomic('1.') = 1
+            xs:untypedAtomic(' 1 ') = 1
+            xs:untypedAtomic('9223372036854775808') = 9223372036854775807
+            xs:untypedAtomic('9223372036854775807') = 9223372036854775806
+            xs:untypedAtomic('9007199254740993') = 9007199254740992
+            xs:untypedAtomic('9007199254740993') = 9007199254740992.0
+            /r/m = 384
+            not(/r/m = 384)
+            not(/r/m = 384) or /r/a
+            not(/r/m = 384) or (/r/a)
+            not(/r/m = 384) or /r/n
+            not(/r/m = 384) or /r/none
+            /r/m = 384 or /r/a
+            /r/m = 384 or true()
+            /r/m = 384 and /r/none
+            /r/m = 384 and false()
+            /r/m = 384 and /r/n = 1
+            /r/m = 384 or /r/n = 384
+            /r/m = 384 or exists(/r/n)
+            /r/m = 384 or not(/r/none)
+            number(/r/m) = 384 or /r/n
+            xs:decimal(/r/m) = 1 or /r/n
+            xs:decimal(/r/m) = 1 or count(/r/n) = 1
+            /r/n or /r/m = 384
+            /r/none and /r/m = 384
+            /r/m = 384 or string-length(/r/n) = 3
+            /r/m = 384 or /r/n = '384'
+            /r/m = 384 or /r/n/text() = '384'
+            /r/m = 384 or (/r/n and /r/a)
+            not(/r/none) or /r/m = 384
+            sum(/r/none)
             """);
         String[] numbers = { "0", "1", "3", "-7", "100", "9223372036854775807", "9223372036854775808", "0.0", "1.00", "2.50", "-0.005", "1000.00",
             "0.333333333333333333", "299.940000000000000003", "1e0", "0.1e0", "-2.5e0", "1e20", "0e0", "xs:decimal('1.00')", "xs:decimal('100')", "xs:decimal('100.00')", "xs:decimal('30.0')",

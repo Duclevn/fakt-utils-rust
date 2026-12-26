@@ -63,9 +63,8 @@ impl<'d> Host<'d> for NoHost {
 
 pub struct Evaluator<'d, 'h> {
     pub root: XNode<'d>,
-    pub vars: Vec<(Rc<str>, Rc<Seq<'d>>)>,
-    /// The variables of `vars` whose value could not be computed, by position. Only reading one is an error.
-    failed_vars: Vec<(usize, XPathError)>,
+    /// A variable whose value could not be computed holds the error. Only reading it is one.
+    pub vars: Vec<(Rc<str>, Result<Rc<Seq<'d>>, XPathError>)>,
     /// The item `current()` returns.
     pub current: Option<Item<'d>>,
     pub host: &'h dyn Host<'d>,
@@ -88,7 +87,6 @@ impl<'d, 'h> Evaluator<'d, 'h> {
         Evaluator {
             root: XNode::new(doc.root()),
             vars: Vec::new(),
-            failed_vars: Vec::new(),
             current: None,
             host,
             first_node_as_string: false,
@@ -102,25 +100,18 @@ impl<'d, 'h> Evaluator<'d, 'h> {
     }
 
     pub fn push_var(&mut self, name: Rc<str>, value: Seq<'d>) {
-        let at = self.vars.len();
-        // Positions from here on belonged to variables that are gone.
-        self.failed_vars.retain(|(i, _)| *i < at);
-        self.vars.push((name, Rc::new(value)));
+        self.vars.push((name, Ok(Rc::new(value))));
     }
 
     /// A variable whose value raised `error`. An XSLT processor computes a variable when it is first read,
     /// so one that a rule never reads must not end it.
     pub fn push_failed_var(&mut self, name: Rc<str>, error: XPathError) {
-        self.push_var(name, Vec::new());
-        self.failed_vars.push((self.vars.len() - 1, error));
+        self.vars.push((name, Err(error)));
     }
 
     pub fn lookup_var(&mut self, name: &str) -> Result<Rc<Seq<'d>>, XPathError> {
-        if let Some(at) = self.vars.iter().rposition(|(n, _)| &**n == name) {
-            return match self.failed_vars.iter().find(|(i, _)| *i == at) {
-                Some((_, error)) => Err(error.clone()),
-                None => Ok(self.vars[at].1.clone()),
-            };
+        if let Some((_, value)) = self.vars.iter().rfind(|(n, _)| &**n == name) {
+            return value.clone();
         }
         match self.host.global(self, name) {
             Some(r) => r,
@@ -166,8 +157,8 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                     _ => Ok(vec![]),
                 }
             }
-            Expr::Or(a, b) => Ok(bool_seq(self.eval_bool(a, f)? || self.eval_bool(b, f)?)),
-            Expr::And(a, b) => Ok(bool_seq(self.eval_bool(a, f)? && self.eval_bool(b, f)?)),
+            Expr::Or(a, b) => Ok(bool_seq(self.either(true, a, b, f)?)),
+            Expr::And(a, b) => Ok(bool_seq(self.either(false, a, b, f)?)),
             Expr::General(op, a, b) => {
                 let l = self.eval(a, f)?;
                 let r = self.eval(b, f)?;
@@ -277,6 +268,16 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                 _ => unreachable!(),
             },
         }
+    }
+
+    /// `or` (`decisive` is true) and `and` (false). When the first operand cannot be computed, Saxon still
+    /// lets the second decide.
+    fn either(&mut self, decisive: bool, a: &Expr, b: &Expr, f: &Focus<'d>) -> Result<bool, XPathError> {
+        let first = self.eval_bool(a, f);
+        if matches!(first, Ok(value) if value == decisive) || self.eval_bool(b, f)? == decisive {
+            return Ok(decisive);
+        }
+        first
     }
 
     fn for_loop(&mut self, binds: &[(Rc<str>, Expr)], i: usize, ret: &Expr, f: &Focus<'d>, out: &mut Seq<'d>) -> Result<(), XPathError> {

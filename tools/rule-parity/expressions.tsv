@@ -135,7 +135,7 @@ min((xs:date('2024-02-01'),xs:date('2024-01-01')))	date 2024-01-01
 distinct-values((1,1.0,1e0,'1',xs:untypedAtomic('1')))	integer 1 | string 1
 distinct-values((number('x'),number('y')))	double NaN
 distinct-values(/r/a/@n)	untypedAtomic 01 | untypedAtomic 02
-distinct-values(/r/*/string-length(.))	integer 1 | integer 2 | integer 0 | integer 3 | integer 4 | integer 6 | integer 10
+distinct-values(/r/*/string-length(.))	integer 1 | integer 2 | integer 0 | integer 3 | integer 4 | integer 6 | integer 10 | integer 5
 count(distinct-values(('a','A','a')))	integer 2
 reverse((1,2,3))	integer 3 | integer 2 | integer 1
 index-of((1,2,1),1)	integer 1 | integer 3
@@ -186,7 +186,7 @@ for $i in (1,2), $j in (1 to $i) return $i*10+$j	integer 11 | integer 21 | integ
 /r/a[2]/@n	node 02
 /r/a[@n='02']	node 2
 /r/*[3]	node 02
-/r/*[last()]	node true
+/r/*[last()]	node 384
 //a[1]	node 1
 (//a)[last()]	node 2
 name(/r/b)	string b
@@ -200,21 +200,21 @@ name(/r/zz)	string
 name(/)	string 
 local-name(/r/a)	error
 count(/r/a | //a)	integer 2
-count(/r/* except /r/a)	integer 9
+count(/r/* except /r/a)	integer 13
 count(/r/* intersect /r/a)	integer 2
 count(/r/b/ancestor-or-self::*)	integer 2
 name(/r/b/preceding-sibling::*[1])	string a
 name(/r/b/preceding::*[1])	string a
 name(/r/b/following::*[1])	string c
-name(/r/a[1]/following-sibling::*[last()])	string j
+name(/r/a[1]/following-sibling::*[last()])	string n
 count(/r/a/parent::node())	integer 1
 count(/r/a/ancestor::node())	integer 2
 count(/r/child::element()/self::a)	integer 2
-count(/r//text() | /r/comment() | /r/processing-instruction())	integer 12
-count(/r/node())	integer 13
+count(/r//text() | /r/comment() | /r/processing-instruction())	integer 16
+count(/r/node())	integer 17
 count(/r/attribute::*)	integer 0
 count(//@*)	integer 2
-count(/r/descendant::*)	integer 11
+count(/r/descendant::*)	integer 15
 /r/a[1] is /r/a[last()]	boolean false
 /r/a[1] is /r/a[1]	boolean true
 /r/a[1] << /r/b	boolean true
@@ -330,6 +330,70 @@ xs:integer('3') + xs:integer('4')	integer 7
 -2 * 3	integer -6
 - 2.50	decimal -2.5
 -(-3)	integer 3
+/r/n[/r/m = 384 and /r/none]	
+/r/n[/r/m = 384 and . = 1]	
+/r/n[. = 1 and /r/m = 384]	
+count(/r/n[/r/m = 384 and /r/none])	integer 0
+exists(/r/n[/r/m = 384 and . = 1])	boolean false
+/r/n[/r/m = 384 or . = 384]	node 384
+/r/n[not(/r/m = 384 or . = 384)]	
+/r/n[not(/r/m = 384 and . = 384)]	error
+/r/n[not(/r/m = 384 and . = 1)]	node 384
+not(/r/m = 384 and /r/none)	boolean true
+not(/r/m = 384 or /r/n)	boolean false
+if (/r/m = 384 and /r/none) then 1 else 2	integer 2
+if (/r/m = 384 or /r/n) then 1 else 2	integer 1
+every $x in /r/n satisfies ($x = 384 or /r/m = 384)	boolean true
+every $x in /r/n satisfies (/r/m = 384 or $x = 384)	boolean true
+some $x in /r/n satisfies (/r/m = 384 and $x = 1)	boolean false
+some $x in /r/n satisfies ($x = 1 and /r/m = 384)	boolean false
+/r/n[/r/m = 384][. = 1]	error
+/r/n[. = 1][/r/m = 384]	
+for $x in /r/n[/r/m = 384 and . = 1] return 5	
+(/r/m = 384 and /r/none) = false()	boolean true
+boolean(/r/m = 384 and /r/none)	boolean false
+/r/m = 384 and /r/m = 5 or true()	boolean true
+(/r/m = 384 or /r/n) and /r/n	boolean true
+/r/m = 384 or /r/m = 385	error
+/r/m = 384 and /r/m = 385	error
+/r/n = (1, 384) or /r/m = 1	boolean true
+/r/m = (1, 2)	error
+(/r/m, /r/n) = 384	error
+(/r/n, /r/m) = 384	boolean true
+(1,5) = /r/m	error
+1.5 > xs:untypedAtomic('INF')	boolean false
+xs:untypedAtomic('') = 1	error
+xs:untypedAtomic('1.') = 1	boolean true
+xs:untypedAtomic(' 1 ') = 1	boolean true
+xs:untypedAtomic('9223372036854775808') = 9223372036854775807	boolean true
+xs:untypedAtomic('9223372036854775807') = 9223372036854775806	boolean true
+xs:untypedAtomic('9007199254740993') = 9007199254740992	boolean true
+xs:untypedAtomic('9007199254740993') = 9007199254740992.0	boolean true
+/r/m = 384	error
+not(/r/m = 384)	error
+not(/r/m = 384) or /r/a	boolean true
+not(/r/m = 384) or (/r/a)	boolean true
+not(/r/m = 384) or /r/n	boolean true
+not(/r/m = 384) or /r/none	error
+/r/m = 384 or /r/a	boolean true
+/r/m = 384 or true()	boolean true
+/r/m = 384 and /r/none	boolean false
+/r/m = 384 and false()	boolean false
+/r/m = 384 and /r/n = 1	boolean false
+/r/m = 384 or /r/n = 384	boolean true
+/r/m = 384 or exists(/r/n)	boolean true
+/r/m = 384 or not(/r/none)	boolean true
+number(/r/m) = 384 or /r/n	boolean true
+xs:decimal(/r/m) = 1 or /r/n	boolean true
+xs:decimal(/r/m) = 1 or count(/r/n) = 1	boolean true
+/r/n or /r/m = 384	boolean true
+/r/none and /r/m = 384	boolean false
+/r/m = 384 or string-length(/r/n) = 3	boolean true
+/r/m = 384 or /r/n = '384'	boolean true
+/r/m = 384 or /r/n/text() = '384'	boolean true
+/r/m = 384 or (/r/n and /r/a)	boolean true
+not(/r/none) or /r/m = 384	boolean true
+sum(/r/none)	integer 0
 0 + 0	integer 0
 0 - 0	integer 0
 0 * 0	integer 0

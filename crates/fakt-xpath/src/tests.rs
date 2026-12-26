@@ -121,10 +121,35 @@ fn reverse_axes_give_document_order() {
     assert_eq!(eval_str("count(//cac:InvoiceLine/cbc:ID | //cbc:ID)"), "3");
 }
 
+/// "Positive zero and negative zero compare equal" (XPath functions 4.3.1). Saxon does not hold to that when it compares
+/// an untyped value with a number, and so refuses invoices whose sums are right (BR-CO-10, BR-CO-11).
+#[test]
+fn negative_zero_equals_zero() {
+    let doc = roxmltree::Document::parse("<r><a>-0.00</a><b>0.00</b></r>").unwrap();
+    for expression in ["/r/a = 0", "/r/a = 0.0", "/r/a >= 0", "not(/r/a < 0)", "/r/b = -0e0", "/r/b = round(sum((0.1e0, 0.2e0, -0.3e0, -0.1e-1)) * 10) div 100"] {
+        let answer = evaluate(&doc, expression, &Namespaces::new()).unwrap();
+        assert!(ebv(&answer).unwrap(), "{expression}");
+    }
+}
+
+/// An XSLT function gets variables of its own while the caller's wait.
+#[test]
+fn a_variable_that_failed_stays_so_after_a_function_call() {
+    let doc = roxmltree::Document::parse(DOC).unwrap();
+    let mut ev = Evaluator::new(&doc, &NoHost);
+    ev.push_var("a".into(), Vec::new());
+    ev.push_failed_var("b".into(), XPathError::Dynamic("no value".into()));
+    let caller = std::mem::take(&mut ev.vars);
+    ev.push_var("c".into(), Vec::new());
+    ev.vars = caller;
+    assert!(ev.lookup_var("a").is_ok());
+    assert!(ev.lookup_var("b").is_err());
+}
+
 /// What Saxon answers, as tools/rule-parity/Expressions.java recorded it.
 #[test]
 fn expressions_answer_as_in_java() {
-    const DOCUMENT: &str = "<r xmlns:p='urn:p'><a n='01'>1</a><a n='02'>2</a><b>02</b><c/><d> 7 </d><e>1.50</e><p:f>x</p:f><g> a  b </g><!--c--><?pi ok?><h>2024-02-29</h><i>1e2</i><j>true</j></r>";
+    const DOCUMENT: &str = "<r xmlns:p='urn:p'><a n='01'>1</a><a n='02'>2</a><b>02</b><c/><d> 7 </d><e>1.50</e><p:f>x</p:f><g> a  b </g><!--c--><?pi ok?><h>2024-02-29</h><i>1e2</i><j>true</j><k>-0.00</k><l>0.00</l><m>1,5</m><n>384</n></r>";
     let doc = roxmltree::Document::parse(DOCUMENT).unwrap();
     let unescape = |text: &str| {
         let mut out = String::new();

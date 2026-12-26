@@ -48,7 +48,7 @@ The XML cases hold 213 different contents by SHA-256. One content may be tried w
 
 ## Coverage by violations found
 
-[coverage.tsv](tools/rule-parity/coverage.tsv) lists all 365 VES. `validateXml` chooses 30 of them, and 22 of those gave business error codes. The 10 VES run directly above are counted apart, which leaves 325 VES that have not been run on a document. The figures below count `validateXml` only.
+[coverage.tsv](tools/rule-parity/coverage.tsv) lists all 365 VES. `validateXml` chooses 30 of them, and 22 of those gave business error codes. The 10 VES run directly above are counted apart, which leaves 325 VES that this comparison does not run on a document. [All 365 were run later](#all-365-rule-sets-on-26-december-2026). The figures below count `validateXml` only.
 
 | Measure | First 159 cases | 262 cases |
 |---|---:|---:|
@@ -102,12 +102,36 @@ No VES rule file is only in Rust, missing in Rust or different from the CLI's. A
 
 Java also validated the PDFs that Rust had saved and accepted all of them.
 
+## All 365 rule sets on 26 December 2026
+
+[rulesets.mjs](tools/rule-parity/rulesets.mjs) asks each rule set directly, old versions too, and compares the verdict of every step and all findings with level, code, place and text. Of a schema only the verdict counts. The documents are Helger's 2,687 public test files of phive-rules 5.1.4, the pack of test invoices and the cases above: 3,462 different ones. Each rule set gets up to 40 as they are, chosen so that most pass its schema, and up to 60 that were damaged on purpose.
+
+| Final run (`--seed 3 --broken 60`) | |
+|---|---:|
+| Runs | 35,161 |
+| Valid in Java | 12,391 |
+| Past the schema, so that business rules ran | 27,203 |
+| Rust accepts what Java refuses | 0 |
+| Rust refuses what Java accepts | 0 |
+| Both refuse, or both accept, with other findings | 23 |
+| Java ends with an exception or a fatal error, and both refuse | 24 |
+
+Every rule set that has business rules did so in at least 27 of its runs. The three `businesscard` sets are a schema only.
+
+Of the 23, 20 are envelopes with two payloads (see `double-body` above), 2 are Java's empty `Transformation warning` and 1 is a French date, both described below. Two runs before this one led to these changes:
+
+- **`or` and `and`.** Where the first operand cannot be computed, as in `cbc:InvoiceTypeCode = 384` for the code `1,5`, Rust now lets the second decide. The standard allows both, and Saxon does so. Before, Rust refused an invoice that Java accepts.
+- **A variable that cannot be computed** stays so after a call of an XSLT function. Before, it became empty. No document was found that this changed.
+
 ## Differences that are intended or known
 
 In some of the 33,522 cases above, Java's own rule set stops halfway with an error. Rust names the rule that is violated, and both refuse. The tool lists them apart as `java gave up`.
 
-None of the following makes Rust accept what Java refuses.
+Where Java is wrong by the standard, Rust is not made to be wrong too. Of the following, only the first can make Rust accept what Java refuses.
 
+- **Negative zero.** `-0.00` equals `0`: [positive zero and negative zero compare equal](https://www.w3.org/TR/xpath-functions-31/#func-numeric-equal). Saxon does not hold to that when it compares an element with a number. So Java refuses invoices whose sums are right, with `BR-CO-10` or `BR-CO-11` in old CII rule sets. Helger's own `CII-BR-CO-10-RoundingIssue.xml` is refused by EN 16931 CII 1.3 and accepted by 1.3.4, although both have the same rule. A receiver that uses such an old rule set with Saxon may refuse the invoice.
+- **Dates in the French rules 1.4.0.04.** Once Saxon has read a variable more than 40 times it may compute it early. A date that is not one then ends the rule set with `Transformation error`, depending on what was validated before. Rust always names the rule, such as `BR-FR-03`. Both refuse. The tool asks a fresh Java again before it counts a difference.
+- **`Transformation warning`** in the old XRechnung UBL rules 2.x: Java adds this warning, without an explanation, where the condition of a rule cannot be computed, for example for a payment code that is not a number. Neither applies the rule, and Rust says nothing.
 - **An empty date in a conversion.** JAXB in Java drops the rest of the group that holds the empty date. Rust drops only the date.
 - **Encrypted PDFs.** Rust reports only `VERAPDF-6.1.3-2`. Java decrypts and reports more errors, or reports `VERAPDF-FLAVOUR`. Both refuse.
 - **XMP with an element named `xml:…`** is refused by Rust.

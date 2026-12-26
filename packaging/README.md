@@ -28,7 +28,7 @@ node packaging/build-linux.mjs
 
 Use a GNU/Linux amd64 or arm64 build with `dpkg-deb` and GNU tar. The optional argument is the source worktree root. The script packages the same tree twice, with a desktop entry and hicolor icons. The Debian package installs into `/usr` and sorts prereleases such as `2.4.9~RC1` before stable versions. For the tarball, unpack and run `bin/fakt-utils-editor` inside the extracted folder. For desktop integration, put the extracted `bin` and `share` under a prefix on the desktop's search paths.
 
-Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar -tzf` on the respective files. Verify the declared runtime libraries on the oldest supported distribution. The dependency list is maintained by hand, except for the lowest glibc version, which is read from the executable: build on the oldest distribution to support. The public repository's workflow uses Ubuntu 22.04.
+Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar -tzf` on the respective files. Verify the declared runtime libraries on the oldest supported distribution. The dependency list is maintained by hand, except for the lowest glibc version, which is read from the executable: build on the oldest distribution to support. The release workflow uses Ubuntu 22.04.
 
 ## macOS (Apple Silicon)
 
@@ -41,7 +41,9 @@ This makes a disk image with `Fakt-utils.app`, which holds the notices in `Conte
 
 ## Releases
 
-The installers are built and published by `rust-preview.yml` in the public repository `Duclevn/Fakt-utils-release`, where GitHub's computers are free. It fetches this repository with a read-only deploy key (secret `RUST_SOURCE_KEY`). Push a tag `R<version>` here, run the workflow there with that tag, and publish the draft it makes. Its logs are public: Cargo is told to print no source code.
+`.github/workflows/release.yml` builds the installers for the three systems, installs and starts each, and attests them. Push a tag `R<version>` that matches the version of `fakt-core`, then check and publish the draft it makes. Afterwards put the new links into the [README](../README.md#download). Run by hand (`gh workflow run release.yml`), it builds a branch as a trial, with the tests on macOS and Linux, and drafts nothing.
+
+GitHub is sometimes short of Macs and cancels that job after 15 minutes: run the failed jobs again.
 
 ## Notices and assets
 

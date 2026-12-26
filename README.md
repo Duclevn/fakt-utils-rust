@@ -3,10 +3,24 @@
 Rust port of [Fakt-utils](https://github.com/Duclevn/Fakt-utils-release): open, validate, edit and convert
 e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC) offline.
 
-The Rust app carries the Java app's version number with an R in front: this port of Java 2.4.9 is
-**Fakt-utils R2.4.9 Alpha 2**, a test version. Its releases are published in the public repository
-[Fakt-utils-release](https://github.com/Duclevn/Fakt-utils-release/releases) beside the Java app's, tagged like `R2.4.7`;
-About > Check for updates reads the newest of them. How they are made: [packaging/README.md](packaging/README.md#releases).
+The Rust app carries the Java app's version number with an R in front: **R2.4.9 Alpha 2** follows Java 2.4.9.
+
+> [!WARNING]
+> This is an alpha version, meant for testing. For real invoices use the
+> [Java version](https://github.com/Duclevn/Fakt-utils-release) and check important results with it.
+
+## Download
+
+| System | R2.4.9 Alpha 2 |
+| --- | --- |
+| **Windows** x64 | [Rust-fakt-utils-R2.4.9-Alpha2-windows-x64-setup.exe](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha2/Rust-fakt-utils-R2.4.9-Alpha2-windows-x64-setup.exe) |
+| **macOS** 12 or newer, Apple Silicon | [Rust-fakt-utils-R2.4.9-Alpha2-macos-arm64.dmg](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha2/Rust-fakt-utils-R2.4.9-Alpha2-macos-arm64.dmg) |
+| **Linux** x64, Debian or Ubuntu | [Rust-fakt-utils-R2.4.9-Alpha2-linux-x64.deb](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha2/Rust-fakt-utils-R2.4.9-Alpha2-linux-x64.deb) |
+
+The installers are not signed yet, so Windows and macOS warn before the first start: see
+[how to install](docs/INSTALL.md). Other files and versions are on the
+[releases page](https://github.com/Duclevn/fakt-utils-rust/releases), and
+[packaging/README.md](packaging/README.md#releases) tells how they are made.
 
 ## Layout
 
@@ -19,7 +33,7 @@ About > Check for updates reads the newest of them. How they are made: [packagin
 | `crates/fakt-pages` | The pages of a PDF without a window: where they lie, which parts are wanted, and the thread that draws them. |
 | `crates/fakt-editor` | Its text editor without a window: text, undo, folds, search, keys, what is on screen. |
 | `crates/fakt-views` | The texts of the app in five languages, and what its lists, cards and forms say. |
-| `packaging/` | The Windows installer, the Debian package and the Linux archive. |
+| `packaging/` | The Windows installer, the macOS disk image, the Debian package and the Linux archive. |
 | `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches, `classes.tsv` which Rust file has what a Java class does. |
 | `tools/upstream` | Follows new releases of the Java libraries: see [docs/UPSTREAM.md](docs/UPSTREAM.md). |
 | `xtask` | Packs the rule sets for `tools/upstream`. |
@@ -40,7 +54,7 @@ metadata and pages as the Java app on 2903 files.
 writes an anonymized copy and names the places in it that are left to check by hand.
 
 The desktop app (`crates/fakt-slint`) opens, shows, edits, validates and saves hybrid PDF and XML invoices on
-Windows and Linux without a web view. macOS is not built yet. The app is built by name, and `packaging/README.md`
+Windows, macOS and Linux without a web view. The app is built by name, and `packaging/README.md`
 tells how its installers are made:
 
 ```
@@ -48,7 +62,12 @@ cargo build --release -p fakt-slint
 target/release/fakt-utils-editor [invoice.pdf|invoice.xml]
 ```
 
-It draws with the processor, without the graphics driver. Third-party parts that ask to be named:
+It draws with the processor, without the graphics driver.
+
+## Licence
+
+Fakt-utils is under the [Apache License 2.0](LICENSE), see also [NOTICE](NOTICE). `vendor/` and
+`port-java-to-rust/verapdf` keep licences of their own. Third-party parts that ask to be named:
 
 - Slint is used under its [royalty-free licence
   2.0](https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md), which asks for the

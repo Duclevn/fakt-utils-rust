@@ -1,5 +1,5 @@
 //! Ported from `UpdateCheckTest` and `UpdateNoticeTest` (Java desktop), with the Rust app's own
-//! releases: tags such as `R2.4.7` in the Fakt-utils-release repository.
+//! releases: tags such as `R2.4.7` in the fakt-utils-rust repository.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -107,10 +107,10 @@ fn sends_one_request_without_details_and_follows_no_redirect() {
 fn offers_a_page_only_for_a_newer_release() {
     assert_eq!(UpdateNotice::of("2.3.0", "2.3.0", false).unwrap().page, None);
     assert_eq!(UpdateNotice::of("2.3.0", "2.4.0", true).unwrap().page, None);
-    assert_eq!(UpdateNotice::of("2.3.1", "2.3.0", false).unwrap().page.unwrap(), "https://github.com/Duclevn/Fakt-utils-release/releases/tag/R2.3.1");
+    assert_eq!(UpdateNotice::of("2.3.1", "2.3.0", false).unwrap().page.unwrap(), "https://github.com/Duclevn/fakt-utils-rust/releases/tag/R2.3.1");
     assert_eq!(UpdateNotice::of("2.3.1", "2.3.0", true).unwrap().page.as_deref(), Some(STORE_PAGE));
     let development = UpdateNotice::of("2.3.1", "development build", false).unwrap();
-    assert_eq!(development.page.as_deref(), Some("https://github.com/Duclevn/Fakt-utils-release/releases/tag/R2.3.1"));
+    assert_eq!(development.page.as_deref(), Some("https://github.com/Duclevn/fakt-utils-rust/releases/tag/R2.3.1"));
     assert!(development.text.starts_with("This is a development build."));
     assert!(RELEASE_PAGE.starts_with("https://") && STORE_PAGE.starts_with("https://"));
     let up_to_date = UpdateNotice::of("2.3.0", "2.3.0", false).unwrap();

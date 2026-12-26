@@ -42,7 +42,7 @@ cargo test -p fakt-core --test peppol_directory searches_the_live_directory     
 ```
 
 The update check has no live test: run the desktop app and choose About > Check for updates. It lists the tags of the
-public repository, `https://github.com/Duclevn/Fakt-utils-release`, and takes those of the Rust app: `R2.4.8`, or
+repository, `https://github.com/Duclevn/fakt-utils-rust`, and takes those of a release: `R2.4.8`, or
 `R2.4.9-Alpha1` for who has a test version. In the sandbox github.com is blocked, so
 the app says "GitHub could not be reached. Check the internet connection and try again." The offline Peppol parts (endpoints in an invoice,
 document type, process, compatibility, document type names) need no network and already match the
@@ -56,7 +56,7 @@ Java app on 2178 files.
 - The SMP host that the NAPTR record names (HTTPS), and its business card at `<smp>/businesscard/<participant>`.
 - The CRL and OCSP hosts named inside the SMP's certificates (plain HTTP).
 - `https://directory.peppol.eu/` and `https://test-directory.peppol.eu/`.
-- `https://github.com/Duclevn/Fakt-utils-release.git/info/refs?service=git-upload-pack` (update check).
+- `https://github.com/Duclevn/fakt-utils-rust.git/info/refs?service=git-upload-pack` (update check).
 
 ## How to compare with the Java app
 

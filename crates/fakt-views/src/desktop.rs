@@ -358,7 +358,7 @@ mod tests {
     #[test]
     fn opens_only_https_links() {
         assert!(is_https_link(
-            "https://github.com/Duclevn/Fakt-utils-release/releases/tag/R2.4.9"
+            "https://github.com/Duclevn/fakt-utils-rust/releases/tag/R2.4.9"
         ));
         assert!(is_https_link(
             "https://apps.microsoft.com/detail/9n5h0wng3qsj"

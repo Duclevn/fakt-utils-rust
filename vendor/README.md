@@ -1,8 +1,12 @@
 # Slint's software renderer, with ClearType
 
 `i-slint-renderer-software` is version 1.19.1 from crates.io, used under the Slint Royalty-free licence like the
-rest of Slint, with the changes in `i-slint-renderer-software.patch`. `[patch.crates-io]` in the workspace's
+rest of Slint, with the changes made for Fakt-utils in December 2026, listed in `i-slint-renderer-software.patch`. `[patch.crates-io]` in the workspace's
 `Cargo.toml` puts it in the place of the original.
+
+The source in this folder is Slint's, not under the Apache licence of Fakt-utils: it stays under Slint's own three
+licences, of which anyone may choose, the GNU General Public License 3.0 among them. Their texts are in
+`i-slint-renderer-software/LICENSES`.
 
 Slint draws text in shades of gray and does not fit it to the pixels, which looks soft beside other Windows
 programs and the Java app. The changes add what Windows calls ClearType: the font's own instructions fit the

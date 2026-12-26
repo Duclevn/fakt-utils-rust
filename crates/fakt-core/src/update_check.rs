@@ -4,14 +4,14 @@
 //! One GET request to a fixed address, the one `git` lists a repository's tags with. Nothing about the user,
 //! the installed version or an invoice is sent, and nothing else is downloaded.
 //!
-//! The Rust app's releases are beside the Java app's in the Fakt-utils-release repository. It carries the Java
-//! app's numbers with an R in front: release R2.4.7 is the tag `R2.4.7`, and a test version is `R2.4.9-Alpha1`,
+//! The Rust app's releases are in its own repository, fakt-utils-rust. It carries the Java app's numbers with an
+//! R in front: release R2.4.7 is the tag `R2.4.7`, and a test version is `R2.4.9-Alpha1`,
 //! `-Beta1` or `-RC1`. Versions here are without the R, which is added where a version is shown.
 
 use std::time::Duration;
 
-pub const TAGS: &str = "https://github.com/Duclevn/Fakt-utils-release.git/info/refs?service=git-upload-pack";
-pub const RELEASE_PAGE: &str = "https://github.com/Duclevn/Fakt-utils-release/releases/tag/R";
+pub const TAGS: &str = "https://github.com/Duclevn/fakt-utils-rust.git/info/refs?service=git-upload-pack";
+pub const RELEASE_PAGE: &str = "https://github.com/Duclevn/fakt-utils-rust/releases/tag/R";
 pub const STORE_PAGE: &str = "https://apps.microsoft.com/detail/9n5h0wng3qsj";
 const TIMEOUT: Duration = Duration::from_millis(10_000);
 

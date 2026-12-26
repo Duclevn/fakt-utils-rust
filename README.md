@@ -3,7 +3,7 @@
 Rust port of [Fakt-utils](https://github.com/Duclevn/Fakt-utils-release): open, validate, edit and convert
 e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC) offline.
 
-The Rust app carries the Java app's version number with an R in front: **R2.4.9 Alpha 2** follows Java 2.4.9.
+The Rust app carries the Java app's version number with an R in front: **R2.4.9 Alpha 3** follows Java 2.4.9.
 
 > [!WARNING]
 > This is an alpha version, meant for testing. For real invoices use the
@@ -11,11 +11,11 @@ The Rust app carries the Java app's version number with an R in front: **R2.4.9 
 
 ## Download
 
-| System | R2.4.9 Alpha 2 |
+| System | R2.4.9 Alpha 3 |
 | --- | --- |
-| **Windows** x64 | [Rust-fakt-utils-R2.4.9-Alpha2-windows-x64-setup.exe](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha2/Rust-fakt-utils-R2.4.9-Alpha2-windows-x64-setup.exe) |
-| **macOS** 12 or newer, Apple Silicon | [Rust-fakt-utils-R2.4.9-Alpha2-macos-arm64.dmg](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha2/Rust-fakt-utils-R2.4.9-Alpha2-macos-arm64.dmg) |
-| **Linux** x64, Debian or Ubuntu | [Rust-fakt-utils-R2.4.9-Alpha2-linux-x64.deb](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha2/Rust-fakt-utils-R2.4.9-Alpha2-linux-x64.deb) |
+| **Windows** x64 | [Rust-fakt-utils-R2.4.9-Alpha3-windows-x64-setup.exe](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha3/Rust-fakt-utils-R2.4.9-Alpha3-windows-x64-setup.exe) |
+| **macOS** 12 or newer, Apple Silicon | [Rust-fakt-utils-R2.4.9-Alpha3-macos-arm64.dmg](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha3/Rust-fakt-utils-R2.4.9-Alpha3-macos-arm64.dmg) |
+| **Linux** x64, Debian or Ubuntu | [Rust-fakt-utils-R2.4.9-Alpha3-linux-x64.deb](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.4.9-Alpha3/Rust-fakt-utils-R2.4.9-Alpha3-linux-x64.deb) |
 
 The installers are not signed yet, so Windows and macOS warn before the first start: see
 [how to install](docs/INSTALL.md). Other files and versions are on the

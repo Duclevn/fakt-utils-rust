@@ -182,6 +182,11 @@ fn cii_for_pdf(xml: &[u8], specification_of: fn(&str) -> Result<String>) -> Resu
         let parsed = XmlDocument::parse(xml)?;
         let doc = parsed.doc();
         if crate::convert::is_ubl_root(doc) {
+            let specification = crate::pint::specification(doc);
+            if crate::pint::is_pint(&specification) {
+                // Refused here with the reason that names the PDF, not later with the one that names CII.
+                specification_of(&specification)?;
+            }
             refuse_lost_ubl_content(&Document::from_roxmltree(doc))?;
             Some(crate::convert::convert_ubl_to_cii_content(std::path::Path::new("invoice.xml"), xml)?.xml)
         } else if crate::document::require_xml_within_limit(xml).is_ok() && crate::convert::is_cii_syntax_document(doc) {

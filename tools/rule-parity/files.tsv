@@ -687,6 +687,134 @@ used	external/schematron/peppol-sg/2026.6/xslt/SG-Subset-CEN-EN16931-UBL.xslt	ph
 used	external/schematron/peppol-sg/2026.6/xslt/SG-Subset-PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	17a67a5199693cfa03f3ffc2511e5c24672abc320afb23351d1174ed88005374	=	=	=	=
 used	external/schematron/peppol-sg/ob-1.0.2/xslt/SGBIS-TOB.xslt	phive-rules-peppol-5.1.4.jar	e9c0e4d5d8d56d9ea61a634c8304c6d18125a38cb3b1534320f2ef7d67386f33	=	=	=	=
 used	external/schematron/peppol-sg/ob-1.0/xslt/SGBIS-TOB.xslt	phive-rules-peppol-5.1.4.jar	c51a9c9848cf6a4eb007a990ae8b6b94cb33068ba140555a704944bd082bfeab	=	=	=	=
+used	external/schematron/pint-ae/2026.11/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	0c679d2a59cc331a366071baa87cbf4bd6efa3f6c06a6383536aec5641b6b52f	=	=	=	=
+used	external/schematron/pint-ae/2026.11/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	9499d334bb6d660416b7c83b0a9ae83caf164eb5e9d98a4cc4421c4f7cce903c	=	=	=	=
+used	external/schematron/pint-ae/2026.11/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	6a7d6c596ee6bf4baae3ba69924862910c68735297e186c9442264730fa1f866	=	=	=	=
+used	external/schematron/pint-ae/2026.11/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	9499d334bb6d660416b7c83b0a9ae83caf164eb5e9d98a4cc4421c4f7cce903c	=	=	=	=
+outside VES	external/schematron/pint-ae/2026.3/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	6d1631b8ba524f4c1e3c07037f0ee9667ae33de6ed2a5cc4f8848a5a0bb3dd52	=	-	-	-
+outside VES	external/schematron/pint-ae/2026.3/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	a68f843379f4f669b762370148b80ffcbdc2b8a2b1de6a547bcb09aa87fafcbd	=	-	-	-
+outside VES	external/schematron/pint-ae/2026.3/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2e21ed0b0ccea11dbdf67c1b37da5653bc9626e681750c130a2ad0dba77f384c	=	-	-	-
+outside VES	external/schematron/pint-ae/2026.3/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	a68f843379f4f669b762370148b80ffcbdc2b8a2b1de6a547bcb09aa87fafcbd	=	-	-	-
+used	external/schematron/pint-ae/2026.5/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7ff106a520d8a5f64f3b090ac712c84288c2d8160bdbc6eace9d1d1a2ffec8be	=	=	=	=
+used	external/schematron/pint-ae/2026.5/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	39ccc0069b82e32459f581b16b360bd9eaaa6b21bd345354c59759e3d792c833	=	=	=	=
+used	external/schematron/pint-ae/2026.5/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	6dabdea2c12ff0226fdae1da8db2908c8a10f9469b6ea31bb1fea696162aac92	=	=	=	=
+used	external/schematron/pint-ae/2026.5/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	39ccc0069b82e32459f581b16b360bd9eaaa6b21bd345354c59759e3d792c833	=	=	=	=
+outside VES	external/schematron/pint-aunz/1.1.2/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7dadf140dedfd2d4fe45a29f6b3fcd4f15314ca91916e73dac982c0a6b869a02	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.2/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	c8d68d983bb4d1efd0993a92402a0c716949e128e1388f7e2787dbe310fe1738	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.2/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	492477a4d43eba6296c74ddfde567f39eaf3f0db230b2520530352d978e8976d	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.2/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	e98cdc9090f9dc65ab0b38e463d4c852064f97a5e4383031ced931240da276e0	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.3/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2b73d8a5c7b31e6d3f5af9c7daef65b674c1d26ab81077c831ca332684edaa38	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.3/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	c8d68d983bb4d1efd0993a92402a0c716949e128e1388f7e2787dbe310fe1738	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.3/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	3da0255e76f5e1ac3ff4b6356d388d06f1b00614d9f7ca705371344e66f94d18	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.3/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	e98cdc9090f9dc65ab0b38e463d4c852064f97a5e4383031ced931240da276e0	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.4/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	17d35028efe7076f807dfc1eba4f3a98b2831b51e0b7bd45ee0555e8ca90ae13	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.4/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	8548680643eec0b0f3decf1ca9ed5c59cb964a20464b45103e3f690e3faa6170	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.4/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7715c428c8cbbc0465497ff0efa882defe77debd8865bc90e9781aa83603b19a	=	-	-	-
+outside VES	external/schematron/pint-aunz/1.1.4/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	9f07dc84c833039c39e0d099646dd6006854d7cfe800ab881b4a5dbc5dc4ff72	=	-	-	-
+outside VES	external/schematron/pint-eu/1.0.0/xslt/PINT-EN16931-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	157221952dfe466817530a4dc00ea8021c3242edf256f1ce29e19c5fa14fdb72	=	-	-	-
+outside VES	external/schematron/pint-eu/1.0.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	859e6671ab89273f40deb42a2ad0f56bbeb47ab153734f2a8a7e0d0afdc05a14	=	-	-	-
+outside VES	external/schematron/pint-eu/1.0.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	26c6dba678765b86f4724e4ecbacd2028ccd9340b7f264d2ccb4768b01770b1f	=	-	-	-
+outside VES	external/schematron/pint-eu/1.0.1/xslt/PINT-EN16931-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	7ce9113553c77e386134fa708e3db31a5419be33d219671d9e7ec9659732311a	=	-	-	-
+outside VES	external/schematron/pint-eu/1.0.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7dadf140dedfd2d4fe45a29f6b3fcd4f15314ca91916e73dac982c0a6b869a02	=	-	-	-
+outside VES	external/schematron/pint-eu/1.0.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	db3aa15af7da13dde568747cc9079403ef57317af4b14f7797ae8136dbe5267f	=	-	-	-
+outside VES	external/schematron/pint-eu/1.1.1/xslt/PINT-EN16931-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	a8f3d85ac333b9bcf3f5d90d8f1dbc96d13f351b60d8d867de2a3eddb167a809	=	-	-	-
+outside VES	external/schematron/pint-eu/1.1.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2b73d8a5c7b31e6d3f5af9c7daef65b674c1d26ab81077c831ca332684edaa38	=	-	-	-
+outside VES	external/schematron/pint-eu/1.1.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	45d779ec6ede9b469ab6050a0a6024e412b8ea67ef53024725e0836ec94600a4	=	-	-	-
+outside VES	external/schematron/pint-eu/1.1.2/xslt/PINT-EN16931-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	5d3f7853a62c9600d525094c648adf4d8a006e3ec253ba1908080a37b1244c56	=	-	-	-
+outside VES	external/schematron/pint-eu/1.1.2/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	17d35028efe7076f807dfc1eba4f3a98b2831b51e0b7bd45ee0555e8ca90ae13	=	-	-	-
+outside VES	external/schematron/pint-eu/1.1.2/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	2e38a59d7ff5c36a2c07be460a9eb5dd912cef96f2b5e2f6551f995a74b4019e	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.0.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	ea2667557aaf0c90db520da7de6ece7cfc01c382315be2816d5ee06193e6a9ef	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.0.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	c760419d626efd2d4dbb4aa0300ad6d08a76e65c9d2ae4ea26e8918715e2ead2	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	ac1985957b5662ffe93187d77490776568d6e8964360ee354a0ec234380bfc93	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	c760419d626efd2d4dbb4aa0300ad6d08a76e65c9d2ae4ea26e8918715e2ead2	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	beb4964c0c6a25d6929148105f8b0eb98bdac71c7e97316199142594af8e8c3c	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	c760419d626efd2d4dbb4aa0300ad6d08a76e65c9d2ae4ea26e8918715e2ead2	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.2/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	bf9eed61a8c4ff882b92d0a58e4aad6c2be367933ba19be164fd54d7535689da	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.2/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	5047fae3177e950281c2281a840f7eefc466b22ad663d7671ee437c9039a828c	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.3/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	bd17dd8986388e680a89deb26d2b4fef086e8b4103b6667c24a64f6f20600068	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.1.3/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	5047fae3177e950281c2281a840f7eefc466b22ad663d7671ee437c9039a828c	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.2.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	6f8116c9a6748ef8c1fd84a02839ab3b9714de5ee67a9876de62e57c2c3347be	=	-	-	-
+outside VES	external/schematron/pint-jp-ntr/1.2.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	1dd44dd9f50d7daa132ff0ec58f214e0a14b5b49654450a3d01d804b67bb94c2	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.0.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	a4d6926858cf4de561e67152c44f034df9465836d69765812992e4d33d4529d9	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.0.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	64353c5075cc0c3faa1c450c0f5df56abd95df56588941bcd915e20f6afe108e	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	705746d983b74a6e1a3644861ce47471027b5072f0aedd472ea9fbdc8d737bed	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	64353c5075cc0c3faa1c450c0f5df56abd95df56588941bcd915e20f6afe108e	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	f568cf6d68a193fb9b83868daef8541bf81ec0418879f3ec918ed4d373ce5c4b	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	64353c5075cc0c3faa1c450c0f5df56abd95df56588941bcd915e20f6afe108e	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.2/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	398d677ee9c3afccab172dc6fba7bfdf76256df2997bb41214f7c715656ca456	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.2/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	beecb710405b1a3e57a84eefcae86d28d0d5a5ee944ab65d13645ffc24a2d058	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.3/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	488e58497234e8e7e3a5334bda6605fc18d912ea9592a718733ac841b6d9f733	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.1.3/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	beecb710405b1a3e57a84eefcae86d28d0d5a5ee944ab65d13645ffc24a2d058	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.2.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	ef7433f5151c39246748974dd24cb5de207fa52e32174e7c70906ac36fee88ba	=	-	-	-
+outside VES	external/schematron/pint-jp-sb/1.2.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	cea8934598eb72cdd884929e276bcec59eb229a1f5568b7c88c5008e484b4f8a	=	-	-	-
+outside VES	external/schematron/pint-jp/0.1.2/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	9b0ccc02564b4a77146b4ef7902ea1a8526f2f8b400ba4cbd05cd6bf08bc755b	=	-	-	-
+outside VES	external/schematron/pint-jp/0.1.2/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	0621d63fca1031a6cf27738257b34535623e8446ebdfb42d49c5e07ea4cbcd77	=	-	-	-
+outside VES	external/schematron/pint-jp/1.0.2/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	0537f5dc9056d2610e8eec61fc1f15d01bfeff02a7551fb1218cb4b2e2303ab3	=	-	-	-
+outside VES	external/schematron/pint-jp/1.0.3/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	78d7bdab13306e06855a233f9bab4f432c14ad6c46b824304afa025ba2e20096	=	-	-	-
+outside VES	external/schematron/pint-jp/1.0.3/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	2b359424b237531a2bd811e46d90075ba82fc4d340c574776b197a1c84c3a69c	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	6789a3066f1fc398fa88858a467b3c116236aa89874a5308ba37c9ab9ddc1098	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	2b359424b237531a2bd811e46d90075ba82fc4d340c574776b197a1c84c3a69c	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	859e6671ab89273f40deb42a2ad0f56bbeb47ab153734f2a8a7e0d0afdc05a14	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	2b359424b237531a2bd811e46d90075ba82fc4d340c574776b197a1c84c3a69c	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.2/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7dadf140dedfd2d4fe45a29f6b3fcd4f15314ca91916e73dac982c0a6b869a02	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.2/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	a3ccec30eb6328903f639de820cc8dbfa31e941228fd8feeb35ca3a54ed0caa0	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.3/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2b73d8a5c7b31e6d3f5af9c7daef65b674c1d26ab81077c831ca332684edaa38	=	-	-	-
+outside VES	external/schematron/pint-jp/1.1.3/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	a3ccec30eb6328903f639de820cc8dbfa31e941228fd8feeb35ca3a54ed0caa0	=	-	-	-
+outside VES	external/schematron/pint-jp/1.2.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	3a313057a7aaff49a7560765ca738e1f64f42a498c3e6022719c40b1f29661eb	=	-	-	-
+outside VES	external/schematron/pint-jp/1.2.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	317284783514258fde495c3cea62e754ef9289e58c5328f21364e54758b7b659	=	-	-	-
+outside VES	external/schematron/pint-my/1.0.0/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	01f96e9e45fd6a374c72d86f36b0d8afd1932ae2e63693568ac119e2ba7b1f81	=	-	-	-
+outside VES	external/schematron/pint-my/1.0.0/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	9663976e77ecd00a5636ed3e5eb479f6998d0c6c8285349e006c8085db5cade8	=	-	-	-
+outside VES	external/schematron/pint-my/1.1.0/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	6789a3066f1fc398fa88858a467b3c116236aa89874a5308ba37c9ab9ddc1098	=	-	-	-
+outside VES	external/schematron/pint-my/1.1.0/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	01f96e9e45fd6a374c72d86f36b0d8afd1932ae2e63693568ac119e2ba7b1f81	=	-	-	-
+outside VES	external/schematron/pint-my/1.1.0/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	a67e800edb8d10a280c3fe75edae9aabf2219f378130478a56d34a766347597f	=	-	-	-
+outside VES	external/schematron/pint-my/1.1.0/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	9663976e77ecd00a5636ed3e5eb479f6998d0c6c8285349e006c8085db5cade8	=	-	-	-
+outside VES	external/schematron/pint-my/1.2.1/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	859e6671ab89273f40deb42a2ad0f56bbeb47ab153734f2a8a7e0d0afdc05a14	=	-	-	-
+outside VES	external/schematron/pint-my/1.2.1/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	7dc041245970f27458b10ebb060a5ac0252dcc52d4ec4e7cc915e9072a3b3147	=	-	-	-
+outside VES	external/schematron/pint-my/1.2.1/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	0a2defae86e9245fb995970034b4a53ac2a64a1a041b1baa90c96830b0c548d6	=	-	-	-
+outside VES	external/schematron/pint-my/1.2.1/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	e54977d4439feee83e4e9f3c72f5cdccea8e5bdf1489ddcc1e42924c8937c48d	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.0/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7dadf140dedfd2d4fe45a29f6b3fcd4f15314ca91916e73dac982c0a6b869a02	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.0/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	d59645c869cefe7cd7215409384bfd836ec2f1a4ba74439f575a0b657036ad92	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.0/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	0a2defae86e9245fb995970034b4a53ac2a64a1a041b1baa90c96830b0c548d6	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.0/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	870f7d272e8e2f0d93afa54cbed2e68d70dcf37cda701f3d295f86f3a17d9de7	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.1/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2b73d8a5c7b31e6d3f5af9c7daef65b674c1d26ab81077c831ca332684edaa38	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.1/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	5299611cf4ee409de35009b68ea90c23bfd0e2138601a1a549965dd60b62b001	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.1/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	9eb29bf0e8d513e00a26dc7d3bec36af3afa4a9d344e5bbd7b54b603f00af2f0	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.1/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	fefdc758187357cf2749442f5915f3f01c2cf609dcd29368742b3ef5e03a5949	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.2/xslt/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	3a313057a7aaff49a7560765ca738e1f64f42a498c3e6022719c40b1f29661eb	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.2/xslt/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	99605976f6526c52d14b7253aa7cb5320f6bb2d7b3cccafbf821e6dfc389da0b	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.2/xslt/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	a9f0cddb9d4afd2d4b244697f829a79a1452c98aa96d017dd5aa3dbceef7aa82	=	-	-	-
+outside VES	external/schematron/pint-my/1.3.2/xslt/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	67dd58c8caa0fc029314eed7c78a77e18a0df0b4274ca0d203b045cb0756b750	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.0/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	188d6e511788b66ca982ecddc46ef7cae029159a3b92971e9627f1281efe2f9c	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.0/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	88bc3191e2b4484363f27a05c1adc640eb3eec6044dc04fcc398eb9b8263dc14	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.0/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	8caaa185c0e1bfd0b612e33545e848af1baffc747dfd94225315d6546a24db1d	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.0/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	53d623e447e203dce9f038f1541750a5e659e4d38fb8155acc81121e0a50a6d2	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.1/billing/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2b73d8a5c7b31e6d3f5af9c7daef65b674c1d26ab81077c831ca332684edaa38	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.1/billing/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	651d7c4d148abc77d4a1ee4710844bfcac1413dd19d7c3e5c511da9add58a59c	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.1/selfbilling/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	323013c431258b8c4b062bade425866bc83e33cc471a6267cf1f2dfbf2602d45	=	-	-	-
+outside VES	external/schematron/pint-om/1.0.1/selfbilling/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	6ff3fd13d0c39a3cdfdc64c5be3b6e5488c29a968495169a05a7abb0f1389011	=	-	-	-
+outside VES	external/schematron/pint-sb/1.1.4/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	a9f0cddb9d4afd2d4b244697f829a79a1452c98aa96d017dd5aa3dbceef7aa82	=	-	-	-
+outside VES	external/schematron/pint-sg/1.1.0/xslt/PINT-UBL-validation-preprocessed-cn.xslt	phive-rules-peppol-pint-5.1.4.jar	78d7bdab13306e06855a233f9bab4f432c14ad6c46b824304afa025ba2e20096	=	-	-	-
+outside VES	external/schematron/pint-sg/1.1.0/xslt/PINT-UBL-validation-preprocessed-inv.xslt	phive-rules-peppol-pint-5.1.4.jar	78d7bdab13306e06855a233f9bab4f432c14ad6c46b824304afa025ba2e20096	=	-	-	-
+outside VES	external/schematron/pint-sg/1.1.0/xslt/PINT-jurisdiction-aligned-rules-cn.xslt	phive-rules-peppol-pint-5.1.4.jar	30a6e9b930d31cd3872f788f66997516ce9e8cb30e81c44d752f95aa5c50c7e9	=	-	-	-
+outside VES	external/schematron/pint-sg/1.1.0/xslt/PINT-jurisdiction-aligned-rules-inv.xslt	phive-rules-peppol-pint-5.1.4.jar	30a6e9b930d31cd3872f788f66997516ce9e8cb30e81c44d752f95aa5c50c7e9	=	-	-	-
+outside VES	external/schematron/pint-sg/1.2.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	6789a3066f1fc398fa88858a467b3c116236aa89874a5308ba37c9ab9ddc1098	=	-	-	-
+outside VES	external/schematron/pint-sg/1.2.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	6c7b3a82bcec859266b480c611bb8919026c8be0ee1f25a1988644355dff1da3	=	-	-	-
+outside VES	external/schematron/pint-sg/1.3.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	859e6671ab89273f40deb42a2ad0f56bbeb47ab153734f2a8a7e0d0afdc05a14	=	-	-	-
+outside VES	external/schematron/pint-sg/1.3.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	70838d1f739bef9ae40287cf0aa161beff6cd9b7447f496d8e84a805d7966a77	=	-	-	-
+outside VES	external/schematron/pint-sg/1.4.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7dadf140dedfd2d4fe45a29f6b3fcd4f15314ca91916e73dac982c0a6b869a02	=	-	-	-
+outside VES	external/schematron/pint-sg/1.4.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	71f80a3cc8b040b46e70486e463a350be0a0b648db59a6df65c19636243f4c50	=	-	-	-
+outside VES	external/schematron/pint-sg/1.4.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2b73d8a5c7b31e6d3f5af9c7daef65b674c1d26ab81077c831ca332684edaa38	=	-	-	-
+outside VES	external/schematron/pint-sg/1.4.1/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	57a47f7112d22dc46f50e4eec5adfd7e5dd7191f7b8a69bc89f0dac45abdb62f	=	-	-	-
+outside VES	external/schematron/pint-sg/1.5.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	17d35028efe7076f807dfc1eba4f3a98b2831b51e0b7bd45ee0555e8ca90ae13	=	-	-	-
+outside VES	external/schematron/pint-sg/1.5.0/xslt/PINT-jurisdiction-aligned-rules.xslt	phive-rules-peppol-pint-5.1.4.jar	0669f9fd4fa2bd93330e0954ca0ffb03545443a9f7ed929b67734110c71e0a25	=	-	-	-
+outside VES	external/schematron/pint-sg/1.5.0/xslt/SG-Envelope-Rules.xslt	phive-rules-peppol-pint-5.1.4.jar	af9cd1b765db753d09576b39a872534b25a2b93c2eb6ef1ab8d5be9605ca9d8c	=	-	-	-
+outside VES	external/schematron/pint/1.0.0/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	9e2af9674914d0d70af4913ae3aca1fc85972066b830ee7ba38e78e59d2ca801	=	-	-	-
+outside VES	external/schematron/pint/1.0.1/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	9e2af9674914d0d70af4913ae3aca1fc85972066b830ee7ba38e78e59d2ca801	=	-	-	-
+outside VES	external/schematron/pint/1.0.2/xslt/PINT-UBL-validation-preprocessed-cn.xslt	phive-rules-peppol-pint-5.1.4.jar	afec5cdac5b43fd86963f766f97237b9a5cbe61134b20cbeb6a66124d1c098d4	=	-	-	-
+outside VES	external/schematron/pint/1.0.2/xslt/PINT-UBL-validation-preprocessed-inv.xslt	phive-rules-peppol-pint-5.1.4.jar	9e2af9674914d0d70af4913ae3aca1fc85972066b830ee7ba38e78e59d2ca801	=	-	-	-
+outside VES	external/schematron/pint/1.1.2/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	7dadf140dedfd2d4fe45a29f6b3fcd4f15314ca91916e73dac982c0a6b869a02	=	-	-	-
+outside VES	external/schematron/pint/1.1.3/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	2b73d8a5c7b31e6d3f5af9c7daef65b674c1d26ab81077c831ca332684edaa38	=	-	-	-
+outside VES	external/schematron/pint/1.1.4/xslt/PINT-UBL-validation-preprocessed.xslt	phive-rules-peppol-pint-5.1.4.jar	3a313057a7aaff49a7560765ca738e1f64f42a498c3e6022719c40b1f29661eb	=	-	-	-
 used	external/schematron/reporting/eusr/1.1.4/xslt/peppol-end-user-statistics-reporting-1.1.4.xslt	phive-rules-peppol-5.1.4.jar	5ea7645715c67e92b20a219ecc95adc14c243c665fafcce28cdc363bc18275e7	=	=	=	=
 used	external/schematron/reporting/eusr/1.1.5/xslt/peppol-end-user-statistics-reporting-1.1.5.xslt	phive-rules-peppol-5.1.4.jar	d06efbb06327120413920558b5d7599cd7526ca5547b767ccb2593c7067b2735	=	=	=	=
 used	external/schematron/reporting/tsr/1.0.4/xslt/peppol-transaction-statistics-reporting-1.0.4.xslt	phive-rules-peppol-5.1.4.jar	d1143e3efb8a6ef55b6753cb66bac5fdc94972dbc383c37632b9bfdbacc27f8c	=	=	=	=

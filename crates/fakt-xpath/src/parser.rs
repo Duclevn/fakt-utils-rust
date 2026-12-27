@@ -380,6 +380,7 @@ impl Parser<'_> {
             "double" => AtomicType::Double,
             "float" => AtomicType::Float,
             "date" => AtomicType::Date,
+            "time" => AtomicType::Time,
             "anyAtomicType" => AtomicType::AnyAtomic,
             _ => return Err(XPathError::Unsupported(format!("type {qname}"))),
         })

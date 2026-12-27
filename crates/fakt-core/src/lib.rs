@@ -22,6 +22,7 @@ pub mod peppol;
 pub mod peppol_directory;
 pub mod peppol_network;
 pub mod peppol_tls;
+pub mod pint;
 pub mod pdf_save;
 pub mod registry;
 pub mod sysfonts;

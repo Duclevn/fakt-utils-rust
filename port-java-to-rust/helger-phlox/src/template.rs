@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use crate::format::{self, DateStyle, Locale};
+use crate::format::{self, DateStyle, Locale, Names};
 use crate::decimal::Decimal;
 use crate::model::{Kind, Obj, Value};
 use crate::mustache::{Fetched, Resolver, Template};
@@ -25,19 +25,25 @@ fn sentinel(body: &str) -> String {
 pub struct PhloxTemplate {
     template: Template,
     locale: Locale,
+    names: Option<&'static Names>,
 }
 
 impl PhloxTemplate {
     /// `localize`: strips comments, bakes `{{label:...}}`, encodes presence checks and compiles.
     pub fn new(source: &str, locale: Locale) -> Result<PhloxTemplate, String> {
+        PhloxTemplate::with_names(source, locale, None)
+    }
+
+    /// With names that come before phlox's own when an invoice is substituted (`setLabelResolver`).
+    pub fn with_names(source: &str, locale: Locale, names: Option<&'static Names>) -> Result<PhloxTemplate, String> {
         let baked = preprocess(source, locale);
         let template = Template::compile(&baked).map_err(|e| e.to_string())?;
-        Ok(PhloxTemplate { template, locale })
+        Ok(PhloxTemplate { template, locale, names })
     }
 
     /// `renderSubstituted`: the Markdown of an invoice.
     pub fn render_substituted(&self, invoice: &Obj) -> String {
-        let env = Env { invoice, locale: self.locale };
+        let env = Env { invoice, locale: self.locale, names: self.names };
         self.template.execute(Data::Root, &env)
     }
 }
@@ -54,9 +60,18 @@ pub enum Data<'a> {
 struct Env<'a> {
     invoice: &'a Obj,
     locale: Locale,
+    names: Option<&'static Names>,
 }
 
 impl<'a> Env<'a> {
+    fn label(&self, key: &str) -> String {
+        self.names.and_then(|n| (n.label)(key)).map_or_else(|| format::label(key, self.locale), str::to_string)
+    }
+
+    fn code_label(&self, list: &str, code: &str) -> String {
+        self.names.and_then(|n| (n.code)(list, code)).map_or_else(|| format::code_label(list, code, self.locale), str::to_string)
+    }
+
     fn is_root(&self, ctx: &Data<'a>) -> bool {
         matches!(ctx, Data::Root)
     }
@@ -158,13 +173,13 @@ impl<'a> Env<'a> {
                 match a.str("countryCode") {
                     None => address,
                     Some(cc) => {
-                        let country = format::code_label("country", cc, self.locale);
+                        let country = self.code_label("country", cc);
                         if address.is_empty() { country } else { format!("{address}, {country}") }
                     }
                 }
             }
             Some(v) => match term.str("codeList") {
-                Some(list) => format::code_label(list, &to_java_string(v), self.locale),
+                Some(list) => self.code_label(list, &to_java_string(v)),
                 None => to_java_string(v),
             },
             None => String::new(),
@@ -177,7 +192,7 @@ impl<'a> Env<'a> {
             "raw" => to_java_string(value),
             "url" => percent_encode(&remove_sentinel_marker(&url_text(value, self.locale))),
             "codespan" => code_span(&remove_sentinel_marker(&url_text(value, self.locale))),
-            "label" => format::label(&to_java_string(value), self.locale),
+            "label" => self.label(&to_java_string(value)),
             "amount" => match value {
                 Value::Dec(a) => {
                     let bt = arg.filter(|a| !a.is_empty()).unwrap_or("BT-5");
@@ -200,7 +215,7 @@ impl<'a> Env<'a> {
             },
             "code" => match arg {
                 None => to_java_string(value),
-                Some(list) => format::code_label(list, &to_java_string(value), self.locale),
+                Some(list) => self.code_label(list, &to_java_string(value)),
             },
             "upper" => to_java_string(value).to_uppercase(),
             "lower" => to_java_string(value).to_lowercase(),

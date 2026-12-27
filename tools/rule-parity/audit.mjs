@@ -17,8 +17,8 @@ const repo = process.env.PARITY_M2 || os.homedir().replaceAll('\\','/') + '/.m2/
 const root = 'tools/rule-parity/', work = 'target/rule-parity/';
 const cargoExe = findCargo(), bin = path.dirname(cargoExe);
 // `tools/upstream/upstream.mjs verify` gives the jars it built.
-const cli = process.env.PARITY_CLI || java + '/facturx-cli/target/fakt-utils-cli-2.5.0.jar';
-const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.5.0.jar';
+const cli = process.env.PARITY_CLI || java + '/facturx-cli/target/fakt-utils-cli-2.5.1.jar';
+const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.5.1.jar';
 const rules = 'port-java-to-rust/helger-phive-rules/';
 const read = p => fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'').replaceAll('\r\n','\n');
 const sha = b => createHash('sha256').update(b).digest('hex');

@@ -20334,6 +20334,52 @@ xs:token('2024-02-29+07')	string 2024-02-29+07
 xs:normalizedString('2024-02-29+07')	string 2024-02-29+07
 '2024-02-29+07' castable as xs:normalizedString	boolean true
 number('2024-02-29+07')	double NaN
+xs:decimal('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:decimal	boolean false
+xs:integer('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:integer	boolean false
+xs:double('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:double	boolean false
+xs:boolean('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:boolean	boolean false
+xs:date('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:date	boolean false
+xs:string('2024-02-29++7:00')	string 2024-02-29++7:00
+'2024-02-29++7:00' castable as xs:string	boolean true
+xs:nonNegativeInteger('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:nonNegativeInteger	boolean false
+xs:positiveInteger('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:positiveInteger	boolean false
+xs:int('2024-02-29++7:00')	error
+'2024-02-29++7:00' castable as xs:int	boolean false
+xs:token('2024-02-29++7:00')	string 2024-02-29++7:00
+'2024-02-29++7:00' castable as xs:token	boolean true
+xs:normalizedString('2024-02-29++7:00')	string 2024-02-29++7:00
+'2024-02-29++7:00' castable as xs:normalizedString	boolean true
+number('2024-02-29++7:00')	double NaN
+xs:decimal('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:decimal	boolean false
+xs:integer('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:integer	boolean false
+xs:double('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:double	boolean false
+xs:boolean('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:boolean	boolean false
+xs:date('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:date	boolean false
+xs:string('2024-02-29+07:00Z')	string 2024-02-29+07:00Z
+'2024-02-29+07:00Z' castable as xs:string	boolean true
+xs:nonNegativeInteger('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:nonNegativeInteger	boolean false
+xs:positiveInteger('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:positiveInteger	boolean false
+xs:int('2024-02-29+07:00Z')	error
+'2024-02-29+07:00Z' castable as xs:int	boolean false
+xs:token('2024-02-29+07:00Z')	string 2024-02-29+07:00Z
+'2024-02-29+07:00Z' castable as xs:token	boolean true
+xs:normalizedString('2024-02-29+07:00Z')	string 2024-02-29+07:00Z
+'2024-02-29+07:00Z' castable as xs:normalizedString	boolean true
+number('2024-02-29+07:00Z')	double NaN
 xs:decimal('+2024-02-29')	error
 '+2024-02-29' castable as xs:decimal	boolean false
 xs:integer('+2024-02-29')	error
@@ -20380,6 +20426,56 @@ xs:token('999999-01-01')	string 999999-01-01
 xs:normalizedString('999999-01-01')	string 999999-01-01
 '999999-01-01' castable as xs:normalizedString	boolean true
 number('999999-01-01')	double NaN
+'' castable as xs:time	boolean false
+' ' castable as xs:time	boolean false
+'10:15:00' castable as xs:time	boolean true
+' 10:15:00\n' castable as xs:time	boolean true
+'10:15' castable as xs:time	boolean false
+'1:15:00' castable as xs:time	boolean false
+'10:15:0' castable as xs:time	boolean false
+'24:00:00' castable as xs:time	boolean true
+'24:00:00.0' castable as xs:time	boolean true
+'24:00:01' castable as xs:time	boolean false
+'24:01:00' castable as xs:time	boolean false
+'25:00:00' castable as xs:time	boolean false
+'23:59:59' castable as xs:time	boolean true
+'23:59:60' castable as xs:time	boolean false
+'23:60:00' castable as xs:time	boolean false
+'10:15:00.' castable as xs:time	boolean false
+'10:15:00.5' castable as xs:time	boolean true
+'10:15:00.123456789012' castable as xs:time	boolean true
+'10:15:00Z' castable as xs:time	boolean true
+'10:15:00z' castable as xs:time	boolean false
+'10:15:00+04:00' castable as xs:time	boolean true
+'10:15:00-04:00' castable as xs:time	boolean true
+'10:15:00+14:00' castable as xs:time	boolean true
+'10:15:00+14:01' castable as xs:time	boolean true
+'10:15:00+14:59' castable as xs:time	boolean true
+'10:15:00+15:00' castable as xs:time	boolean false
+'10:15:00++4:00' castable as xs:time	boolean false
+'10:15:00+04:00Z' castable as xs:time	boolean false
+'10:15:00ZZ' castable as xs:time	boolean false
+'10:15:00+04:60' castable as xs:time	boolean false
+'10:15:00+4:00' castable as xs:time	boolean false
+'10:15:00+0400' castable as xs:time	boolean false
+'10:15:00.5+04:00' castable as xs:time	boolean true
+'10:15:00 Z' castable as xs:time	boolean false
+'10:15:00 ' castable as xs:time	boolean false
+'T10:15:00' castable as xs:time	boolean false
+'-10:15:00' castable as xs:time	boolean false
+'+10:15:00' castable as xs:time	boolean false
+'101500' castable as xs:time	boolean false
+'2024-02-29T10:15:00' castable as xs:time	boolean false
+'2024-02-29' castable as xs:time	boolean false
+'noon' castable as xs:time	boolean false
+'١٠:15:00' castable as xs:time	boolean false
+1 castable as xs:time	boolean false
+true() castable as xs:time	boolean false
+() castable as xs:time	boolean false
+() castable as xs:time?	boolean true
+/r/h castable as xs:time	boolean false
+/r/a castable as xs:time	boolean false
+xs:date('2024-02-29') castable as xs:time	boolean false
 matches('a','a','')	boolean true
 matches('A','^a$','i')	boolean true
 matches('a.b','a.b','q')	boolean true
@@ -21451,6 +21547,65 @@ matches('ſ','/')	boolean false
 matches('1.0.0','/')	boolean false
 matches('380','/')	boolean false
 matches('urn:cen.eu:en16931:2017','/')	boolean false
+matches('','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches(' ','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('a','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('A','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('123','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('1212','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('12.5','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('12.50','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('-12.505','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('1,5','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('١٢٣','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches(' ','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('a b','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('a\nb','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('a\n','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('\r','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('\n','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('é','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('ßx','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('💛','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('€','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('_','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('-','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('EUR','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('eur','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('DE123456789','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('DE 123456789','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('0088:123','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('AB#x','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('#AAB#','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('#ADU#text','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('2024-02-29','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('20240229','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('DE02120300000000202051','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('FR7630006000011234567890189','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('123456789','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('12345678901234','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('0:1','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('text/xml','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('a@b.de','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('a.@b.de','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('0123456789012','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('+49 30 1234','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('https://example.org/a','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('Säße','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('0204:991-12345-12','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('991-12345-12','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('0123','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('𝟙','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('Ⅷ','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('K̈','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('K','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('ſ','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('1.0.0','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('380','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
+matches('urn:cen.eu:en16931:2017','00000000000010000000|00000000100000000000|00000000001000000000|00000000000001000000')	boolean false
 matches('',':')	boolean false
 matches(' ',':')	boolean false
 matches('a',':')	boolean false
@@ -22100,6 +22255,65 @@ matches('ſ','TAGE=[0-9]+')	boolean false
 matches('1.0.0','TAGE=[0-9]+')	boolean false
 matches('380','TAGE=[0-9]+')	boolean false
 matches('urn:cen.eu:en16931:2017','TAGE=[0-9]+')	boolean false
+matches('','VAT')	boolean false
+matches(' ','VAT')	boolean false
+matches('a','VAT')	boolean false
+matches('A','VAT')	boolean false
+matches('123','VAT')	boolean false
+matches('1212','VAT')	boolean false
+matches('12.5','VAT')	boolean false
+matches('12.50','VAT')	boolean false
+matches('-12.505','VAT')	boolean false
+matches('1,5','VAT')	boolean false
+matches('١٢٣','VAT')	boolean false
+matches(' ','VAT')	boolean false
+matches('a b','VAT')	boolean false
+matches('a\nb','VAT')	boolean false
+matches('a\n','VAT')	boolean false
+matches('\r','VAT')	boolean false
+matches('\n','VAT')	boolean false
+matches('é','VAT')	boolean false
+matches('ßx','VAT')	boolean false
+matches('💛','VAT')	boolean false
+matches('€','VAT')	boolean false
+matches('_','VAT')	boolean false
+matches('-','VAT')	boolean false
+matches('EUR','VAT')	boolean false
+matches('eur','VAT')	boolean false
+matches('DE123456789','VAT')	boolean false
+matches('DE 123456789','VAT')	boolean false
+matches('0088:123','VAT')	boolean false
+matches('AB#x','VAT')	boolean false
+matches('#AAB#','VAT')	boolean false
+matches('#ADU#text','VAT')	boolean false
+matches('2024-02-29','VAT')	boolean false
+matches('20240229','VAT')	boolean false
+matches('DE02120300000000202051','VAT')	boolean false
+matches('FR7630006000011234567890189','VAT')	boolean false
+matches('123456789','VAT')	boolean false
+matches('12345678901234','VAT')	boolean false
+matches('0:1','VAT')	boolean false
+matches('text/xml','VAT')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','VAT')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','VAT')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','VAT')	boolean false
+matches('a@b.de','VAT')	boolean false
+matches('a.@b.de','VAT')	boolean false
+matches('0123456789012','VAT')	boolean false
+matches('+49 30 1234','VAT')	boolean false
+matches('https://example.org/a','VAT')	boolean false
+matches('Säße','VAT')	boolean false
+matches('0204:991-12345-12','VAT')	boolean false
+matches('991-12345-12','VAT')	boolean false
+matches('0123','VAT')	boolean false
+matches('𝟙','VAT')	boolean false
+matches('Ⅷ','VAT')	boolean false
+matches('K̈','VAT')	boolean false
+matches('K','VAT')	boolean false
+matches('ſ','VAT')	boolean false
+matches('1.0.0','VAT')	boolean false
+matches('380','VAT')	boolean false
+matches('urn:cen.eu:en16931:2017','VAT')	boolean false
 matches('','[/\\\\]')	boolean false
 matches(' ','[/\\\\]')	boolean false
 matches('a','[/\\\\]')	boolean false
@@ -24047,6 +24261,65 @@ matches('ſ','^NL[0-9]{9}B[0-9]{2}$')	boolean false
 matches('1.0.0','^NL[0-9]{9}B[0-9]{2}$')	boolean false
 matches('380','^NL[0-9]{9}B[0-9]{2}$')	boolean false
 matches('urn:cen.eu:en16931:2017','^NL[0-9]{9}B[0-9]{2}$')	boolean false
+matches('','^OM[0-9]{10}$')	boolean false
+matches(' ','^OM[0-9]{10}$')	boolean false
+matches('a','^OM[0-9]{10}$')	boolean false
+matches('A','^OM[0-9]{10}$')	boolean false
+matches('123','^OM[0-9]{10}$')	boolean false
+matches('1212','^OM[0-9]{10}$')	boolean false
+matches('12.5','^OM[0-9]{10}$')	boolean false
+matches('12.50','^OM[0-9]{10}$')	boolean false
+matches('-12.505','^OM[0-9]{10}$')	boolean false
+matches('1,5','^OM[0-9]{10}$')	boolean false
+matches('١٢٣','^OM[0-9]{10}$')	boolean false
+matches(' ','^OM[0-9]{10}$')	boolean false
+matches('a b','^OM[0-9]{10}$')	boolean false
+matches('a\nb','^OM[0-9]{10}$')	boolean false
+matches('a\n','^OM[0-9]{10}$')	boolean false
+matches('\r','^OM[0-9]{10}$')	boolean false
+matches('\n','^OM[0-9]{10}$')	boolean false
+matches('é','^OM[0-9]{10}$')	boolean false
+matches('ßx','^OM[0-9]{10}$')	boolean false
+matches('💛','^OM[0-9]{10}$')	boolean false
+matches('€','^OM[0-9]{10}$')	boolean false
+matches('_','^OM[0-9]{10}$')	boolean false
+matches('-','^OM[0-9]{10}$')	boolean false
+matches('EUR','^OM[0-9]{10}$')	boolean false
+matches('eur','^OM[0-9]{10}$')	boolean false
+matches('DE123456789','^OM[0-9]{10}$')	boolean false
+matches('DE 123456789','^OM[0-9]{10}$')	boolean false
+matches('0088:123','^OM[0-9]{10}$')	boolean false
+matches('AB#x','^OM[0-9]{10}$')	boolean false
+matches('#AAB#','^OM[0-9]{10}$')	boolean false
+matches('#ADU#text','^OM[0-9]{10}$')	boolean false
+matches('2024-02-29','^OM[0-9]{10}$')	boolean false
+matches('20240229','^OM[0-9]{10}$')	boolean false
+matches('DE02120300000000202051','^OM[0-9]{10}$')	boolean false
+matches('FR7630006000011234567890189','^OM[0-9]{10}$')	boolean false
+matches('123456789','^OM[0-9]{10}$')	boolean false
+matches('12345678901234','^OM[0-9]{10}$')	boolean false
+matches('0:1','^OM[0-9]{10}$')	boolean false
+matches('text/xml','^OM[0-9]{10}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^OM[0-9]{10}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^OM[0-9]{10}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^OM[0-9]{10}$')	boolean false
+matches('a@b.de','^OM[0-9]{10}$')	boolean false
+matches('a.@b.de','^OM[0-9]{10}$')	boolean false
+matches('0123456789012','^OM[0-9]{10}$')	boolean false
+matches('+49 30 1234','^OM[0-9]{10}$')	boolean false
+matches('https://example.org/a','^OM[0-9]{10}$')	boolean false
+matches('Säße','^OM[0-9]{10}$')	boolean false
+matches('0204:991-12345-12','^OM[0-9]{10}$')	boolean false
+matches('991-12345-12','^OM[0-9]{10}$')	boolean false
+matches('0123','^OM[0-9]{10}$')	boolean false
+matches('𝟙','^OM[0-9]{10}$')	boolean false
+matches('Ⅷ','^OM[0-9]{10}$')	boolean false
+matches('K̈','^OM[0-9]{10}$')	boolean false
+matches('K','^OM[0-9]{10}$')	boolean false
+matches('ſ','^OM[0-9]{10}$')	boolean false
+matches('1.0.0','^OM[0-9]{10}$')	boolean false
+matches('380','^OM[0-9]{10}$')	boolean false
+matches('urn:cen.eu:en16931:2017','^OM[0-9]{10}$')	boolean false
 matches('','^P([1-9]{1})$')	boolean false
 matches(' ','^P([1-9]{1})$')	boolean false
 matches('a','^P([1-9]{1})$')	boolean false
@@ -24342,6 +24615,65 @@ matches('ſ','^RS[0-9]+$')	boolean false
 matches('1.0.0','^RS[0-9]+$')	boolean false
 matches('380','^RS[0-9]+$')	boolean false
 matches('urn:cen.eu:en16931:2017','^RS[0-9]+$')	boolean false
+matches('','^T[0-9]{13}$')	boolean false
+matches(' ','^T[0-9]{13}$')	boolean false
+matches('a','^T[0-9]{13}$')	boolean false
+matches('A','^T[0-9]{13}$')	boolean false
+matches('123','^T[0-9]{13}$')	boolean false
+matches('1212','^T[0-9]{13}$')	boolean false
+matches('12.5','^T[0-9]{13}$')	boolean false
+matches('12.50','^T[0-9]{13}$')	boolean false
+matches('-12.505','^T[0-9]{13}$')	boolean false
+matches('1,5','^T[0-9]{13}$')	boolean false
+matches('١٢٣','^T[0-9]{13}$')	boolean false
+matches(' ','^T[0-9]{13}$')	boolean false
+matches('a b','^T[0-9]{13}$')	boolean false
+matches('a\nb','^T[0-9]{13}$')	boolean false
+matches('a\n','^T[0-9]{13}$')	boolean false
+matches('\r','^T[0-9]{13}$')	boolean false
+matches('\n','^T[0-9]{13}$')	boolean false
+matches('é','^T[0-9]{13}$')	boolean false
+matches('ßx','^T[0-9]{13}$')	boolean false
+matches('💛','^T[0-9]{13}$')	boolean false
+matches('€','^T[0-9]{13}$')	boolean false
+matches('_','^T[0-9]{13}$')	boolean false
+matches('-','^T[0-9]{13}$')	boolean false
+matches('EUR','^T[0-9]{13}$')	boolean false
+matches('eur','^T[0-9]{13}$')	boolean false
+matches('DE123456789','^T[0-9]{13}$')	boolean false
+matches('DE 123456789','^T[0-9]{13}$')	boolean false
+matches('0088:123','^T[0-9]{13}$')	boolean false
+matches('AB#x','^T[0-9]{13}$')	boolean false
+matches('#AAB#','^T[0-9]{13}$')	boolean false
+matches('#ADU#text','^T[0-9]{13}$')	boolean false
+matches('2024-02-29','^T[0-9]{13}$')	boolean false
+matches('20240229','^T[0-9]{13}$')	boolean false
+matches('DE02120300000000202051','^T[0-9]{13}$')	boolean false
+matches('FR7630006000011234567890189','^T[0-9]{13}$')	boolean false
+matches('123456789','^T[0-9]{13}$')	boolean false
+matches('12345678901234','^T[0-9]{13}$')	boolean false
+matches('0:1','^T[0-9]{13}$')	boolean false
+matches('text/xml','^T[0-9]{13}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^T[0-9]{13}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^T[0-9]{13}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^T[0-9]{13}$')	boolean false
+matches('a@b.de','^T[0-9]{13}$')	boolean false
+matches('a.@b.de','^T[0-9]{13}$')	boolean false
+matches('0123456789012','^T[0-9]{13}$')	boolean false
+matches('+49 30 1234','^T[0-9]{13}$')	boolean false
+matches('https://example.org/a','^T[0-9]{13}$')	boolean false
+matches('Säße','^T[0-9]{13}$')	boolean false
+matches('0204:991-12345-12','^T[0-9]{13}$')	boolean false
+matches('991-12345-12','^T[0-9]{13}$')	boolean false
+matches('0123','^T[0-9]{13}$')	boolean false
+matches('𝟙','^T[0-9]{13}$')	boolean false
+matches('Ⅷ','^T[0-9]{13}$')	boolean false
+matches('K̈','^T[0-9]{13}$')	boolean false
+matches('K','^T[0-9]{13}$')	boolean false
+matches('ſ','^T[0-9]{13}$')	boolean false
+matches('1.0.0','^T[0-9]{13}$')	boolean false
+matches('380','^T[0-9]{13}$')	boolean false
+matches('urn:cen.eu:en16931:2017','^T[0-9]{13}$')	boolean false
 matches('','^[-]?\\d{1,19}(\\.\\d{1,2})?$')	boolean false
 matches(' ','^[-]?\\d{1,19}(\\.\\d{1,2})?$')	boolean false
 matches('a','^[-]?\\d{1,19}(\\.\\d{1,2})?$')	boolean false
@@ -25404,6 +25736,124 @@ matches('ſ','^[0-9]{9}MVA$')	boolean false
 matches('1.0.0','^[0-9]{9}MVA$')	boolean false
 matches('380','^[0-9]{9}MVA$')	boolean false
 matches('urn:cen.eu:en16931:2017','^[0-9]{9}MVA$')	boolean false
+matches('','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches(' ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('A','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('123','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('1212','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('12.5','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('12.50','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('-12.505','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('1,5','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('١٢٣','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches(' ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a b','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a\nb','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('\r','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('é','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('ßx','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('💛','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('€','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('_','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('-','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('EUR','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('eur','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('DE123456789','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('DE 123456789','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0088:123','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('AB#x','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#AAB#','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#ADU#text','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('2024-02-29','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('20240229','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('DE02120300000000202051','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('FR7630006000011234567890189','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('123456789','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('12345678901234','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0:1','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('text/xml','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a@b.de','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a.@b.de','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0123456789012','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('+49 30 1234','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('https://example.org/a','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('Säße','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0204:991-12345-12','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('991-12345-12','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0123','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('𝟙','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('Ⅷ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('K̈','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('K','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('ſ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('1.0.0','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('380','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('urn:cen.eu:en16931:2017','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches(' ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('A','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('123','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('1212','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('12.5','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('12.50','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('-12.505','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('1,5','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('١٢٣','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches(' ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a b','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a\nb','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('\r','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('é','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('ßx','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('💛','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('€','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('_','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('-','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('EUR','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('eur','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('DE123456789','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('DE 123456789','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0088:123','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('AB#x','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#AAB#','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#ADU#text','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('2024-02-29','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('20240229','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('DE02120300000000202051','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('FR7630006000011234567890189','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('123456789','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('12345678901234','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0:1','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('text/xml','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a@b.de','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('a.@b.de','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0123456789012','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('+49 30 1234','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('https://example.org/a','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('Säße','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0204:991-12345-12','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('991-12345-12','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('0123','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('𝟙','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('Ⅷ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('K̈','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('K','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('ſ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('1.0.0','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('380','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
+matches('urn:cen.eu:en16931:2017','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-5[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$')	boolean false
 matches('','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')	boolean false
 matches(' ','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')	boolean false
 matches('a','^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')	boolean false
@@ -25522,6 +25972,65 @@ matches('ſ','^[01][0-9]{9}$')	boolean false
 matches('1.0.0','^[01][0-9]{9}$')	boolean false
 matches('380','^[01][0-9]{9}$')	boolean false
 matches('urn:cen.eu:en16931:2017','^[01][0-9]{9}$')	boolean false
+matches('','^[01]{20}$')	boolean false
+matches(' ','^[01]{20}$')	boolean false
+matches('a','^[01]{20}$')	boolean false
+matches('A','^[01]{20}$')	boolean false
+matches('123','^[01]{20}$')	boolean false
+matches('1212','^[01]{20}$')	boolean false
+matches('12.5','^[01]{20}$')	boolean false
+matches('12.50','^[01]{20}$')	boolean false
+matches('-12.505','^[01]{20}$')	boolean false
+matches('1,5','^[01]{20}$')	boolean false
+matches('١٢٣','^[01]{20}$')	boolean false
+matches(' ','^[01]{20}$')	boolean false
+matches('a b','^[01]{20}$')	boolean false
+matches('a\nb','^[01]{20}$')	boolean false
+matches('a\n','^[01]{20}$')	boolean false
+matches('\r','^[01]{20}$')	boolean false
+matches('\n','^[01]{20}$')	boolean false
+matches('é','^[01]{20}$')	boolean false
+matches('ßx','^[01]{20}$')	boolean false
+matches('💛','^[01]{20}$')	boolean false
+matches('€','^[01]{20}$')	boolean false
+matches('_','^[01]{20}$')	boolean false
+matches('-','^[01]{20}$')	boolean false
+matches('EUR','^[01]{20}$')	boolean false
+matches('eur','^[01]{20}$')	boolean false
+matches('DE123456789','^[01]{20}$')	boolean false
+matches('DE 123456789','^[01]{20}$')	boolean false
+matches('0088:123','^[01]{20}$')	boolean false
+matches('AB#x','^[01]{20}$')	boolean false
+matches('#AAB#','^[01]{20}$')	boolean false
+matches('#ADU#text','^[01]{20}$')	boolean false
+matches('2024-02-29','^[01]{20}$')	boolean false
+matches('20240229','^[01]{20}$')	boolean false
+matches('DE02120300000000202051','^[01]{20}$')	boolean false
+matches('FR7630006000011234567890189','^[01]{20}$')	boolean false
+matches('123456789','^[01]{20}$')	boolean false
+matches('12345678901234','^[01]{20}$')	boolean false
+matches('0:1','^[01]{20}$')	boolean false
+matches('text/xml','^[01]{20}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^[01]{20}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^[01]{20}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^[01]{20}$')	boolean false
+matches('a@b.de','^[01]{20}$')	boolean false
+matches('a.@b.de','^[01]{20}$')	boolean false
+matches('0123456789012','^[01]{20}$')	boolean false
+matches('+49 30 1234','^[01]{20}$')	boolean false
+matches('https://example.org/a','^[01]{20}$')	boolean false
+matches('Säße','^[01]{20}$')	boolean false
+matches('0204:991-12345-12','^[01]{20}$')	boolean false
+matches('991-12345-12','^[01]{20}$')	boolean false
+matches('0123','^[01]{20}$')	boolean false
+matches('𝟙','^[01]{20}$')	boolean false
+matches('Ⅷ','^[01]{20}$')	boolean false
+matches('K̈','^[01]{20}$')	boolean false
+matches('K','^[01]{20}$')	boolean false
+matches('ſ','^[01]{20}$')	boolean false
+matches('1.0.0','^[01]{20}$')	boolean false
+matches('380','^[01]{20}$')	boolean false
+matches('urn:cen.eu:en16931:2017','^[01]{20}$')	boolean false
 matches('','^[1-9]([0-9]*)')	boolean false
 matches(' ','^[1-9]([0-9]*)')	boolean false
 matches('a','^[1-9]([0-9]*)')	boolean false
@@ -25935,6 +26444,124 @@ matches('ſ','^[A-Za-z0-9+\\-_/]+$')	boolean false
 matches('1.0.0','^[A-Za-z0-9+\\-_/]+$')	boolean false
 matches('380','^[A-Za-z0-9+\\-_/]+$')	boolean true
 matches('urn:cen.eu:en16931:2017','^[A-Za-z0-9+\\-_/]+$')	boolean false
+matches('','^[A-Za-z0-9-]+$')	boolean false
+matches(' ','^[A-Za-z0-9-]+$')	boolean false
+matches('a','^[A-Za-z0-9-]+$')	boolean true
+matches('A','^[A-Za-z0-9-]+$')	boolean true
+matches('123','^[A-Za-z0-9-]+$')	boolean true
+matches('1212','^[A-Za-z0-9-]+$')	boolean true
+matches('12.5','^[A-Za-z0-9-]+$')	boolean false
+matches('12.50','^[A-Za-z0-9-]+$')	boolean false
+matches('-12.505','^[A-Za-z0-9-]+$')	boolean false
+matches('1,5','^[A-Za-z0-9-]+$')	boolean false
+matches('١٢٣','^[A-Za-z0-9-]+$')	boolean false
+matches(' ','^[A-Za-z0-9-]+$')	boolean false
+matches('a b','^[A-Za-z0-9-]+$')	boolean false
+matches('a\nb','^[A-Za-z0-9-]+$')	boolean false
+matches('a\n','^[A-Za-z0-9-]+$')	boolean false
+matches('\r','^[A-Za-z0-9-]+$')	boolean false
+matches('\n','^[A-Za-z0-9-]+$')	boolean false
+matches('é','^[A-Za-z0-9-]+$')	boolean false
+matches('ßx','^[A-Za-z0-9-]+$')	boolean false
+matches('💛','^[A-Za-z0-9-]+$')	boolean false
+matches('€','^[A-Za-z0-9-]+$')	boolean false
+matches('_','^[A-Za-z0-9-]+$')	boolean false
+matches('-','^[A-Za-z0-9-]+$')	boolean true
+matches('EUR','^[A-Za-z0-9-]+$')	boolean true
+matches('eur','^[A-Za-z0-9-]+$')	boolean true
+matches('DE123456789','^[A-Za-z0-9-]+$')	boolean true
+matches('DE 123456789','^[A-Za-z0-9-]+$')	boolean false
+matches('0088:123','^[A-Za-z0-9-]+$')	boolean false
+matches('AB#x','^[A-Za-z0-9-]+$')	boolean false
+matches('#AAB#','^[A-Za-z0-9-]+$')	boolean false
+matches('#ADU#text','^[A-Za-z0-9-]+$')	boolean false
+matches('2024-02-29','^[A-Za-z0-9-]+$')	boolean true
+matches('20240229','^[A-Za-z0-9-]+$')	boolean true
+matches('DE02120300000000202051','^[A-Za-z0-9-]+$')	boolean true
+matches('FR7630006000011234567890189','^[A-Za-z0-9-]+$')	boolean true
+matches('123456789','^[A-Za-z0-9-]+$')	boolean true
+matches('12345678901234','^[A-Za-z0-9-]+$')	boolean true
+matches('0:1','^[A-Za-z0-9-]+$')	boolean false
+matches('text/xml','^[A-Za-z0-9-]+$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^[A-Za-z0-9-]+$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^[A-Za-z0-9-]+$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^[A-Za-z0-9-]+$')	boolean false
+matches('a@b.de','^[A-Za-z0-9-]+$')	boolean false
+matches('a.@b.de','^[A-Za-z0-9-]+$')	boolean false
+matches('0123456789012','^[A-Za-z0-9-]+$')	boolean true
+matches('+49 30 1234','^[A-Za-z0-9-]+$')	boolean false
+matches('https://example.org/a','^[A-Za-z0-9-]+$')	boolean false
+matches('Säße','^[A-Za-z0-9-]+$')	boolean false
+matches('0204:991-12345-12','^[A-Za-z0-9-]+$')	boolean false
+matches('991-12345-12','^[A-Za-z0-9-]+$')	boolean true
+matches('0123','^[A-Za-z0-9-]+$')	boolean true
+matches('𝟙','^[A-Za-z0-9-]+$')	boolean false
+matches('Ⅷ','^[A-Za-z0-9-]+$')	boolean false
+matches('K̈','^[A-Za-z0-9-]+$')	boolean false
+matches('K','^[A-Za-z0-9-]+$')	boolean false
+matches('ſ','^[A-Za-z0-9-]+$')	boolean false
+matches('1.0.0','^[A-Za-z0-9-]+$')	boolean false
+matches('380','^[A-Za-z0-9-]+$')	boolean true
+matches('urn:cen.eu:en16931:2017','^[A-Za-z0-9-]+$')	boolean false
+matches('','^[X1]{20}$')	boolean false
+matches(' ','^[X1]{20}$')	boolean false
+matches('a','^[X1]{20}$')	boolean false
+matches('A','^[X1]{20}$')	boolean false
+matches('123','^[X1]{20}$')	boolean false
+matches('1212','^[X1]{20}$')	boolean false
+matches('12.5','^[X1]{20}$')	boolean false
+matches('12.50','^[X1]{20}$')	boolean false
+matches('-12.505','^[X1]{20}$')	boolean false
+matches('1,5','^[X1]{20}$')	boolean false
+matches('١٢٣','^[X1]{20}$')	boolean false
+matches(' ','^[X1]{20}$')	boolean false
+matches('a b','^[X1]{20}$')	boolean false
+matches('a\nb','^[X1]{20}$')	boolean false
+matches('a\n','^[X1]{20}$')	boolean false
+matches('\r','^[X1]{20}$')	boolean false
+matches('\n','^[X1]{20}$')	boolean false
+matches('é','^[X1]{20}$')	boolean false
+matches('ßx','^[X1]{20}$')	boolean false
+matches('💛','^[X1]{20}$')	boolean false
+matches('€','^[X1]{20}$')	boolean false
+matches('_','^[X1]{20}$')	boolean false
+matches('-','^[X1]{20}$')	boolean false
+matches('EUR','^[X1]{20}$')	boolean false
+matches('eur','^[X1]{20}$')	boolean false
+matches('DE123456789','^[X1]{20}$')	boolean false
+matches('DE 123456789','^[X1]{20}$')	boolean false
+matches('0088:123','^[X1]{20}$')	boolean false
+matches('AB#x','^[X1]{20}$')	boolean false
+matches('#AAB#','^[X1]{20}$')	boolean false
+matches('#ADU#text','^[X1]{20}$')	boolean false
+matches('2024-02-29','^[X1]{20}$')	boolean false
+matches('20240229','^[X1]{20}$')	boolean false
+matches('DE02120300000000202051','^[X1]{20}$')	boolean false
+matches('FR7630006000011234567890189','^[X1]{20}$')	boolean false
+matches('123456789','^[X1]{20}$')	boolean false
+matches('12345678901234','^[X1]{20}$')	boolean false
+matches('0:1','^[X1]{20}$')	boolean false
+matches('text/xml','^[X1]{20}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^[X1]{20}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^[X1]{20}$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^[X1]{20}$')	boolean false
+matches('a@b.de','^[X1]{20}$')	boolean false
+matches('a.@b.de','^[X1]{20}$')	boolean false
+matches('0123456789012','^[X1]{20}$')	boolean false
+matches('+49 30 1234','^[X1]{20}$')	boolean false
+matches('https://example.org/a','^[X1]{20}$')	boolean false
+matches('Säße','^[X1]{20}$')	boolean false
+matches('0204:991-12345-12','^[X1]{20}$')	boolean false
+matches('991-12345-12','^[X1]{20}$')	boolean false
+matches('0123','^[X1]{20}$')	boolean false
+matches('𝟙','^[X1]{20}$')	boolean false
+matches('Ⅷ','^[X1]{20}$')	boolean false
+matches('K̈','^[X1]{20}$')	boolean false
+matches('K','^[X1]{20}$')	boolean false
+matches('ſ','^[X1]{20}$')	boolean false
+matches('1.0.0','^[X1]{20}$')	boolean false
+matches('380','^[X1]{20}$')	boolean false
+matches('urn:cen.eu:en16931:2017','^[X1]{20}$')	boolean false
 matches('','^[a-zA-Z0-9 \\-\\+_/]+$')	boolean false
 matches(' ','^[a-zA-Z0-9 \\-\\+_/]+$')	boolean true
 matches('a','^[a-zA-Z0-9 \\-\\+_/]+$')	boolean true
@@ -26112,6 +26739,65 @@ matches('ſ','^\\d+$')	boolean false
 matches('1.0.0','^\\d+$')	boolean false
 matches('380','^\\d+$')	boolean true
 matches('urn:cen.eu:en16931:2017','^\\d+$')	boolean false
+matches('','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches(' ','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('a','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('A','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('123','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('1212','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('12.5','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('12.50','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('-12.505','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('1,5','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('١٢٣','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches(' ','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('a b','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('a\nb','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('a\n','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('\r','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('\n','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('é','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('ßx','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('💛','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('€','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('_','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('-','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('EUR','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('eur','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('DE123456789','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('DE 123456789','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('0088:123','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('AB#x','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('#AAB#','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('#ADU#text','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('2024-02-29','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('20240229','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('DE02120300000000202051','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('FR7630006000011234567890189','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('123456789','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('12345678901234','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('0:1','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('text/xml','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('a@b.de','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('a.@b.de','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('0123456789012','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('+49 30 1234','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('https://example.org/a','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('Säße','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('0204:991-12345-12','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('991-12345-12','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('0123','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('𝟙','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('Ⅷ','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('K̈','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('K','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('ſ','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('1.0.0','^\\d+(\\.\\d{1,2})?$')	boolean false
+matches('380','^\\d+(\\.\\d{1,2})?$')	boolean true
+matches('urn:cen.eu:en16931:2017','^\\d+(\\.\\d{1,2})?$')	boolean false
 matches('','^\\d+(\\.\\d{1,6})?$')	boolean false
 matches(' ','^\\d+(\\.\\d{1,6})?$')	boolean false
 matches('a','^\\d+(\\.\\d{1,6})?$')	boolean false
@@ -27056,6 +27742,124 @@ matches('ſ','^a$')	boolean false
 matches('1.0.0','^a$')	boolean false
 matches('380','^a$')	boolean false
 matches('urn:cen.eu:en16931:2017','^a$')	boolean false
+matches('','^urn:peppol:bis:billing')	boolean false
+matches(' ','^urn:peppol:bis:billing')	boolean false
+matches('a','^urn:peppol:bis:billing')	boolean false
+matches('A','^urn:peppol:bis:billing')	boolean false
+matches('123','^urn:peppol:bis:billing')	boolean false
+matches('1212','^urn:peppol:bis:billing')	boolean false
+matches('12.5','^urn:peppol:bis:billing')	boolean false
+matches('12.50','^urn:peppol:bis:billing')	boolean false
+matches('-12.505','^urn:peppol:bis:billing')	boolean false
+matches('1,5','^urn:peppol:bis:billing')	boolean false
+matches('١٢٣','^urn:peppol:bis:billing')	boolean false
+matches(' ','^urn:peppol:bis:billing')	boolean false
+matches('a b','^urn:peppol:bis:billing')	boolean false
+matches('a\nb','^urn:peppol:bis:billing')	boolean false
+matches('a\n','^urn:peppol:bis:billing')	boolean false
+matches('\r','^urn:peppol:bis:billing')	boolean false
+matches('\n','^urn:peppol:bis:billing')	boolean false
+matches('é','^urn:peppol:bis:billing')	boolean false
+matches('ßx','^urn:peppol:bis:billing')	boolean false
+matches('💛','^urn:peppol:bis:billing')	boolean false
+matches('€','^urn:peppol:bis:billing')	boolean false
+matches('_','^urn:peppol:bis:billing')	boolean false
+matches('-','^urn:peppol:bis:billing')	boolean false
+matches('EUR','^urn:peppol:bis:billing')	boolean false
+matches('eur','^urn:peppol:bis:billing')	boolean false
+matches('DE123456789','^urn:peppol:bis:billing')	boolean false
+matches('DE 123456789','^urn:peppol:bis:billing')	boolean false
+matches('0088:123','^urn:peppol:bis:billing')	boolean false
+matches('AB#x','^urn:peppol:bis:billing')	boolean false
+matches('#AAB#','^urn:peppol:bis:billing')	boolean false
+matches('#ADU#text','^urn:peppol:bis:billing')	boolean false
+matches('2024-02-29','^urn:peppol:bis:billing')	boolean false
+matches('20240229','^urn:peppol:bis:billing')	boolean false
+matches('DE02120300000000202051','^urn:peppol:bis:billing')	boolean false
+matches('FR7630006000011234567890189','^urn:peppol:bis:billing')	boolean false
+matches('123456789','^urn:peppol:bis:billing')	boolean false
+matches('12345678901234','^urn:peppol:bis:billing')	boolean false
+matches('0:1','^urn:peppol:bis:billing')	boolean false
+matches('text/xml','^urn:peppol:bis:billing')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^urn:peppol:bis:billing')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^urn:peppol:bis:billing')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^urn:peppol:bis:billing')	boolean false
+matches('a@b.de','^urn:peppol:bis:billing')	boolean false
+matches('a.@b.de','^urn:peppol:bis:billing')	boolean false
+matches('0123456789012','^urn:peppol:bis:billing')	boolean false
+matches('+49 30 1234','^urn:peppol:bis:billing')	boolean false
+matches('https://example.org/a','^urn:peppol:bis:billing')	boolean false
+matches('Säße','^urn:peppol:bis:billing')	boolean false
+matches('0204:991-12345-12','^urn:peppol:bis:billing')	boolean false
+matches('991-12345-12','^urn:peppol:bis:billing')	boolean false
+matches('0123','^urn:peppol:bis:billing')	boolean false
+matches('𝟙','^urn:peppol:bis:billing')	boolean false
+matches('Ⅷ','^urn:peppol:bis:billing')	boolean false
+matches('K̈','^urn:peppol:bis:billing')	boolean false
+matches('K','^urn:peppol:bis:billing')	boolean false
+matches('ſ','^urn:peppol:bis:billing')	boolean false
+matches('1.0.0','^urn:peppol:bis:billing')	boolean false
+matches('380','^urn:peppol:bis:billing')	boolean false
+matches('urn:cen.eu:en16931:2017','^urn:peppol:bis:billing')	boolean false
+matches('','^urn:peppol:bis:selfbilling')	boolean false
+matches(' ','^urn:peppol:bis:selfbilling')	boolean false
+matches('a','^urn:peppol:bis:selfbilling')	boolean false
+matches('A','^urn:peppol:bis:selfbilling')	boolean false
+matches('123','^urn:peppol:bis:selfbilling')	boolean false
+matches('1212','^urn:peppol:bis:selfbilling')	boolean false
+matches('12.5','^urn:peppol:bis:selfbilling')	boolean false
+matches('12.50','^urn:peppol:bis:selfbilling')	boolean false
+matches('-12.505','^urn:peppol:bis:selfbilling')	boolean false
+matches('1,5','^urn:peppol:bis:selfbilling')	boolean false
+matches('١٢٣','^urn:peppol:bis:selfbilling')	boolean false
+matches(' ','^urn:peppol:bis:selfbilling')	boolean false
+matches('a b','^urn:peppol:bis:selfbilling')	boolean false
+matches('a\nb','^urn:peppol:bis:selfbilling')	boolean false
+matches('a\n','^urn:peppol:bis:selfbilling')	boolean false
+matches('\r','^urn:peppol:bis:selfbilling')	boolean false
+matches('\n','^urn:peppol:bis:selfbilling')	boolean false
+matches('é','^urn:peppol:bis:selfbilling')	boolean false
+matches('ßx','^urn:peppol:bis:selfbilling')	boolean false
+matches('💛','^urn:peppol:bis:selfbilling')	boolean false
+matches('€','^urn:peppol:bis:selfbilling')	boolean false
+matches('_','^urn:peppol:bis:selfbilling')	boolean false
+matches('-','^urn:peppol:bis:selfbilling')	boolean false
+matches('EUR','^urn:peppol:bis:selfbilling')	boolean false
+matches('eur','^urn:peppol:bis:selfbilling')	boolean false
+matches('DE123456789','^urn:peppol:bis:selfbilling')	boolean false
+matches('DE 123456789','^urn:peppol:bis:selfbilling')	boolean false
+matches('0088:123','^urn:peppol:bis:selfbilling')	boolean false
+matches('AB#x','^urn:peppol:bis:selfbilling')	boolean false
+matches('#AAB#','^urn:peppol:bis:selfbilling')	boolean false
+matches('#ADU#text','^urn:peppol:bis:selfbilling')	boolean false
+matches('2024-02-29','^urn:peppol:bis:selfbilling')	boolean false
+matches('20240229','^urn:peppol:bis:selfbilling')	boolean false
+matches('DE02120300000000202051','^urn:peppol:bis:selfbilling')	boolean false
+matches('FR7630006000011234567890189','^urn:peppol:bis:selfbilling')	boolean false
+matches('123456789','^urn:peppol:bis:selfbilling')	boolean false
+matches('12345678901234','^urn:peppol:bis:selfbilling')	boolean false
+matches('0:1','^urn:peppol:bis:selfbilling')	boolean false
+matches('text/xml','^urn:peppol:bis:selfbilling')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','^urn:peppol:bis:selfbilling')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','^urn:peppol:bis:selfbilling')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','^urn:peppol:bis:selfbilling')	boolean false
+matches('a@b.de','^urn:peppol:bis:selfbilling')	boolean false
+matches('a.@b.de','^urn:peppol:bis:selfbilling')	boolean false
+matches('0123456789012','^urn:peppol:bis:selfbilling')	boolean false
+matches('+49 30 1234','^urn:peppol:bis:selfbilling')	boolean false
+matches('https://example.org/a','^urn:peppol:bis:selfbilling')	boolean false
+matches('Säße','^urn:peppol:bis:selfbilling')	boolean false
+matches('0204:991-12345-12','^urn:peppol:bis:selfbilling')	boolean false
+matches('991-12345-12','^urn:peppol:bis:selfbilling')	boolean false
+matches('0123','^urn:peppol:bis:selfbilling')	boolean false
+matches('𝟙','^urn:peppol:bis:selfbilling')	boolean false
+matches('Ⅷ','^urn:peppol:bis:selfbilling')	boolean false
+matches('K̈','^urn:peppol:bis:selfbilling')	boolean false
+matches('K','^urn:peppol:bis:selfbilling')	boolean false
+matches('ſ','^urn:peppol:bis:selfbilling')	boolean false
+matches('1.0.0','^urn:peppol:bis:selfbilling')	boolean false
+matches('380','^urn:peppol:bis:selfbilling')	boolean false
+matches('urn:cen.eu:en16931:2017','^urn:peppol:bis:selfbilling')	boolean false
 matches('','a$')	boolean false
 matches(' ','a$')	boolean false
 matches('a','a$')	boolean true
@@ -27233,6 +28037,65 @@ matches('ſ','urn:fdc:peppol.eu:2017:poacc:billing:([0-9]{2}):1.0')	boolean fals
 matches('1.0.0','urn:fdc:peppol.eu:2017:poacc:billing:([0-9]{2}):1.0')	boolean false
 matches('380','urn:fdc:peppol.eu:2017:poacc:billing:([0-9]{2}):1.0')	boolean false
 matches('urn:cen.eu:en16931:2017','urn:fdc:peppol.eu:2017:poacc:billing:([0-9]{2}):1.0')	boolean false
+matches('','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches(' ','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('a','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('A','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('123','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('1212','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('12.5','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('12.50','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('-12.505','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('1,5','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('١٢٣','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches(' ','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('a b','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('a\nb','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('a\n','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('\r','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('\n','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('é','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('ßx','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('💛','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('€','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('_','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('-','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('EUR','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('eur','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('DE123456789','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('DE 123456789','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('0088:123','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('AB#x','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('#AAB#','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('#ADU#text','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('2024-02-29','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('20240229','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('DE02120300000000202051','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('FR7630006000011234567890189','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('123456789','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('12345678901234','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('0:1','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('text/xml','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('a@b.de','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('a.@b.de','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('0123456789012','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('+49 30 1234','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('https://example.org/a','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('Säße','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('0204:991-12345-12','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('991-12345-12','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('0123','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('𝟙','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('Ⅷ','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('K̈','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('K','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('ſ','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('1.0.0','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('380','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
+matches('urn:cen.eu:en16931:2017','urn:fdc:peppol.eu:2017:poacc:billing:01:1.0')	boolean false
 matches('','urn:fdc:peppol.eu:2017:poacc:selfbilling:([0-9]{2}):1.0')	boolean false
 matches(' ','urn:fdc:peppol.eu:2017:poacc:selfbilling:([0-9]{2}):1.0')	boolean false
 matches('a','urn:fdc:peppol.eu:2017:poacc:selfbilling:([0-9]{2}):1.0')	boolean false
@@ -27292,6 +28155,183 @@ matches('ſ','urn:fdc:peppol.eu:2017:poacc:selfbilling:([0-9]{2}):1.0')	boolean 
 matches('1.0.0','urn:fdc:peppol.eu:2017:poacc:selfbilling:([0-9]{2}):1.0')	boolean false
 matches('380','urn:fdc:peppol.eu:2017:poacc:selfbilling:([0-9]{2}):1.0')	boolean false
 matches('urn:cen.eu:en16931:2017','urn:fdc:peppol.eu:2017:poacc:selfbilling:([0-9]{2}):1.0')	boolean false
+matches('','urn:peppol:bis:billing')	boolean false
+matches(' ','urn:peppol:bis:billing')	boolean false
+matches('a','urn:peppol:bis:billing')	boolean false
+matches('A','urn:peppol:bis:billing')	boolean false
+matches('123','urn:peppol:bis:billing')	boolean false
+matches('1212','urn:peppol:bis:billing')	boolean false
+matches('12.5','urn:peppol:bis:billing')	boolean false
+matches('12.50','urn:peppol:bis:billing')	boolean false
+matches('-12.505','urn:peppol:bis:billing')	boolean false
+matches('1,5','urn:peppol:bis:billing')	boolean false
+matches('١٢٣','urn:peppol:bis:billing')	boolean false
+matches(' ','urn:peppol:bis:billing')	boolean false
+matches('a b','urn:peppol:bis:billing')	boolean false
+matches('a\nb','urn:peppol:bis:billing')	boolean false
+matches('a\n','urn:peppol:bis:billing')	boolean false
+matches('\r','urn:peppol:bis:billing')	boolean false
+matches('\n','urn:peppol:bis:billing')	boolean false
+matches('é','urn:peppol:bis:billing')	boolean false
+matches('ßx','urn:peppol:bis:billing')	boolean false
+matches('💛','urn:peppol:bis:billing')	boolean false
+matches('€','urn:peppol:bis:billing')	boolean false
+matches('_','urn:peppol:bis:billing')	boolean false
+matches('-','urn:peppol:bis:billing')	boolean false
+matches('EUR','urn:peppol:bis:billing')	boolean false
+matches('eur','urn:peppol:bis:billing')	boolean false
+matches('DE123456789','urn:peppol:bis:billing')	boolean false
+matches('DE 123456789','urn:peppol:bis:billing')	boolean false
+matches('0088:123','urn:peppol:bis:billing')	boolean false
+matches('AB#x','urn:peppol:bis:billing')	boolean false
+matches('#AAB#','urn:peppol:bis:billing')	boolean false
+matches('#ADU#text','urn:peppol:bis:billing')	boolean false
+matches('2024-02-29','urn:peppol:bis:billing')	boolean false
+matches('20240229','urn:peppol:bis:billing')	boolean false
+matches('DE02120300000000202051','urn:peppol:bis:billing')	boolean false
+matches('FR7630006000011234567890189','urn:peppol:bis:billing')	boolean false
+matches('123456789','urn:peppol:bis:billing')	boolean false
+matches('12345678901234','urn:peppol:bis:billing')	boolean false
+matches('0:1','urn:peppol:bis:billing')	boolean false
+matches('text/xml','urn:peppol:bis:billing')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','urn:peppol:bis:billing')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','urn:peppol:bis:billing')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','urn:peppol:bis:billing')	boolean false
+matches('a@b.de','urn:peppol:bis:billing')	boolean false
+matches('a.@b.de','urn:peppol:bis:billing')	boolean false
+matches('0123456789012','urn:peppol:bis:billing')	boolean false
+matches('+49 30 1234','urn:peppol:bis:billing')	boolean false
+matches('https://example.org/a','urn:peppol:bis:billing')	boolean false
+matches('Säße','urn:peppol:bis:billing')	boolean false
+matches('0204:991-12345-12','urn:peppol:bis:billing')	boolean false
+matches('991-12345-12','urn:peppol:bis:billing')	boolean false
+matches('0123','urn:peppol:bis:billing')	boolean false
+matches('𝟙','urn:peppol:bis:billing')	boolean false
+matches('Ⅷ','urn:peppol:bis:billing')	boolean false
+matches('K̈','urn:peppol:bis:billing')	boolean false
+matches('K','urn:peppol:bis:billing')	boolean false
+matches('ſ','urn:peppol:bis:billing')	boolean false
+matches('1.0.0','urn:peppol:bis:billing')	boolean false
+matches('380','urn:peppol:bis:billing')	boolean false
+matches('urn:cen.eu:en16931:2017','urn:peppol:bis:billing')	boolean false
+matches('','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches(' ','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('a','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('A','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('123','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('1212','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('12.5','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('12.50','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('-12.505','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('1,5','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('١٢٣','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches(' ','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('a b','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('a\nb','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('a\n','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('\r','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('\n','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('é','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('ßx','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('💛','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('€','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('_','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('-','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('EUR','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('eur','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('DE123456789','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('DE 123456789','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('0088:123','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('AB#x','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('#AAB#','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('#ADU#text','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('2024-02-29','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('20240229','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('DE02120300000000202051','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('FR7630006000011234567890189','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('123456789','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('12345678901234','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('0:1','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('text/xml','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('a@b.de','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('a.@b.de','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('0123456789012','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('+49 30 1234','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('https://example.org/a','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('Säße','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('0204:991-12345-12','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('991-12345-12','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('0123','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('𝟙','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('Ⅷ','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('K̈','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('K','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('ſ','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('1.0.0','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('380','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('urn:cen.eu:en16931:2017','urn:peppol:bis:billing:([0-9]{2}):1.0')	boolean false
+matches('','urn:peppol:bis:selfbilling')	boolean false
+matches(' ','urn:peppol:bis:selfbilling')	boolean false
+matches('a','urn:peppol:bis:selfbilling')	boolean false
+matches('A','urn:peppol:bis:selfbilling')	boolean false
+matches('123','urn:peppol:bis:selfbilling')	boolean false
+matches('1212','urn:peppol:bis:selfbilling')	boolean false
+matches('12.5','urn:peppol:bis:selfbilling')	boolean false
+matches('12.50','urn:peppol:bis:selfbilling')	boolean false
+matches('-12.505','urn:peppol:bis:selfbilling')	boolean false
+matches('1,5','urn:peppol:bis:selfbilling')	boolean false
+matches('١٢٣','urn:peppol:bis:selfbilling')	boolean false
+matches(' ','urn:peppol:bis:selfbilling')	boolean false
+matches('a b','urn:peppol:bis:selfbilling')	boolean false
+matches('a\nb','urn:peppol:bis:selfbilling')	boolean false
+matches('a\n','urn:peppol:bis:selfbilling')	boolean false
+matches('\r','urn:peppol:bis:selfbilling')	boolean false
+matches('\n','urn:peppol:bis:selfbilling')	boolean false
+matches('é','urn:peppol:bis:selfbilling')	boolean false
+matches('ßx','urn:peppol:bis:selfbilling')	boolean false
+matches('💛','urn:peppol:bis:selfbilling')	boolean false
+matches('€','urn:peppol:bis:selfbilling')	boolean false
+matches('_','urn:peppol:bis:selfbilling')	boolean false
+matches('-','urn:peppol:bis:selfbilling')	boolean false
+matches('EUR','urn:peppol:bis:selfbilling')	boolean false
+matches('eur','urn:peppol:bis:selfbilling')	boolean false
+matches('DE123456789','urn:peppol:bis:selfbilling')	boolean false
+matches('DE 123456789','urn:peppol:bis:selfbilling')	boolean false
+matches('0088:123','urn:peppol:bis:selfbilling')	boolean false
+matches('AB#x','urn:peppol:bis:selfbilling')	boolean false
+matches('#AAB#','urn:peppol:bis:selfbilling')	boolean false
+matches('#ADU#text','urn:peppol:bis:selfbilling')	boolean false
+matches('2024-02-29','urn:peppol:bis:selfbilling')	boolean false
+matches('20240229','urn:peppol:bis:selfbilling')	boolean false
+matches('DE02120300000000202051','urn:peppol:bis:selfbilling')	boolean false
+matches('FR7630006000011234567890189','urn:peppol:bis:selfbilling')	boolean false
+matches('123456789','urn:peppol:bis:selfbilling')	boolean false
+matches('12345678901234','urn:peppol:bis:selfbilling')	boolean false
+matches('0:1','urn:peppol:bis:selfbilling')	boolean false
+matches('text/xml','urn:peppol:bis:selfbilling')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#','urn:peppol:bis:selfbilling')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#\n','urn:peppol:bis:selfbilling')	boolean false
+matches('#SKONTO#TAGE=14#PROZENT=2.00#BASISBETRAG=100.00#\r\n','urn:peppol:bis:selfbilling')	boolean false
+matches('a@b.de','urn:peppol:bis:selfbilling')	boolean false
+matches('a.@b.de','urn:peppol:bis:selfbilling')	boolean false
+matches('0123456789012','urn:peppol:bis:selfbilling')	boolean false
+matches('+49 30 1234','urn:peppol:bis:selfbilling')	boolean false
+matches('https://example.org/a','urn:peppol:bis:selfbilling')	boolean false
+matches('Säße','urn:peppol:bis:selfbilling')	boolean false
+matches('0204:991-12345-12','urn:peppol:bis:selfbilling')	boolean false
+matches('991-12345-12','urn:peppol:bis:selfbilling')	boolean false
+matches('0123','urn:peppol:bis:selfbilling')	boolean false
+matches('𝟙','urn:peppol:bis:selfbilling')	boolean false
+matches('Ⅷ','urn:peppol:bis:selfbilling')	boolean false
+matches('K̈','urn:peppol:bis:selfbilling')	boolean false
+matches('K','urn:peppol:bis:selfbilling')	boolean false
+matches('ſ','urn:peppol:bis:selfbilling')	boolean false
+matches('1.0.0','urn:peppol:bis:selfbilling')	boolean false
+matches('380','urn:peppol:bis:selfbilling')	boolean false
+matches('urn:cen.eu:en16931:2017','urn:peppol:bis:selfbilling')	boolean false
 matches('','{{')	error
 matches(' ','{{')	error
 matches('a','{{')	error

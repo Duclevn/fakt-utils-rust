@@ -18,9 +18,9 @@ Pass all open paths, including generated tabs and the source, to actions that wr
 
 ## Resources
 
-`Language::{En, Fr, De, Es, Nl}` selects the output language per call. `messages.tsv` contains the relevant keys from the Java 2.5.0 message bundles in that column order. `messages-app.tsv` holds the further keys that the window uses, from the same bundles. Numbered placeholders are inserted once. Java choice patterns use separate zero, one and many rows. A literal `\n` denotes a line break and `\s` preserves a trailing space. Region and month translations use CLDR locale data. The English country table follows Java's `CountryNames`. Published list values, invoice data, validator diagnostics and the Java changelog keep their original text.
+`Language::{En, Fr, De, Es, Nl}` selects the output language per call. `messages.tsv` contains the relevant keys from the Java 2.5.1 message bundles in that column order. `messages-app.tsv` holds the further keys that the window uses, from the same bundles. Numbered placeholders are inserted once. Java choice patterns use separate zero, one and many rows. A literal `\n` denotes a line break and `\s` preserves a trailing space. Region and month translations use CLDR locale data. The English country table follows Java's `CountryNames`. Published list values, invoice data, validator diagnostics and the Java changelog keep their original text.
 
-The five v9.8 eDEC files and the EN 16931 path table are bundled locally as JSON. The About version and update links come from the Rust product, while the history in `changelog.txt` follows Java 2.5.0.
+The five v9.8 eDEC files and the EN 16931 path table are bundled locally as JSON. The About version and update links come from the Rust product, while the history in `changelog.txt` follows Java 2.5.1.
 
 ## Stage 3 integration
 
@@ -38,7 +38,7 @@ Snow uses monotonic `Duration` timestamps. Its minimum frame interval is 33,333,
 
 ## Core errors
 
-Pass the original `FaktError` to `core_messages::error(lang, &failure)` for a summary or `core_messages::detailed_error(lang, &failure)` for a dialog with the original diagnostic once. English and uncoded failures keep the exact original text. The 91 summaries in [validation-messages.tsv](validation-messages.tsv) come from Java 2.4.9 `messages*.properties` in all five languages.
+Pass the original `FaktError` to `core_messages::error(lang, &failure)` for a summary or `core_messages::detailed_error(lang, &failure)` for a dialog with the original diagnostic once. English and uncoded failures keep the exact original text. The 92 summaries in [validation-messages.tsv](validation-messages.tsv) come from Java 2.5.1 `messages*.properties` in all five languages.
 
 `FaktError::Facturx(CoreMessage)` carries the original text, optional code and diagnostic arguments. Across a worker boundary, keep `failure.code().map(|c| c.name())`, `failure.params()` in display order and `failure.to_string()` together. For a received code name or `core.` bundle key, use `Code::lookup` with `core_messages::summary` or `detailed`. Java's generic summaries take no arguments. The test invoice form uses the rate argument for a localized discount warning.
 
@@ -49,7 +49,7 @@ The following table lists the required identifiers by Java source. Some codes oc
 | Source | Codes |
 | --- | --- |
 | BoundedPdfStream | PDF_LIMIT |
-| FacturxConversionSupport | CII_MISSING, CONVERSION_LOSS, CTC_CLEANUP, FACTURX_PROFILE, LINE_REFERENCE, MULTIPLE_REFERENCES, NO_LINES, NOT_CII, NOT_INVOICE, NOT_UBL, OUTPUT_NAME, SAVE_CII, SAVE_UBL, TO_CII, TO_UBL, UBL_ERRORS, UBL_MISSING, UBL_REJECTED, UBL_SCHEMA, UNSUPPORTED_UBL, XML_LIMIT, XRECHNUNG_PROFILE |
+| FacturxConversionSupport | CII_MISSING, CONVERSION_LOSS, CTC_CLEANUP, FACTURX_PROFILE, LINE_REFERENCE, MULTIPLE_REFERENCES, NO_LINES, NOT_CII, NOT_INVOICE, NOT_UBL, OUTPUT_NAME, PINT_TO_CII, SAVE_CII, SAVE_UBL, TO_CII, TO_UBL, UBL_ERRORS, UBL_MISSING, UBL_REJECTED, UBL_SCHEMA, UNSUPPORTED_UBL, XML_LIMIT, XRECHNUNG_PROFILE |
 | FacturxPdfContainerSupport | BUILD_PDF, EMBEDDED_MISSING, INSPECT_SIGNATURES, NO_ATTACHMENT, NO_PARENT, OVERWRITE_PDF, PDF_VALIDATION, READ_SIGNED, RECOVERY_FORMAT, RECOVERY_SOURCE, RECOVERY_TARGET, RECOVERY_UNSIGNED, REEXPORT, REMOVE_SIGNATURES, SAVE_UNSIGNED, XML_VALIDATION |
 | FacturxPdfInspectionSupport | EMBEDDED_MISSING, EXTRACT_XML, NORMALIZE_ATTACHMENTS, PAGE_COUNT, PAGE_LIMIT, READ_ATTACHMENTS, READ_PDF, REPLACE_PDF |
 | FacturxService | ANONYMIZE_UBL, FILE_MISSING, NO_INVOICE, NO_VISUALIZATION, REPLACE_FILE, SAVE_TARGET, SOURCE_LIMIT, VISUALIZATION, XML_LIMIT, XML_REQUIRED, XRECHNUNG_VALIDATION |

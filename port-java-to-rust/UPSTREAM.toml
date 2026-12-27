@@ -36,6 +36,7 @@ rust = "port-java-to-rust/helger-phive"
 maven = [
     "com.helger.phive.rules:phive-rules-en16931",
     "com.helger.phive.rules:phive-rules-peppol",
+    "com.helger.phive.rules:phive-rules-peppol-pint",
     "com.helger.phive.rules:phive-rules-xrechnung",
     "com.helger.phive.rules:phive-rules-zugferd",
     "com.helger.phive.rules:phive-rules-france",
@@ -242,8 +243,8 @@ rust = "port-java-to-rust/helger-peppol/src/smp/naptr.rs"
 # Not from Maven.
 
 [java-app]
-version = "2.5.0"
-tag = "v2.5.0"
+version = "2.5.1"
+tag = "v2.5.1"
 # The day on which the coming, current and previous versions of the national rule sets are counted.
 day = "2026-12-27"
 kind = ["code", "data"]

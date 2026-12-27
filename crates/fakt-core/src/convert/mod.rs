@@ -91,6 +91,12 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
     if !is_ubl_root(doc) {
         return Err(facturx!(NOT_UBL, "Cannot convert: XML is not UBL Invoice or CreditNote syntax."));
     }
+    let specification = crate::pint::specification(doc);
+    if crate::pint::is_pint(&specification) {
+        return Err(facturx!(PINT_TO_CII,
+            "Peppol PINT invoices exist in UBL only, so this one was not converted to CII. It names {} (BT-24).", specification
+        ));
+    }
     let source = std::path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
     let suggested = next_available_path(&ubl_to_cii_output_path(&source))?;
     let credit = doc.root_element().tag_name().name() == "CreditNote";

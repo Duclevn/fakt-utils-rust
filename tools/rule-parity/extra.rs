@@ -408,4 +408,62 @@ pub(super) fn extend(
             add(&format!("own-{id}-{kind}"), &xml, false, "", DAY);
         }
     }
+    // The United Arab Emirates (Peppol PINT AE), in each kind and version, with one thing wrong at a time.
+    let uae = include_str!("../../crates/fakt-core/tests/data/pint-ae-invoice.xml").replace("\r\n", "\n");
+    let uae_credit = uae.replace("xsd:Invoice-2", "xsd:CreditNote-2").replace("<Invoice ", "<CreditNote ").replace("</Invoice>", "</CreditNote>")
+        .replace("<cbc:DueDate>2027-02-10</cbc:DueDate>", "").replace("InvoiceTypeCode>380</cbc:InvoiceTypeCode", "CreditNoteTypeCode>381</cbc:CreditNoteTypeCode")
+        .replace("cac:InvoiceLine>", "cac:CreditNoteLine>").replace("InvoicedQuantity", "CreditedQuantity");
+    let own_bill = |s: &str| s.replace("pint:billing-1@", "pint:selfbilling-1@");
+    for (kind, xml) in [("ubl", uae.clone()), ("cn", uae_credit.clone()), ("self", own_bill(&uae)), ("self-cn", own_bill(&uae_credit))] {
+        for (id, from, to) in [
+            ("base", "", ""),
+            ("payable", ">1050.00</cbc:PayableAmount>", ">999.00</cbc:PayableAmount>"),
+            ("tax-number", "199999999100003", "123"),
+            ("no-execution", "<cbc:ProfileExecutionID>00001010</cbc:ProfileExecutionID>", ""),
+            ("odd-execution", ">00001010<", ">0000101x<"),
+            ("emirate", ">SHJ<", ">Sharjah<"),
+            ("no-authority", " schemeAgencyName=\"Example Licensing Office\"", ""),
+            ("no-kind", " schemeAgencyID=\"TL\"", ""),
+            ("passport", "schemeAgencyName=\"GB\"", "schemeAgencyName=\"UK\""),
+            ("endpoint", "\"0235\">1999999991<", "\"0235\">2999999991<"),
+            ("shared-endpoint", "\"0235\">1999999992<", "\"0235\">9900000098<"),
+            ("currency", "AED", "USD"),
+            ("rate", "<cbc:Percent>5<", "<cbc:Percent>7<"),
+            ("category", "<cbc:ID>S<", "<cbc:ID>Z<"),
+            ("reverse-charge", "<cbc:ID>S<", "<cbc:ID>AE<"),
+            ("exports", ">00001010<", ">00000001<"),
+            ("margin", ">00001010<", ">00100000<"),
+            ("agent", ">00001010<", ">00000100<"),
+            ("line-total", "<cbc:LineExtensionAmount currencyID=\"AED\">1000.00<", "<cbc:LineExtensionAmount currencyID=\"AED\">1000.013<"),
+            ("unit", "unitCode=\"H87\"", "unitCode=\"BAD\""),
+            ("no-uuid", "<cbc:UUID>5b1f0c52-7c1d-4a55-9d0e-3a2f6f1c9e10</cbc:UUID>", ""),
+            ("same-payee", "Sample Oasis Finance", "Sample Dune Trading"),
+            ("schema", "<cbc:IssueDate>2027-01-11<", "<cbc:IssueDate>2027-02-29<"),
+        ] {
+            let xml = if from.is_empty() { xml.clone() } else { xml.replace(from, to) };
+            for version in ["", "2026.5"] {
+                add(&format!("ae-{kind}-{id}{version}"), &xml, false, version, DAY);
+            }
+        }
+        add(&format!("ae-{kind}-fr"), &xml, true, "", DAY);
+        add(&format!("ae-{kind}-removed-version"), &xml, false, "2026.3", DAY);
+        add(&format!("ae-{kind}-first-day"), &xml, false, "", "2026-11-17");
+    }
+    for (id, specification) in [
+        ("spaces", " urn:peppol:pint:billing-1@ae-1\u{2003}"),
+        ("capitals", "URN:peppol:pint:billing-1@ae-1"),
+        ("longer", "urn:peppol:pint:billing-1@ae-1#x"),
+        ("wildcard", "urn:peppol:pint:billing-1@ae-1*"),
+        ("next", "urn:peppol:pint:billing-1@ae-2"),
+        ("plain", "urn:peppol:pint:billing-1"),
+        ("sg", "urn:peppol:pint:billing-1@sg-1"),
+        ("aunz", "urn:peppol:pint:billing-1@aunz-1"),
+        ("jp", "urn:peppol:pint:billing-1@jp-1"),
+        ("my", "urn:peppol:pint:billing-1@my-1"),
+        ("om", "urn:peppol:pint:billing-1@om-1"),
+        ("nontax-jp", "urn:peppol:pint:nontaxinvoice-1@jp-1"),
+    ] {
+        add(&format!("pint-{id}"), &uae.replace("urn:peppol:pint:billing-1@ae-1", specification), false, "", DAY);
+    }
+    add("pint-cii", &c.replace(super::EN, "urn:peppol:pint:billing-1@ae-1"), false, "", DAY);
 }

@@ -463,7 +463,7 @@ class Expressions {
         }
         String[] texts = { "", " ", "1", " 1 ", "+1", "-1", "01", "1.", ".5", "1.0", "1.50", "-0", "-0.0", "1e2", "1E-2", "1,5", "INF", "+INF", "-INF", "NaN", "inf", "true", "TRUE", "0", "false", "a", "\u00a01", "\u0661",
             "12345678901234567890", "0x1", "1 2", ".", "+", "--1", "2024-02-29", "2023-02-29", "2024-02-29Z", "2024-02-29+14:00", "2024-02-29+14:01", "2024-02-29+13:59", "2024-02-29-00:00", "02024-01-01", "12024-01-01",
-            "0000-02-29", "-0001-01-01", "2024-2-9", "20240229", " 2024-02-29 ", "2024-02-29T00:00:00", "2024-13-01", "2024-02-29+1:00", "2024-02-29+07", "+2024-02-29", "999999-01-01" };
+            "0000-02-29", "-0001-01-01", "2024-2-9", "20240229", " 2024-02-29 ", "2024-02-29T00:00:00", "2024-13-01", "2024-02-29+1:00", "2024-02-29+07", "2024-02-29++7:00", "2024-02-29+07:00Z", "+2024-02-29", "999999-01-01" };
         for (String t : texts) {
             for (String type : new String[] { "decimal", "integer", "double", "boolean", "date", "string", "nonNegativeInteger", "positiveInteger", "int", "token", "normalizedString" }) {
                 expressions.add("xs:" + type + "(" + quoted(t) + ")");
@@ -471,6 +471,11 @@ class Expressions {
             }
             expressions.add("number(" + quoted(t) + ")");
         }
+        for (String t : new String[] { "", " ", "10:15:00", " 10:15:00\n", "10:15", "1:15:00", "10:15:0", "24:00:00", "24:00:00.0", "24:00:01", "24:01:00", "25:00:00", "23:59:59", "23:59:60", "23:60:00", "10:15:00.", "10:15:00.5", "10:15:00.123456789012", "10:15:00Z", "10:15:00z",
+            "10:15:00+04:00", "10:15:00-04:00", "10:15:00+14:00", "10:15:00+14:01", "10:15:00+14:59", "10:15:00+15:00", "10:15:00++4:00", "10:15:00+04:00Z", "10:15:00ZZ", "10:15:00+04:60", "10:15:00+4:00", "10:15:00+0400", "10:15:00.5+04:00", "10:15:00 Z", "10:15:00\u00a0", "T10:15:00", "-10:15:00", "+10:15:00", "101500", "2024-02-29T10:15:00", "2024-02-29", "noon", "\u0661\u0660:15:00" }) {
+            expressions.add(quoted(t) + " castable as xs:time");
+        }
+        add("1 castable as xs:time\ntrue() castable as xs:time\n() castable as xs:time\n() castable as xs:time?\n/r/h castable as xs:time\n/r/a castable as xs:time\nxs:date('2024-02-29') castable as xs:time");
         // Every pattern of every stylesheet, on texts that could tell engines apart.
         Set<String> patterns = new TreeSet<>();
         String cli = Path.of(Processor.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toString();

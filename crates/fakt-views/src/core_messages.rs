@@ -102,7 +102,7 @@ mod tests {
         assert_eq!(rows.clone().count(), BUNDLE.len());
         assert!(rows.clone().all(|r| r.split('\t').count() == 6));
         let codes = fakt_core::MessageCode::ALL;
-        assert_eq!(codes.len(), 91);
+        assert_eq!(codes.len(), 92);
         assert_eq!(
             BUNDLE.keys().filter(|k| k.starts_with("core.")).count(),
             codes.len()

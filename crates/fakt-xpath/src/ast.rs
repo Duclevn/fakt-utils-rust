@@ -75,6 +75,8 @@ pub enum AtomicType {
     Double,
     Float,
     Date,
+    /// Only for `castable as`: there are no values of it.
+    Time,
     AnyAtomic,
 }
 

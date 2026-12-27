@@ -149,20 +149,7 @@ impl Date {
             Some(r) => (true, r),
             None => (false, s),
         };
-        let (ymd, tz) = if let Some(r) = body.strip_suffix('Z') {
-            (r, Some(0))
-        } else if body.len() > 10 && matches!(body.as_bytes()[body.len() - 6], b'+' | b'-') && body.as_bytes()[body.len() - 3] == b':' {
-            let (d, z) = body.split_at(body.len() - 6);
-            let sign: i16 = if z.starts_with('-') { -1 } else { 1 };
-            let hh: i16 = z.get(1..3)?.parse().ok()?;
-            let mm: i16 = z.get(4..6)?.parse().ok()?;
-            if z.as_bytes().get(3) != Some(&b':') || hh > 14 || mm > 59 {
-                return None;
-            }
-            (d, Some(sign * (hh * 60 + mm)))
-        } else {
-            (body, None)
-        };
+        let (ymd, tz) = split_timezone(body)?;
         let mut parts = ymd.splitn(3, '-');
         let y = parts.next()?;
         let m = parts.next()?;
@@ -210,6 +197,28 @@ impl Date {
         }
         s
     }
+}
+
+/// A date or time without its timezone, and that in minutes. Saxon takes up to 14:59.
+fn split_timezone(text: &str) -> Option<(&str, Option<i16>)> {
+    if let Some(rest) = text.strip_suffix('Z') {
+        return Some((rest, Some(0)));
+    }
+    let bytes = text.as_bytes();
+    if bytes.len() <= 10 || !matches!(bytes[bytes.len() - 6], b'+' | b'-') || bytes[bytes.len() - 3] != b':' {
+        return Some((text, None));
+    }
+    let (rest, zone) = text.split_at(text.len() - 6);
+    let number = |digits: &str| digits.bytes().all(|b| b.is_ascii_digit()).then(|| digits.parse::<i16>().ok())?;
+    let (hours, minutes) = (number(zone.get(1..3)?)?, number(zone.get(4..6)?)?);
+    let sign = if zone.starts_with('-') { -1 } else { 1 };
+    (hours <= 14 && minutes <= 59).then_some((rest, Some(sign * (hours * 60 + minutes))))
+}
+
+fn is_time(text: &str) -> bool {
+    let time = split_timezone(text.trim_matches([' ', '\t', '\r', '\n'])).map_or("", |(time, _)| time);
+    // Without this a second timezone could follow.
+    time.bytes().all(|b| b.is_ascii_digit() || matches!(b, b':' | b'.')) && fakt_xsd::dates::is_time(time)
 }
 
 fn days_in_month(y: i32, m: u8) -> u8 {
@@ -377,7 +386,15 @@ impl Atomic {
                 Atomic::Date(d) => Atomic::Date(*d),
                 _ => return Err(fail()),
             },
+            AtomicType::Time => return Err(XPathError::Unsupported("values of xs:time".into())),
         })
+    }
+
+    pub fn is_castable(&self, t: AtomicType) -> bool {
+        match (t, self) {
+            (AtomicType::Time, Atomic::Untyped(s) | Atomic::Str(s)) => is_time(s),
+            _ => self.cast(t).is_ok(),
+        }
     }
 }
 

@@ -4,6 +4,7 @@
 
 use roxmltree::{Document, Node};
 
+use crate::pint;
 use crate::registry::{self, FRANCE_CTC_GROUP};
 use crate::report::{ValidationLayer, ValidationReport};
 use crate::Severity;
@@ -151,6 +152,9 @@ pub fn specification(doc: &Document<'_>) -> String {
 /// version, which phive would resolve to a release that has not started yet, and not the others.
 fn national_vesid(doc: &Document<'_>) -> Option<ChosenVesid> {
     let specification = specification(doc);
+    if pint::is_united_arab_emirates(&specification) {
+        return pint_ae_vesid(doc, pint::is_self_billing(&specification));
+    }
     let (group, name) = match specification.as_str() {
         DUTCH_CIUS => ("org.simplerinvoicing", "NLCIUS"),
         CROATIAN_EXTENSION => ("hr.gov.porezna.eracun", "HR eRačun"),
@@ -169,6 +173,18 @@ fn national_vesid(doc: &Document<'_>) -> Option<ChosenVesid> {
     };
     let ves_id = registry::latest_ves_id(group, artifact);
     (!ves_id.is_empty()).then(|| ChosenVesid { ves_id, profile_name: format!("{name} {kind}") })
+}
+
+/// The rules of the United Arab Emirates (Peppol PINT AE), which exist for UBL only.
+fn pint_ae_vesid(doc: &Document<'_>, self_billing: bool) -> Option<ChosenVesid> {
+    let (artifact, kind) = match en16931_syntax(doc)?.0 {
+        "ubl" => ("invoice", "Invoice"),
+        "ubl-creditnote" => ("creditnote", "Credit Note"),
+        _ => return None,
+    };
+    let (suffix, words) = if self_billing { ("-self-billing", "Self-Billing ") } else { ("", "") };
+    let ves_id = registry::latest_ves_id(registry::PINT_AE_GROUP, &format!("{artifact}{suffix}"));
+    (!ves_id.is_empty()).then(|| ChosenVesid { ves_id, profile_name: format!("Peppol PINT AE {words}{kind}") })
 }
 
 /// The EN 16931 rule set for a specification (BT-24) that has no rule set of its own here. A CIUS only restricts

@@ -173,8 +173,12 @@ pub fn visualize_in(xml: &[u8], locale: Locale) -> crate::Result<Vec<u8>> {
     match read_document(doc.doc()) {
         ReadResult::NoOutput => Err(facturx!(NO_VISUALIZATION, NO_OUTPUT)),
         ReadResult::Failed(e) => Err(fail(e.to_string())),
-        ReadResult::Invoice(inv, _) => {
-            let t = PhloxTemplate::new(TEMPLATE, locale).map_err(fail)?;
+        ReadResult::Invoice(mut inv, _) => {
+            let uae = crate::pint::is_united_arab_emirates(&crate::pint::specification(doc.doc()));
+            if uae {
+                crate::pint::add_uae_terms(doc.doc(), &mut inv);
+            }
+            let t = PhloxTemplate::with_names(TEMPLATE, locale, uae.then_some(&crate::pint::UAE_NAMES)).map_err(fail)?;
             let md = t.render_substituted(&inv);
             helger_phlox::pdf::render_pdf(&md, &render_context(), &FONTS, &doc_info(&inv, locale)).map_err(fail)
         }

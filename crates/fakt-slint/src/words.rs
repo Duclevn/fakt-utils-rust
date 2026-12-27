@@ -307,7 +307,7 @@ mod tests {
         let is_key = |text: &str| text.split('.').count() > 2 && text.split('.').all(|word| !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()));
         let mut seen = 0;
         for file in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap() {
-            let source = std::fs::read_to_string(file.unwrap().path()).unwrap();
+            let source = std::fs::read_to_string(file.unwrap().path()).unwrap().replace("\r\n", "\n");
             let source = source.split("#[cfg(test)]\nmod tests").next().unwrap();
             let asked = [".text(\"", ".format(\"", ".count(\""].into_iter().flat_map(|call| source.split(call).skip(1)).map(|rest| rest.split('"').next().unwrap());
             for key in asked.chain(source.split('"').filter(|text| is_key(text))) {

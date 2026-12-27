@@ -6,7 +6,7 @@
 //! errors in the words of the Java validator (Xerces), which the Java app showed.
 
 mod datatypes;
-mod dates;
+pub mod dates;
 mod model;
 pub use java_compat::xml::names;
 pub mod regexp;

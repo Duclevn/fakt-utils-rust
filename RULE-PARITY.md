@@ -139,6 +139,23 @@ Java 2.5.0 adds the national rules of the Netherlands, Romania, Croatia and Serb
 - **Versions.** Of a national rule set Java offers those not yet in force, the one in force and the one before it. Rust holds the ones that are on offer on the `day` of `[java-app]` in [UPSTREAM.toml](port-java-to-rust/UPSTREAM.toml), and the tools compare those.
 - **Croatia.** Helger publishes no sample invoices for the Croatian rules. They were tried with invoices made for this comparison. Four of those keep every rule, and both programs accept them.
 
+## Java 2.5.1 on 27 December 2026
+
+Java 2.5.1 adds the invoices of the United Arab Emirates, Peppol PINT AE. The reference is a build of commit `99262f9` of the Java app. The tag `v2.5.1` only adds settings of the native Windows app to it.
+
+| Comparison with Java 2.5.1 | Cases | Different |
+|---|---:|---:|
+| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv)) | 757 | 0 |
+| Rule sets with their steps | 392 with 953 steps | 0 |
+| The 8 rule sets of PINT AE asked directly (`rulesets.mjs --only pint --per 60 --broken 250 --seed 11`) | 2,452 | 0 |
+| Helger's 79 sample invoices of PINT AE by every version, and their anonymized copies: verdict and all findings | 395 | 0 |
+| Visualize from XML of these and one more, words and pixels | 80 | 0 |
+
+- Of the 65 samples of the versions on offer, 64 are clean by their own version. `Volume-discount-credit-note.xml` of 2026.5 violates the schema. The 14 others are of version 2026.3, which neither program offers.
+- Of the 64, 62 stay clean when they are anonymized. The two named `Exports.xml` then violate `ibr-120`, because the replacement of the buyer's Australian business number does not have its check digits. Java does the same.
+- **The authority that registered a party** (`schemeAgencyName`) is replaced in an anonymized copy. Java keeps it. The country of a passport stays, since the rules need it.
+- **Days before Java was built.** Java's list of versions goes back to the one in force on the day of the build, so for an earlier day it still takes that one. Rust takes the version of that day. This only matters to tests.
+
 ## Differences that are intended or known
 
 In some of the 33,522 cases above, Java's own rule set stops halfway with an error. Rust names the rule that is violated, and both refuse. The tool lists them apart as `java gave up`.

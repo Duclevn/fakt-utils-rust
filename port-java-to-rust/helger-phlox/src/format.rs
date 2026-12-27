@@ -271,6 +271,14 @@ pub fn percent(rate: &Decimal, locale: Locale) -> String {
     keep_together(&format!("{}{n}{space}%", if neg { "-" } else { "" }))
 }
 
+/// `IPhloxLabelResolver`: names that come before phlox's own, which stay where there is `None`.
+pub struct Names {
+    /// By the key of a label or the id of a term.
+    pub label: fn(&str) -> Option<&'static str>,
+    /// By the code list and the code.
+    pub code: fn(&str, &str) -> Option<&'static str>,
+}
+
 /// The labels of `phlox-labels_en.properties` and its translations; the key itself where there is none.
 pub fn label(key: &str, locale: Locale) -> String {
     let labels = locale.texts().map_or(data::LABELS, |t| t.labels);

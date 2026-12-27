@@ -12,6 +12,7 @@ use crate::report::{ValidationLayer, ValidationReport};
 use crate::Severity;
 
 pub const FRANCE_CTC_GROUP: &str = "fr.ctc";
+pub const PINT_AE_GROUP: &str = "org.peppol.pint.ae";
 
 /// Environment variable with an ISO date (yyyy-mm-dd) that replaces today as the reference day.
 pub const REFERENCE_DATE_ENV: &str = "FAKT_UTILS_REFERENCE_DATE";
@@ -86,8 +87,9 @@ pub fn latest_ves_id(group: &str, artifact: &str) -> String {
     latest_ves(group, artifact).map(VesDef::id).unwrap_or_default()
 }
 
-/// The national rule sets: the invoices of the Netherlands, Romania, Croatia and Serbia.
-const NATIONAL: &[&str] = &["org.simplerinvoicing", "ro.gov.mfinante.cius-ro", "hr.gov.porezna.eracun", "rs.gov.mfin.srbdt"];
+/// The national rule sets: the invoices of the Netherlands, Romania, Croatia, Serbia and the United Arab Emirates.
+const NATIONAL: &[&str] =
+    &["org.simplerinvoicing", "ro.gov.mfinante.cius-ro", "hr.gov.porezna.eracun", "rs.gov.mfin.srbdt", PINT_AE_GROUP];
 
 /// Every version of a rule set to choose from, newest first. A national rule set offers its coming, current and
 /// previous version only.

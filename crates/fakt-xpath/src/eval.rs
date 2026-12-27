@@ -227,7 +227,7 @@ impl<'d, 'h> Evaluator<'d, 'h> {
                 let atoms: Vec<Atomic> = v.iter().map(Item::atomize).collect();
                 Ok(bool_seq(match atoms.len() {
                     0 => *opt,
-                    1 => atoms[0].cast(*t).is_ok(),
+                    1 => atoms[0].is_castable(*t),
                     _ => false,
                 }))
             }

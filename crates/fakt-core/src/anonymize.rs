@@ -3,8 +3,8 @@
 //! `XmlAnonymizationSupport`.
 //!
 //! The replacement rules are those of the two XSLT 1.0 stylesheets of ph-redact 2.0.0
-//! (`xslt/cii-anonymize.xslt`, `xslt/ubl-anonymize.xslt`, Apache-2.0) with the app's override for
-//! VAT identifiers: an identity transform on the source with whitespace-only text stripped, where
+//! (`xslt/cii-anonymize.xslt`, `xslt/ubl-anonymize.xslt`, Apache-2.0) with the app's overrides for
+//! VAT identifiers and for invoices of the United Arab Emirates (`anonymize-ubl.xslt`): an identity transform on the source with whitespace-only text stripped, where
 //! each listed element gets a fixed text. Party names, addresses, contacts, party and tax
 //! identifiers, bank accounts, document numbers, references, notes and attached files are
 //! replaced; amounts, tax rates and categories, currencies, countries, dates, quantities, item names
@@ -95,6 +95,30 @@ pub fn syntax_of(root: roxmltree::Node) -> Option<Syntax> {
         Some(Syntax::Ubl)
     } else {
         None
+    }
+}
+
+/// The rules for one invoice.
+#[derive(Clone, Copy)]
+struct Rules {
+    syntax: Syntax,
+    /// Whether it is an invoice of the United Arab Emirates (Peppol PINT AE).
+    uae: bool,
+}
+
+impl Rules {
+    fn of(syntax: Syntax, root: roxmltree::Node) -> Rules {
+        let specification = root.children().find(|c| c.has_tag_name((CBC, "CustomizationID"))).map(|c| normalize_space(&text_content(c)));
+        let uae = specification.is_some_and(|s| crate::pint::is_pint(&s) && s.split_once('@').is_some_and(|(_, country)| country == "ae-1"));
+        Rules { syntax, uae: uae && syntax == Syntax::Ubl }
+    }
+
+    fn content(self, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool) -> Option<Content> {
+        match self.syntax {
+            Syntax::Cii => cii_rule(e, parent),
+            Syntax::Ubl if self.uae => uae_rule(e, parent, grandparent).or_else(|| ubl_rule(e, parent, grandparent, root_child)),
+            Syntax::Ubl => ubl_rule(e, parent, grandparent, root_child),
+        }
     }
 }
 
@@ -274,6 +298,58 @@ fn is_cac(e: Option<&Element>, local: &str) -> bool {
     e.is_some_and(|e| e.ns == CAC && e.local == local)
 }
 
+const UAE_TAX_NUMBER: &str = "100000000000003";
+/// Of a principal or beneficiary, whose number must differ from the seller's (ibr-176-ae).
+const UAE_OTHER_TAX_NUMBER: &str = "100000000000103";
+/// The tax identification number without VAT registration (ibr-148-ae), and the electronic address.
+const UAE_TAX_ID: &str = "1000000000";
+/// Electronic addresses that are the same for everyone and select rules.
+const UAE_SHARED_ADDRESSES: [&str; 3] = ["9900000097", "9900000098", "9900000099"];
+
+/// The rules of the United Arab Emirates fix the form of tax numbers, electronic addresses and emirates, so a copy
+/// gets placeholders of that form and does not fail a rule the original passed. A value in any other form is
+/// replaced as in every other invoice.
+fn uae_rule(e: &Element, parent: Option<&Element>, grandparent: Option<&Element>) -> Option<Content> {
+    if e.ns != CBC {
+        return None;
+    }
+    let digits = || Some(normalize_space(&e.text_content())).filter(|v| v.bytes().all(|b| b.is_ascii_digit()));
+    let p = parent.filter(|p| p.ns == CAC)?;
+    match (p.local.as_str(), e.local.as_str()) {
+        ("PartyTaxScheme", "CompanyID") => match digits()?.len() {
+            15 => t(UAE_TAX_NUMBER),
+            10 => t(UAE_TAX_ID),
+            _ => None,
+        },
+        ("PartyIdentification", "ID") if digits()?.len() == 15 => t(UAE_OTHER_TAX_NUMBER),
+        (_, "EndpointID") if e.attribute("schemeID") == Some("0235") => {
+            let address = digits().filter(|v| v.len() == 10)?;
+            t(if UAE_SHARED_ADDRESSES.contains(&address.as_str()) { &address } else { UAE_TAX_ID })
+        }
+        // The code of an emirate, always the same one (ibr-128-ae).
+        (_, "CountrySubentity") => {
+            let country = p.child_elements().find(|c| c.ns == CAC && c.local == "Country")?;
+            let code = country.child_elements().find(|c| c.ns == CBC && c.local == "IdentificationCode")?;
+            if normalize_space(&code.text_content()) == "AE" { t("AUH") } else { None }
+        }
+        // The payee is somebody else than the seller (ibr-017), by name and by registration.
+        ("PartyName", "Name") if is_cac(grandparent, "PayeeParty") => text(" Payee"),
+        ("PartyLegalEntity", "CompanyID") if is_cac(grandparent, "PayeeParty") => upper("-PAYEE-COMPANY-ID"),
+        _ => None,
+    }
+}
+
+/// The kind of a legal registration (ibr-172-ae and others) stays, with the country of a passport, which OpenPeppol's
+/// samples call PASS too. The Java app also keeps the name of the authority.
+fn uae_registration(e: &Element, copy: &mut Element) {
+    let Some(kind) = e.attribute("schemeAgencyID").filter(|k| matches!(*k, "TL" | "EID" | "PAS" | "PASS" | "CD")) else { return };
+    copy.attributes.push(crate::dom::Attr::plain("schemeAgencyID", kind));
+    if let Some(authority) = e.attribute("schemeAgencyName") {
+        let is_country = kind.starts_with("PAS") && authority.len() == 2 && authority.bytes().all(|b| b.is_ascii_uppercase());
+        copy.attributes.push(crate::dom::Attr::plain("schemeAgencyName", if is_country { authority } else { "Anonymized Authority" }));
+    }
+}
+
 /// The UBL rules for an element; `root_child` tells whether its parent is the document element.
 fn ubl_rule(e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool) -> Option<Content> {
     if e.ns != CBC {
@@ -412,7 +488,7 @@ fn retain_qualifiers(e: &mut Element) {
 }
 
 /// The copy of `e`: `xsl:strip-space elements="*"`, then the templates.
-fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool, preserve: bool, replaced: &mut Vec<String>) -> Element {
+fn transform(rules: Rules, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool, preserve: bool, replaced: &mut Vec<String>) -> Element {
     let preserve = match e.attributes.iter().find(|a| a.ns == XML_NS && a.local == "space") {
         Some(a) if a.value == "preserve" => true,
         Some(a) if a.value == "default" => false,
@@ -423,13 +499,13 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
     if matches!(&*e.ns, CBC | CAC | RAM | CII_NS) {
         retain_qualifiers(&mut copy);
     }
-    if replaces_filename(syntax, e, parent) && e.attribute("filename").is_some() {
+    if rules.uae && e.ns == CBC && e.local == "CompanyID" && is_cac(parent, "PartyLegalEntity") {
+        uae_registration(e, &mut copy);
+    }
+    if replaces_filename(rules.syntax, e, parent) && e.attribute("filename").is_some() {
         copy.attributes.push(crate::dom::Attr::plain("filename", &format!("{LOWER}.bin")));
     }
-    let rule = match syntax {
-        Syntax::Cii => cii_rule(e, parent),
-        Syntax::Ubl => ubl_rule(e, parent, grandparent, root_child),
-    };
+    let rule = rules.content(e, parent, grandparent, root_child);
     if matches!(rule, Some(Content::Text(_) | Content::Nothing)) {
         replaced.push(e.text_content());
     }
@@ -444,7 +520,7 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
         None => {
             for n in &e.children {
                 match n {
-                    Node::Element(c) => copy.children.push(Node::Element(transform(syntax, c, Some(e), parent, false, preserve, replaced))),
+                    Node::Element(c) => copy.children.push(Node::Element(transform(rules, c, Some(e), parent, false, preserve, replaced))),
                     Node::Text(s) if !preserve && is_xml_whitespace(s) => {}
                     other => copy.children.push(other.clone()),
                 }
@@ -455,7 +531,7 @@ fn transform(syntax: Syntax, e: &Element, parent: Option<&Element>, grandparent:
 }
 
 /// The copy, and the texts the rules replaced in it.
-fn anonymized_document(syntax: Syntax, doc: &Document) -> (Document, Vec<String>) {
+fn anonymized_document(rules: Rules, doc: &Document) -> (Document, Vec<String>) {
     let mut replaced = vec![];
     let children = doc
         .children
@@ -468,7 +544,7 @@ fn anonymized_document(syntax: Syntax, doc: &Document) -> (Document, Vec<String>
                 let preserve = root.attributes.iter().any(|a| a.ns == XML_NS && a.local == "space" && a.value == "preserve");
                 for c in &root.children {
                     match c {
-                        Node::Element(child) => copy.children.push(Node::Element(transform(syntax, child, Some(root), None, true, preserve, &mut replaced))),
+                        Node::Element(child) => copy.children.push(Node::Element(transform(rules, child, Some(root), None, true, preserve, &mut replaced))),
                         Node::Text(s) if !preserve && is_xml_whitespace(s) => {}
                         other => copy.children.push(other.clone()),
                     }
@@ -549,9 +625,12 @@ fn text_content(n: roxmltree::Node) -> String {
     n.descendants().filter(|d| d.is_text()).map(|d| d.text().unwrap_or("")).collect()
 }
 
-/// A value the rules write: it carries the prefix, or it is a zero placeholder (postcode, phone number).
+/// A value the rules write: it carries the prefix, or it is a placeholder (postcode, phone number, UAE number).
 fn is_replacement(value: &str) -> bool {
-    value.to_uppercase().contains(PREFIX) || value.chars().all(|c| matches!(c, '0' | '+' | '-' | '(' | ')' | '.') || java_whitespace(c))
+    value.to_uppercase().contains(PREFIX)
+        || matches!(value, UAE_TAX_NUMBER | UAE_OTHER_TAX_NUMBER | UAE_TAX_ID)
+        || UAE_SHARED_ADDRESSES.contains(&value)
+        || value.chars().all(|c| matches!(c, '0' | '+' | '-' | '(' | ')' | '.') || java_whitespace(c))
 }
 
 /// A value of the original that must not be in the copy, or be told of.
@@ -642,7 +721,7 @@ fn is_figure(local: &str) -> bool {
 
 /// Goes through an element of the copy and all in it, in the order of the document.
 struct Search<'a, 'i> {
-    syntax: Syntax,
+    rules: Rules,
     finder: Finder<'a>,
     /// The same elements where they are in the text, and those that say who somebody is.
     nodes: Vec<roxmltree::Node<'a, 'i>>,
@@ -673,10 +752,7 @@ impl Search<'_, '_> {
     fn tells_something(&self, e: &Element, node: roxmltree::Node, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool) -> bool {
         let own: String = e.children.iter().filter_map(|n| if let Node::Text(t) = n { Some(&**t) } else { None }).collect();
         // What the rules wrote is no secret, though a party may be called "Company".
-        let rule = match self.syntax {
-            Syntax::Cii => cii_rule(e, parent),
-            Syntax::Ubl => ubl_rule(e, parent, grandparent, root_child),
-        };
+        let rule = self.rules.content(e, parent, grandparent, root_child);
         let is_written = matches!(rule, Some(Content::Text(text)) if text == own) || own.starts_with(LINE_ID);
         let is_figure = is_figure(&e.local) && own.bytes().all(|b| b.is_ascii_digit() || b"+-.,:TZ \t\r\n".contains(&b));
         !is_written && self.finder.finds(&own, is_figure)
@@ -701,13 +777,13 @@ fn is_known(ns: &str) -> bool {
 }
 
 /// What is left to look at in the copy.
-fn review(copy: &roxmltree::Document, syntax: Syntax, secrets: &[Secret]) -> Result<Review> {
+fn review(copy: &roxmltree::Document, rules: Rules, secrets: &[Secret]) -> Result<Review> {
     let tree = Document::from_roxmltree(copy);
     let mut search = Search {
-        syntax,
+        rules,
         finder: Finder::new(secrets)?,
         nodes: copy.descendants().filter(|n| n.is_element()).collect(),
-        identity: identity_nodes(copy, syntax).iter().map(|n| n.id()).collect(),
+        identity: identity_nodes(copy, rules.syntax).iter().map(|n| n.id()).collect(),
         at: 0,
         found: vec![],
     };
@@ -745,7 +821,8 @@ pub fn anonymize(xml: &[u8]) -> Result<Anonymized> {
     };
     let mut tree = Document::from_roxmltree(doc);
     drop_remarks(&mut tree.children);
-    let (mut copy, replaced) = anonymized_document(syntax, &tree);
+    let rules = Rules::of(syntax, doc.root_element());
+    let (mut copy, replaced) = anonymized_document(rules, &tree);
     let mut line = 0;
     scrub_line_ids(&mut copy.children, &mut line);
     // It is written with line breaks and can be larger. A file the app cannot open is of no use.
@@ -757,7 +834,7 @@ pub fn anonymize(xml: &[u8]) -> Result<Anonymized> {
     if syntax_of(result.doc().root_element()) != Some(syntax) {
         return Err(facturx!(ANONYMIZE_RESULT, "Could not anonymize the invoice: the result is not a {} invoice.", syntax.name()));
     }
-    let review = review(result.doc(), syntax, &secrets(doc, syntax, &replaced))?;
+    let review = review(result.doc(), rules, &secrets(doc, syntax, &replaced))?;
     Ok(Anonymized { bytes: anonymized, review })
 }
 

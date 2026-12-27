@@ -125,7 +125,7 @@ Of the 23, 20 are envelopes with two payloads (see `double-body` above), 2 are J
 
 ## Java 2.5.0 on 27 December 2026
 
-Java 2.5.0 adds the national rules of the Netherlands, Romania, Croatia and Serbia, and checks other restrictions of EN 16931 against the EN 16931 rules with the warning `EN16931-RULES-ONLY`. It was not released yet: the reference is a build of commit `a1b5fc6` of the Java app, to be compared again once the tag `v2.5.0` exists. The sections above and their figures are about 2.4.9.
+Java 2.5.0 adds the national rules of the Netherlands, Romania, Croatia and Serbia, and checks other restrictions of EN 16931 against the EN 16931 rules with the warning `EN16931-RULES-ONLY`. The reference is a build of commit `a1b5fc6` of the Java app, which has the same source as the tag `v2.5.0` of the public repository. The published `fakt-utils-2.5.0.jar` (SHA-256 `610e6d908a07ab0a5e7f563626be25400a7f8759081fb1c590f9f5edba37d530`) answered the 548 cases below like the desktop JAR of that build ([desktop.tsv](tools/rule-parity/desktop.tsv)). Both differ from the command line, and from Rust, in the same five cases: the desktop JAR leaves out retired rule sets. The sections above and their figures are about 2.4.9.
 
 | Comparison with Java 2.5.0 | Cases | Different |
 |---|---:|---:|

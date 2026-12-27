@@ -252,6 +252,16 @@ fn run(app: &Rc<App>, line: &str) {
             "xml" => Showing::Xml,
             _ => Showing::Visual,
         }),
+        // Files dragged over the window, and dropped: their paths with | between them.
+        "files-over" => say(&format!("files-over {}", app.files_over(&rest.split('|').map(Into::into).collect::<Vec<_>>()))),
+        "files-out" => app.files_gone(),
+        // The same by the way Windows takes, as from Explorer: 1 is a copy, 0 is refused.
+        #[cfg(windows)]
+        "ole-drop" | "ole-pass" => {
+            let window = crate::frame::handle(&ui).expect("there is a window");
+            say(&format!("{command} {:?}", crate::droptarget::drag(window, &rest.split('|').collect::<Vec<_>>(), command == "ole-drop")));
+        }
+        "files-drop" => say(&format!("files-drop {}", app.files_dropped(&rest.split('|').map(Into::into).collect::<Vec<_>>()))),
         "stop" => ui.invoke_stop(),
         "pages-wheel" => {
             let n = numbers();

@@ -113,6 +113,21 @@ fn refuses_xml_over_the_size_limit() {
     assert_eq!(e.to_string(), "XML content exceeds the 10 MiB limit.");
 }
 
+/// The 2026 edition is drawn as the one before, in both syntaxes; there are no rules for it yet.
+#[test]
+fn visualizes_the_2026_edition() {
+    let cii = include_str!("../../../tools/feature-parity/base.xml").replace("\r\n", "\n");
+    let ubl = String::from_utf8(fakt_core::convert::convert_cii_to_ubl_content(std::path::Path::new("base.xml"), cii.as_bytes()).unwrap().xml).unwrap();
+    for xml in [ubl, cii] {
+        let start = xml.find("urn:cen.eu:en16931:2017").unwrap();
+        let end = start + xml[start..].find('<').unwrap();
+        let new = format!("{}urn:cen.eu:en16931:2026{}", &xml[..start], &xml[end..]);
+        let (old, new) = (visualize_xml_into_pdf(xml.as_bytes()).unwrap(), visualize_xml_into_pdf(new.as_bytes()).unwrap());
+        assert!(!text_of(&new).is_empty());
+        assert_eq!(text_of(&new).replace("urn:cen.eu:en16931:2026", &xml[start..end]), text_of(&old));
+    }
+}
+
 /// The PDF names the libraries it is made as.
 #[test]
 fn names_the_versions_of_the_java_libraries() {

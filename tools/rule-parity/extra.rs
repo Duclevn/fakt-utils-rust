@@ -334,4 +334,78 @@ pub(super) fn extend(
     add("fx-invalid-day", &fx, false, "", "2027-02-29");
     add("fx-invalid-format", &fx, false, "", "2027-1-5");
     add("fx-leap-day", &fx, false, "", "2028-02-29");
+    // The national rule sets, in each version and on each side of the Dutch change; and the specifications that have none.
+    const CIUS: &str = "urn:cen.eu:en16931:2017#compliant#";
+    let credit = |s: &str| {
+        s.replace("Invoice", "CreditNote").replace("CreditNotedQuantity", "CreditedQuantity").replace(">380<", ">381<")
+            .replace("<cbc:DueDate>2026-07-22</cbc:DueDate>", "")
+    };
+    let of = |s: &str, country: &str, currency: &str| s.replace("FR<", &format!("{country}<")).replace("EUR", currency);
+    let worse = |s: &str| {
+        s.replace("C62", "BADUNIT").replace(">120.00</cbc:Payable", ">121.00</cbc:Payable").replace(">120.00</ram:Due", ">121.00</ram:Due")
+            .replace("<cbc:BuyerReference>PO-778899</cbc:BuyerReference>", "").replace(">58<", ">XY<")
+    };
+    let croatia = "urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0";
+    let serbia = "urn:mfin.gov.rs:srbdt:2022";
+    let own = [
+        ("nl", "NL", "EUR", "urn:fdc:nen.nl:nlcius:v1.0", &["2.0.3-14", "2.0.3-13", "2.0.3-12"][..], &["1.0.3-14", "1.0.3-13", "1.0.3-12"][..]),
+        ("ro", "RO", "RON", "urn:efactura.mfinante.ro:CIUS-RO:1.0.1", &["1.0.9", "1.0.8"], &[]),
+        ("hr", "HR", "EUR", croatia, &["1.0.4", "1.0.3"], &[]),
+        ("rs", "RS", "RSD", serbia, &["1"], &[]),
+        ("rs-ext", "RS", "RSD", "urn:mfin.gov.rs:srbdt:2022#conformant#urn:mfin.gov.rs:srbdtext:2022", &["1"], &[]),
+    ];
+    for (id, country, currency, cius, ubl_versions, cii_versions) in own {
+        let named = format!("{CIUS}{cius}");
+        let (ubl, cii) = (u.replace(PEPPOL, &named), c.replace(super::EN, &named));
+        for (kind, xml, versions) in [("ubl", ubl.clone(), ubl_versions), ("cn", credit(&ubl), ubl_versions), ("cii", cii, cii_versions)] {
+            let home = of(&xml, country, currency);
+            for (state, xml) in [("abroad", xml.clone()), ("home", home.clone()), ("worse", worse(&home))] {
+                add(&format!("{id}-{kind}-{state}"), &xml, false, "", DAY);
+                add(&format!("{id}-{kind}-{state}-2027"), &xml, false, "", "2027-02-22");
+                for version in versions {
+                    add(&format!("{id}-{kind}-{state}-{version}"), &xml, false, version, DAY);
+                }
+            }
+            add(&format!("{id}-{kind}-fr"), &home, true, "", DAY);
+            add(&format!("{id}-{kind}-no-such-version"), &home, false, "1.0.2", DAY);
+        }
+    }
+    // Croatian invoices that keep every rule: nobody publishes any. The numbers are made up, with right check digits.
+    let croatian = of(&u.replace(PEPPOL, &format!("{CIUS}{croatia}")), "HR", "EUR")
+        .replace("</cbc:IssueDate>", "</cbc:IssueDate><cbc:IssueTime>10:15:00</cbc:IssueTime>")
+        .replace("urn:fdc:peppol.eu:2017:poacc:billing:01:1.0", "P1")
+        .replace("FR32123456789", "HR12345678903")
+        .replace("FR55987654321", "HR98765432106")
+        .replace("</cac:AccountingSupplierParty>", "<cac:SellerContact><cbc:ID>11122233343</cbc:ID><cbc:Name>Operater 1</cbc:Name></cac:SellerContact></cac:AccountingSupplierParty>")
+        .replace("<cac:ClassifiedTaxCategory>", "<cac:CommodityClassification><cbc:ItemClassificationCode listID=\"CG\">62.10.11</cbc:ItemClassificationCode></cac:CommodityClassification><cac:ClassifiedTaxCategory>");
+    for (kind, xml) in [("ubl", croatian.clone()), ("cn", credit(&croatian))] {
+        for version in ["", "1.0.3"] {
+            add(&format!("hr-{kind}-valid{version}"), &xml, false, version, DAY);
+            add(&format!("hr-{kind}-operator{version}"), &xml.replace("11122233343", "11122233344"), false, version, DAY);
+        }
+    }
+    add("nl-day-before", &of(&u.replace(PEPPOL, &format!("{CIUS}urn:fdc:nen.nl:nlcius:v1.0")), "NL", "EUR"), false, "", "2027-02-21");
+    for (id, specification) in [
+        ("pt", format!("{CIUS}urn:feap.gov.pt:CIUS-PT:2.1.1")),
+        ("some-cius", format!("{CIUS}urn:example.org:cius:1.0")),
+        ("cius-spaces", format!(" {CIUS}urn:example.org:cius:1.0\u{2003}")),
+        ("cius-capitals", format!("{}urn:example.org:cius:1.0", CIUS.to_uppercase())),
+        ("cius-empty", CIUS.to_string()),
+        ("nl-longer", format!("{CIUS}urn:fdc:nen.nl:nlcius:v1.0.1")),
+        ("nl-extension", format!("{CIUS}urn:fdc:nen.nl:nlcius:v1.0#conformant#urn:fdc:nen.nl:gaccount:v1.0")),
+        ("nl-old", "urn:cen.eu:en16931:2017:compliant:urn:fdc:nen.nl:nlcius:v1.0".to_string()),
+        ("ro-other", format!("{CIUS}urn:efactura.mfinante.ro:CIUS-RO:2.0")),
+        ("ro-extension", format!("{CIUS}urn:efactura.mfinante.ro:CIUS-RO:1.0.1#conformant#urn:x")),
+        ("hr-cius", format!("{CIUS}urn:mfin.gov.hr:cius-2025:1.0")),
+        ("rs-other", format!("{CIUS}urn:mfin.gov.rs:srbdt:2023")),
+        ("be", "urn:cen.eu:en16931:2017#conformant#urn:UBL.BE:1.0.0.20180214".to_string()),
+        ("some-extension", format!("{CIUS}urn:example.org:cius#conformant#urn:example.org:extension")),
+        ("pint", "urn:peppol:pint:billing-1@eu-1".to_string()),
+        ("en-2026", "urn:cen.eu:en16931:2026".to_string()),
+    ] {
+        let (ubl, cii) = (u.replace(PEPPOL, &specification), c.replace(super::EN, &specification));
+        for (kind, xml) in [("cn", credit(&ubl)), ("bad", worse(&ubl)), ("ubl", ubl), ("cii", cii)] {
+            add(&format!("own-{id}-{kind}"), &xml, false, "", DAY);
+        }
+    }
 }

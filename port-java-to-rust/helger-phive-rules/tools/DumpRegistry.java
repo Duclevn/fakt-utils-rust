@@ -1,34 +1,31 @@
-// Writes every VES that phive-rules registers, with its executors, as JSON on standard output.
-// Run it against the phive-rules jars and their dependencies; see README.md.
+// Writes every VES that the Java app registers, with its executors, as JSON on standard output; of the national rule
+// sets only the versions it offers on the day given as -Dpeppolutils.referenceDate. See README.md.
 import com.helger.phive.api.executorset.*;
 import com.helger.phive.api.executor.*;
 import com.helger.phive.xml.source.IValidationSourceXML;
 import com.helger.phive.xml.schematron.ValidationExecutorSchematron;
 import com.helger.phive.xml.xsd.ValidationExecutorXSD;
-import com.helger.phive.en16931.EN16931Validation;
-import com.helger.phive.zugferd.ZugferdValidation;
-import com.helger.phive.xrechnung.XRechnungValidation;
-import com.helger.phive.france.FranceValidation;
-import com.helger.phive.peppol.PeppolValidation;
+import com.facturxutils.core.internal.VesRegistries;
 
 public class DumpRegistry {
   static String q(Object o) { if (o == null) return "null"; String s = o.toString(); return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""; }
+  static boolean offered(ValidationExecutorSetRegistry<IValidationSourceXML> r, IValidationExecutorSet<IValidationSourceXML> v) {
+    String group = v.getID().getGroupID();
+    return !VesRegistries.isNational(group)
+        || VesRegistries.offered(VesRegistries.versions(r, group, v.getID().getArtifactID()), VesRegistries.referenceDate()).contains(v);
+  }
   public static void main(String[] a) {
-    ValidationExecutorSetRegistry<IValidationSourceXML> r = new ValidationExecutorSetRegistry<>();
-    EN16931Validation.initEN16931(r);
-    ZugferdValidation.initZugferd(r);
-    XRechnungValidation.initXRechnung(r);
-    FranceValidation.initFrance(r);
-    PeppolValidation.initStandard(r);
+    ValidationExecutorSetRegistry<IValidationSourceXML> r = VesRegistries.create();
     StringBuilder sb = new StringBuilder("[\n");
     boolean first = true;
     for (IValidationExecutorSet<IValidationSourceXML> v : r.getAll()) {
+      if (!offered(r, v)) continue;
       if (!first) sb.append(",\n"); first = false;
       var st = v.getStatus();
       sb.append("{\"id\":").append(q(v.getID().getAsSingleID()))
         .append(",\"name\":").append(q(v.getDisplayName()))
         .append(",\"deprecated\":").append(st != null && st.isDeprecated())
-        .append(",\"validFrom\":").append(st != null && st.hasValidFrom() ? q(st.getValidFrom()) : "null")
+        .append(",\"validFrom\":").append(q(VesRegistries.validFrom(v)))
         .append(",\"validTo\":").append(st != null && st.hasValidTo() ? q(st.getValidTo()) : "null")
         .append(",\"executors\":[");
       boolean f2 = true;

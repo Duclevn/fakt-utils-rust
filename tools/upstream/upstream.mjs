@@ -292,7 +292,7 @@ function data(check) {
     const made = new Map();
 
     // The rule sets with their files.
-    fs.writeFileSync(out + '/registry.json', dump('DumpRegistry'));
+    fs.writeFileSync(out + '/registry.json', dump(`-Dpeppolutils.referenceDate=${library('java-app').day}`, 'DumpRegistry'));
     run(cargo(), ['run', '--quiet', '--package', 'xtask', '--', 'rules-pack', out + '/registry.json', jar, out + '/rules']);
     for (const f of files(out + '/rules')) made.set(PORT + 'helger-phive-rules/' + f, out + '/rules/' + f);
 

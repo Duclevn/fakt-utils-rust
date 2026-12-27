@@ -87,8 +87,10 @@ The principle: **Rust must not accept an invoice that Java refuses.** Do not rel
 
 ## A new version of the Java app
 
-Change `version` and `tag` of `[java-app]`, look at the changes with `git diff` between the two tags in the Java repository, and
-continue from step 3 (`java` without a library's name).
+Change `version`, `tag` and `day` of `[java-app]`, look at the changes with `git diff` between the two tags in the Java repository, and
+continue from step 3 (`java` without a library's name). `day` is the day the versions of the national rules are counted for:
+Java offers those not yet in force, the one in force and the one before it, and only these are packed. Raise it with each
+release, and run `data` again.
 
 ## Slint
 

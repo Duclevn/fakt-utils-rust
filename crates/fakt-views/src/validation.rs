@@ -3,6 +3,7 @@ use crate::Language;
 use fakt_core::{
     Severity, ValidationIssue, ValidationLayer, ValidationProfile, ValidationReport,
     registry::RuleSetVersions,
+    report::BASE_RULES_ONLY_CODE,
 };
 use regex::Regex;
 use std::{path::Path, sync::LazyLock};
@@ -26,6 +27,15 @@ pub fn validation_set_label(lang: Language, layer: ValidationLayer) -> &'static 
     })
 }
 
+/// What a finding says, in this language where the app itself wrote it.
+pub fn message(lang: Language, issue: &ValidationIssue) -> std::borrow::Cow<'_, str> {
+    if issue.code == BASE_RULES_ONLY_CODE {
+        let specification = &issue.message[issue.message.find("urn:").unwrap_or(0)..];
+        return lang.format("base.rules.only", &[specification]).into();
+    }
+    (&issue.message).into()
+}
+
 pub fn format_issue(lang: Language, issue: &ValidationIssue) -> String {
     let severity = lang.text(match issue.severity {
         Severity::Error | Severity::Fatal => "error",
@@ -38,7 +48,7 @@ pub fn format_issue(lang: Language, issue: &ValidationIssue) -> String {
         issue.code
     );
     let trimmed = issue.code == "WORKER-REPORT-TRIMMED";
-    let mut message = issue.message.clone();
+    let mut message = message(lang, issue).into_owned();
     if trimmed {
         let counts: Vec<_> = issue
             .message
@@ -231,6 +241,26 @@ mod tests {
             assert!(options[0].label.ends_with(lang.text("latest")));
             assert!(options[1].label.ends_with(lang.text("default")));
         }
+    }
+
+    #[test]
+    fn says_in_every_language_that_only_the_base_rules_ran() {
+        let specification = "urn:cen.eu:en16931:2017#compliant#urn:feap.gov.pt:CIUS-PT:2.1.1";
+        let mut issue = fakt_core::report::ValidationIssue::new(
+            fakt_core::Severity::Warning,
+            fakt_core::report::ValidationLayer::Phive,
+            BASE_RULES_ONLY_CODE,
+            &format!("no rules of its own: {specification}"),
+            "invoice.xml",
+        );
+        assert_eq!(message(Language::En, &issue), format!("Only the EN 16931 rules were checked. Fakt-utils has no rule set for {specification}"));
+        for lang in [Language::Fr, Language::De, Language::Es, Language::Nl] {
+            let text = message(lang, &issue);
+            assert!(text.contains(specification) && !text.contains("no rules"), "{text}");
+            assert!(format_issue(lang, &issue).contains(&*text));
+        }
+        issue.code = "BR-01".into();
+        assert_eq!(message(Language::De, &issue), issue.message);
     }
 
     #[test]

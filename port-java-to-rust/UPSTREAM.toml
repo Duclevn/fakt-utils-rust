@@ -39,6 +39,10 @@ maven = [
     "com.helger.phive.rules:phive-rules-xrechnung",
     "com.helger.phive.rules:phive-rules-zugferd",
     "com.helger.phive.rules:phive-rules-france",
+    "com.helger.phive.rules:phive-rules-simplerinvoicing",
+    "com.helger.phive.rules:phive-rules-cius-ro",
+    "com.helger.phive.rules:phive-rules-eracun",
+    "com.helger.phive.rules:phive-rules-serbia",
 ]
 version = "5.1.4"
 property = "phive.rules.version"
@@ -182,8 +186,7 @@ rust = "the pulldown-cmark crate"
 
 [zxing]
 maven = ["com.google.zxing:core"]
-version = "3.5.4"
-via = "phlox"
+version = "3.6.0"
 kind = ["code"]
 rust = "port-java-to-rust/helger-phlox/src/pdf/qr.rs"
 
@@ -239,8 +242,10 @@ rust = "port-java-to-rust/helger-peppol/src/smp/naptr.rs"
 # Not from Maven.
 
 [java-app]
-version = "2.4.9"
-tag = "v2.4.9"
+version = "2.5.0"
+tag = "v2.5.0"
+# The day on which the coming, current and previous versions of the national rule sets are counted.
+day = "2026-12-27"
 kind = ["code", "data"]
 rust = "crates/fakt-core, crates/fakt-app, crates/fakt-views, crates/fakt-slint"
 

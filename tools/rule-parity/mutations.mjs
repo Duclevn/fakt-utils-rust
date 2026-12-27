@@ -17,7 +17,7 @@ import {mutants} from './mutants.mjs';
 
 const {values, positionals} = parseArgs({allowPositionals: true, options: {'per-format': {type: 'string', default: '2'}, limit: {type: 'string', default: '250'}, seed: {type: 'string', default: '1'}, cores: {type: 'string', default: '2'}, convert: {type: 'boolean', default: false}}});
 const work = values.convert ? 'target/conversions/' : 'target/mutations/', folder = work + 'invoices/';
-const cli = process.env.PARITY_CLI || 'C:/AI/Fakt-utils-release/facturx-cli/target/fakt-utils-cli-2.4.9.jar';
+const cli = process.env.PARITY_CLI || 'C:/AI/Fakt-utils-release/facturx-cli/target/fakt-utils-cli-2.5.0.jar';
 const java = process.env.JAVA_HOME ? process.env.JAVA_HOME + '/bin/java' : 'java';
 
 // It runs for minutes: the computer stays free for other work. What it starts has the same priority.

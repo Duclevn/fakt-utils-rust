@@ -16,7 +16,10 @@ mod codelists;
 mod convert;
 #[cfg(feature = "drive")]
 mod drive;
+#[cfg(windows)]
+mod droptarget;
 mod faults;
+mod filedrop;
 mod files;
 mod find;
 mod findings;

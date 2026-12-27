@@ -123,6 +123,22 @@ Of the 23, 20 are envelopes with two payloads (see `double-body` above), 2 are J
 - **`or` and `and`.** Where the first operand cannot be computed, as in `cbc:InvoiceTypeCode = 384` for the code `1,5`, Rust now lets the second decide. The standard allows both, and Saxon does so. Before, Rust refused an invoice that Java accepts.
 - **A variable that cannot be computed** stays so after a call of an XSLT function. Before, it became empty. No document was found that this changed.
 
+## Java 2.5.0 on 27 December 2026
+
+Java 2.5.0 adds the national rules of the Netherlands, Romania, Croatia and Serbia, and checks other restrictions of EN 16931 against the EN 16931 rules with the warning `EN16931-RULES-ONLY`. It was not released yet: the reference is a build of commit `a1b5fc6` of the Java app, to be compared again once the tag `v2.5.0` exists. The sections above and their figures are about 2.4.9.
+
+| Comparison with Java 2.5.0 | Cases | Different |
+|---|---:|---:|
+| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv)) | 548 | 0 |
+| Rule sets with their steps | 384 with 929 steps | 0 |
+| The 19 national rule sets asked directly (`rulesets.mjs --per 60 --broken 120 --seed 7`) | 3,132 | 0 |
+| Visualize from XML, words and pixels: 222 test files of phlox, 44 of them for EN 16931:2026, and 40 more; both refuse 12 | 262 | 0 |
+| The payment QR code of ZXing 3.6.0, pixels | 100 | 0 |
+
+- 256 of the 548 cases are new. They hold each national format in UBL, as a credit note and in CII, in every version on offer, before and after 22 February 2027, at home, abroad and damaged, and 16 specifications without rules of their own.
+- **Versions.** Of a national rule set Java offers those not yet in force, the one in force and the one before it. Rust holds the ones that are on offer on the `day` of `[java-app]` in [UPSTREAM.toml](port-java-to-rust/UPSTREAM.toml), and the tools compare those.
+- **Croatia.** Helger publishes no sample invoices for the Croatian rules. They were tried with invoices made for this comparison. Four of those keep every rule, and both programs accept them.
+
 ## Differences that are intended or known
 
 In some of the 33,522 cases above, Java's own rule set stops halfway with an error. Rust names the rule that is violated, and both refuse. The tool lists them apart as `java gave up`.

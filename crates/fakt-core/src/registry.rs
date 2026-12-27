@@ -86,9 +86,22 @@ pub fn latest_ves_id(group: &str, artifact: &str) -> String {
     latest_ves(group, artifact).map(VesDef::id).unwrap_or_default()
 }
 
-/// Every registered version of a rule set, newest first.
+/// The national rule sets: the invoices of the Netherlands, Romania, Croatia and Serbia.
+const NATIONAL: &[&str] = &["org.simplerinvoicing", "ro.gov.mfinante.cius-ro", "hr.gov.porezna.eracun", "rs.gov.mfin.srbdt"];
+
+/// Every version of a rule set to choose from, newest first. A national rule set offers its coming, current and
+/// previous version only.
 pub fn versions_of(group: &str, artifact: &str) -> Vec<&'static VesDef> {
-    rules::versions(group, artifact)
+    let versions = rules::versions(group, artifact);
+    if NATIONAL.contains(&group) { offered(versions, reference_date()) } else { versions }
+}
+
+/// Of `newest_first` those not yet in force on `day`, the one in force and the one before it.
+fn offered(mut newest_first: Vec<&'static VesDef>, day: (u16, u8, u8)) -> Vec<&'static VesDef> {
+    if let Some(current) = newest_first.iter().position(|v| v.in_force_on(day)) {
+        newest_first.truncate(current + 2);
+    }
+    newest_first
 }
 
 /// Splits `group:artifact:version`.

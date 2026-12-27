@@ -91,6 +91,8 @@ pub struct App {
     pub glide: Glide,
     /// The keys held down that make the wheel do something else.
     held: Cell<winit::keyboard::ModifiersState>,
+    #[cfg(not(windows))]
+    pub drag: RefCell<crate::filedrop::Told>,
     pub christmas: christmas::Decoration,
     pub state: RefCell<State>,
 }
@@ -154,7 +156,7 @@ impl App {
             was_broken: false,
         };
         let (language, look, text_zoom) = (look::kept_language(&state.settings), Look::kept(&state.settings), look::kept_text_zoom(&state.settings));
-        let app = Rc::new(App { ui, language: Cell::new(language), look: Cell::new(look), glide: Glide::default(), held: Cell::default(), christmas: christmas::Decoration::default(), state: RefCell::new(state) });
+        let app = Rc::new(App { ui, language: Cell::new(language), look: Cell::new(look), glide: Glide::default(), held: Cell::default(), #[cfg(not(windows))] drag: RefCell::default(), christmas: christmas::Decoration::default(), state: RefCell::new(state) });
         app.connect(inbox);
         app.state.borrow_mut().painter.set_zoom(&app.ui, text_zoom);
         app.state.borrow_mut().session.set_language(language);
@@ -170,6 +172,10 @@ impl App {
             {
                 app.guarded(|| {
                     app.take_title();
+                    #[cfg(windows)]
+                    if let Some(window) = crate::frame::handle(&app.ui) {
+                        crate::droptarget::install(&app, window);
+                    }
                     app.apply_size();
                     app.fit_screen();
                 });
@@ -425,7 +431,8 @@ impl App {
             }
             W::MouseInput { state: ElementState::Pressed, .. } | W::Touch(_) => self.pressed(),
             W::CursorLeft { .. } => self.ui.global::<Pointer>().set_x(-1.),
-            W::DroppedFile(path) => self.do_open(path),
+            #[cfg(not(windows))]
+            W::HoveredFile(_) | W::HoveredFileCancelled | W::DroppedFile(_) => self.drag_told(event),
             // Slint takes the display's own scale now.
             W::ScaleFactorChanged { .. } => self.soon(App::apply_size),
             W::Resized(_) => self.soon(|app| {
@@ -495,7 +502,7 @@ impl App {
         self.is_held(state) || self.ui.get_page() != Page::None || self.ui.get_palette_open()
     }
     /// Whether the user has to wait or to answer first.
-    fn is_held(&self, state: &State) -> bool {
+    pub fn is_held(&self, state: &State) -> bool {
         state.choosing || state.session.task().is_some() || self.ui.get_dialog() != Dialog::None
     }
     /// Does something unless the user has to wait or to answer first.
@@ -948,13 +955,6 @@ impl App {
         }
         self.refresh();
         self.awake();
-    }
-
-    fn do_open(self: &Rc<Self>, path: &std::path::Path) {
-        if self.ui.get_dialog() == Dialog::None {
-            self.close_overlays();
-            self.open(path.to_path_buf());
-        }
     }
 
     pub fn do_action(self: &Rc<Self>, action: Action) {

@@ -1297,7 +1297,7 @@ dependencies = [
 
 [[package]]
 name = "fakt-cli"
-version = "2.4.9-Alpha4"
+version = "2.5.0-Alpha1"
 dependencies = [
  "fakt-core",
  "java-compat",
@@ -1306,7 +1306,7 @@ dependencies = [
 
 [[package]]
 name = "fakt-core"
-version = "2.4.9-Alpha4"
+version = "2.5.0-Alpha1"
 dependencies = [
  "aho-corasick",
  "chrono",
@@ -1364,6 +1364,8 @@ dependencies = [
  "rfd",
  "slint",
  "slint-build",
+ "windows",
+ "windows-core",
  "windows-sys 0.61.2",
 ]
 

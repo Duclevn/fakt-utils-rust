@@ -7,6 +7,7 @@ import { FindingView, FindingFact } from "finding.slint";
 import { XmlEditor, EditorRow, RowPart, RowFold } from "editor.slint";
 import { FindingsDrawer, FindingRow, CheckState } from "findings.slint";
 import { Question, Answer, Weight, Waiting } from "dialogs.slint";
+import { DropVeil } from "drop.slint";
 import { Pages, PageView, Sheet, Tile } from "pages.slint";
 import { Showing, DocumentTab, DocumentRow, CardHeader } from "document.slint";
 import { Overview, OverviewRow, PartyCard, OverviewCard } from "overview.slint";
@@ -42,6 +43,11 @@ export component AppWindow inherits Window {
     forward-focus: keys;
     // Not on Windows: see frame.rs.
     in property <image> logo: @image-url("../../../packaging/assets/128x128.png");
+
+    // Files are dragged over the window.
+    in property <bool> drop-shown;
+    in property <string> drop-message;
+    in property <string> drop-kind;
 
     // Two letters: "EN".
     in property <string> language: "EN";
@@ -618,4 +624,6 @@ export component AppWindow inherits Window {
         area-height: self.in-card ? work.height - work.row-height - 8px : work.height;
         stop => { root.stop(); }
     }
+    // The pointer is another program's meanwhile.
+    if root.drop-shown : DropVeil { message: root.drop-message; kind: root.drop-kind; }
 }

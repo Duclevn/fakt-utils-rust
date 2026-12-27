@@ -1,4 +1,4 @@
-/** The line of every finding, in Java v2.4.9 and here. Run from the workspace root after
+/** The line of every finding, in Java and here. Run from the workspace root after
  * tools/rule-parity/audit.mjs, whose documents it uses, with JDK 25 in JAVA_HOME.
  *
  * The same text must give the same line: of the files as they are, and of what Java's editor makes of them.

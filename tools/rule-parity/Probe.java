@@ -41,9 +41,18 @@ public class Probe {
         }
     }
 
+    /** Of the national rule sets only what the app offers on the reference day is in Rust. */
+    static boolean offered(com.helger.phive.api.executorset.ValidationExecutorSetRegistry<com.helger.phive.xml.source.IValidationSourceXML> all, com.helger.phive.api.executorset.IValidationExecutorSet<com.helger.phive.xml.source.IValidationSourceXML> v) {
+        String group = v.getID().getGroupID();
+        return !VesRegistries.isNational(group)
+            || VesRegistries.offered(VesRegistries.versions(all, group, v.getID().getArtifactID()), VesRegistries.referenceDate()).contains(v);
+    }
+
     static void registry() throws Exception {
         System.out.println("gav\tnet.sf.saxon:Saxon-HE:"+net.sf.saxon.Version.getProductVersion());
-        for (var v : VesRegistries.create().getAll()) {
+        var all = VesRegistries.create();
+        for (var v : all.getAll()) {
+            if (!offered(all, v)) continue;
             String id = v.getID().getAsSingleID();
             for (var e : v.getAllExecutors()) {
                 var a = e.getValidationArtefact();

@@ -16,12 +16,12 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {parseArgs} from 'node:util';
-import {cargo} from '../upstream/upstream.mjs';
+import {cargo, parse} from '../upstream/upstream.mjs';
 import {mutants} from './mutants.mjs';
 
 const {values, positionals} = parseArgs({allowPositionals: true, options: {per: {type: 'string', default: '40'}, broken: {type: 'string', default: '40'}, seed: {type: 'string', default: '1'}, cores: {type: 'string', default: '2'}, only: {type: 'string', default: ''}}});
 const work = 'target/rulesets/', folder = work + 'documents/';
-const cli = process.env.PARITY_CLI || 'C:/AI/Fakt-utils-release/facturx-cli/target/fakt-utils-cli-2.4.9.jar';
+const cli = process.env.PARITY_CLI || 'C:/AI/Fakt-utils-release/facturx-cli/target/fakt-utils-cli-2.5.0.jar';
 const java = process.env.JAVA_HOME ? process.env.JAVA_HOME + '/bin/java' : 'java';
 os.setPriority(os.constants.priority.PRIORITY_LOW);
 
@@ -33,7 +33,7 @@ function run(command, args) {
     fs.appendFileSync(work + 'log.txt', r.stderr ?? '');
     if (r.status !== 0) throw Error(`${command} ended with ${r.status}: ${r.stderr?.slice(-2000)}`);
 }
-const askJava = (...args) => run(java, ['-Xmx4g', `-XX:ActiveProcessorCount=${values.cores}`, '-cp', cli, 'tools/rule-parity/RuleSets.java', ...args]);
+const askJava = (...args) => run(java, ['-Xmx4g', `-XX:ActiveProcessorCount=${values.cores}`, `-Dpeppolutils.referenceDate=${parse(fs.readFileSync('port-java-to-rust/UPSTREAM.toml', 'utf8').replaceAll('\r\n', '\n'))['java-app'].day}`, '-cp', cli, 'tools/rule-parity/RuleSets.java', ...args]);
 const table = file => fs.readFileSync(work + file, 'utf8').split(/\r?\n/).filter(Boolean).map(l => l.split('\t'));
 
 fs.rmSync(folder, {recursive: true, force: true});
@@ -67,7 +67,7 @@ for (const [set, file, known] of table('roots.tsv')) {
 }
 
 const list = [], lots = new Map();
-const family = set => /xrechnung/.test(set) ? /xrechnung/i : /zugferd|factur-x/.test(set) ? /zugferd|factur/i : /^fr\./.test(set) ? /france/i : /en16931/.test(set) ? /en16931/i : /peppol/i;
+const family = set => /xrechnung/.test(set) ? /xrechnung/i : /zugferd|factur-x/.test(set) ? /zugferd|factur/i : /^fr\./.test(set) ? /france/i : /en16931/.test(set) ? /en16931/i : /simplerinvoicing/.test(set) ? /simplerinvoicing/i : /cius-ro/.test(set) ? /cius-ro/i : /eracun/.test(set) ? /eracun/i : /srbdt/.test(set) ? /serbia/i : /peppol/i;
 for (const [set, known] of kinds) {
     if (!set.includes(values.only)) continue;
     const all = [...known].flatMap(k => roots.get(k) ?? [k]).map(id => documents.get(id));

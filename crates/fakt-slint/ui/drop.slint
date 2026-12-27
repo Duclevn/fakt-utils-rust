@@ -1,0 +1,47 @@
+import { Theme, Icon } from "theme.slint";
+import { Entering } from "controls.slint";
+
+// Files are dragged over the window: a light veil says what dropping them does.
+export component DropVeil inherits Entering {
+    in property <string> message;
+    // PDF or XML; empty when nothing opens.
+    in property <string> kind;
+    background: Theme.busy;
+    Rectangle {
+        width: min(inner.preferred-width, parent.width - 24px);
+        height: inner.preferred-height;
+        background: Theme.surface;
+        border-radius: Theme.sheet-corner;
+        // With high contrast the veil is clear: a line sets the message apart from the window under it.
+        border-width: Theme.contrast ? Theme.edge : 0px;
+        border-color: Theme.text;
+        inner := VerticalLayout {
+            padding: 25px;
+            padding-left: 40px;
+            padding-right: 40px;
+            spacing: 15px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 58px;
+                    height: 72px;
+                    // The sheet falls the last few pixels, as the file would.
+                    Entering {
+                        x: 0;
+                        width: 100%;
+                        height: 100%;
+                        dy: -12px;
+                        // The sheet of the logo, in its colours in every theme. It steps back when nothing opens.
+                        Rectangle {
+                            opacity: root.kind == "" ? 0.35 : 1;
+                            Icon { x: -7px; size: 72px; fill: Theme.contrast ? Theme.text : #2f5d8a; commands: "M6 2H13.5V7Q13.5 8.5 15 8.5H20V20Q20 22 18 22H6Q4 22 4 20V4Q4 2 6 2Z"; }
+                            Icon { x: -7px; size: 72px; fill: Theme.contrast ? Theme.text : #f6c44d; commands: "M14.5 2.2 19.8 7.5H15.5Q14.5 7.5 14.5 6.5Z"; }
+                        }
+                        Text { y: (parent.height - self.height) / 2 + 12px; text: root.kind; color: Theme.contrast ? Theme.surface : white; font-size: 16px; font-weight: 700; }
+                    }
+                }
+            }
+            Text { text: root.message; color: Theme.text; font-size: Theme.title-font; horizontal-alignment: center; overflow: elide; }
+        }
+    }
+}

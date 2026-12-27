@@ -13,7 +13,7 @@ path = "src/main.rs"
 
 [features]
 # Lets a test program drive the app through its standard input; see src/drive.rs. Never in a release.
-drive = ["dep:i-slint-backend-testing"]
+drive = ["dep:i-slint-backend-testing", "windows/Win32_UI_Shell_Common", "windows/Win32_UI_WindowsAndMessaging"]
 
 [dependencies]
 fakt-app.workspace = true
@@ -35,6 +35,9 @@ i-slint-backend-testing = { version = "=1.19.1", default-features = false, optio
 [target.'cfg(windows)'.dependencies]
 # The copy in vendor/: tells it how Windows wants text drawn.
 i-slint-renderer-software = { version = "=1.19.1", default-features = false }
+# Takes the files dropped into the window. The version accesskit and Slint bring.
+windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_UI_Shell"] }
+windows-core = "0.62"
 # The app's bar in the place of the window's title.
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 

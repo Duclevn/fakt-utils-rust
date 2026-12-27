@@ -1,4 +1,4 @@
-/** Run from the workspace root with Node 24+ and the JDK 25 used for Java v2.4.9.
+/** Run from the workspace root with Node 24+ and the JDK 25 used for the Java app.
  * Default verifies pins. --record explicitly saves fresh observations, including mismatches.
  */
 import fs from 'node:fs';
@@ -8,15 +8,17 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {zstdDecompressSync} from 'node:zlib';
 import assert from 'node:assert/strict';
-import {cargo as findCargo} from '../upstream/upstream.mjs';
+import {cargo as findCargo, parse} from '../upstream/upstream.mjs';
 
 const java = process.env.PARITY_JAVA || 'C:/AI/Fakt-utils-release';
+// Java tells on stderr that it saw this, among the answers.
+delete process.env.JAVA_TOOL_OPTIONS;
 const repo = process.env.PARITY_M2 || os.homedir().replaceAll('\\','/') + '/.m2/repository';
 const root = 'tools/rule-parity/', work = 'target/rule-parity/';
 const cargoExe = findCargo(), bin = path.dirname(cargoExe);
 // `tools/upstream/upstream.mjs verify` gives the jars it built.
-const cli = process.env.PARITY_CLI || java + '/facturx-cli/target/fakt-utils-cli-2.4.9.jar';
-const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.4.9.jar';
+const cli = process.env.PARITY_CLI || java + '/facturx-cli/target/fakt-utils-cli-2.5.0.jar';
+const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.5.0.jar';
 const rules = 'port-java-to-rust/helger-phive-rules/';
 const read = p => fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'').replaceAll('\r\n','\n');
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -44,8 +46,9 @@ function run(cmd,args,log) {
 const ex = ['jaxp.validation','impl.xs','xni.grammars','xs'].map(s=>'--add-exports=java.xml/com.sun.org.apache.xerces.internal.'+s+'=ALL-UNNAMED');
 const jdk = process.env.JAVA_HOME+'/bin/';
 run(jdk+'javac',['-proc:none',...ex,'-cp',cli,'-d',work,root+'Probe.java']);
+const day0=parse(read('port-java-to-rust/UPSTREAM.toml'))['java-app'].day;
 function probe(jar,args,log) {
-    return run(jdk+'java',['-Xmx768m','-XX:ActiveProcessorCount=1',...ex,'-cp',work+path.delimiter+jar,'Probe',...args],log);
+    return run(jdk+'java',['-Xmx768m','-XX:ActiveProcessorCount=1','-Dpeppolutils.referenceDate='+day0,...ex,'-cp',work+path.delimiter+jar,'Probe',...args],log);
 }
 // What the XML parser takes. crates/fakt-core/tests/xml_parity.rs holds Rust against it.
 run(jdk+'java',['--add-opens=java.xml/com.sun.org.apache.xerces.internal.util=ALL-UNNAMED','-cp',cli,root+'Parsing.java',work,root+'encodings.tsv']);

@@ -1,4 +1,4 @@
-//! Java 2.4.9 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
+//! Java 2.5.0 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
 use fakt_core::{Severity, ValidationProfile, date::Date, pdf, test_invoice::*};
 use helger_kaltblut::pdf::{embedded_files_root, name_tree_node};
 use lopdf::Document;
@@ -388,7 +388,7 @@ fn compare_conversion() {
     use fakt_core::convert::*;
     let mut diffs = vec![];
     let mut extra = vec![];
-    for (group, converted_count, refused_count) in [("business", 268, 41), ("reverse", 268, 0), ("variants", 510, 10)] {
+    for (group, converted_count, refused_count) in [("business", 524, 41), ("reverse", 524, 0), ("variants", 510, 10)] {
         let mut same = 0;
         let mut refused = 0;
         let mut exact = 0;

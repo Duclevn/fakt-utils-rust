@@ -17,6 +17,14 @@ const NS_CBC: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicCo
 const FRANCE_FLUX1_GROUP: &str = "fr.ctc.flux1";
 const FRANCE_FLUX10_GROUP: &str = "fr.ctc.flux10";
 const FRANCE_CTC_CIUS_PREFIX: &str = "urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:";
+const EN16931_CIUS_PREFIX: &str = "urn:cen.eu:en16931:2017#compliant#";
+const DUTCH_CIUS: &str = "urn:cen.eu:en16931:2017#compliant#urn:fdc:nen.nl:nlcius:v1.0";
+const ROMANIAN_CIUS_PREFIX: &str = "urn:cen.eu:en16931:2017#compliant#urn:efactura.mfinante.ro:CIUS-RO:";
+const SERBIAN_CIUS: &str = "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022";
+/// The Serbian CIUS with its extension: one rule set covers both.
+const SERBIAN_EXTENSION: &str = "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022#conformant#urn:mfin.gov.rs:srbdtext:2022";
+/// The Croatian extension, whose published rule set runs the EN 16931 rules as they are.
+const CROATIAN_EXTENSION: &str = "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0";
 const FRANCE_FLUX1_BASE_PROFILE: &str = "urn.cpro.gouv.fr:1p0:einvoicingextract#Base";
 const FRANCE_FLUX1_FULL_PROFILE: &str = "urn.cpro.gouv.fr:1p0:einvoicingextract#Full";
 
@@ -122,6 +130,9 @@ fn identity_from_details(doc: &Document<'_>, hybrid: &HybridIdentity, details: O
         let syntax_id = if syntax_id.is_empty() { "cii".to_string() } else { syntax_id };
         return DocumentIdentity { syntax_id, profile_name: fx.profile_name, ves_id: fx.ves_id };
     }
+    if let Some(national) = national_vesid(doc) {
+        return DocumentIdentity { syntax_id, profile_name: national.profile_name, ves_id: national.ves_id };
+    }
     if !ddd_ves_id.is_empty() {
         return DocumentIdentity { syntax_id, profile_name, ves_id: ddd_ves_id };
     }
@@ -129,6 +140,56 @@ fn identity_from_details(doc: &Document<'_>, hybrid: &HybridIdentity, details: O
         return DocumentIdentity { syntax_id, profile_name: fr.profile_name, ves_id: fr.ves_id };
     }
     DocumentIdentity { syntax_id, profile_name, ves_id: String::new() }
+}
+
+/// The document's specification (BT-24).
+pub fn specification(doc: &Document<'_>) -> String {
+    summarize_guideline(doc).trim_matches(java_compat::is_whitespace).to_string()
+}
+
+/// The national rule set in force for the invoice's specification (BT-24). DDD names some of these sets without a
+/// version, which phive would resolve to a release that has not started yet, and not the others.
+fn national_vesid(doc: &Document<'_>) -> Option<ChosenVesid> {
+    let specification = specification(doc);
+    let (group, name) = match specification.as_str() {
+        DUTCH_CIUS => ("org.simplerinvoicing", "NLCIUS"),
+        CROATIAN_EXTENSION => ("hr.gov.porezna.eracun", "HR eRačun"),
+        SERBIAN_CIUS | SERBIAN_EXTENSION => ("rs.gov.mfin.srbdt", "SRBDT"),
+        s if s.starts_with(ROMANIAN_CIUS_PREFIX) && !s.contains("#conformant#") => ("ro.gov.mfinante.cius-ro", "CIUS-RO"),
+        _ => return None,
+    };
+    let dutch = group == "org.simplerinvoicing";
+    let (syntax, kind) = en16931_syntax(doc)?;
+    let artifact = match syntax {
+        "ubl" => if dutch { "invoice" } else { "ubl-invoice" },
+        "ubl-creditnote" => if dutch { "creditnote" } else { "ubl-creditnote" },
+        // Only the Dutch rules exist for CII.
+        _ if dutch => "nlcius-cii",
+        _ => return None,
+    };
+    let ves_id = registry::latest_ves_id(group, artifact);
+    (!ves_id.is_empty()).then(|| ChosenVesid { ves_id, profile_name: format!("{name} {kind}") })
+}
+
+/// The EN 16931 rule set for a specification (BT-24) that has no rule set of its own here. A CIUS only restricts
+/// EN 16931, so every EN 16931 rule holds for it. An extension may allow what EN 16931 forbids, so it is left out
+/// unless its own rule set is known to run the EN 16931 rules unchanged.
+pub fn en16931_base_vesid(doc: &Document<'_>, specification: &str) -> Option<String> {
+    let restricted = specification.starts_with(EN16931_CIUS_PREFIX) && !specification.contains("#conformant#");
+    if !restricted && specification != CROATIAN_EXTENSION {
+        return None;
+    }
+    en16931_syntax(doc).map(|(artifact, _)| format!("eu.cen.en16931:{artifact}:latest"))
+}
+
+/// The invoice's syntax as the EN 16931 rule sets name it, and in words.
+fn en16931_syntax(doc: &Document<'_>) -> Option<(&'static str, &'static str)> {
+    match (doc.root_element().tag_name().name(), root_ns(doc)) {
+        ("Invoice", NS_UBL_INVOICE) => Some(("ubl", "UBL Invoice")),
+        ("CreditNote", NS_UBL_CREDIT_NOTE) => Some(("ubl-creditnote", "UBL Credit Note")),
+        ("CrossIndustryInvoice", NS_CII) => Some(("cii", "CII")),
+        _ => None,
+    }
 }
 
 fn first_direct_child<'a, 'd>(parent: Option<Node<'a, 'd>>, ns: &str, local: &str) -> Option<Node<'a, 'd>> {
@@ -220,14 +281,8 @@ pub fn france_ctc_cius_compliance_vesid(doc: &Document<'_>, guideline: &str) -> 
     if !guideline.to_lowercase().starts_with(FRANCE_CTC_CIUS_PREFIX) {
         return None;
     }
-    let root = doc.root_element();
-    let (id, label) = match (root.tag_name().name(), root_ns(doc)) {
-        ("Invoice", NS_UBL_INVOICE) => ("eu.cen.en16931:ubl:latest", "France CTC UBL Invoice"),
-        ("CreditNote", NS_UBL_CREDIT_NOTE) => ("eu.cen.en16931:ubl-creditnote:latest", "France CTC UBL Credit Note"),
-        ("CrossIndustryInvoice", NS_CII) => ("eu.cen.en16931:cii:latest", "France CTC CII"),
-        _ => return None,
-    };
-    Some(ChosenVesid { ves_id: id.into(), profile_name: label.into() })
+    let (artifact, words) = en16931_syntax(doc)?;
+    Some(ChosenVesid { ves_id: format!("eu.cen.en16931:{artifact}:latest"), profile_name: format!("France CTC {words}") })
 }
 
 pub fn add_ddd_profile_info(report: &mut ValidationReport, identity: &DocumentIdentity, system_id: &str) {

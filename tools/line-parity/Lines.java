@@ -8,7 +8,7 @@ import java.nio.file.*;
 import java.util.*;
 
 /**
- * The lines Java v2.4.9 gives findings, for tools/line-parity/audit.mjs.
+ * The lines Java gives findings, for tools/line-parity/audit.mjs.
  * open IN OUT: the text Java's editor shows of every file of IN (it writes XML anew when it opens a file).
  * lines DIR TSV: the line of each finding of TSV (file, layer, severity, code, message, location) in DIR's texts.
  */

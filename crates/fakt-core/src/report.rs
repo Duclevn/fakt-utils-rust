@@ -215,6 +215,9 @@ fn is_source_document_location(value: &str) -> bool {
 pub const XSD_CODE: &str = "XSD";
 /// Code of the finding that says a layer's business rules were skipped after an XSD error.
 pub const RULES_NOT_RUN_CODE: &str = "RULES-NOT-RUN";
+/// Code of the warning that only the EN 16931 rules ran, because the app has no rule set for the invoice's own
+/// specification. The message ends with that specification (BT-24).
+pub const BASE_RULES_ONLY_CODE: &str = "EN16931-RULES-ONLY";
 
 #[derive(Debug, Clone, Default)]
 pub struct ValidationReport {

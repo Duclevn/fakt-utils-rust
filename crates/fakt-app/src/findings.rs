@@ -2,10 +2,11 @@
 //! serious first. A large invoice can have ten thousand findings, so texts they share are kept once.
 
 use fakt_core::Severity;
-use fakt_core::report::{RULES_NOT_RUN_CODE, ValidationIssue, ValidationLayer, ValidationReport};
+use fakt_core::report::{BASE_RULES_ONLY_CODE, RULES_NOT_RUN_CODE, ValidationIssue, ValidationLayer, ValidationReport};
 use fakt_editor::view::Ghost;
 use fakt_editor::{Level, Mark};
 use fakt_views::findings::{self, Groups, ValidationSet};
+use fakt_views::validation::message;
 use fakt_views::{Language, ghosts};
 use roxmltree::{Document, Node, NodeId};
 use std::collections::{HashMap, HashSet};
@@ -99,7 +100,7 @@ impl Findings {
                         None => range.as_ref().map(|r| lines.partition_point(|s| *s <= r.start)),
                     },
                     range,
-                    message: texts.keep(&clean_message(&issue.code, &issue.message)),
+                    message: texts.keep(&clean_message(&issue.code, &message(lang, issue))),
                     element: texts.keep(&source.column(issue)),
                     missing: missing.map(|m| texts.keep(&m.tag)),
                 });
@@ -120,6 +121,16 @@ impl Findings {
     pub fn marks(&self) -> Vec<Mark> {
         let there = self.items.iter().enumerate().filter(|(_, f)| f.missing.is_none());
         there.filter_map(|(id, f)| Some(Mark { range: f.range.clone()?, level: f.level, id })).collect()
+    }
+
+    /// Says what the app itself wrote in another language.
+    pub fn translate(&mut self, lang: Language) {
+        for finding in &mut self.items {
+            let issue = &self.report.issues()[finding.issue];
+            if issue.code == BASE_RULES_ONLY_CODE {
+                finding.message = clean_message(&issue.code, &message(lang, issue)).into();
+            }
+        }
     }
 
     /// [`Findings::ghosts`] in another language. `text` is the one that was validated.

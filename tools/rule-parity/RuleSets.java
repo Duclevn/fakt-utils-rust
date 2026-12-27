@@ -18,7 +18,14 @@ import javax.xml.parsers.DocumentBuilderFactory;
 class RuleSets {
     public static void main(String... args) throws Exception {
         var sets = new LinkedHashMap<String, IValidationExecutorSet<IValidationSourceXML>>();
-        for (var v : VesRegistries.create().getAll()) sets.put(v.getID().getAsSingleID(), v);
+        var all = VesRegistries.create();
+        for (var v : all.getAll()) {
+            // Of the national rule sets only what the app offers on the reference day is in Rust.
+            String group = v.getID().getGroupID();
+            if (!VesRegistries.isNational(group)
+                    || VesRegistries.offered(VesRegistries.versions(all, group, v.getID().getArtifactID()), VesRegistries.referenceDate()).contains(v))
+                sets.put(v.getID().getAsSingleID(), v);
+        }
         var list = Files.readAllLines(Path.of(args[1]));
         Stream<String> lines;
         if (args[0].equals("roots")) {

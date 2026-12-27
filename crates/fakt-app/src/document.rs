@@ -209,6 +209,7 @@ impl Document {
             let ghosts = c.what.ghosts_in(language, self.view.buffer.text());
             let findings = Arc::make_mut(&mut c.what);
             (findings.ghosts, findings.language) = (ghosts.clone(), language);
+            findings.translate(language);
             self.view.set_ghosts(ghosts);
         }
     }

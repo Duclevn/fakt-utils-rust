@@ -38,7 +38,7 @@ thread_local! {
 const NO_BORDER: u32 = 0xffff_fffe;
 const USUAL_BORDER: u32 = 0xffff_ffff;
 
-fn handle(ui: &AppWindow) -> Option<HWND> {
+pub fn handle(ui: &AppWindow) -> Option<HWND> {
     ui.window().with_winit_window(|window| match window.window_handle().ok()?.as_raw() {
         RawWindowHandle::Win32(handle) => Some(handle.hwnd.get() as HWND),
         _ => None,

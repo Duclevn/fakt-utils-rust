@@ -6,7 +6,7 @@ use roxmltree::Document;
 
 use crate::identity::{self, HybridIdentity};
 use crate::registry::{self, RuleSetVersions, FRANCE_CTC_GROUP, UNAVAILABLE_CODE};
-use crate::report::{IssueDetails, ValidationLayer, ValidationReport, RULES_NOT_RUN_CODE, XSD_CODE};
+use crate::report::{BASE_RULES_ONLY_CODE, IssueDetails, ValidationLayer, ValidationReport, RULES_NOT_RUN_CODE, XSD_CODE};
 use crate::xml::{MAX_XML_BYTES, XmlDocument};
 use crate::Severity;
 
@@ -122,12 +122,12 @@ pub(crate) fn validate_checked(
         return Ok(report);
     }
 
-    if identity.ves_id.is_empty() {
-        report.add(Severity::Fatal, ValidationLayer::Ddd, "VESID-NOT-DETERMINED", "DDD could not determine a VESID for this XML payload.", system_id);
-        return Ok(report);
-    }
-    let Some(ves) = registry::find_ves(&identity.ves_id) else {
-        not_registered(&mut report, &identity.ves_id, system_id);
+    let Some(ves) = registry::find_ves(&identity.ves_id).or_else(|| en16931_base_ves(&mut report, doc, system_id)) else {
+        if identity.ves_id.is_empty() {
+            report.add(Severity::Fatal, ValidationLayer::Ddd, "VESID-NOT-DETERMINED", "DDD could not determine a VESID for this XML payload.", system_id);
+        } else {
+            not_registered(&mut report, &identity.ves_id, system_id);
+        }
         return Ok(report);
     };
     let Some(ves) = choose_rule_set_version(&mut report, ves, None, rule_set_version, system_id) else {
@@ -136,6 +136,16 @@ pub(crate) fn validate_checked(
     add_phive_validation(&mut report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)?;
     report.add_ok_if_empty();
     Ok(report)
+}
+
+/// The EN 16931 rules for a national or sector specification that has no rule set here. A warning says that the
+/// specification's own rules were not checked, so a clean result cannot be taken for more than it is.
+fn en16931_base_ves(report: &mut ValidationReport, doc: &Document<'_>, system_id: &str) -> Option<&'static VesDef> {
+    let specification = identity::specification(doc);
+    let ves = registry::find_ves(&identity::en16931_base_vesid(doc, &specification)?)?;
+    let m = format!("Only the EN 16931 rules were checked. Fakt-utils has no rule set for {specification}");
+    report.add(Severity::Warning, ValidationLayer::Phive, BASE_RULES_ONLY_CODE, &m, system_id);
+    Some(ves)
 }
 
 fn not_registered(report: &mut ValidationReport, ves_id: &str, system_id: &str) {

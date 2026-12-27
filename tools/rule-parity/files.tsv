@@ -1,6 +1,7 @@
 scope	path	Maven jar	Maven SHA256	CLI	desktop	Rust raw	Rust text
 used	ddd/syntaxes.xml	ddd-1.0.0.jar	698c2cec22fa008f97484d5ed1d0a2bdbcd35094ea6b101bc1591f1e3e227d03	=	=	= after LF	=
 used	ddd/value-providers.xml	ddd-1.0.0.jar	c1463ff3d32c1cc708a6a3d0f1e530533f3e9f4c603f0fc7e6c6d26b408aca61	=	=	= after LF	=
+outside VES	external/schemas/1.0/eIzvjestavanjeSchema.xsd	phive-rules-eracun-5.1.4.jar	4263f71479d62fd0a1bbd774e47bff80c2967f8fb78607d7c635bf83b0dde3ee	=	-	-	-
 used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum.xsd	phive-rules-zugferd-5.1.4.jar	fb67303c270114d4bea9c68f911a6d9c25de612abc6fbac82411f84e20ce2b78	=	-	=	=
 used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	22e103619ecd48656acd75438e16cbf60b14dd16e9d043a649d5f0d0a6c76733	=	-	=	=
 used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	1e9e4977c8bfc95ccab258f2f891b84e3782a5b1e5672504a8004992e6c52220	=	-	=	=
@@ -369,9 +370,20 @@ used	external/schemas/ubl23/common/UBL-SignatureBasicComponents-2.3.xsd	ph-ubl23
 used	external/schemas/ubl23/maindoc/UBL-OrderCancellation-2.3.xsd	ph-ubl23-10.3.0.jar	92e523c61b8b7c30ce0574e63b6916cda44090f5ae38726a3acb87c0958d925d	=	=	=	=
 used	external/schemas/ubl23/maindoc/UBL-OrderChange-2.3.xsd	ph-ubl23-10.3.0.jar	48d4ebb4689c22cf8b05b64aae32cad7825422d0a26ae5e9d995446d74f37b30	=	=	=	=
 used	external/schemas/ubl23/maindoc/UBL-OrderResponse-2.3.xsd	ph-ubl23-10.3.0.jar	4764cefbdbaef3fb00ba407fedc900b78ff6c808bc88769ec6305b5b0985f09d	=	=	=	=
+used	external/schematron/1.0.0/EN16931-UBL-srbdt-validation.xslt	phive-rules-serbia-5.1.4.jar	c06dac650dc87a64d0576b9a334d7e543c140c8b31e8e40b9c7461bd3695b8de	=	=	=	=
+outside VES	external/schematron/1.0.0/HR-CIUS-EXT-EN16931-UBL.xslt	phive-rules-eracun-5.1.4.jar	c088059587bf50b02c147bf6574a0ed324d871edc64acdac7f954fb6d1296b7d	=	-	-	-
 used	external/schematron/1.0.0/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	9dccd7e431a711c83e991a79010fc5790009b2fd4ecfd80306f2c6a868498f1c	=	-	=	=
 outside VES	external/schematron/1.0.0/edifact/xslt/EN16931-EDIFACT-validation.xslt	phive-rules-en16931-5.1.4.jar	2094b8ae1e19e5f387a7698c16d774d8b9b67d4097dcaa58bd6fcb6fda235a39	=	-	-	-
 used	external/schematron/1.0.0/ubl/xslt/EN16931-UBL-model.xslt	phive-rules-en16931-5.1.4.jar	9436c543cc4287c36c800e0d1c18036ca00b29b5b2d216fbbfc29a8f8e6ba55c	=	-	=	=
+outside VES	external/schematron/1.0.1/HR-CIUS-EXT-EN16931-UBL.xslt	phive-rules-eracun-5.1.4.jar	6a90cd0e54adfc7324c934251f5c3c71c0963748cd673cfe44a807176b097f81	=	-	-	-
+outside VES	external/schematron/1.0.2/HR-CIUS-EXT-EN16931-UBL.xslt	phive-rules-eracun-5.1.4.jar	2fad54e5b65e2b720f7d975008ebf53b13883ae35409f09a6c0e48b28cd480b1	=	-	-	-
+used	external/schematron/1.0.3/HR-CIUS-EXT-EN16931-UBL.xslt	phive-rules-eracun-5.1.4.jar	5b19f3d861ffa4ec0969072dab58d2abc423b250d1e660475e66e04fdc7b55bf	=	=	=	=
+outside VES	external/schematron/1.0.3/ROeFactura-UBL-validation-Invoice_v1.0.3.xslt	phive-rules-cius-ro-5.1.4.jar	a7e3f38eebd0c1aca167fc8d7a543cd44ca2ce401dbb1cea8f1ae8affda4a401	=	-	-	-
+used	external/schematron/1.0.4/HR-CIUS-EXT-EN16931-UBL.xslt	phive-rules-eracun-5.1.4.jar	02b60508d7b31dc70b6fc6a226df9afad0d77501b6e39d30f9bc0857c55a7124	=	=	=	=
+outside VES	external/schematron/1.0.4/ROeFactura-UBL-validation-Invoice_v1.0.4.xslt	phive-rules-cius-ro-5.1.4.jar	035fed8dd4846de1de74bc4bd44a1d6d556d9444ac068dfe918eb9f4d77474d6	=	-	-	-
+used	external/schematron/1.0.8/ROeFactura-UBL-validation-Invoice_v1.0.8.xslt	phive-rules-cius-ro-5.1.4.jar	63ce1b8d274c94578e4c82ebdaf132f31da8d89fa8f7fe7356ccd92c08fdde8c	=	=	=	=
+outside VES	external/schematron/1.0.9/EN16931-CIUS_RO-UBL-validation.xslt	phive-rules-cius-ro-5.1.4.jar	d8db0af7f8cff15971f60bb95936c0fcfe623b821cb09e729d8bd1dd6b40a184	=	=	-	-
+used	external/schematron/1.0.9/ROeFactura-UBL-validation-Invoice_v1.0.9.xslt	phive-rules-cius-ro-5.1.4.jar	c941e480dff38fd7f871882c177cfbc954d4a3361cd596195b31326ccb595879	=	=	=	=
 used	external/schematron/1.1.0/cii/xslt/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	aaa60d840a16535e32692b2eb18d9eaf67fe52386b26406a8db283858287f97e	=	=	=	=
 used	external/schematron/1.1.0/ubl/xslt/EN16931-UBL-model.xslt	phive-rules-en16931-5.1.4.jar	a20966ab79f7c4222fc5cddeb32a5c6133e5eb5a36eb20115a0c8a95ebf90fed	=	=	=	=
 used	external/schematron/1.2.0/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	a889201b0ae26d5faec0b7abf09ed25a1b17197e369e43762e65f2bf1e0b2e27	=	=	=	=
@@ -426,7 +438,7 @@ used	external/schematron/1.3.6a/ubl/EN16931-UBL-validation.xslt	phive-rules-en16
 used	external/schematron/1.3.7/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	49b206d830e8dd78c62442999d13dbf994cf60c651717e6771a8a4ca3865d44b	=	=	=	=
 used	external/schematron/1.3.7/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	26078f45fd879a3ac16b9c53dbbb21f759931a0c33010f5b1110b9a9d29bf151	=	=	=	=
 used	external/schematron/1.3.8/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	3778773da42c4d8872ecd4b7c00bd96930e8223000ccc100d7032758d0031513	=	-	=	=
-used	external/schematron/1.3.8/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	ac5517c2dc5243165779ed4dde996ebdbe2a7303f66b6cc4c60b8a6b7faac4e8	=	-	=	=
+used	external/schematron/1.3.8/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	ac5517c2dc5243165779ed4dde996ebdbe2a7303f66b6cc4c60b8a6b7faac4e8	=	=	=	=
 used	external/schematron/1.3.9/cii/EN16931-CII-validation.xslt	phive-rules-en16931-5.1.4.jar	7d5207457d689e889e22f3c4eb0f048bea39c6a70f98fc7f6dbe96fafbb7e507	=	=	=	=
 used	external/schematron/1.3.9/ubl/EN16931-UBL-validation.xslt	phive-rules-en16931-5.1.4.jar	f640d8ccf72898711bca5a9dddb533df413c0ae64013e7b368e012dca368653c	=	=	=	=
 used	external/schematron/2.0.0/XRechnung-CII-validation.xslt	phive-rules-xrechnung-5.1.4.jar	b92cf54dcbfd92bc036aeac2694f9f14606ae28e37c9e4c27ff9140a5606fea5	=	=	=	=
@@ -588,6 +600,21 @@ outside VES	external/schematron/iso-schematron-2006.sch	ph-schematron-api-11.2.2
 outside VES	external/schematron/iso-schematron-2016.sch	ph-schematron-api-11.2.2.jar	5e9939ff031f7bd523f10b8bce3f97624c77bc81e839f768e94faf787d765904	=	=	-	-
 used	external/schematron/mls/1.0.0/xslt/peppol-mls-1.0.0.xslt	phive-rules-peppol-5.1.4.jar	536b15475317e84bd848a7d422b029f484dde159e32e11f0b3b92c6539c22743	=	=	=	=
 used	external/schematron/mls/1.0.1/xslt/peppol-mls-1.0.1.xslt	phive-rules-peppol-5.1.4.jar	438373429cbbd9e28c7bb92fbacb3c878514fb9096be297dd8a1a217077a74e2	=	=	=	=
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.1.xslt	phive-rules-simplerinvoicing-5.1.4.jar	b2cf40854121c89edddc1c9629657c00a75d9524658a50f7251f4bd16491836b	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.10.xslt	phive-rules-simplerinvoicing-5.1.4.jar	04b8c1066ca8528152db447b18ff69a7a05fab6f2f232a6048e88d0fb1d099d1	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.11.xslt	phive-rules-simplerinvoicing-5.1.4.jar	1059b527a92beda9b1038be3265c4117c8ab122d2942a386255f9c1628c88709	=	-	-	-
+used	external/schematron/nlcius/nlcius-cii-1.0.3.12.xslt	phive-rules-simplerinvoicing-5.1.4.jar	6c0cba88926217aefcaf5479964eb2015ac73df4a14fef06b81d5e2eb01f74e1	=	=	=	=
+used	external/schematron/nlcius/nlcius-cii-1.0.3.13.xslt	phive-rules-simplerinvoicing-5.1.4.jar	4ee09271cceecac6437afe2773e67dfdaad8552e84231cd0f3db8ec6d433f94d	=	=	=	=
+used	external/schematron/nlcius/nlcius-cii-1.0.3.14.xslt	phive-rules-simplerinvoicing-5.1.4.jar	ff71e920051cf9d9e08f8b6e3acfac5d361703222fdf7e61b0c01a43f52d4f52	=	=	=	=
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.2.xslt	phive-rules-simplerinvoicing-5.1.4.jar	20925631b14dfb0c42f7f2fcd72c0e3dc792126f181d07213d290c165c2f2771	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.3.xslt	phive-rules-simplerinvoicing-5.1.4.jar	e724a94bacf3527461a9ca7b04861416f896d6267f7291b5327b03b4d7f31104	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.4.xslt	phive-rules-simplerinvoicing-5.1.4.jar	efeec28fde622430a40d853d3a2230800d1c92dbbf668a55b3a3f1751f1eceba	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.5.xslt	phive-rules-simplerinvoicing-5.1.4.jar	f95fe6d49e67f8c4519584e40da30849add4f7dfca9e20d3c4f94a0d6e304c9a	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.6.xslt	phive-rules-simplerinvoicing-5.1.4.jar	006585c2a38c3f3eb1fd9853bb59e39a542f113255fc9428944c7e56d3fdffc0	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.7.xslt	phive-rules-simplerinvoicing-5.1.4.jar	688b097bc1863e9293d4d9ec78ffe558060613fe93a6e90a27ebe9ca7744b5bf	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.8.xslt	phive-rules-simplerinvoicing-5.1.4.jar	75514aa12a64759ae240be91bbe337ef1420ef16f19ab91a0070c61f1e3a56d3	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.9.xslt	phive-rules-simplerinvoicing-5.1.4.jar	6a431d90c730934a02fb59b9fc5df6c03ccf5f894ab9a3bf98442754b44ba7d8	=	-	-	-
+outside VES	external/schematron/nlcius/nlcius-cii-1.0.3.xslt	phive-rules-simplerinvoicing-5.1.4.jar	ed2034a53e5b9ca69bcb43980a19696c96d119ac5d3de16838dd6b2e6290f2d3	=	-	-	-
 used	external/schematron/openpeppol/2025.11/xslt/CEN-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	ce5efe9455de3f46ec313df365e5560b6ad294cd356989efe3c982c6bed769a6	=	=	=	=
 used	external/schematron/openpeppol/2025.11/xslt/PEPPOL-EN16931-UBL.xslt	phive-rules-peppol-5.1.4.jar	3094e350d0c08f356c3e8624d11dbfec2f73392a86eaf69a42698caf507854a9	=	=	=	=
 used	external/schematron/openpeppol/2025.11/xslt/PEPPOLBIS-T01.xslt	phive-rules-peppol-5.1.4.jar	08239cb6bd016c1e6a35beff82765829301ab09c9c8fd6f7fcf67a844c8e8a2e	=	=	=	=
@@ -664,6 +691,47 @@ used	external/schematron/reporting/eusr/1.1.4/xslt/peppol-end-user-statistics-re
 used	external/schematron/reporting/eusr/1.1.5/xslt/peppol-end-user-statistics-reporting-1.1.5.xslt	phive-rules-peppol-5.1.4.jar	d06efbb06327120413920558b5d7599cd7526ca5547b767ccb2593c7067b2735	=	=	=	=
 used	external/schematron/reporting/tsr/1.0.4/xslt/peppol-transaction-statistics-reporting-1.0.4.xslt	phive-rules-peppol-5.1.4.jar	d1143e3efb8a6ef55b6753cb66bac5fdc94972dbc383c37632b9bfdbacc27f8c	=	=	=	=
 used	external/schematron/reporting/tsr/1.0.5/xslt/peppol-transaction-statistics-reporting-1.0.5.xslt	phive-rules-peppol-5.1.4.jar	2e20801de1c3f119eedea057a78d573fa2fb8b161f0bcf2a35885f7abe1fe29f	=	=	=	=
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.0.xslt	phive-rules-simplerinvoicing-5.1.4.jar	92ca61ceebf53826252c12ba7531973f34c4545c50e40e0d4a903c5f5b8fdb07	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.1.xslt	phive-rules-simplerinvoicing-5.1.4.jar	ba767e7adfe52b4d098e6b19cfeb8e96b9ece7cecf03f781702eaded46afe9e2	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.2-purchaseorder.xslt	phive-rules-simplerinvoicing-5.1.4.jar	68e35f5043cdf33208b7e2be5c6b27fc6f12eee244a43abdc60e7ab94b04f9c9	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.2.3-purchaseorder.xslt	phive-rules-simplerinvoicing-5.1.4.jar	c825d189faefcecc1b697d03667762886bc1d8ad9a7b562d676df25d237c0f22	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.2.3.xslt	phive-rules-simplerinvoicing-5.1.4.jar	c29e451c9127a386530d74324f5d4a5793615933182675270caaaf2dc7555205	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.2.4-purchaseorder.xslt	phive-rules-simplerinvoicing-5.1.4.jar	c825d189faefcecc1b697d03667762886bc1d8ad9a7b562d676df25d237c0f22	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.2.4.xslt	phive-rules-simplerinvoicing-5.1.4.jar	80fd5880db65b7ff7fda47b354815fb95ea96c6e484b3f29f195510bbf82c47a	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-1.2.xslt	phive-rules-simplerinvoicing-5.1.4.jar	0ba533a94d2172d1a478515ceaeaf88e42f79e9aaef7922109aa0b4bd225b082	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.1.xslt	phive-rules-simplerinvoicing-5.1.4.jar	766b2856aa404f4d8bfa0bcd2f34a0e0b54422c4f46d5a988e72b89e636b64ed	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.10.xslt	phive-rules-simplerinvoicing-5.1.4.jar	67c43e09b5a47de3391e75079a33ed0bf03adf88467a5457b36590c487f4b4e3	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.11.xslt	phive-rules-simplerinvoicing-5.1.4.jar	fd628c4b161e7dd974c3a80656be4b37d1898456e31be1b197c922a72020133d	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.12.xslt	phive-rules-simplerinvoicing-5.1.4.jar	adab4b286189e02a4c88260d6affbfb510602ee050905a663f734146280216a7	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.13.xslt	phive-rules-simplerinvoicing-5.1.4.jar	cae8d65fba169945825c4496fdfdc7126a70d9b135aa2111aef999420f411467	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.14.xslt	phive-rules-simplerinvoicing-5.1.4.jar	877888a7f5e614936fcecc32b248d3a774664f1252b24973c1a1038aebd34343	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.2.xslt	phive-rules-simplerinvoicing-5.1.4.jar	50d31fbff83e142e55c39a1501832d4dade3b86252db890015b1efad44ab811d	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.3.xslt	phive-rules-simplerinvoicing-5.1.4.jar	4beeca3ebb47179253f388c4e1ca9ce1c7eb0b116fa097490c3a126129cdafd8	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.4.xslt	phive-rules-simplerinvoicing-5.1.4.jar	019a550a349056b5ef121b430fb4f37ab45a7961d2e7cb5bc7b455c1153ee47b	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.5.xslt	phive-rules-simplerinvoicing-5.1.4.jar	938a4a18ffe4d59f3f01d83128127cb87bad88571e09280fd1bbe4c284814761	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.6.xslt	phive-rules-simplerinvoicing-5.1.4.jar	9122b53318462c40d47a3336d796e85aadc13f6299ae49fa0c68bb18315d1d1e	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.7.xslt	phive-rules-simplerinvoicing-5.1.4.jar	33c192c12ecf0663c022404ddd4760d15af689696ce36f5cde2108b2750a8bda	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.8.xslt	phive-rules-simplerinvoicing-5.1.4.jar	dae39f523ef8f91a4dd48c6e189cdbfff81f1db2b190c5cdca1caae22dfd7e10	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.9.xslt	phive-rules-simplerinvoicing-5.1.4.jar	be0265b695c34799dc74879668f91449d289fc37b2192432673ebb0dfab526d8	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0-ext-gaccount-1.0.xslt	phive-rules-simplerinvoicing-5.1.4.jar	26c8e5b422c22aab1b634948ce8002125e4b3a55be560cf54b96baf498e095ab	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.1.xslt	phive-rules-simplerinvoicing-5.1.4.jar	9f647be85731360688ca40f35a856b505b8b4aff9cf7c09fe627856d8f346789	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.2.xslt	phive-rules-simplerinvoicing-5.1.4.jar	b544a9f85904e7ce34a41f9ae53634436e25a5705a991edc652d8ad4ecb3d072	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.1.xslt	phive-rules-simplerinvoicing-5.1.4.jar	45e691ef70e6c79ae6ca14665274077943394beadc340f45dd0a28d907f06a2a	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.10.xslt	phive-rules-simplerinvoicing-5.1.4.jar	e03f2eedf577eaa2297e9170c0dab0b43dce5960e0ace4e85bacb850b46720fb	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.11.xslt	phive-rules-simplerinvoicing-5.1.4.jar	f3938c044621cf43b1df5e2dc0c3c5fdd1b5dc68d2bab9e5e937ad502b1c1a73	=	-	-	-
+used	external/schematron/simplerinvoicing/si-ubl-2.0.3.12.xslt	phive-rules-simplerinvoicing-5.1.4.jar	e718e7d9c2eec6f0d6e6c3bf615eeef1e483be74ade98f8bcd06248e5ae91453	=	=	=	=
+used	external/schematron/simplerinvoicing/si-ubl-2.0.3.13.xslt	phive-rules-simplerinvoicing-5.1.4.jar	fd8ca658454490ba06e909976ed2b7f917c0014c5e64e5302827cf92361054ae	=	=	=	=
+used	external/schematron/simplerinvoicing/si-ubl-2.0.3.14.xslt	phive-rules-simplerinvoicing-5.1.4.jar	e909436461d2bf5c898f39092c53867f32dff27ecac9fdc679afc591d93e9667	=	=	=	=
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.2.xslt	phive-rules-simplerinvoicing-5.1.4.jar	276685cfbffb5f654e846db3f298ddf5011b2e4f2a1d5048a3ad806978171631	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.3.xslt	phive-rules-simplerinvoicing-5.1.4.jar	ad0af9c39b80f65b182afb98ad87ac20910c3df3f6fc080c0b9c80d6beb71792	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.4.xslt	phive-rules-simplerinvoicing-5.1.4.jar	05787ba3605e3747e6c7e9bc2b2dfc6c2e5dfa28803290fe32ade7c17f7f1d35	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.5.xslt	phive-rules-simplerinvoicing-5.1.4.jar	3b1612579d5a06e0193e84336aa9543f778400859f1fb195b41d7e152d79439f	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.6.xslt	phive-rules-simplerinvoicing-5.1.4.jar	c93d4642e1c2c4f51ccc41e28fd483d68a1ebbc0b97b099c3ac3c38446f8df8e	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.7.xslt	phive-rules-simplerinvoicing-5.1.4.jar	d8508afcb511b92dc9684853ff114c3fdb7d20e820461883a967c78a4da6ae3c	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.8.xslt	phive-rules-simplerinvoicing-5.1.4.jar	f8d3b9381863028fb13683a805e348ac25ad9f4fd027eff7f94291aa1442d1c4	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.9.xslt	phive-rules-simplerinvoicing-5.1.4.jar	4ce3dd3ac91aea100cde847f81b44847b3a9ccd339238bcf836a78ba1f5e1c01	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.3.xslt	phive-rules-simplerinvoicing-5.1.4.jar	afb33c1e8fbd93ff97fd6d271571a38ec33050a5374b329dbb34580cff585e91	=	-	-	-
+outside VES	external/schematron/simplerinvoicing/si-ubl-2.0.xslt	phive-rules-simplerinvoicing-5.1.4.jar	9f647be85731360688ca40f35a856b505b8b4aff9cf7c09fe627856d8f346789	=	-	-	-
 used	schemas/CCTS_CCT_SchemaModule.xsd	ph-xsds-ccts-cct-schemamodule-4.1.2.jar	0ef40b2f502934909edc11bea050306902ba328006434e8dfe20df063ad45f3e	=	=	=	=
 used	schemas/XAdES01903v132-201601.xsd	ph-xsds-xades132-4.1.2.jar	942936bdf288b6411e6a88737ba187f01fa8489f5a66f70e9e3e83109949ffb9	=	=	=	=
 used	schemas/XAdES01903v141-201601.xsd	ph-xsds-xades141-4.1.2.jar	c35e7a61ee8413d9c3067e40d5d13d0156fef2a94c726e6e5cf43be0e5dce8c2	=	=	=	=

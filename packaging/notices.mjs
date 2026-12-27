@@ -73,6 +73,8 @@ export function notices(target, workspace = root) {
         read(join(workspace, 'crates/fakt-core/data/fonts/OFL.txt')),
         'Ports of Philip Helger’s libraries and bundled validation data (Apache-2.0)\n' +
         read(join(workspace, 'port-java-to-rust/UPSTREAM.toml')).replace(/^#.*\n/gm, ''),
+        read(join(workspace, 'port-java-to-rust/helger-phive-rules/NOTICE')),
+        read(join(workspace, 'port-java-to-rust/helger-phive-rules/EUPL-1.2.txt')),
         'PDF/A validation, ported from veraPDF (https://github.com/veraPDF)\n' +
         'Copyright (c) veraPDF Consortium. Under the Mozilla Public License 2.0 below. Its source code is in\n' +
         source + ', which comes with this application.\n\n' + read(join(workspace, 'port-java-to-rust/verapdf/LICENSE')),

@@ -48,7 +48,7 @@ jobs:
         run: |
           cargo build --locked -p fakt-slint --features drive
           if [[ $RUNNER_OS == Linux ]]; then
-            sudo apt-get update -q && sudo apt-get install -yq xvfb >/dev/null
+            sudo apt-get update -q && sudo apt-get install -yq xvfb libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 >/dev/null
             xvfb-run -a -s '-screen 0 1400x900x24' node --test tools/window/test.mjs
           else
             node --test tools/window/test.mjs

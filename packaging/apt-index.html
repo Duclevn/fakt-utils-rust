@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fakt-utils for Debian and Ubuntu</title>
+<style>
+    :root { color-scheme: light dark; }
+    body { max-width: 46rem; margin: 3rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+    pre { padding: 1rem; overflow-x: auto; border: 1px solid #8886; border-radius: .5rem; }
+</style>
+<h1>Fakt-utils for Debian and Ubuntu</h1>
+<p>For Ubuntu 22.04, Debian 12 or newer, x64. These are test versions of <a href="https://fakt-utils.com">Fakt-utils</a>.</p>
+<pre>sudo wget -O /etc/apt/sources.list.d/fakt-utils.sources https://apt.fakt-utils.com/fakt-utils.sources
+sudo apt update
+sudo apt install fakt-utils</pre>
+<p>New versions then come with the system's updates. To remove the app and this repository:</p>
+<pre>sudo apt remove fakt-utils
+sudo rm /etc/apt/sources.list.d/fakt-utils.sources</pre>
+<p>Signing key: <code>{key}</code></p>
+<p><a href="https://github.com/Duclevn/fakt-utils-rust">Source code and other systems</a></p>
+</html>

@@ -27,7 +27,7 @@ This needs [NSIS](https://nsis.sourceforge.io) 3. It takes `makensis` from `MAKE
 node packaging/build-linux.mjs
 ```
 
-Use a GNU/Linux amd64 or arm64 build with `dpkg-deb` and GNU tar. The optional argument is the source worktree root. The script packages the same tree twice, with a desktop entry and hicolor icons. The Debian package installs into `/usr` and sorts prereleases such as `2.4.9~RC1` before stable versions. For the tarball, unpack and run `bin/fakt-utils-editor` inside the extracted folder. For desktop integration, put the extracted `bin` and `share` under a prefix on the desktop's search paths.
+Use a GNU/Linux amd64 or arm64 build with `dpkg-deb` and GNU tar. The optional argument is the source worktree root. The script packages the same tree twice, with a desktop entry and hicolor icons. The Debian package is called `fakt-utils`, the program in it `fakt-utils-editor`. It replaces the package of the program's name, which releases up to R2.5.1-Alpha2 have. It installs into `/usr` and sorts prereleases such as `2.4.9~RC1` before stable versions. For the tarball, unpack and run `bin/fakt-utils-editor` inside the extracted folder. For desktop integration, put the extracted `bin` and `share` under a prefix on the desktop's search paths.
 
 Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar -tzf` on the respective files. Verify the declared runtime libraries on the oldest supported distribution. The dependency list is maintained by hand, except for the lowest glibc version, which is read from the executable: build on the oldest distribution to support. The release workflow uses Ubuntu 22.04.
 
@@ -45,6 +45,44 @@ This makes a disk image with `Fakt-utils.app`, which holds the notices in `Conte
 `.github/workflows/release.yml` builds the installers for the three systems, installs and starts each, and attests them. Push a tag `R<version>` that matches the version of `fakt-core`, then check and publish the draft it makes. Afterwards put the new links into the [README](../README.md#download). Run by hand (`gh workflow run release.yml`), it builds a branch as a trial, with the tests on macOS and Linux, and drafts nothing.
 
 GitHub is sometimes short of Macs and cancels that job after 15 minutes: run the failed jobs again.
+
+## APT repository
+
+`.github/workflows/apt.yml` runs when a release is published or withdrawn, or by hand (`gh workflow run apt.yml`). It takes the Debian packages of the three newest releases (not those still called `fakt-utils-editor`), checks that `release.yml` built them, makes the repository with `build-apt.mjs`, installs from it with apt on Debian and Ubuntu, and puts it on GitHub Pages as <https://apt.fakt-utils.com>. Without the secret `APT_SIGNING_KEY` it publishes nothing and is a trial.
+
+To try it with a package that is not released, give it a trial run of `release.yml` of the last three days, which also publishes nothing: `gh workflow run apt.yml -f trial=<run id>`.
+
+The suite is `preview`. Users have that word and the public key in `/etc/apt/sources.list.d/fakt-utils.sources`: keep the suite, the address and the key, or everyone has to fetch that file again. A stable version gets a second suite.
+
+To set it up once, in Git Bash or a Linux shell, with `apt.yml` already on the default branch:
+
+```sh
+repo=Duclevn/fakt-utils-rust
+# GitHub Pages, published by the workflow from the default branch and from release tags only
+gh api -X POST repos/$repo/pages -f build_type=workflow
+gh api -X PUT repos/$repo/environments/github-pages --input - <<< '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+gh api -X POST repos/$repo/environments/github-pages/deployment-branch-policies -f name=scaffold/workspace -f type=branch
+gh api -X POST repos/$repo/environments/github-pages/deployment-branch-policies -f name='R*' -f type=tag
+# The signing key, made in a GnuPG home of its own. It has no passphrase: whoever has the file can sign.
+export GNUPGHOME=$(mktemp -d)
+gpg --batch --passphrase '' --quick-generate-key 'Fakt-utils package archive' ed25519 sign never
+gpg --armor --export-secret-keys > ~/fakt-utils-apt-key.asc
+gh secret set APT_SIGNING_KEY --repo $repo --env github-pages < ~/fakt-utils-apt-key.asc
+```
+
+Move `fakt-utils-apt-key.asc` to a password manager or an offline disk: GitHub never shows a secret again. Then tell GitHub the address, before the DNS record exists, so that nobody else can take it:
+
+```sh
+gh api -X PUT repos/$repo/pages -f cname=apt.fakt-utils.com
+```
+
+Add the DNS record `apt` as a CNAME to `duclevn.github.io`, in Cloudflare as **DNS only** so that GitHub can get the certificate. Then publish:
+
+```sh
+gh workflow run apt.yml --repo $repo
+# Once GitHub has the certificate, which can take up to a day
+gh api -X PUT repos/$repo/pages -F https_enforced=true
+```
 
 ## Notices and assets
 

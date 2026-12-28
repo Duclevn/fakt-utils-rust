@@ -1,0 +1,91 @@
+# Puts the newest Debian packages of the published releases into the APT repository, https://apt.fakt-utils.com.
+# Without the signing key, or with the package of a trial run of release.yml, it is a trial: everything but the
+# publishing, with a key made for the run.
+name: APT repository
+
+on:
+  release:
+    types: [published, unpublished, deleted]
+  workflow_dispatch:
+    inputs:
+      trial:
+        description: Try the package of this run of release.yml (its id), publish nothing
+
+permissions:
+  actions: read
+  contents: read
+  attestations: read
+  pages: write
+  id-token: write
+
+concurrency: apt
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: github-pages
+    defaults:
+      run:
+        shell: bash
+    env:
+      # GitHub Pages holds 1 GB. Older versions stay on the releases page.
+      KEEP: 3
+      TRIAL: ${{ inputs.trial }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Take the packages, only as release.yml built them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir debs && cd debs
+          if [[ -n $TRIAL ]]; then
+            gh run download "$TRIAL" --name downloads-linux-x64
+            exit
+          fi
+          tags=$(gh release list --exclude-drafts --limit "$KEEP" --json tagName --jq '.[].tagName')
+          for tag in $tags; do gh release download "$tag" --pattern '*.deb' --pattern '*.deb.sha256'; done
+          sha256sum --check --strict *.sha256
+          for deb in *.deb; do
+            gh attestation verify "$deb" --repo "$GH_REPO" --signer-workflow "$GH_REPO/.github/workflows/release.yml"
+          done
+      - name: Take the signing key
+        id: key
+        env:
+          APT_SIGNING_KEY: ${{ !inputs.trial && secrets.APT_SIGNING_KEY || '' }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          mkdir -m 700 "$GNUPGHOME"
+          if [[ -n $APT_SIGNING_KEY ]]; then
+            gpg --batch --import <<< "$APT_SIGNING_KEY"
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          else
+            gpg --batch --passphrase '' --quick-generate-key 'Trial' ed25519 sign never
+            echo '::warning::This is a trial, or there is no APT_SIGNING_KEY: nothing is published.'
+          fi
+      - run: node packaging/build-apt.mjs debs
+      - name: Install from it with apt
+        run: |
+          newest=$(sed -n 's/^Version: //p' packaging/out/apt/dists/preview/main/binary-amd64/Packages | sort -V | tail -n 1)
+          for image in debian:12 ubuntu:22.04 ubuntu:latest; do
+            echo "::group::$image"
+            docker run --rm -e NEWEST="$newest" -v "$PWD/packaging/out/apt:/site:ro" "$image" bash -euc '
+              sed "s|^URIs: .*|URIs: copy:/site|" /site/fakt-utils.sources > /etc/apt/sources.list.d/fakt-utils.sources
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends fakt-utils
+              apt-cache policy fakt-utils
+              test "$(dpkg-query -W -f "\${Version}" fakt-utils)" = "$NEWEST"
+              if ldd /usr/bin/fakt-utils-editor | grep "not found"; then exit 1; fi
+            '
+            echo '::endgroup::'
+          done
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.key.outputs.publish
+        with:
+          path: packaging/out/apt
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        if: steps.key.outputs.publish

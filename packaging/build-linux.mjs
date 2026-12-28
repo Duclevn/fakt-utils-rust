@@ -5,6 +5,8 @@ import { here, notices, out, root } from './notices.mjs';
 
 if (process.platform !== 'linux') throw Error('Build on Linux');
 const app = 'fakt-utils-editor';
+/** What `apt install` is told. Up to R2.5.1-Alpha2 the package had the name of the program. */
+const debName = 'fakt-utils';
 const workspace = resolve(process.argv[2] ?? root);
 const release = join(workspace, 'target/release');
 const binary = join(release, app);
@@ -24,7 +26,7 @@ const base = 'Rust-fakt-utils-R' + version + '-linux-' + (arch === 'amd64' ? 'x6
 const deb = join(out, base + '.deb');
 const tar = join(out, base + '.tar.gz');
 const assets = join(here, 'assets');
-const docs = 'share/doc/' + app;
+const docs = 'share/doc/' + debName;
 const files = [
     [binary, 'bin/' + app, 0o755],
     [join(here, app + '.desktop'), 'share/applications/' + app + '.desktop'],
@@ -42,7 +44,7 @@ const glibc = [...elf.toString('latin1').matchAll(/GLIBC_2\.(\d+)/g)].reduce((mo
 if (!glibc) throw Error('Cannot tell which glibc the executable needs');
 
 const control = [
-    'Package: ' + app,
+    'Package: ' + debName,
     'Version: ' + debVersion,
     'Architecture: ' + arch,
     'Section: office',
@@ -50,6 +52,9 @@ const control = [
     'Maintainer: Fakt-utils',
     'Depends: libc6 (>= 2.' + glibc + '), libgcc-s1, libdbus-1-3, libfontconfig1, libxkbcommon0, libwayland-client0, libx11-6, libx11-xcb1, libxcb1, libxkbcommon-x11-0, libxcursor1, libxi6',
     'Recommends: xdg-desktop-portal | zenity',
+    // Takes the place of the package under its former name.
+    'Conflicts: ' + app,
+    'Replaces: ' + app,
     'Description: Fakt-utils electronic invoice editor',
     ' Open, check and edit electronic invoices locally.',
 ].join('\n') + '\n';

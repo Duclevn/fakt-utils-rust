@@ -196,12 +196,7 @@ pub fn run(registry: &Path, tree: &Path, crate_dir: &Path) -> Res<()> {
     out += "];\n";
     fs::create_dir_all(crate_dir.join("src")).map_err(|e| e.to_string())?;
     fs::write(crate_dir.join("src/generated.rs"), out).map_err(|e| e.to_string())?;
-    eprintln!(
-        "{} rule sets; {} files, {raw_total} bytes, packed into {} frames of {packed_total} bytes",
-        all.len(),
-        index.len(),
-        frames.len()
-    );
+    eprintln!("{} rule sets; {} files, {raw_total} bytes, packed into {} frames of {packed_total} bytes", all.len(), index.len(), frames.len());
     Ok(())
 }
 
@@ -360,17 +355,13 @@ impl SchemaTree {
                 if !matches!(kind, "import" | "include" | "redefine") {
                     continue;
                 }
-                let local = c
-                    .attribute("schemaLocation")
-                    .filter(|l| !l.contains("://"))
-                    .map(|l| normalize(&dir.join(l)))
-                    .filter(|l| self.root.join(l).is_file());
+                let local =
+                    c.attribute("schemaLocation").filter(|l| !l.contains("://")).map(|l| normalize(&dir.join(l))).filter(|l| self.root.join(l).is_file());
                 if let Some(l) = local {
                     todo.push(l);
                 } else if kind == "import" {
                     let ns = c.attribute("namespace").unwrap_or_default();
-                    let shared: Vec<&String> =
-                        self.by_namespace.get(ns).into_iter().flatten().filter(|f| f.starts_with("schemas/")).collect();
+                    let shared: Vec<&String> = self.by_namespace.get(ns).into_iter().flatten().filter(|f| f.starts_with("schemas/")).collect();
                     match shared.as_slice() {
                         [one] => todo.push((*one).clone()),
                         _ => return Err(format!("{p}: cannot resolve the import of namespace {ns}")),

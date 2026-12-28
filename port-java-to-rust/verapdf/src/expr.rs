@@ -443,11 +443,8 @@ pub fn profile(flavour: &str) -> Result<(HashMap<&'static str, Type>, Vec<&'stat
             rules.entry(object).or_default().push(Rc::new(rule));
         }
     }
-    let model: HashMap<&str, [&'static str; 4]> = include_str!("../data/model.tsv")
-        .lines()
-        .filter_map(|l| <[&str; 4]>::try_from(l.split('\t').collect::<Vec<_>>()).ok())
-        .map(|f| (f[0], f))
-        .collect();
+    let model: HashMap<&str, [&'static str; 4]> =
+        include_str!("../data/model.tsv").lines().filter_map(|l| <[&str; 4]>::try_from(l.split('\t').collect::<Vec<_>>()).ok()).map(|f| (f[0], f)).collect();
     let mut types = HashMap::new();
     for (name, [_, _, _, links]) in &model {
         let mut t = Type { links: links.split(',').filter(|l| !l.is_empty()).collect(), ..Type::default() };

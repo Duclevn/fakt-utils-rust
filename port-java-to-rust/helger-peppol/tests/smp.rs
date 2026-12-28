@@ -71,7 +71,13 @@ fn answers_from_the_tcp_query_without_sending_udp() {
 
 #[test]
 fn repeats_the_query_with_udp_only_after_a_technical_failure_over_tcp() {
-    let fake = dns(|_, mode| if mode == NetworkMode::Tcp { LookupResult::failure(LookupStatus::TryAgain, "connection refused") } else { smp_answer("https://smp.example.org/fallback") });
+    let fake = dns(|_, mode| {
+        if mode == NetworkMode::Tcp {
+            LookupResult::failure(LookupStatus::TryAgain, "connection refused")
+        } else {
+            smp_answer("https://smp.example.org/fallback")
+        }
+    });
     assert_eq!(Ok("https://smp.example.org/fallback".to_string()), naptr::smp_uri_of_participant(&participant(), ZONE, &fake));
     assert_eq!(vec![NetworkMode::Tcp, NetworkMode::UdpTcp], *fake.modes.lock().unwrap());
 }
@@ -110,15 +116,30 @@ fn an_answer_without_the_smp_service_is_not_a_matching_smp() {
 fn builds_the_same_dns_name_as_the_library_provider() {
     // From PeppolNaptrURLProvider.MUTABLE_INSTANCE.getDNSNameOfParticipant (tools/java-oracle).
     for (id, edelivery, production) in [
-        ("0088:9999999999994", "mq5zr6anbmgtx7vp664kpp3zjtadzq5xb7se6ung5l7wu25bpd7q.iso6523-actorid-upis.edelivery.tech.ec.europa.eu", "mq5zr6anbmgtx7vp664kpp3zjtadzq5xb7se6ung5l7wu25bpd7q.iso6523-actorid-upis.participant.sml.prod.tech.peppol.org"),
-        ("0208:0105477107", "ab52njljh27xkuwz2gh2mzpzgidtpk75lubsr3ye2m2eexhirqha.iso6523-actorid-upis.edelivery.tech.ec.europa.eu", "ab52njljh27xkuwz2gh2mzpzgidtpk75lubsr3ye2m2eexhirqha.iso6523-actorid-upis.participant.sml.prod.tech.peppol.org"),
-        ("9925:BE0123456789", "g2hzdkpdsjhfzl5a7rsk4yvdff2epjdsrpg3wdhegteyeem2dmaq.iso6523-actorid-upis.edelivery.tech.ec.europa.eu", "g2hzdkpdsjhfzl5a7rsk4yvdff2epjdsrpg3wdhegteyeem2dmaq.iso6523-actorid-upis.participant.sml.prod.tech.peppol.org"),
+        (
+            "0088:9999999999994",
+            "mq5zr6anbmgtx7vp664kpp3zjtadzq5xb7se6ung5l7wu25bpd7q.iso6523-actorid-upis.edelivery.tech.ec.europa.eu",
+            "mq5zr6anbmgtx7vp664kpp3zjtadzq5xb7se6ung5l7wu25bpd7q.iso6523-actorid-upis.participant.sml.prod.tech.peppol.org",
+        ),
+        (
+            "0208:0105477107",
+            "ab52njljh27xkuwz2gh2mzpzgidtpk75lubsr3ye2m2eexhirqha.iso6523-actorid-upis.edelivery.tech.ec.europa.eu",
+            "ab52njljh27xkuwz2gh2mzpzgidtpk75lubsr3ye2m2eexhirqha.iso6523-actorid-upis.participant.sml.prod.tech.peppol.org",
+        ),
+        (
+            "9925:BE0123456789",
+            "g2hzdkpdsjhfzl5a7rsk4yvdff2epjdsrpg3wdhegteyeem2dmaq.iso6523-actorid-upis.edelivery.tech.ec.europa.eu",
+            "g2hzdkpdsjhfzl5a7rsk4yvdff2epjdsrpg3wdhegteyeem2dmaq.iso6523-actorid-upis.participant.sml.prod.tech.peppol.org",
+        ),
     ] {
         let p = id::create_participant_with_default_scheme(id).unwrap();
         assert_eq!(edelivery, naptr::dns_name_of_participant(&p, ZONE));
         assert_eq!(production, naptr::dns_name_of_participant(&p, naptr::ZONE_PRODUCTION));
     }
-    assert_eq!("iso6523-actorid-upis%3A%3A9925%3Abe0123456789", client::uri_percent_encoded(&id::create_participant_with_default_scheme("9925:BE0123456789").unwrap()));
+    assert_eq!(
+        "iso6523-actorid-upis%3A%3A9925%3Abe0123456789",
+        client::uri_percent_encoded(&id::create_participant_with_default_scheme("9925:BE0123456789").unwrap())
+    );
 }
 
 #[test]
@@ -127,9 +148,30 @@ fn applies_naptr_regular_expressions_and_order() {
     assert_eq!(Some("http://ABC.example".into()), naptr::applied_regex("!^(.*)\\.zone$!http://$1.example!i", "ABC.ZONE"));
     assert_eq!(None, naptr::applied_regex("!^.*$", "x"));
     let records = vec![
-        NaptrRecord { order: 20, preference: 1, flags: "U".into(), service: "meta:smp".into(), regexp: "!^.*$!https://second!".into(), replacement: String::new() },
-        NaptrRecord { order: 10, preference: 5, flags: "u".into(), service: "Meta:SMP".into(), regexp: "!^.*$!https://first!".into(), replacement: String::new() },
-        NaptrRecord { order: 10, preference: 9, flags: "U".into(), service: "Meta:SMP".into(), regexp: "!^.*$!https://third!".into(), replacement: String::new() },
+        NaptrRecord {
+            order: 20,
+            preference: 1,
+            flags: "U".into(),
+            service: "meta:smp".into(),
+            regexp: "!^.*$!https://second!".into(),
+            replacement: String::new(),
+        },
+        NaptrRecord {
+            order: 10,
+            preference: 5,
+            flags: "u".into(),
+            service: "Meta:SMP".into(),
+            regexp: "!^.*$!https://first!".into(),
+            replacement: String::new(),
+        },
+        NaptrRecord {
+            order: 10,
+            preference: 9,
+            flags: "U".into(),
+            service: "Meta:SMP".into(),
+            regexp: "!^.*$!https://third!".into(),
+            replacement: String::new(),
+        },
     ];
     assert_eq!(Some("https://first".into()), naptr::resolve_u_naptr("x", &records, "Meta:SMP"));
 }
@@ -279,8 +321,13 @@ fn checks_signing_certificates_as_the_library_does() {
     }
     // The OCSP request goes as a GET, exactly as the JDK sends it.
     let requests = files.requests.lock().unwrap();
-    assert!(requests.contains(&"http://127.0.0.1:18765/ocsp-revoked/MEMwQTA%2FMD0wOzAJBgUrDgMCGgUABBTYobxoTlbUkn2hvlPivw%2F4cX5QEAQUYLIWkrqlti%2FxK4vb5IXCvLL3oZgCAhAE".to_string())
-        || requests.iter().any(|r| r.starts_with("http://127.0.0.1:18765/ocsp-revoked/MEMw")), "{requests:?}");
+    assert!(
+        requests.contains(
+            &"http://127.0.0.1:18765/ocsp-revoked/MEMwQTA%2FMD0wOzAJBgUrDgMCGgUABBTYobxoTlbUkn2hvlPivw%2F4cX5QEAQUYLIWkrqlti%2FxK4vb5IXCvLL3oZgCAhAE"
+                .to_string()
+        ) || requests.iter().any(|r| r.starts_with("http://127.0.0.1:18765/ocsp-revoked/MEMw")),
+        "{requests:?}"
+    );
     assert_eq!(1, requests.iter().filter(|r| r.ends_with("ca.crl")).count(), "the CRL is downloaded once and cached");
     // Without a reachable CRL or OCSP responder, the status is unknown.
     struct Offline;
@@ -359,7 +406,11 @@ const SERVICE_GROUP: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </ServiceGroup>"#;
 
 fn invoice_type() -> Identifier {
-    id::create_document_type("busdox-docid-qns", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1").unwrap()
+    id::create_document_type(
+        "busdox-docid-qns",
+        "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1",
+    )
+    .unwrap()
 }
 
 fn smp_participant() -> Identifier {
@@ -386,18 +437,27 @@ fn reads_the_service_group_and_its_document_types() {
 
     // A second "#" is not allowed in a URI, and Java's schema check says so.
     let fake = FakeSmp {
-        answers: HashMap::from([(format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"), (200, SERVICE_GROUP.replace("%23%23urn:", "##urn:").into_bytes()))]),
+        answers: HashMap::from([(
+            format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"),
+            (200, SERVICE_GROUP.replace("%23%23urn:", "##urn:").into_bytes()),
+        )]),
         requests: Mutex::new(Vec::new()),
     };
     assert!(SmpClient::new(host, &fake, &trust, &no_files).service_group_or_null(&smp_participant()).is_err());
     // A schema-invalid answer is a malformed document.
     let bad = FakeSmp {
-        answers: HashMap::from([(format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"), (200, SERVICE_GROUP.replace("ServiceMetadataReferenceCollection", "References").into_bytes()))]),
+        answers: HashMap::from([(
+            format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"),
+            (200, SERVICE_GROUP.replace("ServiceMetadataReferenceCollection", "References").into_bytes()),
+        )]),
         requests: Mutex::new(Vec::new()),
     };
     let smp = SmpClient::new(host, &bad, &trust, &no_files);
     assert_eq!(Err(SmpError::Message("Malformed XML document returned from SMP server".into())), smp.service_group_or_null(&smp_participant()));
-    let failing = FakeSmp { answers: HashMap::from([(format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"), (500, Vec::new()))]), requests: Mutex::new(Vec::new()) };
+    let failing = FakeSmp {
+        answers: HashMap::from([(format!("{host}iso6523-actorid-upis%3A%3A0088%3A5790000000001"), (500, Vec::new()))]),
+        requests: Mutex::new(Vec::new()),
+    };
     let smp = SmpClient::new(host, &failing, &trust, &no_files);
     assert_eq!(Err(SmpError::Message("Error thrown with HTTP status code 500".into())), smp.service_group_or_null(&smp_participant()));
     let unreachable = SmpClient::new("http://unreachable.example.test", &failing, &trust, &no_files);
@@ -453,7 +513,11 @@ fn compares_the_returned_identifiers() {
     let no_files = Files { requests: Mutex::new(Vec::new()) };
     pkix::clear_crl_cache();
     let host = "https://smp.example.test/";
-    let other_type = id::create_document_type("busdox-docid-qns", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.2").unwrap();
+    let other_type = id::create_document_type(
+        "busdox-docid-qns",
+        "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.2",
+    )
+    .unwrap();
     let url = format!("{host}{}/services/{}", client::uri_percent_encoded(&smp_participant()), client::uri_percent_encoded(&other_type));
     let fake = FakeSmp { answers: HashMap::from([(url, (200, fixture("metadata-inclusive.xml")))]), requests: Mutex::new(Vec::new()) };
     let trust = vec![fixture("ca.der")];

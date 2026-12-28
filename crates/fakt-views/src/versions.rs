@@ -36,16 +36,8 @@ impl Versions {
         let default = index(&rules.default_version)?;
         // Registration order is authoritative even for non-numeric version names.
         let (relative, caption, suffix) = match selected.cmp(&default) {
-            std::cmp::Ordering::Greater => (
-                RelativeVersion::Older,
-                "rule.set.older",
-                text(lang, "older"),
-            ),
-            std::cmp::Ordering::Less => (
-                RelativeVersion::Newer,
-                "rule.set.newer",
-                text(lang, "newer"),
-            ),
+            std::cmp::Ordering::Greater => (RelativeVersion::Older, "rule.set.older", text(lang, "older")),
+            std::cmp::Ordering::Less => (RelativeVersion::Newer, "rule.set.newer", text(lang, "newer")),
             std::cmp::Ordering::Equal => (RelativeVersion::Default, "rule.set", ""),
         };
         Some(Self {

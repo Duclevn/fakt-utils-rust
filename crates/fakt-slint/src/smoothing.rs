@@ -4,7 +4,8 @@
 pub fn follow_system() {
     use i_slint_renderer_software::{TextSmoothing, set_text_smoothing};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FE_FONTSMOOTHINGCLEARTYPE, FE_FONTSMOOTHINGORIENTATIONBGR, SPI_GETFONTSMOOTHING, SPI_GETFONTSMOOTHINGORIENTATION, SPI_GETFONTSMOOTHINGTYPE, SystemParametersInfoW,
+        FE_FONTSMOOTHINGCLEARTYPE, FE_FONTSMOOTHINGORIENTATIONBGR, SPI_GETFONTSMOOTHING, SPI_GETFONTSMOOTHINGORIENTATION, SPI_GETFONTSMOOTHINGTYPE,
+        SystemParametersInfoW,
     };
     let read = |what| {
         let mut value = 0u32;

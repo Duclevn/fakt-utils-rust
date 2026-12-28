@@ -41,7 +41,9 @@ fn paths_and_predicates() {
 fn numbers_and_decimals() {
     assert_eq!(eval_str("sum(//cac:InvoiceLine/xs:decimal(cbc:LineExtensionAmount))"), "30.3");
     assert_eq!(
-        eval_str("xs:decimal(//cac:LegalMonetaryTotal/cbc:LineExtensionAmount) = round(sum(//cac:InvoiceLine/xs:decimal(cbc:LineExtensionAmount)) * 10 * 10) div 100"),
+        eval_str(
+            "xs:decimal(//cac:LegalMonetaryTotal/cbc:LineExtensionAmount) = round(sum(//cac:InvoiceLine/xs:decimal(cbc:LineExtensionAmount)) * 10 * 10) div 100"
+        ),
         "true"
     );
     assert_eq!(eval_str("round(2.5)"), "3");
@@ -126,7 +128,8 @@ fn reverse_axes_give_document_order() {
 #[test]
 fn negative_zero_equals_zero() {
     let doc = roxmltree::Document::parse("<r><a>-0.00</a><b>0.00</b></r>").unwrap();
-    for expression in ["/r/a = 0", "/r/a = 0.0", "/r/a >= 0", "not(/r/a < 0)", "/r/b = -0e0", "/r/b = round(sum((0.1e0, 0.2e0, -0.3e0, -0.1e-1)) * 10) div 100"] {
+    for expression in ["/r/a = 0", "/r/a = 0.0", "/r/a >= 0", "not(/r/a < 0)", "/r/b = -0e0", "/r/b = round(sum((0.1e0, 0.2e0, -0.3e0, -0.1e-1)) * 10) div 100"]
+    {
         let answer = evaluate(&doc, expression, &Namespaces::new()).unwrap();
         assert!(ebv(&answer).unwrap(), "{expression}");
     }

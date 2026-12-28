@@ -1,13 +1,13 @@
 //! Colour spaces, the patterns among them, shadings, functions and ICC profiles.
 
 use crate::content::{Pattern, State};
-use crate::xobject::Form;
 use crate::cos::{Dict, Lexer, Obj, Stream, Tok, same};
 use crate::ctx::{Ctx, key_text, object_id};
 use crate::engine::{Node, NodeRef, Nodes, one};
 use crate::expr::Val;
 use crate::model::{Plain, cos, name_node};
 use crate::resources::{Handler, Resources};
+use crate::xobject::Form;
 use md5::{Digest, Md5};
 use std::rc::Rc;
 
@@ -97,11 +97,7 @@ fn array_space(base: &Obj, r: Option<&Rc<Resources>>, was_default: bool, cx: &Rc
         "Lab" => Kind::Lab,
         "ICCBased" => {
             let stream = base.at(1);
-            if stream.is_stream() {
-                Kind::Icc(profile_components(&stream, cx), Some(stream))
-            } else {
-                Kind::Icc(-1, None)
-            }
+            if stream.is_stream() { Kind::Icc(profile_components(&stream, cx), Some(stream)) } else { Kind::Icc(-1, None) }
         }
         "Separation" => Kind::Separation,
         "DeviceN" => Kind::DeviceN,

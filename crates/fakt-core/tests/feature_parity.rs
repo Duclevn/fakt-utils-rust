@@ -16,34 +16,15 @@ fn sample(credit: bool) -> Vec<u8> {
     let date = Date::new(2026, 12, 8);
     let country = Country::Germany;
     let format = Format::PeppolBis;
-    TestInvoice::new(
-        country,
-        format,
-        processes(country, format, credit)[0],
-        credit,
-        "TEST-1",
-        date,
-        "TEST-0",
-        date,
-        country.sample_lines(),
-        vec![],
-    )
-    .unwrap()
-    .to_ubl()
+    TestInvoice::new(country, format, processes(country, format, credit)[0], credit, "TEST-1", date, "TEST-0", date, country.sample_lines(), vec![])
+        .unwrap()
+        .to_ubl()
 }
 
 fn mutants(base: &[u8], mut emit: impl FnMut(&str, Vec<u8>)) {
     let doc = Document::load_mem(base).unwrap();
-    let fs = name_tree_node(&doc, embedded_files_root(&doc).unwrap()).0[0]
-        .1
-        .as_reference()
-        .unwrap();
-    for (name, key) in [
-        ("no-af", "AF"),
-        ("no-names", "Names"),
-        ("no-xmp", "Metadata"),
-        ("no-colour", "OutputIntents"),
-    ] {
+    let fs = name_tree_node(&doc, embedded_files_root(&doc).unwrap()).0[0].1.as_reference().unwrap();
+    for (name, key) in [("no-af", "AF"), ("no-names", "Names"), ("no-xmp", "Metadata"), ("no-colour", "OutputIntents")] {
         let mut d = doc.clone();
         assert!(d.catalog_mut().unwrap().remove(key.as_bytes()).is_some());
         emit(name, save(d));
@@ -96,22 +77,13 @@ fn mutants(base: &[u8], mut emit: impl FnMut(&str, Vec<u8>)) {
     }
     for (name, unicode) in [("map-partial", "0041"), ("map-null", "0000")] {
         let mut d = doc.clone();
-        let ids: Vec<_> = d
-            .objects
-            .values()
-            .filter_map(|o| o.as_dict().ok()?.get(b"ToUnicode").ok()?.as_reference().ok())
-            .collect();
+        let ids: Vec<_> = d.objects.values().filter_map(|o| o.as_dict().ok()?.get(b"ToUnicode").ok()?.as_reference().ok()).collect();
         for id in ids {
             let stream = d.get_object_mut(id).unwrap().as_stream_mut().unwrap();
             let x = String::from_utf8(stream.get_plain_content().unwrap()).unwrap();
             let start = x.find("endcodespacerange").unwrap() + "endcodespacerange".len();
             let end = x.find("endcmap").unwrap();
-            let text = format!(
-                "{}\n1 beginbfchar\n<0003> <{}>\nendbfchar\n{}",
-                &x[..start],
-                unicode,
-                &x[end..]
-            );
+            let text = format!("{}\n1 beginbfchar\n<0003> <{}>\nendbfchar\n{}", &x[..start], unicode, &x[end..]);
             stream.set_plain_content(text.into_bytes());
         }
         emit(name, save(d));
@@ -121,11 +93,7 @@ fn mutants(base: &[u8], mut emit: impl FnMut(&str, Vec<u8>)) {
         let mut changed = false;
         for o in d.objects.values_mut() {
             if let Ok(s) = o.as_stream_mut() {
-                if s.dict
-                    .get(b"Type")
-                    .and_then(|t| t.as_name())
-                    .is_ok_and(|n| n == b"EmbeddedFile")
-                {
+                if s.dict.get(b"Type").and_then(|t| t.as_name()).is_ok_and(|n| n == b"EmbeddedFile") {
                     s.set_plain_content(bytes.to_vec());
                     changed = true;
                 }
@@ -156,9 +124,7 @@ fn save(mut d: Document) -> Vec<u8> {
 fn export_pdf() {
     let dir = work().join("pdf");
     fs::write(work().join("xr.xml"), sample(false)).unwrap();
-    mutants(&fs::read(dir.join("good.pdf")).unwrap(), |name, b| {
-        fs::write(dir.join(format!("{name}.pdf")), b).unwrap()
-    });
+    mutants(&fs::read(dir.join("good.pdf")).unwrap(), |name, b| fs::write(dir.join(format!("{name}.pdf")), b).unwrap());
 }
 
 fn findings(path: &Path) -> String {
@@ -169,11 +135,7 @@ fn findings(path: &Path) -> String {
         .filter(|i| i.layer.name() == "KALTBLUT" || i.severity != Severity::Info)
         .map(|i| format!("{}:{}:{}", i.layer.name(), format!("{:?}", i.severity).to_uppercase(), i.code))
         .collect();
-    format!(
-        "{}\t{}",
-        !r.has_blocking_errors(),
-        codes.into_iter().collect::<Vec<_>>().join(",")
-    )
+    format!("{}\t{}", !r.has_blocking_errors(), codes.into_iter().collect::<Vec<_>>().join(","))
 }
 
 #[test]
@@ -197,9 +159,7 @@ fn compare_pdf() {
 fn metadata(path: &Path) -> String {
     use helger_kaltblut::pdf::*;
     let d = Document::load(path).unwrap();
-    let xmp = dict_get(&d, d.catalog().unwrap(), b"Metadata")
-        .and_then(|o| as_stream(&d, o))
-        .unwrap();
+    let xmp = dict_get(&d, d.catalog().unwrap(), b"Metadata").and_then(|o| as_stream(&d, o)).unwrap();
     let mut info = String::from_utf8(decoded(xmp).unwrap()).unwrap();
     let dict = as_dict(&d, d.trailer.get(b"Info").unwrap()).unwrap();
     let mut fields = vec![];
@@ -214,11 +174,7 @@ fn metadata(path: &Path) -> String {
     if let Some(tree) = embedded_files_root(&d) {
         for (name, o) in name_tree_node(&d, tree).0 {
             let spec = as_dict(&d, o).unwrap();
-            info.push_str(&format!(
-                "{name}:{:?}:{:?}",
-                file_spec_filename(&d, spec),
-                get_name_as_string(&d, spec, b"AFRelationship")
-            ));
+            info.push_str(&format!("{name}:{:?}:{:?}", file_spec_filename(&d, spec), get_name_as_string(&d, spec, b"AFRelationship")));
         }
     }
     for pat in [
@@ -259,22 +215,11 @@ fn cross_write() {
                 "ubl.pdf" => convert_to_facturx(&xr)?,
                 "anon.pdf" => anonymize_to_facturx(BASE)?.bytes,
                 "unsigned.pdf" => {
-                    return save_unsigned_facturx_copy(
-                        &dir.join("pdf/s01_signature.pdf"),
-                        &edit,
-                        &target,
-                        SaveOptions::STRICT,
-                    )
-                    .map(drop);
+                    return save_unsigned_facturx_copy(&dir.join("pdf/s01_signature.pdf"), &edit, &target, SaveOptions::STRICT).map(drop);
                 }
                 _ => {
                     fs::copy(&source, &target)?;
-                    return overwrite_pdf(
-                        &target,
-                        if file == "invalid.pdf" { b"<bad/>" } else { &edit },
-                        SaveOptions::STRICT,
-                    )
-                    .map(drop);
+                    return overwrite_pdf(&target, if file == "invalid.pdf" { b"<bad/>" } else { &edit }, SaveOptions::STRICT).map(drop);
                 }
             };
             fs::write(&target, bytes)?;
@@ -345,11 +290,7 @@ fn export_business() {
                     vec![],
                 )
                 .unwrap();
-                fs::write(
-                    dir.join(format!("sample-{country:?}-{format:?}-{credit}.xml")),
-                    invoice.to_ubl(),
-                )
-                .unwrap();
+                fs::write(dir.join(format!("sample-{country:?}-{format:?}-{credit}.xml")), invoice.to_ubl()).unwrap();
             }
         }
     }
@@ -364,10 +305,7 @@ fn values(xml: &[u8]) -> Vec<String> {
         match n {
             n if n.is_element() => {
                 out.push(format!("{}:{:?}", n.ancestors().count(), n.tag_name()));
-                let mut attrs: Vec<_> = n
-                    .attributes()
-                    .map(|a| format!("@{:?}:{}={:?}", a.namespace(), a.name(), a.value()))
-                    .collect();
+                let mut attrs: Vec<_> = n.attributes().map(|a| format!("@{:?}:{}={:?}", a.namespace(), a.name(), a.value())).collect();
                 attrs.sort();
                 out.extend(attrs);
             }
@@ -421,9 +359,7 @@ fn compare_conversion() {
             }
             let a = values(&xml);
             let b = values(&expected);
-            let added = lost
-                .strip_prefix(&java_loss)
-                .filter(|s| s.is_empty() || java_loss.is_empty() || s.starts_with('\n'));
+            let added = lost.strip_prefix(&java_loss).filter(|s| s.is_empty() || java_loss.is_empty() || s.starts_with('\n'));
             if let Some(s) = added.filter(|s| !s.is_empty()) {
                 extra.push(format!("{id}\t{}", s.trim_start().replace('\n', "|")));
             }
@@ -443,19 +379,9 @@ fn compare_conversion() {
         }
     }
     fs::write(work().join("extra.tsv"), extra.join("\n")).unwrap();
-    assert_eq!(
-        extra.join("\n"),
-        include_str!("../../../tools/feature-parity/extra.tsv")
-            .trim_end()
-            .replace("\r\n", "\n")
-    );
+    assert_eq!(extra.join("\n"), include_str!("../../../tools/feature-parity/extra.tsv").trim_end().replace("\r\n", "\n"));
     fs::write(work().join("differences.txt"), diffs.join("\n")).unwrap();
-    assert!(
-        diffs.is_empty(),
-        "{} differences {:?}",
-        diffs.len(),
-        &diffs[..diffs.len().min(8)]
-    );
+    assert!(diffs.is_empty(), "{} differences {:?}", diffs.len(), &diffs[..diffs.len().min(8)]);
 }
 
 #[test]
@@ -463,27 +389,13 @@ fn conversion_preserves_java_precision_and_warns_about_unmapped_qualifiers() {
     use fakt_core::convert::*;
     let full = include_str!("data/complete-ubl-invoice.xml").replace("\r\n", "\n");
     let precise = full.replace("501.01", "99999999999999999999.12345678901234567890");
-    let convert = |text: &str| {
-        convert_ubl_to_cii_content(Path::new("invoice.xml"), text.as_bytes())
-            .unwrap()
-            .xml
-    };
+    let convert = |text: &str| convert_ubl_to_cii_content(Path::new("invoice.xml"), text.as_bytes()).unwrap().xml;
     let cii = convert(&precise);
-    assert_eq!(
-        values(&cii),
-        values(include_bytes!("../../../tools/feature-parity/precise-cii.xml"))
-    );
+    assert_eq!(values(&cii), values(include_bytes!("../../../tools/feature-parity/precise-cii.xml")));
     let ubl = convert_cii_to_ubl_content(Path::new("invoice.xml"), &cii).unwrap().xml;
-    assert_eq!(
-        values(&ubl),
-        values(include_bytes!("../../../tools/feature-parity/precise-ubl.xml"))
-    );
+    assert_eq!(values(&ubl), values(include_bytes!("../../../tools/feature-parity/precise-ubl.xml")));
     for (from, to, missing) in [
-        (
-            "schemeID=\"0060\"",
-            "schemeID=\"0060\" schemeAgencyID=\"AGENCY998\"",
-            "AGENCY998",
-        ),
+        ("schemeID=\"0060\"", "schemeID=\"0060\" schemeAgencyID=\"AGENCY998\"", "AGENCY998"),
         ("currencyID=\"EUR\">11.11", "currencyID=\"USD\">11.11", "USD"),
         (">VAT<", ">OTHER_TAX<", "OTHER_TAX"),
     ] {
@@ -517,11 +429,7 @@ fn compare_redaction() {
         let (file, _) = row.split_once('\t').unwrap();
         let path = work().join("redact").join(file);
         let result = fakt_core::anonymize::anonymize_xml(&fs::read(&path).unwrap());
-        let java = if row.ends_with("refused") {
-            None
-        } else {
-            Some(fs::read_to_string(path.with_extension("xml.java")).unwrap())
-        };
+        let java = if row.ends_with("refused") { None } else { Some(fs::read_to_string(path.with_extension("xml.java")).unwrap()) };
         let is_told = result.as_ref().is_ok_and(|x| !x.review.is_empty());
         let rust = result.ok().map(|x| String::from_utf8(x.bytes).unwrap());
         if let Some(s) = &rust {
@@ -555,10 +463,7 @@ fn compare_redaction() {
             "same"
         } else if rust.is_none() {
             "refused"
-        } else if java
-            .as_ref()
-            .is_some_and(|s| values(s.as_bytes()) == values(rust.as_ref().unwrap().as_bytes()))
-        {
+        } else if java.as_ref().is_some_and(|s| values(s.as_bytes()) == values(rust.as_ref().unwrap().as_bytes())) {
             "same values"
         } else {
             "changed"
@@ -568,12 +473,7 @@ fn compare_redaction() {
     }
     fs::write(work().join("redaction.tsv"), report.join("\n")).unwrap();
     assert!(leaks.is_empty(), "{leaks:?}");
-    assert_eq!(
-        report.join("\n"),
-        include_str!("../../../tools/feature-parity/redaction.tsv")
-            .trim_end()
-            .replace("\r\n", "\n")
-    );
+    assert_eq!(report.join("\n"), include_str!("../../../tools/feature-parity/redaction.tsv").trim_end().replace("\r\n", "\n"));
 }
 
 #[test]
@@ -610,10 +510,7 @@ fn java_pdf_regressions() {
     let check = |name: &str, bytes: &[u8]| {
         let path = dir.join(format!("{name}.pdf"));
         fs::write(&path, bytes).unwrap();
-        let expected = golden
-            .lines()
-            .find_map(|line| line.strip_prefix(&format!("{name}.pdf\t")))
-            .unwrap();
+        let expected = golden.lines().find_map(|line| line.strip_prefix(&format!("{name}.pdf\t"))).unwrap();
         assert_eq!(findings(&path), expected, "{name}");
         if matches!(name, "encrypted" | "ToUnicode") {
             assert!(overwrite_pdf(&path, BASE, SaveOptions::STRICT).is_err());

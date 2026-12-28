@@ -134,10 +134,9 @@ fn parse_invoice_note(raw: Option<String>) -> Option<Obj> {
 }
 
 const DUTY_TAX_FEE_TYPE_CODES: &[&str] = &[
-    "AAA", "AAB", "AAC", "AAD", "AAE", "AAF", "AAG", "AAH", "AAI", "AAJ", "AAK", "AAL", "AAM", "AAO", "AAP", "ADD", "BOL",
-    "CAP", "CAR", "COC", "CST", "CUD", "CVD", "ENV", "EXC", "EXP", "FET", "FRE", "GCN", "GST", "ILL", "IMP", "IND", "LAC",
-    "LCN", "LDP", "LOC", "LST", "MCA", "MCD", "OTH", "PDB", "PDC", "PRF", "SCN", "SSS", "STT", "SUP", "SUR", "SWT", "TAC",
-    "TOT", "TOX", "TTA", "VAD", "VAT",
+    "AAA", "AAB", "AAC", "AAD", "AAE", "AAF", "AAG", "AAH", "AAI", "AAJ", "AAK", "AAL", "AAM", "AAO", "AAP", "ADD", "BOL", "CAP", "CAR", "COC", "CST", "CUD",
+    "CVD", "ENV", "EXC", "EXP", "FET", "FRE", "GCN", "GST", "ILL", "IMP", "IND", "LAC", "LCN", "LDP", "LOC", "LST", "MCA", "MCD", "OTH", "PDB", "PDC", "PRF",
+    "SCN", "SSS", "STT", "SUP", "SUR", "SWT", "TAC", "TOT", "TOX", "TTA", "VAD", "VAT",
 ];
 
 /// `_isLineNonVatTaxCodeWithoutListID`: a duty or tax code other than VAT that is not also a charge
@@ -234,12 +233,7 @@ impl UblReader {
         }
         let mut terms = Vec::new();
         set_and_add_repeated(self.legal_entities(party, |le| le.b("RegistrationName").text()), "BT-44", |v| buyer.set("name", v), &mut terms);
-        set_and_add_repeated(
-            self.legal_entities(party, |le| identifier(le.b("CompanyID"))),
-            "BT-47",
-            |v| buyer.set("legalRegistration", v),
-            &mut terms,
-        );
+        set_and_add_repeated(self.legal_entities(party, |le| identifier(le.b("CompanyID"))), "BT-47", |v| buyer.set("legalRegistration", v), &mut terms);
         set_and_add_repeated(self.party_names(&party.aa("PartyName")), "BT-45", |v| buyer.set("tradingName", v), &mut terms);
         for pi in party.aa("PartyIdentification") {
             add_identifier(pi.b("ID"), buyer.list_mut("identifiers"));
@@ -267,12 +261,7 @@ impl UblReader {
         }
         let mut terms = Vec::new();
         set_and_add_repeated(self.legal_entities(party, |le| le.b("RegistrationName").text()), "BT-27", |v| seller.set("name", v), &mut terms);
-        set_and_add_repeated(
-            self.legal_entities(party, |le| identifier(le.b("CompanyID"))),
-            "BT-30",
-            |v| seller.set("legalRegistration", v),
-            &mut terms,
-        );
+        set_and_add_repeated(self.legal_entities(party, |le| identifier(le.b("CompanyID"))), "BT-30", |v| seller.set("legalRegistration", v), &mut terms);
         let v25 = self.v25;
         set_and_add_repeated(
             self.legal_entities(party, |le| if v25 { join_texts(&le.bb("CompanyLegalForm")) } else { le.b("CompanyLegalForm").text() }),
@@ -319,12 +308,7 @@ impl UblReader {
             }
         }
         set_and_add_repeated(ids.into_iter().map(Some), "BT-60", |v| o.set("identifier", v), terms);
-        set_and_add_repeated(
-            self.legal_entities(party, |le| identifier(le.b("CompanyID"))),
-            "BT-61",
-            |v| o.set("legalRegistration", v),
-            terms,
-        );
+        set_and_add_repeated(self.legal_entities(party, |le| identifier(le.b("CompanyID"))), "BT-61", |v| o.set("legalRegistration", v), terms);
         o
     }
 
@@ -344,12 +328,7 @@ impl UblReader {
     fn read_delivery(&self, d: X, terms: &mut Vec<Value>) -> Obj {
         let mut o = Obj::new(Kind::DeliveryInformation);
         if d.a("DeliveryParty").is_some() {
-            set_and_add_repeated(
-                self.party_names(&d.a("DeliveryParty").aa("PartyName")),
-                "BT-70",
-                |v| o.set("partyName", v),
-                terms,
-            );
+            set_and_add_repeated(self.party_names(&d.a("DeliveryParty").aa("PartyName")), "BT-70", |v| o.set("partyName", v), terms);
         }
         let loc = d.a("DeliveryLocation");
         if loc.is_some() {
@@ -779,10 +758,13 @@ impl UblReader {
             let number = if vq.is_some() { vq.dec() } else { None };
             if let Some(n) = number {
                 let num = n.to_plain_string();
-                a.set("value", match text {
-                    None => num,
-                    Some(t) => format!("{t} / {num}"),
-                });
+                a.set(
+                    "value",
+                    match text {
+                        None => num,
+                        Some(t) => format!("{t} / {num}"),
+                    },
+                );
                 a.set_opt("valueUnit", vq.attr("unitCode"));
             } else {
                 a.set_opt("value", text);
@@ -798,12 +780,7 @@ impl UblReader {
         let mut o = Obj::new(Kind::LineDelivery);
         let mut any = false;
         if d.a("DeliveryParty").is_some() {
-            set_and_add_repeated(
-                self.party_names(&d.a("DeliveryParty").aa("PartyName")),
-                "BT-185",
-                |v| o.set("partyName", v),
-                terms,
-            );
+            set_and_add_repeated(self.party_names(&d.a("DeliveryParty").aa("PartyName")), "BT-185", |v| o.set("partyName", v), terms);
         }
         any |= o.has("partyName");
         let loc = d.a("DeliveryLocation");
@@ -849,24 +826,14 @@ impl UblReader {
             |v| out.set("salesOrderReference", v),
             &mut terms,
         );
-        set_and_add_repeated(
-            dlrs.iter().map(|r| str_without_filler(r.b("LineID").id())),
-            "BT-190",
-            |v| out.set("despatchAdviceLineReference", v),
-            &mut terms,
-        );
+        set_and_add_repeated(dlrs.iter().map(|r| str_without_filler(r.b("LineID").id())), "BT-190", |v| out.set("despatchAdviceLineReference", v), &mut terms);
         set_and_add_repeated(
             dlrs.iter().map(|r| if r.a("DocumentReference").is_none() { None } else { r.a("DocumentReference").b("ID").id() }),
             "BT-189",
             |v| out.set("despatchAdviceReference", v),
             &mut terms,
         );
-        set_and_add_repeated(
-            rlrs.iter().map(|r| str_without_filler(r.b("LineID").id())),
-            "BT-192",
-            |v| out.set("receivingAdviceLineReference", v),
-            &mut terms,
-        );
+        set_and_add_repeated(rlrs.iter().map(|r| str_without_filler(r.b("LineID").id())), "BT-192", |v| out.set("receivingAdviceLineReference", v), &mut terms);
         set_and_add_repeated(
             rlrs.iter().map(|r| if r.a("DocumentReference").is_none() { None } else { r.a("DocumentReference").b("ID").id() }),
             "BT-191",
@@ -905,12 +872,7 @@ impl UblReader {
                 r.set_opt("issueDate", dr.b("IssueDate").date());
                 r.set_opt("typeCode", dr.b("DocumentTypeCode").id());
                 let mut terms = Vec::new();
-                set_and_add_repeated(
-                    br.aa("BillingReferenceLine").iter().map(|l| l.b("ID").id()),
-                    "BT-220",
-                    |v| r.set("lineReference", v),
-                    &mut terms,
-                );
+                set_and_add_repeated(br.aa("BillingReferenceLine").iter().map(|l| l.b("ID").id()), "BT-220", |v| r.set("lineReference", v), &mut terms);
                 out.list_mut("additionalTerms").extend(terms);
                 if r.has("number") || r.has("issueDate") || r.has("typeCode") {
                     out.push("precedingInvoiceRefs", r);
@@ -1143,8 +1105,7 @@ impl UblReader {
         for r in doc.aa("AdditionalDocumentReference") {
             let tc = r.b("DocumentTypeCode").id();
             let is_object = if self.v25 {
-                tc.as_deref() == Some("130")
-                    || (credit_note && join_texts(&r.bb("DocumentType")).as_deref() == Some(CREDIT_NOTE_OBJECT_DOCUMENT_TYPE))
+                tc.as_deref() == Some("130") || (credit_note && join_texts(&r.bb("DocumentType")).as_deref() == Some(CREDIT_NOTE_OBJECT_DOCUMENT_TYPE))
             } else if credit_note {
                 r.b("DocumentType").text().as_deref() == Some(CREDIT_NOTE_OBJECT_DOCUMENT_TYPE) || tc.as_deref() == Some("130")
             } else {

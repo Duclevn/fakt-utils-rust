@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::sync::{Arc, Mutex, OnceLock};
 
+#[rustfmt::skip]
 mod generated;
 
 /// Helger's error levels, as a Schematron executor's custom level overrides name them.

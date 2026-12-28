@@ -12,10 +12,7 @@ static BUNDLE: LazyLock<HashMap<&str, Row>> = LazyLock::new(|| {
         .map(|line| {
             let mut fields = line.split('\t');
             let key = fields.next().unwrap();
-            (
-                key,
-                std::array::from_fn(|_| fields.next().expect("missing language")),
-            )
+            (key, std::array::from_fn(|_| fields.next().expect("missing language")))
         })
         .collect()
 });
@@ -51,9 +48,7 @@ impl Code {
     /// Accepts either the exception code or the bundle key.
     pub fn lookup(name: &str) -> Option<Self> {
         let key = format!("core.{}", name.strip_prefix("core.").unwrap_or(name));
-        BUNDLE
-            .get_key_value(key.as_str())
-            .map(|(&key, _)| Self(key))
+        BUNDLE.get_key_value(key.as_str()).map(|(&key, _)| Self(key))
     }
 
     pub fn name(self) -> &'static str {
@@ -85,11 +80,7 @@ pub fn summary(lang: Language, code: Option<Code>, original: &str) -> &str {
 
 pub fn detailed(lang: Language, code: Option<Code>, original: &str) -> String {
     let message = summary(lang, code, original);
-    if original.trim().is_empty() || original == message {
-        message.into()
-    } else {
-        format(lang, "error.detail", &[message, original])
-    }
+    if original.trim().is_empty() || original == message { message.into() } else { format(lang, "error.detail", &[message, original]) }
 }
 
 #[cfg(test)]
@@ -103,10 +94,7 @@ mod tests {
         assert!(rows.clone().all(|r| r.split('\t').count() == 6));
         let codes = fakt_core::MessageCode::ALL;
         assert_eq!(codes.len(), 92);
-        assert_eq!(
-            BUNDLE.keys().filter(|k| k.starts_with("core.")).count(),
-            codes.len()
-        );
+        assert_eq!(BUNDLE.keys().filter(|k| k.starts_with("core.")).count(), codes.len());
         for &id in codes {
             let code = Code::lookup(id.name()).unwrap_or_else(|| panic!("missing {id:?}"));
             assert_eq!(code.name(), id.name());
@@ -119,10 +107,7 @@ mod tests {
     #[test]
     fn core_error_keeps_parameters_and_english_detail() {
         let failure = fakt_core::facturx_pdf::facturx_specification("custom{0}").unwrap_err();
-        assert_eq!(
-            failure.code(),
-            Some(fakt_core::MessageCode::FACTURX_PROFILE)
-        );
+        assert_eq!(failure.code(), Some(fakt_core::MessageCode::FACTURX_PROFILE));
         assert_eq!(failure.params(), ["custom{0}"]);
         let raw = "A Factur-X PDF needs an invoice that follows EN 16931. This one names custom{0} (BT-24).";
         assert_eq!(failure.to_string(), raw);
@@ -130,10 +115,7 @@ mod tests {
         assert_eq!(detailed_error(Language::En, &failure), raw);
         let translated = text(Language::Fr, "core.FACTURX_PROFILE");
         assert_eq!(error(Language::Fr, &failure), translated);
-        assert_eq!(
-            detailed_error(Language::Fr, &failure),
-            format!("{translated} ({raw})")
-        );
+        assert_eq!(detailed_error(Language::Fr, &failure), format!("{translated} ({raw})"));
         let uncoded = FaktError::Facturx(raw.into());
         assert_eq!(error(Language::Fr, &uncoded), raw);
         assert_eq!(detailed_error(Language::Fr, &uncoded), raw);
@@ -143,21 +125,12 @@ mod tests {
     fn wrapped_xml_errors_use_the_java_outer_code() {
         let input = b"<broken>";
         let malformed = fakt_core::analyze::analyze_xml(input).unwrap_err();
-        assert_eq!(
-            malformed.code(),
-            Some(fakt_core::MessageCode::MALFORMED_XML)
-        );
+        assert_eq!(malformed.code(), Some(fakt_core::MessageCode::MALFORMED_XML));
         let formatted = fakt_core::dom::pretty_print_xml(input).unwrap_err();
         assert_eq!(formatted.code(), Some(fakt_core::MessageCode::FORMAT_XML));
         assert_eq!(formatted.params(), [malformed.to_string()]);
-        assert_eq!(
-            formatted.to_string(),
-            format!("Could not format XML: {malformed}")
-        );
-        assert_eq!(
-            error(Language::De, &formatted),
-            text(Language::De, "core.FORMAT_XML")
-        );
+        assert_eq!(formatted.to_string(), format!("Could not format XML: {malformed}"));
+        assert_eq!(error(Language::De, &formatted), text(Language::De, "core.FORMAT_XML"));
     }
 
     #[test]
@@ -165,18 +138,9 @@ mod tests {
         let code = Code::lookup("XML_LIMIT");
         let raw = "too large: {0}.xml";
         assert_eq!(summary(Language::En, code, raw), raw);
-        assert_eq!(
-            detailed(Language::De, Code::lookup("UNSPECIFIED"), raw),
-            raw
-        );
+        assert_eq!(detailed(Language::De, Code::lookup("UNSPECIFIED"), raw), raw);
         assert_eq!(Code::lookup("BR-27"), None);
-        assert_eq!(
-            detailed(Language::Fr, Code::lookup("SAVE_CII"), raw),
-            "Enregistrement du XML impossible. (too large: {0}.xml)"
-        );
-        assert_eq!(
-            summary(Language::Nl, Code::lookup("PDF_LIMIT"), raw),
-            "Pdf overschrijdt de maximale grootte."
-        );
+        assert_eq!(detailed(Language::Fr, Code::lookup("SAVE_CII"), raw), "Enregistrement du XML impossible. (too large: {0}.xml)");
+        assert_eq!(summary(Language::Nl, Code::lookup("PDF_LIMIT"), raw), "Pdf overschrijdt de maximale grootte.");
     }
 }

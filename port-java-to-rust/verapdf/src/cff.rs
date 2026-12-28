@@ -365,15 +365,7 @@ impl Named {
         let part = Part { subroutines, bias, default: d.default, nominal: d.nominal, matrix: d.matrix.unwrap_or(PLAIN) };
         self.widths = Some(Widths::new(
             self.subset,
-            Widths {
-                strings,
-                string_type: d.string_type,
-                globals: self.globals.clone(),
-                parts: vec![part],
-                select: None,
-                all: None,
-                some: RefCell::default(),
-            },
+            Widths { strings, string_type: d.string_type, globals: self.globals.clone(), parts: vec![part], select: None, all: None, some: RefCell::default() },
         )?);
         self.ok = true;
         Ok(())
@@ -701,23 +693,11 @@ impl Cff {
             _ => usize::MAX - 1,
         };
         let mut dicts = Dicts::new(self.source.clone(), names.clone());
-        let is_keyed =
-            (first.get(operator), first.get(operator + 1)) == (Some(&12), Some(&30)) || (dicts.top(at.0, at.1).is_ok() && dicts.keyed);
+        let is_keyed = (first.get(operator), first.get(operator + 1)) == (Some(&12), Some(&30)) || (dicts.top(at.0, at.1).is_ok() && dicts.keyed);
         dicts = Dicts::new(self.source.clone(), names);
         let (subset, map) = (self.subset, self.map.clone());
         let font = self.font.insert(if is_keyed {
-            Font::Keyed(Box::new(Keyed {
-                dicts,
-                globals,
-                at,
-                subset,
-                map,
-                attempted: false,
-                ok: false,
-                listed: true,
-                glyphs: HashMap::new(),
-                widths: None,
-            }))
+            Font::Keyed(Box::new(Keyed { dicts, globals, at, subset, map, attempted: false, ok: false, listed: true, glyphs: HashMap::new(), widths: None }))
         } else {
             Font::Named(Box::new(Named {
                 dicts,

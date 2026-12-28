@@ -168,12 +168,7 @@ impl LoadedFont {
     }
 
     pub fn bbox_scaled(&self) -> [f32; 4] {
-        [
-            self.scale(self.bbox[0] as f32),
-            self.scale(self.bbox[1] as f32),
-            self.scale(self.bbox[2] as f32),
-            self.scale(self.bbox[3] as f32),
-        ]
+        [self.scale(self.bbox[0] as f32), self.scale(self.bbox[1] as f32), self.scale(self.bbox[2] as f32), self.scale(self.bbox[3] as f32)]
     }
 
     pub fn ascent_scaled(&self) -> f32 {

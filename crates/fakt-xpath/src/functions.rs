@@ -5,10 +5,10 @@ use std::rc::Rc;
 use crate::decimal::{Decimal, Round};
 use num_traits::{Signed, ToPrimitive};
 
-use crate::ast::AtomicType;
-use crate::eval::{bool_seq, ebv, single_atomic, Evaluator, Focus};
-use crate::value::*;
 use crate::XPathError;
+use crate::ast::AtomicType;
+use crate::eval::{Evaluator, Focus, bool_seq, ebv, single_atomic};
+use crate::value::*;
 
 fn s<'d>(v: String) -> Seq<'d> {
     vec![Item::Atomic(Atomic::Str(Rc::from(v.as_str())))]
@@ -147,11 +147,7 @@ pub fn builtin<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args: 
 fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args: Vec<Seq<'d>>) -> Result<Option<Seq<'d>>, XPathError> {
     let first_node = ev.first_node_as_string;
     let str_arg = |items: &[Item<'_>]| {
-        if first_node && items.len() > 1 && items.iter().all(|i| matches!(i, Item::Node(_))) {
-            Ok(items[0].string_value())
-        } else {
-            single_string(items)
-        }
+        if first_node && items.len() > 1 && items.iter().all(|i| matches!(i, Item::Node(_))) { Ok(items[0].string_value()) } else { single_string(items) }
     };
     let r = match name {
         "not" => {
@@ -303,7 +299,9 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
                     Atomic::Int(v) => v,
                     _ => unreachable!(),
                 };
-                out.push(cp.to_u32().and_then(char::from_u32).filter(|c| is_xml_char(*c)).ok_or_else(|| XPathError::Dynamic(format!("invalid codepoint {cp}")))?);
+                out.push(
+                    cp.to_u32().and_then(char::from_u32).filter(|c| is_xml_char(*c)).ok_or_else(|| XPathError::Dynamic(format!("invalid codepoint {cp}")))?,
+                );
             }
             s(out)
         }
@@ -490,11 +488,7 @@ fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args
         "subsequence" => {
             arity(name, &args, 2, 3)?;
             let start = numeric_arg(&args[1])?.map(|a| round_numeric(a, 0, false).to_double()).unwrap_or(f64::NAN);
-            let len = if args.len() == 3 {
-                numeric_arg(&args[2])?.map(|a| round_numeric(a, 0, false).to_double()).unwrap_or(f64::NAN)
-            } else {
-                f64::INFINITY
-            };
+            let len = if args.len() == 3 { numeric_arg(&args[2])?.map(|a| round_numeric(a, 0, false).to_double()).unwrap_or(f64::NAN) } else { f64::INFINITY };
             args[0]
                 .iter()
                 .enumerate()
@@ -618,7 +612,11 @@ fn is_deep_equal(a: &Item<'_>, b: &Item<'_>) -> bool {
 }
 
 fn is_deep_equal_node(a: &XNode<'_>, b: &XNode<'_>) -> bool {
-    if a.is_attribute() != b.is_attribute() || a.node.node_type() != b.node.node_type() || a.local_name() != b.local_name() || a.namespace_uri() != b.namespace_uri() {
+    if a.is_attribute() != b.is_attribute()
+        || a.node.node_type() != b.node.node_type()
+        || a.local_name() != b.local_name()
+        || a.namespace_uri() != b.namespace_uri()
+    {
         return false;
     }
     if a.is_attribute() || !(a.node.is_element() || a.node.is_root()) {

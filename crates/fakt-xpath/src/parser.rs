@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use crate::ast::*;
 use crate::lexer::{Lexer, Tok};
-use crate::{XPathError, FN_NS, XS_NS};
+use crate::{FN_NS, XPathError, XS_NS};
 
 /// Prefix bindings used to resolve QNames while parsing.
 #[derive(Debug, Clone, Default)]
@@ -27,10 +27,7 @@ impl Namespaces {
     }
 
     pub fn resolve(&self, prefix: &str) -> Result<Rc<str>, XPathError> {
-        self.map
-            .get(prefix)
-            .cloned()
-            .ok_or_else(|| XPathError::Syntax(format!("undeclared namespace prefix '{prefix}'")))
+        self.map.get(prefix).cloned().ok_or_else(|| XPathError::Syntax(format!("undeclared namespace prefix '{prefix}'")))
     }
 }
 
@@ -94,11 +91,7 @@ impl Parser<'_> {
     }
 
     fn expect_keyword(&mut self, kw: &str) -> Result<(), XPathError> {
-        if self.eat_keyword(kw) {
-            Ok(())
-        } else {
-            Err(XPathError::Syntax(format!("expected '{kw}', found {:?}", self.peek())))
-        }
+        if self.eat_keyword(kw) { Ok(()) } else { Err(XPathError::Syntax(format!("expected '{kw}', found {:?}", self.peek()))) }
     }
 
     // Expr ::= ExprSingle ("," ExprSingle)*
@@ -478,8 +471,36 @@ impl Parser<'_> {
 
     fn starts_step(&self) -> bool {
         match self.peek() {
-            Tok::Name(n) => !matches!(n.as_str(), "and" | "or" | "div" | "mod" | "idiv" | "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "is" | "to" | "union" | "intersect" | "except" | "instance" | "treat" | "castable" | "cast" | "return" | "satisfies" | "then" | "else" | "in")
-                || matches!(self.peek_at(1), Tok::LParen | Tok::ColonColon),
+            Tok::Name(n) => {
+                !matches!(
+                    n.as_str(),
+                    "and"
+                        | "or"
+                        | "div"
+                        | "mod"
+                        | "idiv"
+                        | "eq"
+                        | "ne"
+                        | "lt"
+                        | "le"
+                        | "gt"
+                        | "ge"
+                        | "is"
+                        | "to"
+                        | "union"
+                        | "intersect"
+                        | "except"
+                        | "instance"
+                        | "treat"
+                        | "castable"
+                        | "cast"
+                        | "return"
+                        | "satisfies"
+                        | "then"
+                        | "else"
+                        | "in"
+                ) || matches!(self.peek_at(1), Tok::LParen | Tok::ColonColon)
+            }
             Tok::Star | Tok::At | Tok::Dot | Tok::DDot | Tok::LParen | Tok::Var(_) | Tok::Str(_) | Tok::Int(_) | Tok::Dec(_) | Tok::Dbl(_) => true,
             _ => false,
         }

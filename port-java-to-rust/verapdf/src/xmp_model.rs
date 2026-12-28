@@ -125,7 +125,9 @@ impl engine::Node for Package {
         let Some(read) = &self.read else { return Vec::new() };
         match name {
             "PDFAIdentification" if read.meta.has_namespace(NS_PDFA_ID) => vec![Rc::new(Identification(read.clone()))],
-            "Properties" => (0..read.meta.properties.len()).map(|at| -> NodeRef { Rc::new(Property { is_main: self.is_main, read: read.clone(), at }) }).collect(),
+            "Properties" => {
+                (0..read.meta.properties.len()).map(|at| -> NodeRef { Rc::new(Property { is_main: self.is_main, read: read.clone(), at }) }).collect()
+            }
             "ExtensionSchemasContainers" => read.meta.extensions.iter().map(|node| Part::of(&CONTAINER, node, None, read)).collect(),
             _ => Vec::new(),
         }
@@ -204,8 +206,7 @@ static DEFINITION: Table = Table {
     fields: &["namespaceURI", "prefix", "property", "schema", "valueType"],
     links: &[("ExtensionSchemaProperties", "property", &PROPERTY), ("ExtensionSchemaValueTypes", "valueType", &TYPE)],
 };
-static PROPERTY: Table =
-    Table { kind: "ExtensionSchemaProperty", ns: NS_PROPERTY, fields: &["category", "description", "name", "valueType"], links: &[] };
+static PROPERTY: Table = Table { kind: "ExtensionSchemaProperty", ns: NS_PROPERTY, fields: &["category", "description", "name", "valueType"], links: &[] };
 static TYPE: Table = Table {
     kind: "ExtensionSchemaValueType",
     ns: NS_TYPE,
@@ -263,7 +264,9 @@ impl engine::Node for Part {
         let rows = if field.is_empty() { Some(&self.node) } else { self.field(field) };
         let Some(rows) = rows.filter(|r| r.options.array) else { return Vec::new() };
         let container = |row: &Node| match self.table.kind {
-            "ExtensionSchemasContainer" => row.children.iter().rev().filter(|c| c.is(NS_SCHEMA, "namespaceURI")).find_map(|c| self.read.schemas.container(&c.value)),
+            "ExtensionSchemasContainer" => {
+                row.children.iter().rev().filter(|c| c.is(NS_SCHEMA, "namespaceURI")).find_map(|c| self.read.schemas.container(&c.value))
+            }
             _ => self.container,
         };
         rows.children.iter().map(|row| Part::of(table, row, container(row), &self.read)).collect()

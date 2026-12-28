@@ -45,8 +45,10 @@ pub fn copy(window: &slint::Window, text: &str) -> bool {
     let same = |a: &str, b: &str| a.bytes().filter(|c| *c != b'\r').eq(b.bytes().filter(|c| *c != b'\r'));
     let is_there = || paste(window).is_some_and(|there| same(&there, text));
     // Wayland's compositor announces the new text a moment later; until then the old one is read.
-    is_there() || cfg!(target_os = "linux") && (0..20).any(|_| {
-        std::thread::sleep(std::time::Duration::from_millis(10));
-        is_there()
-    })
+    is_there()
+        || cfg!(target_os = "linux")
+            && (0..20).any(|_| {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                is_there()
+            })
 }

@@ -35,7 +35,14 @@ fn describe_the_file() {
     let number = version.split(['-', '+']).next().unwrap_or_default().replace('.', ",");
     let icon = std::fs::canonicalize(ICON).expect("the icon is there");
     let icon = icon.to_str().expect("the path is text").trim_start_matches(r"\\?\").replace('\\', "/");
-    let about = [("CompanyName", "Fakt-utils"), ("FileDescription", "Fakt-utils"), ("FileVersion", version), ("LegalCopyright", "Copyright Le Minh Duc"), ("ProductName", "Fakt-utils"), ("ProductVersion", version)];
+    let about = [
+        ("CompanyName", "Fakt-utils"),
+        ("FileDescription", "Fakt-utils"),
+        ("FileVersion", version),
+        ("LegalCopyright", "Copyright Le Minh Duc"),
+        ("ProductName", "Fakt-utils"),
+        ("ProductVersion", version),
+    ];
     let about: String = about.iter().map(|(key, value)| format!("VALUE \"{key}\", \"{value}\"\n")).collect();
     // 0x4: a program; 0x409, 1200: English in Unicode.
     let script = format!(

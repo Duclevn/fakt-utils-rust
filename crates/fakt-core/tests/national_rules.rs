@@ -90,10 +90,7 @@ fn offers_the_coming_the_current_and_the_previous_version() {
 
 #[test]
 fn the_dutch_release_of_2027_becomes_the_default_on_its_first_day() {
-    for (day, used, offered) in [
-        ("2027-02-21", ["2.0.3-13", "1.0.3-13"], 3),
-        ("2027-02-22", ["2.0.3-14", "1.0.3-14"], 2),
-    ] {
+    for (day, used, offered) in [("2027-02-21", ["2.0.3-13", "1.0.3-13"], 3), ("2027-02-22", ["2.0.3-14", "1.0.3-14"], 2)] {
         let _day = on(day);
         for (xml, used) in [ubl(NETHERLANDS), cii(NETHERLANDS)].iter().zip(used) {
             let v = versions(xml);

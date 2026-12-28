@@ -329,7 +329,17 @@ mod tests {
         }
         let text = "<a b=\"*_`#[x](y)\">1. # &amp; é ~~x~~ http://x.y <!-- > - --> </a>\n    - item | table\n\\<b>\\</b>\n\t+ 1) \u{1} $x$ ^y^ :smile:\n<![CDATA[ ** ]]>\n***\n===\n&lt;font&gt;\n\u{a0}\u{2028}x";
         let grey = || "#808080".to_string();
-        let colours = Colours { punctuation: grey(), tag: grey(), prefix: grey(), processing: grey(), attribute: grey(), value: grey(), comment: grey(), cdata: grey(), folded: grey() };
+        let colours = Colours {
+            punctuation: grey(),
+            tag: grey(),
+            prefix: grey(),
+            processing: grey(),
+            attribute: grey(),
+            value: grey(),
+            comment: grey(),
+            cdata: grey(),
+            folded: grey(),
+        };
         let mut view = View::new(text.into(), 1 << 20);
         for row in view.frame(&Plain).rows {
             let lead = row.text.len() - row.text.trim_start_matches(' ').len();

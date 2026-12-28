@@ -115,7 +115,10 @@ pub fn replace_with(temp: &Path, target: &Path, backup_copier: impl FnOnce(&Path
         Err(failure) => {
             // A move that failed leaves the file as it was. One that is still there is the original, or what
             // another program just wrote: neither may be written over.
-            if backup_complete && matches!(target.try_exists(), Ok(false)) && let Some(b) = &backup {
+            if backup_complete
+                && matches!(target.try_exists(), Ok(false))
+                && let Some(b) = &backup
+            {
                 if let Err(restore) = std::fs::copy(b, &target) {
                     // The complete backup is kept: the message points the user at it.
                     return Err(std::io::Error::other(format!(

@@ -45,8 +45,7 @@ pub fn decimal(text: &str) -> Option<Decimal> {
         Some((i, f)) => (i, Some(f)),
         None => (t, None),
     };
-    let digits =
-        |s: &str, max: usize| (1..=max).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
+    let digits = |s: &str, max: usize| (1..=max).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
     if !digits(int, 6) || frac.is_some_and(|f| !digits(f, 6)) {
         return None;
     }
@@ -83,11 +82,7 @@ pub fn money(amount: &Decimal) -> String {
 
 fn rate_of(country: Country, text: &str) -> Decimal {
     let rates = country.vat_rates();
-    rates
-        .iter()
-        .find(|r| r.to_plain_string() == text)
-        .cloned()
-        .unwrap_or_else(|| rates[0])
+    rates.iter().find(|r| r.to_plain_string() == text).cloned().unwrap_or_else(|| rates[0])
 }
 
 fn samples(country: Country) -> Vec<LineInput> {
@@ -162,14 +157,7 @@ impl Form {
             return;
         }
         let rates = self.country.vat_rates();
-        let rate = rates
-            .iter()
-            .find(|rate| {
-                self.lines
-                    .iter()
-                    .all(|l| rate_of(self.country, &l.rate) != **rate)
-            })
-            .unwrap_or(&rates[0]);
+        let rate = rates.iter().find(|rate| self.lines.iter().all(|l| rate_of(self.country, &l.rate) != **rate)).unwrap_or(&rates[0]);
         self.lines.push(LineInput {
             description: lang.format("item", &[&(self.lines.len() + 1).to_string()]),
             quantity: "1".into(),
@@ -237,16 +225,7 @@ pub fn country_defaults(lang: Language, country: Country) -> Defaults {
     };
     let countries = Country::ALL
         .iter()
-        .map(|&c| {
-            (
-                c,
-                if lang == Language::En {
-                    c.label()
-                } else {
-                    crate::code_lists::country_name(lang, c.code()).unwrap_or(c.label())
-                },
-            )
-        })
+        .map(|&c| (c, if lang == Language::En { c.label() } else { crate::code_lists::country_name(lang, c.code()).unwrap_or(c.label()) }))
         .collect();
     let note = if lang == Language::En || country.note().is_empty() {
         country.note().into()
@@ -264,17 +243,10 @@ pub fn country_defaults(lang: Language, country: Country) -> Defaults {
         country,
         countries,
         formats: country.formats(),
-        vat_rates: country
-            .vat_rates()
-            .iter()
-            .map(|r| r.to_plain_string())
-            .collect(),
+        vat_rates: country.vat_rates().iter().map(|r| r.to_plain_string()).collect(),
         currency: country.currency(),
         note,
-        parties: [
-            party("seller", country.seller()),
-            party("buyer", country.buyer()),
-        ],
+        parties: [party("seller", country.seller()), party("buyer", country.buyer())],
         sample_lines: samples(country),
     }
 }
@@ -325,14 +297,8 @@ fn read_rows(lang: Language, country: Country, form: &Form) -> Read {
         let bad_description = Line::new(&input.description, one, one, one).is_err();
         let bad_quantity = quantity.is_none_or(|q| Line::new("x", q, one, one).is_err());
         let bad_price = price.is_none_or(|p| Line::new("x", one, p, one).is_err());
-        r.invalid_lines.push(InvalidLine {
-            description: bad_description,
-            quantity: bad_quantity,
-            price: bad_price,
-        });
-        let read = quantity
-            .zip(price)
-            .and_then(|(q, p)| Line::new(&input.description, q, p, rate).ok());
+        r.invalid_lines.push(InvalidLine { description: bad_description, quantity: bad_quantity, price: bad_price });
+        let read = quantity.zip(price).and_then(|(q, p)| Line::new(&input.description, q, p, rate).ok());
         match read {
             Some(line) => {
                 r.line_amounts.push(money(&line.amount()));
@@ -354,26 +320,13 @@ fn read_rows(lang: Language, country: Country, form: &Form) -> Read {
         }
     }
     for input in &form.adjustments {
-        let target = if input.target >= 0 && (input.target as usize) < form.lines.len() {
-            input.target
-        } else {
-            ti::WHOLE_INVOICE
-        };
-        let rate = if target == ti::WHOLE_INVOICE {
-            Some(rate_of(country, &input.rate))
-        } else {
-            None
-        };
-        let read = decimal(&input.amount)
-            .and_then(|amount| Adjustment::new(input.charge, target, amount, rate).ok());
+        let target = if input.target >= 0 && (input.target as usize) < form.lines.len() { input.target } else { ti::WHOLE_INVOICE };
+        let rate = if target == ti::WHOLE_INVOICE { Some(rate_of(country, &input.rate)) } else { None };
+        let read = decimal(&input.amount).and_then(|amount| Adjustment::new(input.charge, target, amount, rate).ok());
         r.invalid_adjustments.push(read.is_none());
         match read {
             Some(a) => {
-                r.adjustment_amounts.push(format!(
-                    "{}{}",
-                    if a.charge { "" } else { "−" },
-                    money(&a.amount)
-                ));
+                r.adjustment_amounts.push(format!("{}{}", if a.charge { "" } else { "−" }, money(&a.amount)));
                 r.adjustments.push(a);
             }
             None => {
@@ -386,13 +339,7 @@ fn read_rows(lang: Language, country: Country, form: &Form) -> Read {
     r
 }
 
-fn build(
-    country: Country,
-    format: Format,
-    process: Process,
-    form: &Form,
-    read: &Read,
-) -> fakt_core::Result<TestInvoice> {
+fn build(country: Country, format: Format, process: Process, form: &Form, read: &Read) -> fakt_core::Result<TestInvoice> {
     TestInvoice::new(
         country,
         format,
@@ -409,17 +356,9 @@ fn build(
 
 fn choices(form: &Form) -> (Format, Vec<Process>, Process) {
     let formats = form.country.formats();
-    let format = if formats.contains(&form.format) {
-        form.format
-    } else {
-        formats[0]
-    };
+    let format = if formats.contains(&form.format) { form.format } else { formats[0] };
     let offered = ti::processes(form.country, format, form.credit_note);
-    let process = if offered.contains(&form.process) {
-        form.process
-    } else {
-        offered[0]
-    };
+    let process = if offered.contains(&form.process) { form.process } else { offered[0] };
     (format, offered, process)
 }
 
@@ -497,42 +436,16 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
     let mut go_to_field = problem.is_some();
     if problem.is_none() {
         let sums = Totals::of(&read.lines, &read.adjustments, process.already_paid());
-        let mut add = |kind, name: String, value: String| {
-            totals.push(TotalRow {
-                kind,
-                name,
-                value,
-                sum: matches!(kind, TotalKind::Total | TotalKind::Due),
-            })
-        };
+        let mut add = |kind, name: String, value: String| totals.push(TotalRow { kind, name, value, sum: matches!(kind, TotalKind::Total | TotalKind::Due) });
         add(TotalKind::Net, lang.text("net").into(), money(&sums.net));
         for v in &sums.vat {
-            add(
-                TotalKind::Vat(v.rate),
-                lang.format(
-                    "vat.total",
-                    &[&v.rate.to_plain_string(), &money(&v.taxable)],
-                ),
-                money(&v.tax),
-            );
+            add(TotalKind::Vat(v.rate), lang.format("vat.total", &[&v.rate.to_plain_string(), &money(&v.taxable)]), money(&v.tax));
         }
         let currency = country.currency();
-        add(
-            TotalKind::Total,
-            lang.text("total").into(),
-            format!("{} {currency}", money(&sums.total)),
-        );
+        add(TotalKind::Total, lang.text("total").into(), format!("{} {currency}", money(&sums.total)));
         if process.already_paid() {
-            add(
-                TotalKind::Paid,
-                lang.text("paid").into(),
-                format!("−{}", money(&sums.paid)),
-            );
-            add(
-                TotalKind::Due,
-                lang.text("amount.due").into(),
-                format!("{} {currency}", money(&sums.due)),
-            );
+            add(TotalKind::Paid, lang.text("paid").into(), format!("−{}", money(&sums.paid)));
+            add(TotalKind::Due, lang.text("amount.due").into(), format!("{} {currency}", money(&sums.due)));
         }
         match build(country, format, process, form, &read) {
             Ok(valid) => invoice = Some(valid),
@@ -540,9 +453,7 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
                 use fakt_core::MessageCode::TEST_DISCOUNT;
                 problem = Some(match (e.code(), e.params()) {
                     (Some(TEST_DISCOUNT), []) => lang.text("test.invoice.discount.line").into(),
-                    (Some(TEST_DISCOUNT), [rate]) => {
-                        lang.format("test.invoice.discount.rate", &[rate])
-                    }
+                    (Some(TEST_DISCOUNT), [rate]) => lang.format("test.invoice.discount.rate", &[rate]),
                     _ => crate::core_messages::detailed_error(lang, &e),
                 });
             }
@@ -559,14 +470,8 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
     for (bad, key) in [
         (invalid.number, "invoice.number.1.to.35.letters.digits"),
         (invalid.issue_date, "issue.date.use.yyyy.mm.dd.from"),
-        (
-            invalid.preceding_number,
-            "preceding.invoice.1.to.35.letters.digits",
-        ),
-        (
-            invalid.preceding_date,
-            "preceding.invoice.date.use.yyyy.mm.dd",
-        ),
+        (invalid.preceding_number, "preceding.invoice.1.to.35.letters.digits"),
+        (invalid.preceding_date, "preceding.invoice.date.use.yyyy.mm.dd"),
     ] {
         if bad {
             problem = Some(lang.text(key).into());
@@ -574,30 +479,10 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
             break;
         }
     }
-    let number_hint = if invalid.number {
-        lang.text("1.35.letters.digits.or")
-    } else {
-        ""
-    };
-    let date_hint = lang.text(if invalid.issue_date {
-        "date.hint"
-    } else {
-        "date.format"
-    });
+    let number_hint = if invalid.number { lang.text("1.35.letters.digits.or") } else { "" };
+    let date_hint = lang.text(if invalid.issue_date { "date.hint" } else { "date.format" });
     let extension = format.container().extension();
-    let processes = offered
-        .into_iter()
-        .map(|p| {
-            (
-                p,
-                format!(
-                    "{} · {}",
-                    lang.text(&format!("process.{}", p.java_name())),
-                    p.value()
-                ),
-            )
-        })
-        .collect();
+    let processes = offered.into_iter().map(|p| (p, format!("{} · {}", lang.text(&format!("process.{}", p.java_name())), p.value()))).collect();
     (
         View {
             country,
@@ -622,12 +507,7 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
 
 /// `label().replaceFirst(" \\([^)]*\\)$", "")`.
 fn strip_parenthesis(label: &str) -> String {
-    label
-        .strip_suffix(')')
-        .and_then(|s| s.rsplit_once(" ("))
-        .filter(|(_, suffix)| !suffix.contains(')'))
-        .map_or(label, |(name, _)| name)
-        .to_string()
+    label.strip_suffix(')').and_then(|s| s.rsplit_once(" (")).filter(|(_, suffix)| !suffix.contains(')')).map_or(label, |(name, _)| name).to_string()
 }
 
 #[derive(Debug, Clone)]
@@ -639,23 +519,12 @@ pub struct Created {
     pub bytes: Vec<u8>,
 }
 
-pub fn create(
-    lang: Language,
-    form: &Form,
-    target: &Path,
-    open_files: &[PathBuf],
-) -> fakt_core::Result<Created> {
+pub fn create(lang: Language, form: &Form, target: &Path, open_files: &[PathBuf]) -> fakt_core::Result<Created> {
     create_if(lang, form, target, open_files, &|| true)
 }
 
 /// [`create`], which asks `may_write` right before the file gets its name.
-pub fn create_if(
-    lang: Language,
-    form: &Form,
-    target: &Path,
-    open_files: &[PathBuf],
-    may_write: &dyn Fn() -> bool,
-) -> fakt_core::Result<Created> {
+pub fn create_if(lang: Language, form: &Form, target: &Path, open_files: &[PathBuf], may_write: &dyn Fn() -> bool) -> fakt_core::Result<Created> {
     let (state, invoice) = evaluate(lang, form);
     if let Some(reason) = state.message {
         return Err(fakt_core::FaktError::Facturx(reason.into()));
@@ -666,45 +535,23 @@ pub fn create_if(
     let ubl = invoice.to_ubl();
     let bytes = match format.container() {
         ti::Container::Ubl => ubl,
-        ti::Container::Cii => {
-            fakt_core::convert::convert_ubl_to_cii_content(Path::new("test-invoice.xml"), &ubl)?.xml
-        }
+        ti::Container::Cii => fakt_core::convert::convert_ubl_to_cii_content(Path::new("test-invoice.xml"), &ubl)?.xml,
         ti::Container::Pdf => fakt_core::facturx_pdf::convert_to_facturx_in(&ubl, lang.of_pages())?,
     };
 
     let file = place.staged(lang, &bytes)?;
     let path = place.publish(lang, file, may_write)?;
-    let announce = lang.format(
-        "saved.the.test.invoice.as.format",
-        &[&path.file_name().unwrap().to_string_lossy()],
-    );
-    Ok(Created {
-        path,
-        announce,
-        profile: format.validation_profile(),
-        bytes,
-    })
+    let announce = lang.format("saved.the.test.invoice.as.format", &[&path.file_name().unwrap().to_string_lossy()]);
+    Ok(Created { path, announce, profile: format.validation_profile(), bytes })
 }
 
 /// `newNumber`: TEST-yyyyMMdd-HHmmss in local time.
 pub fn new_number() -> String {
     let now = std::time::SystemTime::now();
-    let secs = now
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
-        + java_compat::date::local_offset_seconds(now);
+    let secs = now.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) + java_compat::date::local_offset_seconds(now);
     let day = Date::from_epoch_day(secs.div_euclid(86_400));
     let s = secs.rem_euclid(86_400);
-    format!(
-        "TEST-{:04}{:02}{:02}-{:02}{:02}{:02}",
-        day.year,
-        day.month,
-        day.day,
-        s / 3600,
-        s / 60 % 60,
-        s % 60
-    )
+    format!("TEST-{:04}{:02}{:02}-{:02}{:02}{:02}", day.year, day.month, day.day, s / 3600, s / 60 % 60, s % 60)
 }
 
 /// The time of day here, such as "14:05".
@@ -718,11 +565,7 @@ pub fn time_of_day() -> String {
 /// Today and thirty days before it, in local time, for the issue date and the preceding invoice's date.
 pub fn today_and_month_before() -> (String, String) {
     let now = std::time::SystemTime::now();
-    let secs = now
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0)
-        + java_compat::date::local_offset_seconds(now);
+    let secs = now.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0) + java_compat::date::local_offset_seconds(now);
     let today = Date::from_epoch_day(secs.div_euclid(86_400));
     (today.to_string(), today.plus_days(-30).to_string())
 }
@@ -775,60 +618,35 @@ mod tests {
         let mut f = form("GERMANY");
         f.number = "bad number".into();
         let v = view(En, &f);
-        assert_eq!(
-            v.message.as_deref().unwrap(),
-            "Invoice number: 1 to 35 letters, digits or - + _ /"
-        );
+        assert_eq!(v.message.as_deref().unwrap(), "Invoice number: 1 to 35 letters, digits or - + _ /");
         assert_eq!(v.number_hint, "1–35 letters, digits or - + _ /");
         assert!(v.go_to_field);
         let mut f = form("GERMANY");
         f.lines[0].quantity = "0".into();
         let v = view(En, &f);
-        assert_eq!(
-            v.message.as_deref().unwrap(),
-            "Quantity: above 0, up to 9,999, at most 3 decimals"
-        );
+        assert_eq!(v.message.as_deref().unwrap(), "Quantity: above 0, up to 9,999, at most 3 decimals");
         assert!(v.invalid.lines[0].quantity);
         assert_eq!(v.line_amounts[0], "—");
         assert!(v.totals.is_empty());
         let mut f = form("GERMANY");
-        f.adjustments.push(AdjustmentInput {
-            charge: false,
-            target: 1,
-            amount: "500.00".into(),
-            rate: String::new(),
-        });
-        assert_eq!(
-            view(En, &f).message.as_deref().unwrap(),
-            "A discount is larger than its line"
-        );
+        f.adjustments.push(AdjustmentInput { charge: false, target: 1, amount: "500.00".into(), rate: String::new() });
+        assert_eq!(view(En, &f).message.as_deref().unwrap(), "A discount is larger than its line");
         f.adjustments[0].target = ti::WHOLE_INVOICE;
         f.adjustments[0].amount = "1100.00".into();
         f.adjustments[0].rate = "19".into();
-        assert_eq!(
-            view(Language::Fr, &f).message.as_deref(),
-            Some("La remise dépasse le montant des lignes à 19 % de TVA")
-        );
+        assert_eq!(view(Language::Fr, &f).message.as_deref(), Some("La remise dépasse le montant des lignes à 19 % de TVA"));
     }
 
     #[test]
     fn creates_each_container() {
-        let dir =
-            std::env::temp_dir().join(format!("fakt-test-invoice-view-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("fakt-test-invoice-view-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for (country, format, ext) in [
-            ("FRANCE", "FACTURX_EN16931", "pdf"),
-            ("GERMANY", "XRECHNUNG_CII", "xml"),
-            ("BELGIUM", "PEPPOL_BIS", "xml"),
-        ] {
+        for (country, format, ext) in [("FRANCE", "FACTURX_EN16931", "pdf"), ("GERMANY", "XRECHNUNG_CII", "xml"), ("BELGIUM", "PEPPOL_BIS", "xml")] {
             let mut f = form(country);
             f.format = Format::from_java_name(format).unwrap();
             let target = dir.join(format!("{country}.{ext}"));
             let made = create(En, &f, &target, &[]).unwrap();
-            assert_eq!(
-                made.announce,
-                format!("Saved the test invoice as {country}.{ext}.")
-            );
+            assert_eq!(made.announce, format!("Saved the test invoice as {country}.{ext}."));
             let doc = fakt_core::document::open(&target, true).unwrap();
             assert_eq!(doc.summary.invoice_id, "TEST-1");
         }
@@ -838,10 +656,7 @@ mod tests {
     #[test]
     fn makes_numbers_from_the_local_time() {
         let n = new_number();
-        assert!(
-            n.starts_with("TEST-20") && n.len() == "TEST-20261208-101010".len(),
-            "{n}"
-        );
+        assert!(n.starts_with("TEST-20") && n.len() == "TEST-20261208-101010".len(), "{n}");
         assert!(ti::is_valid_number(&n));
     }
 
@@ -856,10 +671,7 @@ mod tests {
         assert!(v.invalid.lines[0].description && v.invalid.lines[0].price);
         assert_eq!(v.totals.len(), count);
         assert!(v.totals.iter().all(|r| r.value == "—"));
-        assert_eq!(
-            v.message.as_deref(),
-            Some("Description: 1 to 100 characters")
-        );
+        assert_eq!(v.message.as_deref(), Some("Description: 1 to 100 characters"));
         assert!(date("2026-+1-02").is_none());
     }
     #[test]

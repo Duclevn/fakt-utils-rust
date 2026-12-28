@@ -139,7 +139,9 @@ impl Node for Image {
         match (name, self.kind) {
             ("Intent", "PDXImage" | "PDSMaskImage") => name_node("CosRenderingIntent", &o.key("Intent")),
             ("imageCS", "PDXImage") => self.space(cx),
-            ("jpxStream", _) => self.jpx(cx).map(|j| j.node(!matches!(o.key("ColorSpace").kind(), Kind::Null) && !o.key("ColorSpace").is_empty())).into_iter().collect(),
+            ("jpxStream", _) => {
+                self.jpx(cx).map(|j| j.node(!matches!(o.key("ColorSpace").kind(), Kind::Null) && !o.key("ColorSpace").is_empty())).into_iter().collect()
+            }
             ("SMask", "PDXImage" | "PDMaskImage") => stream("SMask").map(|s| self.other("PDSMaskImage", s, None)).into_iter().collect(),
             ("Mask", "PDXImage") => stream("Mask").map(|s| self.other("PDMaskImage", s, None)).into_iter().collect(),
             ("Alternates", "PDXImage" | "PDMaskImage") => {
@@ -264,9 +266,7 @@ impl Form {
     }
 
     fn content(&self, cx: &Rc<Ctx>) -> &Rc<Content> {
-        let c = self.content.get_or_init(|| {
-            Content::new(self.object.clone(), self.handler.clone(), self.state.clone(), Parents::of(&self.object))
-        });
+        let c = self.content.get_or_init(|| Content::new(self.object.clone(), self.handler.clone(), self.state.clone(), Parents::of(&self.object)));
         // Java reads the stream here, for whether it is transparent.
         c.operators(cx);
         c

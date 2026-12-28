@@ -158,9 +158,7 @@ pub fn escape_markup(s: &str) -> String {
 }
 
 fn is_safe_link(d: &str) -> bool {
-    ["http://", "https://", "mailto:"]
-        .iter()
-        .any(|p| d.len() > p.len() && d.get(..p.len()).is_some_and(|x| x.eq_ignore_ascii_case(p)))
+    ["http://", "https://", "mailto:"].iter().any(|p| d.len() > p.len() && d.get(..p.len()).is_some_and(|x| x.eq_ignore_ascii_case(p)))
 }
 
 fn encode_link_destination(d: &str) -> String {
@@ -962,7 +960,9 @@ impl<'a> Emitter<'a> {
             ps.different_first_page_footer = !self.ctx.show_page_footer_on_first_page;
         }
         if ps.elements.is_empty() {
-            return Err("The template produced no content for the PDF. The reason may be an image that could not be resolved or that PDF cannot show, like SVG.".into());
+            return Err(
+                "The template produced no content for the PDF. The reason may be an image that could not be resolved or that PDF cannot show, like SVG.".into(),
+            );
         }
         Ok((ps, self.images))
     }

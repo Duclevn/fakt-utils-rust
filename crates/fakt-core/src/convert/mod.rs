@@ -1,23 +1,25 @@
 //! Converting between UBL and CII: `FacturxConversionSupport` of the Java core, with ports of
 //! the two Helger converters it uses (en16931-ubl2cii and en16931-cii2ubl).
 
+pub mod cii2ubl;
 pub mod codes;
 pub mod jaxb;
 pub mod jaxb_in;
-pub mod ubl2cii;
-pub mod cii2ubl;
 pub mod loss;
+pub mod ubl2cii;
 
 #[allow(clippy::all)]
+#[rustfmt::skip]
 mod cii_d16b_order;
 #[allow(clippy::all)]
+#[rustfmt::skip]
 mod ubl21_order;
 
 use std::path::{Path, PathBuf};
 
+use crate::Result;
 use crate::dom::{Document, Element, Node};
 use crate::xml::XmlDocument;
-use crate::Result;
 
 const UBL_INVOICE_NS: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
 const UBL_CREDIT_NOTE_NS: &str = "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2";
@@ -51,14 +53,10 @@ fn schema_errors(resource: &str, doc: &roxmltree::Document) -> Vec<fakt_xsd::Xsd
     SCHEMAS.with(|cell| {
         let mut cache = cell.borrow_mut();
         let set = cache.entry(resource.to_string()).or_insert_with(|| {
-            helger_phive_rules::all()
-                .iter()
-                .flat_map(|v| v.executors.iter())
-                .find(|e| e.resource().trim_start_matches('/') == resource)
-                .and_then(|executor| {
-                    let sources: Vec<(String, String)> = executor.schema_sources().into_iter().map(|(p, t)| (p, t.to_string())).collect();
-                    fakt_xsd::SchemaSet::from_sources(&sources).ok()
-                })
+            helger_phive_rules::all().iter().flat_map(|v| v.executors.iter()).find(|e| e.resource().trim_start_matches('/') == resource).and_then(|executor| {
+                let sources: Vec<(String, String)> = executor.schema_sources().into_iter().map(|(p, t)| (p, t.to_string())).collect();
+                fakt_xsd::SchemaSet::from_sources(&sources).ok()
+            })
         });
         set.as_ref().map(|set| set.validate(doc)).unwrap_or_default()
     })
@@ -93,9 +91,7 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
     }
     let specification = crate::pint::specification(doc);
     if crate::pint::is_pint(&specification) {
-        return Err(facturx!(PINT_TO_CII,
-            "Peppol PINT invoices exist in UBL only, so this one was not converted to CII. It names {} (BT-24).", specification
-        ));
+        return Err(facturx!(PINT_TO_CII, "Peppol PINT invoices exist in UBL only, so this one was not converted to CII. It names {} (BT-24).", specification));
     }
     let source = std::path::absolute(source).unwrap_or_else(|_| source.to_path_buf());
     let suggested = next_available_path(&ubl_to_cii_output_path(&source))?;
@@ -120,8 +116,7 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
 /// `FacturxConversionSupport.convertUblToCii`: converts and writes the CII next to the source.
 pub fn convert_ubl_to_cii(source: &Path, ubl: &[u8]) -> Result<PathBuf> {
     let result = convert_ubl_to_cii_content(source, ubl)?;
-    crate::atomic::write_new(&result.suggested_output_path, &result.xml)
-        .map_err(|e| facturx!(SAVE_CII, "Could not save converted CII: {}", e))?;
+    crate::atomic::write_new(&result.suggested_output_path, &result.xml).map_err(|e| facturx!(SAVE_CII, "Could not save converted CII: {}", e))?;
     Ok(result.suggested_output_path)
 }
 
@@ -143,7 +138,8 @@ fn restore_zero_tax_total(ubl: &Element, cii: &mut Element) {
     let mut total: Option<&Element> = None;
     for tt in ubl.child_elements().filter(|c| c.ns == CAC_NS && c.local == "TaxTotal") {
         for part in tt.child_elements() {
-            if part.ns == CBC_NS && part.local == "TaxAmount"
+            if part.ns == CBC_NS
+                && part.local == "TaxAmount"
                 && ((total.is_none() && currency.is_empty()) || part.attribute("currencyID").unwrap_or("") == currency)
             {
                 total = Some(part);
@@ -418,8 +414,7 @@ pub fn convert_cii_to_ubl_content(source: &Path, cii: &[u8]) -> Result<CiiToUblR
 /// `FacturxConversionSupport.convertCiiToUbl`: converts and writes the UBL next to the source.
 pub fn convert_cii_to_ubl(source: &Path, cii: &[u8]) -> Result<PathBuf> {
     let result = convert_cii_to_ubl_content(source, cii)?;
-    crate::atomic::write_new(&result.suggested_output_path, &result.xml)
-        .map_err(|e| facturx!(SAVE_UBL, "Could not save converted UBL: {}", e))?;
+    crate::atomic::write_new(&result.suggested_output_path, &result.xml).map_err(|e| facturx!(SAVE_UBL, "Could not save converted UBL: {}", e))?;
     Ok(result.suggested_output_path)
 }
 

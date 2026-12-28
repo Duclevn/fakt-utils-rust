@@ -11,8 +11,13 @@ use slint::winit_030::WinitWindowAccessor;
 use slint::{Color, ComponentHandle, SharedString};
 use std::rc::Rc;
 
-pub const LANGUAGES: [(Language, Action); 5] =
-    [(Language::En, Action::English), (Language::Fr, Action::French), (Language::De, Action::German), (Language::Es, Action::Spanish), (Language::Nl, Action::Dutch)];
+pub const LANGUAGES: [(Language, Action); 5] = [
+    (Language::En, Action::English),
+    (Language::Fr, Action::French),
+    (Language::De, Action::German),
+    (Language::Es, Action::Spanish),
+    (Language::Nl, Action::Dutch),
+];
 
 /// The smallest and the largest size of the window's contents, and of the text, in percent.
 const SIZES: (u32, u32) = (80, 160);
@@ -62,7 +67,12 @@ impl Look {
         Look { theme: theme.unwrap_or_default(), snow: settings.value(SNOW) != Some("off"), zoom: kept_size(settings, ZOOM, SIZES), system: appearance() }
     }
     pub fn christmas(&self) -> christmas::Settings {
-        christmas::Settings { selected: self.theme == Theme::Christmas, high_contrast: self.system.contrast.is_some(), falling_snow: self.snow, reduced_motion: self.system.still }
+        christmas::Settings {
+            selected: self.theme == Theme::Christmas,
+            high_contrast: self.system.contrast.is_some(),
+            falling_snow: self.snow,
+            reduced_motion: self.system.still,
+        }
     }
     /// Nothing is to move.
     pub fn is_still(&self) -> bool {
@@ -328,8 +338,12 @@ mod tests {
                 let (mut depth, mut own) = (0, String::new());
                 for c in source[at..].chars() {
                     depth += (c == '{') as i32 - (c == '}') as i32;
-                    if depth == 1 && c != '{' && c != '}' { own.push(c); }
-                    if depth == 0 && c == '}' { break; }
+                    if depth == 1 && c != '{' && c != '}' {
+                        own.push(c);
+                    }
+                    if depth == 0 && c == '}' {
+                        break;
+                    }
                 }
                 let clicks = own.contains(" clicked =>");
                 assert!(!clicks || own.contains("mouse-cursor:"), "{}:{}", path.display(), source[..at].lines().count());

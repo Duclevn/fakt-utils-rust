@@ -200,11 +200,7 @@ fn keep_together(s: &str) -> String {
                 matched = j - i;
             }
         }
-        if matched == 0
-            && i + 3 < chars.len()
-            && chars[i..i + 3].iter().all(|c| is_upper_letter(*c))
-            && is_decimal_digit(chars[i + 3])
-        {
+        if matched == 0 && i + 3 < chars.len() && chars[i..i + 3].iter().all(|c| is_upper_letter(*c)) && is_decimal_digit(chars[i + 3]) {
             matched = 3;
         }
         if matched > 0 {
@@ -321,10 +317,7 @@ pub fn code_label(list: &str, code: &str, locale: Locale) -> String {
 
 /// Whether a code list has the code (`containsID`).
 pub fn is_code(list: &str, code: &str) -> bool {
-    data::CODE_LISTS
-        .iter()
-        .find(|(k, _)| *k == list)
-        .is_some_and(|(_, e)| e.binary_search_by(|(k, _)| (*k).cmp(code)).is_ok())
+    data::CODE_LISTS.iter().find(|(k, _)| *k == list).is_some_and(|(_, e)| e.binary_search_by(|(k, _)| (*k).cmp(code)).is_ok())
 }
 
 /// `EN16931CodeLists.mapDueDateTypeCodeCIIToUBL`.

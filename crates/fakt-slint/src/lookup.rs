@@ -6,7 +6,9 @@ use crate::rows::fill;
 use crate::{DirectoryRow, LineKind, Lookup as Panel, LookupLine, LookupShown, NetworkTile, Page, Tone, clipboard};
 use fakt_app::Document;
 use fakt_app::peppol::{Answer, Arrival, Found, Lookup, Refusal, Search, Tab, is_search_text};
-use fakt_core::peppol::{BusinessEntity, Compatibility, Environment, InvoiceSupport, LookupResult, Party, ProcessEndpointSupport, SmpCertificate, Status, compatibility};
+use fakt_core::peppol::{
+    BusinessEntity, Compatibility, Environment, InvoiceSupport, LookupResult, Party, ProcessEndpointSupport, SmpCertificate, Status, compatibility,
+};
 use fakt_core::peppol_directory::{DirectoryMatch, DirectoryQuery, DirectoryStatus, MAX_RESULTS, looks_like_participant_id};
 use fakt_views::Language;
 use fakt_views::code_lists::{countries_by_name, country_label, country_name};
@@ -403,7 +405,8 @@ impl App {
                 Arrival::Searched => state.lookups.search_shown().map(|s| searched(lang, s)),
                 Arrival::More(environment) => state.lookups.search_shown().and_then(|s| s.found(environment)).map(|f| match problem_of_more(lang, f) {
                     Some(problem) => problem,
-                    None => lang.format("search.showing", &[&count(lang, f.matches.len()), &lang.count("count.results", f.last.total_count), name(lang, environment)]),
+                    None => lang
+                        .format("search.showing", &[&count(lang, f.matches.len()), &lang.count("count.results", f.last.total_count), name(lang, environment)]),
                 }),
             };
             let again = state.panel.search_again.take_if(|_| !state.lookups.is_searching());
@@ -447,7 +450,8 @@ impl App {
                 to.back = lang.format("directory.results.for.format", &[&quoted(&search.query)]);
             }
         } else {
-            to.empty = lang.text(if state.panel.problem.is_empty() { "type.a.company.name.a.vat.number" } else { "nothing.was.looked.up.correct.the.text" }).into();
+            to.empty =
+                lang.text(if state.panel.problem.is_empty() { "type.a.company.name.a.vat.number" } else { "nothing.was.looked.up.correct.the.text" }).into();
         }
         to.put(&global);
     }
@@ -570,11 +574,14 @@ fn lookup_shown(lang: Language, lookup: &Lookup, d: Option<&Document>, turned: &
         let answer = lookup.answer(environment);
         let (state, tone) = match answer.map(|a| a.status) {
             None => (lang.text("checking"), Tone::Busy),
-            Some(status) => (registration(lang, status), match status {
-                Status::Registered => Tone::Good,
-                Status::NotRegistered => Tone::None,
-                Status::LookupFailed => Tone::Bad,
-            }),
+            Some(status) => (
+                registration(lang, status),
+                match status {
+                    Status::Registered => Tone::Good,
+                    Status::NotRegistered => Tone::None,
+                    Status::LookupFailed => Tone::Bad,
+                },
+            ),
         };
         let label = match answer {
             None => format!("{}, {state}", name(lang, environment)),
@@ -644,7 +651,11 @@ fn overview_lines(lang: Language, v: &LookupView) -> Vec<LookupLine> {
     if let Some(c) = &v.compatibility {
         let (document, document_tone, endpoint, endpoint_tone) = support(lang, c);
         lines.push(LookupLine { tone: document_tone, ..fact(lang.text("document.type.support"), document) });
-        lines.push(LookupLine { tone: endpoint_tone, more: v.process_reason.clone().unwrap_or_default().into(), ..fact(lang.text("process.endpoint"), endpoint) });
+        lines.push(LookupLine {
+            tone: endpoint_tone,
+            more: v.process_reason.clone().unwrap_or_default().into(),
+            ..fact(lang.text("process.endpoint"), endpoint)
+        });
         for (key, value) in [("matched.registration", &c.matched_smp_registration), ("requested.process", &c.requested_process)] {
             if !value.trim().is_empty() {
                 lines.push(fact(lang.text(key), value));
@@ -666,7 +677,12 @@ fn smp_lines(lang: Language, v: &LookupView, turned: &HashSet<String>) -> Vec<Lo
         return vec![fact(lang.text("discovery"), lang.text("no.sml.smp.metadata.was.returned"))];
     }
     let smp = fact("SMP", or_none(lang, &details.smp_url));
-    let mut lines = vec![title(lang.text("discovery")), fact("SML DNS", or_none(lang, &details.sml_dns_zone)), with_copy(smp, lang.text("smp.url"), &details.smp_url), divider()];
+    let mut lines = vec![
+        title(lang.text("discovery")),
+        fact("SML DNS", or_none(lang, &details.sml_dns_zone)),
+        with_copy(smp, lang.text("smp.url"), &details.smp_url),
+        divider(),
+    ];
 
     let point = v.access_point.as_ref();
     let is_open = !turned.contains(ACCESS_POINT);
@@ -859,7 +875,12 @@ fn document_lines(lang: Language, documents: &[DocumentView], turned: &HashSet<S
                 let until = e.service_expires_at.map(|t| lang.format("date.expires", &[&iso_date_time_text(t)]));
                 let more: Vec<String> = [Some(e.transport_profile.clone()).filter(|t| !t.trim().is_empty()), from, until].into_iter().flatten().collect();
                 let (words, colour) = if one { Default::default() } else { badge(p.status) };
-                let line = LookupLine { more: more.join("\n").into(), badge: words, badge_tone: colour, ..fact(lang.text("endpoint"), or_none(lang, &e.endpoint_url)) };
+                let line = LookupLine {
+                    more: more.join("\n").into(),
+                    badge: words,
+                    badge_tone: colour,
+                    ..fact(lang.text("endpoint"), or_none(lang, &e.endpoint_url))
+                };
                 lines.push(with_copy(line, lang.text("endpoint.url"), &e.endpoint_url));
             }
         }
@@ -925,7 +946,12 @@ fn search_shown(lang: Language, search: &Search) -> Shown {
                 DirectoryStatus::Failed => lang.text("search.failed").into(),
             },
         };
-        NetworkTile { name: name(lang, e).into(), label: lang.format("environment.tile", &[name(lang, e), &state]).into(), state: state.into(), tone: if search.found(e).is_none() { Tone::Busy } else { Tone::None } }
+        NetworkTile {
+            name: name(lang, e).into(),
+            label: lang.format("environment.tile", &[name(lang, e), &state]).into(),
+            state: state.into(),
+            tone: if search.found(e).is_none() { Tone::Busy } else { Tone::None },
+        }
     });
     let mut to = Shown {
         is: LookupShown::Search,
@@ -999,7 +1025,11 @@ fn match_row(lang: Language, m: &DirectoryMatch) -> DirectoryRow {
         lists_billing: m.lists_billing_invoice,
         types: (&*types).into(),
         can_open,
-        tip: if can_open { lang.format("look.up.format", &[&m.participant_id]).into() } else { lang.text("the.lookup.supports.iso.6523.participant.identifiers").into() },
+        tip: if can_open {
+            lang.format("look.up.format", &[&m.participant_id]).into()
+        } else {
+            lang.text("the.lookup.supports.iso.6523.participant.identifiers").into()
+        },
         label: said.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ").into(),
     }
 }

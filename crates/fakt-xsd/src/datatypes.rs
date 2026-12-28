@@ -222,7 +222,22 @@ impl Builtin {
         use Builtin::*;
         matches!(
             self,
-            Decimal | Integer | NonNegativeInteger | PositiveInteger | NonPositiveInteger | NegativeInteger | Long | Int | Short | Byte | UnsignedLong | UnsignedInt | UnsignedShort | UnsignedByte | Double | Float
+            Decimal
+                | Integer
+                | NonNegativeInteger
+                | PositiveInteger
+                | NonPositiveInteger
+                | NegativeInteger
+                | Long
+                | Int
+                | Short
+                | Byte
+                | UnsignedLong
+                | UnsignedInt
+                | UnsignedShort
+                | UnsignedByte
+                | Double
+                | Float
         )
     }
 

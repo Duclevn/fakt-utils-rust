@@ -12,7 +12,7 @@ use crate::identity;
 use crate::pdf::{self, MAX_PDF_PAGES};
 use crate::report::{ValidationLayer, ValidationReport};
 use crate::validate::{self, ValidationProfile};
-use crate::xml::{XmlDocument, MAX_XML_BYTES};
+use crate::xml::{MAX_XML_BYTES, XmlDocument};
 use crate::{FaktError, Result};
 
 /// The ICC's sRGB profile (sRGB2014.icc), which the International Color Consortium lets anyone copy,
@@ -94,10 +94,7 @@ fn overwrite_inner(source: &Path, edited_xml: &[u8], options: SaveOptions, temp:
     std::fs::write(&staged, &bytes)?;
     let mut post = pdf::validate_pdf(&staged, ValidationProfile::Default, "", None, None);
     if exported && has_unreadable_xml(&post) {
-        let failure = facturx!(EMBEDDED_MISSING,
-            "Mustang re-export produced a PDF without readable embedded Factur-X XML. {}",
-            validation_details(&post)
-        );
+        let failure = facturx!(EMBEDDED_MISSING, "Mustang re-export produced a PDF without readable embedded Factur-X XML. {}", validation_details(&post));
         std::fs::write(&staged, replace_embedded_xml(&original, edited_xml, &failure)?)?;
         post = pdf::validate_pdf(&staged, ValidationProfile::Default, "", None, None);
     } else if exported && post.issues().iter().any(is_repairable_container_finding) {
@@ -106,10 +103,7 @@ fn overwrite_inner(source: &Path, edited_xml: &[u8], options: SaveOptions, temp:
     }
     if has_unconditional_pdf_blockers(&post) || !can_proceed(&post, options) {
         let failure = facturx!(PDF_VALIDATION, "Cannot save: re-embedded PDF is not valid. {} {}", post.summary(), validation_details(&post));
-        if can_proceed(&xml_report, SaveOptions::ALLOW_INVALID_SCHEMATRON)
-            && has_pdf_digital_signature(source)?
-            && is_eligible_signed_recovery(&post)
-        {
+        if can_proceed(&xml_report, SaveOptions::ALLOW_INVALID_SCHEMATRON) && has_pdf_digital_signature(source)? && is_eligible_signed_recovery(&post) {
             let source_pdf = normalize_path(source);
             return Err(FaktError::SignedPdfSave { source_pdf, report: Box::new(post), message: failure.to_string() });
         }
@@ -182,9 +176,7 @@ pub fn is_repairable_container_finding(issue: &crate::ValidationIssue) -> bool {
 fn has_unconditional_pdf_blockers(report: &ValidationReport) -> bool {
     report.issues().iter().any(|i| {
         i.blocking()
-            && (i.layer == ValidationLayer::Kaltblut
-                || matches!(i.code.as_str(), "PDF-XML" | "XML-MALFORMED" | "XML-LIMIT")
-                || i.code.starts_with("VERAPDF-"))
+            && (i.layer == ValidationLayer::Kaltblut || matches!(i.code.as_str(), "PDF-XML" | "XML-MALFORMED" | "XML-LIMIT") || i.code.starts_with("VERAPDF-"))
     })
 }
 
@@ -331,10 +323,7 @@ fn md5ish(data: &[u8]) -> [u8; 16] {
 }
 
 fn catalog_id(doc: &Document) -> Result<ObjectId> {
-    doc.trailer
-        .get(b"Root")
-        .and_then(Object::as_reference)
-        .map_err(|e| FaktError::Io(std::io::Error::other(e.to_string())))
+    doc.trailer.get(b"Root").and_then(Object::as_reference).map_err(|e| FaktError::Io(std::io::Error::other(e.to_string())))
 }
 
 /// The dictionary under `key` of the dictionary `owner`, made an object of its own when it was
@@ -412,7 +401,8 @@ pub(crate) fn create_facturx_from_rendered_pdf(pdf_bytes: &[u8], xml: &[u8]) -> 
 fn export_once(pdf_bytes: &[u8], xml: &[u8]) -> Result<Vec<u8>> {
     let text = String::from_utf8_lossy(xml);
     if !text.contains("rsm:CrossIndustry") && !text.contains("rsm:SCRDMCCBDACIOMessageStructure") && !text.contains("SCRDMCCBDACIDAMessageStructure") {
-        return Err(facturx!(BUILD_PDF,
+        return Err(facturx!(
+            BUILD_PDF,
             "ZUGFeRD XML does not contain <rsm:CrossIndustry, <rsm:SCRDMCCBDACIOMessageStructure or SCRDMCCBDACIDAMessageStructure and can thus not be valid",
         ));
     }
@@ -700,7 +690,10 @@ fn build_xmp(input: &InputMetadata, now: &Now, profile: &Profile, filename: &str
     x.push_str("      </rdf:Description>\n");
     x.push_str("      <rdf:Description rdf:about=\"\">\n");
     x.push_str("         <dc:format>application/pdf</dc:format>\n");
-    x.push_str(&format!("         <dc:creator>\n            <rdf:Seq>\n               <rdf:li>{}</rdf:li>\n            </rdf:Seq>\n         </dc:creator>\n", esc(TOOL)));
+    x.push_str(&format!(
+        "         <dc:creator>\n            <rdf:Seq>\n               <rdf:li>{}</rdf:li>\n            </rdf:Seq>\n         </dc:creator>\n",
+        esc(TOOL)
+    ));
     x.push_str(&format!("         <dc:date>\n            <rdf:Seq>\n               <rdf:li>{date}</rdf:li>\n            </rdf:Seq>\n         </dc:date>\n"));
     for (name, value) in [("title", &input.title), ("description", &input.subject)] {
         if let Some(v) = value {
@@ -978,10 +971,7 @@ fn prune_tree(doc: &mut Document, node_id: ObjectId, depth: usize, done: &mut Ha
     }
     let (names, kids) = {
         let node = doc.get_dictionary(node_id).map_err(lopdf_err)?;
-        (
-            dict_get(doc, node, b"Names").and_then(|o| as_array(doc, o)).cloned(),
-            dict_get(doc, node, b"Kids").and_then(|o| as_array(doc, o)).cloned(),
-        )
+        (dict_get(doc, node, b"Names").and_then(|o| as_array(doc, o)).cloned(), dict_get(doc, node, b"Kids").and_then(|o| as_array(doc, o)).cloned())
     };
     embedded_file_names(doc, doc.get_dictionary(node_id).map_err(lopdf_err)?).map_err(|e| FaktError::Io(std::io::Error::other(e)))?;
     let mut kept_names: Vec<Object> = Vec::new();
@@ -1054,9 +1044,11 @@ pub(crate) fn remove_empty_acro_form(doc: &mut Document, root: ObjectId) -> Resu
 
 fn has_widget_annotations(doc: &Document) -> bool {
     doc.get_pages().values().any(|&p| {
-        doc.get_dictionary(p).ok().and_then(|d| dict_get(doc, d, b"Annots")).and_then(|o| as_array(doc, o)).is_some_and(|a| {
-            a.iter().any(|x| as_dict(doc, x).and_then(|d| dict_get(doc, d, b"Subtype")).and_then(|o| o.as_name().ok()) == Some(b"Widget"))
-        })
+        doc.get_dictionary(p)
+            .ok()
+            .and_then(|d| dict_get(doc, d, b"Annots"))
+            .and_then(|o| as_array(doc, o))
+            .is_some_and(|a| a.iter().any(|x| as_dict(doc, x).and_then(|d| dict_get(doc, d, b"Subtype")).and_then(|o| o.as_name().ok()) == Some(b"Widget")))
     })
 }
 
@@ -1142,7 +1134,8 @@ fn replace_embedded_xml(pdf_bytes: &[u8], xml: &[u8], export_failure: &FaktError
     };
     run().map_err(|e| match e {
         FaktError::Facturx(_) => e,
-        other => facturx!(REEXPORT,
+        other => facturx!(
+            REEXPORT,
             "Mustang re-export failed ({}), and direct XML attachment replacement also failed: {}",
             message_of(export_failure),
             message_of(&other)
@@ -1358,9 +1351,7 @@ fn is_signature_widget(doc: &Document, annotation: &Dictionary) -> bool {
     if is_signature_field(doc, annotation) {
         return true;
     }
-    dict_get(doc, annotation, b"Parent")
-        .and_then(|o| as_dict(doc, o))
-        .is_some_and(|parent| contains_signature_field(doc, parent, &mut Vec::new()))
+    dict_get(doc, annotation, b"Parent").and_then(|o| as_dict(doc, o)).is_some_and(|parent| contains_signature_field(doc, parent, &mut Vec::new()))
 }
 
 /// `stripSignatureAnnotations`: the signature widgets taken off every page.
@@ -1370,8 +1361,7 @@ fn strip_signature_annotations(doc: &mut Document) {
         let Some(annots) = doc.get_dictionary(page).ok().and_then(|d| dict_get(doc, d, b"Annots")).and_then(|o| as_array(doc, o)) else {
             continue;
         };
-        let retained: Vec<Object> =
-            annots.iter().filter(|item| as_dict(doc, item).is_none_or(|a| !is_signature_widget(doc, a))).cloned().collect();
+        let retained: Vec<Object> = annots.iter().filter(|item| as_dict(doc, item).is_none_or(|a| !is_signature_widget(doc, a))).cloned().collect();
         if let Ok(dict) = doc.get_dictionary_mut(page) {
             if retained.is_empty() {
                 dict.remove(b"Annots");
@@ -1446,10 +1436,7 @@ pub(crate) fn strip_pdf_signatures(bytes: &[u8]) -> Result<Vec<u8>> {
                 form.remove(b"SigFlags");
                 let co = form.get(b"CO").ok().map(|c| resolve(&doc, c)).and_then(|c| c.as_array().ok()).cloned();
                 if let Some(co) = co {
-                    let kept: Vec<Object> = co
-                        .into_iter()
-                        .filter(|o| !(o.as_reference().is_ok_and(|id| signatures.contains(&Some(id)))))
-                        .collect();
+                    let kept: Vec<Object> = co.into_iter().filter(|o| !(o.as_reference().is_ok_and(|id| signatures.contains(&Some(id))))).collect();
                     if kept.is_empty() {
                         form.remove(b"CO");
                     } else {

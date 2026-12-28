@@ -42,8 +42,19 @@ fn every_offered_document_can_be_made() {
             for credit in [false, true] {
                 for process in processes(country, format, credit) {
                     for adjustments in [vec![], all_adjustments(country)] {
-                        let invoice = TestInvoice::new(country, format, process, credit, "TEST-20261208-0631", day(), "TEST-0000",
-                            day().map(|d| d.plus_days(-30)), country.sample_lines(), adjustments).unwrap();
+                        let invoice = TestInvoice::new(
+                            country,
+                            format,
+                            process,
+                            credit,
+                            "TEST-20261208-0631",
+                            day(),
+                            "TEST-0000",
+                            day().map(|d| d.plus_days(-30)),
+                            country.sample_lines(),
+                            adjustments,
+                        )
+                        .unwrap();
                         let xml = String::from_utf8(invoice.to_ubl()).unwrap();
                         for value in [invoice.process.value(), format.specification(), "TEST-20261208-0631"] {
                             assert!(xml.contains(&format!(">{value}<")), "{country:?} {format:?}: without {value}");
@@ -76,7 +87,9 @@ fn companies_belong_to_their_country() {
     for &country in Country::ALL {
         for company in [country.seller(), country.buyer()] {
             assert!(company.vat_id.starts_with(country.code()), "{}", company.vat_id);
-            assert!(seen.insert(company.vat_id.to_string()) && seen.insert(format!("{}{}", company.street, company.city)) && seen.insert(company.name.to_string()));
+            assert!(
+                seen.insert(company.vat_id.to_string()) && seen.insert(format!("{}{}", company.street, company.city)) && seen.insert(company.name.to_string())
+            );
             let digits: String = company.vat_id.chars().filter(|c| c.is_ascii_digit()).collect();
             assert!(has_valid_check_digits(country, &digits), "{}", company.vat_id);
             let pc = company.postal_code;
@@ -103,10 +116,14 @@ fn weighted(s: &str, w: &[u64]) -> u64 {
 
 fn luhn(s: &str) -> bool {
     let n = s.len();
-    (0..n).map(|i| {
-        let x = digit(s, n - 1 - i) * (i as u64 % 2 + 1);
-        x / 10 + x % 10
-    }).sum::<u64>() % 10 == 0
+    (0..n)
+        .map(|i| {
+            let x = digit(s, n - 1 - i) * (i as u64 % 2 + 1);
+            x / 10 + x % 10
+        })
+        .sum::<u64>()
+        % 10
+        == 0
 }
 
 fn has_valid_check_digits(country: Country, s: &str) -> bool {
@@ -153,7 +170,10 @@ fn refuses_what_no_invoice_can_hold() {
     refused("VAT rate", invoice("A", vec![line("a", "1", "1", "19").unwrap()], vec![]));
     refused("larger than its line", invoice("A", sample.clone(), vec![discount(1, "124.51").unwrap()]));
     refused("larger than the lines at 20 %", invoice("A", sample.clone(), vec![discount(WHOLE_INVOICE, "900.01").unwrap()]));
-    refused("not available", TestInvoice::new(Country::Spain, Format::XrechnungUbl, Process::Billing, false, "A", day(), "", None, Country::Spain.sample_lines(), vec![]));
+    refused(
+        "not available",
+        TestInvoice::new(Country::Spain, Format::XrechnungUbl, Process::Billing, false, "A", day(), "", None, Country::Spain.sample_lines(), vec![]),
+    );
     refused("not valid", TestInvoice::new(Country::France, Format::FacturxEn16931, Process::S2, true, "A", day(), "B", day(), sample, vec![]));
     assert!(!is_valid_date(Date::new(1999, 12, 31)));
 }
@@ -258,8 +278,19 @@ fn every_offered_document_is_valid() {
                         for process in processes(country, format, credit) {
                             for adjustments in [vec![], all_adjustments(country)] {
                                 let n = adjustments.len();
-                                let invoice = TestInvoice::new(country, format, process, credit, "TEST-20261208-0631", self::day(), "TEST-0000",
-                                    self::day().map(|d| d.plus_days(-30)), country.sample_lines(), adjustments).unwrap();
+                                let invoice = TestInvoice::new(
+                                    country,
+                                    format,
+                                    process,
+                                    credit,
+                                    "TEST-20261208-0631",
+                                    self::day(),
+                                    "TEST-0000",
+                                    self::day().map(|d| d.plus_days(-30)),
+                                    country.sample_lines(),
+                                    adjustments,
+                                )
+                                .unwrap();
                                 let name = format!("{day} {country:?} {format:?} {process:?}{}{n}", if credit { " credit note " } else { " " });
                                 check(&invoice, &name, &dir, &mut found);
                                 count += 1;
@@ -279,8 +310,19 @@ fn every_offered_document_is_valid() {
 #[test]
 fn text_survives_into_xml_and_page() {
     let description = "A & B <C> \"ł\" ß";
-    let invoice = TestInvoice::new(Country::Germany, Format::ZugferdEn16931, Process::Billing, false, "T-1", day(), "", None,
-        vec![line(description, "1.125", "12.3456", "19").unwrap()], vec![]).unwrap();
+    let invoice = TestInvoice::new(
+        Country::Germany,
+        Format::ZugferdEn16931,
+        Process::Billing,
+        false,
+        "T-1",
+        day(),
+        "",
+        None,
+        vec![line(description, "1.125", "12.3456", "19").unwrap()],
+        vec![],
+    )
+    .unwrap();
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-text-survives", env!("CARGO_CRATE_NAME")));
     std::fs::create_dir_all(&dir).unwrap();
     let pdf = dir.join("text.pdf");

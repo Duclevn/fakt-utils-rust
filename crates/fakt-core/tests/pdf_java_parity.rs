@@ -25,10 +25,7 @@ fn says_what_java_says() {
         std::fs::write(folder.path().join(name), pdf).unwrap();
     }
     let mut wrong = String::new();
-    for (day, java) in [
-        ("2026-12-25", include_str!("data/pdf-verdicts-2026-12-25.tsv")),
-        ("2027-01-04", include_str!("data/pdf-verdicts-2027-01-04.tsv")),
-    ] {
+    for (day, java) in [("2026-12-25", include_str!("data/pdf-verdicts-2026-12-25.tsv")), ("2027-01-04", include_str!("data/pdf-verdicts-2027-01-04.tsv"))] {
         // Nothing else runs in this process.
         unsafe { std::env::set_var(REFERENCE_DATE_ENV, day) };
         assert_eq!(java.lines().count(), cases.len());

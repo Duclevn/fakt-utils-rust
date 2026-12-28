@@ -76,7 +76,15 @@ const FN_UBL: &str = "factur-xubl.xml";
 const FN_EDIFACT: &str = "factur-xedifact.edi";
 const LOCATION_EMBEDDED_FILES: &str = "/Names/EmbeddedFiles";
 const BR_FX_DE_03_RULES: [&str; 10] = [
-    "BR-HYBRID-03", "BR-HYBRID-04", "BR-HYBRID-05", "BR-HYBRID-06", "BR-HYBRID-07", "BR-HYBRID-08", "BR-HYBRID-09", "BR-HYBRID-14", "BR-HYBRID-17",
+    "BR-HYBRID-03",
+    "BR-HYBRID-04",
+    "BR-HYBRID-05",
+    "BR-HYBRID-06",
+    "BR-HYBRID-07",
+    "BR-HYBRID-08",
+    "BR-HYBRID-09",
+    "BR-HYBRID-14",
+    "BR-HYBRID-17",
     "BR-HYBRID-21",
 ];
 
@@ -149,11 +157,7 @@ fn resolve_country(settings: &Settings, invoice: Option<&HybridAttachment>) -> (
         }
         m
     };
-    (
-        if domestic { seller } else { Country::Other },
-        seller == Country::De && !domestic,
-        Some(f("KALTBLUT-COUNTRY-AUTO", Severity::Information, msg, None)),
-    )
+    (if domestic { seller } else { Country::Other }, seller == Country::De && !domestic, Some(f("KALTBLUT-COUNTRY-AUTO", Severity::Information, msg, None)))
 }
 
 fn af_matrix(profile: Profile, rel: AfRelationship, country: Country, sev: Severity) -> Option<HybridFinding> {
@@ -165,9 +169,8 @@ fn af_matrix(profile: Profile, rel: AfRelationship, country: Country, sev: Sever
             .then(|| f("BR-HYBRID-11", sev, format!("Profile {p} expects /AFRelationship 'Data' (got '{r}')."), Some("/Catalog/AF")));
     }
     match country {
-        Country::De => (rel != AfRelationship::Alternative).then(|| {
-            f("BR-HYBRID-11", sev, format!("Profile {p} in DE↔DE expects /AFRelationship 'Alternative' (got '{r}')."), Some("/Catalog/AF"))
-        }),
+        Country::De => (rel != AfRelationship::Alternative)
+            .then(|| f("BR-HYBRID-11", sev, format!("Profile {p} in DE↔DE expects /AFRelationship 'Alternative' (got '{r}')."), Some("/Catalog/AF"))),
         Country::Fr => {
             if profile == Profile::Xrechnung {
                 return None;
@@ -208,10 +211,7 @@ fn apply_br_hybrid(out: &mut Vec<HybridFinding>, m: &HybridMetadata, country: Co
             out.push(f(
                 "BR-HYBRID-04",
                 Error,
-                format!(
-                    "Namespace URI '{uri}' lacks the ':invoice' segment. BR-HYBRID-04 and §6.3.1 require '{}'.",
-                    Flavor::FacturxPrimary.namespace_uri()
-                ),
+                format!("Namespace URI '{uri}' lacks the ':invoice' segment. BR-HYBRID-04 and §6.3.1 require '{}'.", Flavor::FacturxPrimary.namespace_uri()),
                 Some("/Metadata"),
             ));
         } else {
@@ -235,31 +235,24 @@ fn apply_br_hybrid(out: &mut Vec<HybridFinding>, m: &HybridMetadata, country: Co
     }
     match (&m.raw_profile, m.profile) {
         (None, _) => out.push(f("BR-HYBRID-07", Error, "XMP ConformanceLevel is missing.", Some("/Metadata"))),
-        (Some(raw), None) => out.push(f(
-            "BR-HYBRID-07",
-            Error,
-            format!("XMP ConformanceLevel '{raw}' is not from the HybridConformanceType code list."),
-            Some("/Metadata"),
-        )),
+        (Some(raw), None) => {
+            out.push(f("BR-HYBRID-07", Error, format!("XMP ConformanceLevel '{raw}' is not from the HybridConformanceType code list."), Some("/Metadata")))
+        }
         _ => {}
     }
     let xmp_name = m.xmp_document_file_name.as_deref();
     match xmp_name {
         None => out.push(f("BR-HYBRID-08", Error, "XMP DocumentFileName is missing.", Some("/Metadata"))),
-        Some(n) if !in_filename_codelist(n) => out.push(f(
-            "BR-HYBRID-08",
-            Error,
-            format!("XMP DocumentFileName '{n}' is not from the HybridDocumentFilename code list."),
-            Some("/Metadata"),
-        )),
+        Some(n) if !in_filename_codelist(n) => {
+            out.push(f("BR-HYBRID-08", Error, format!("XMP DocumentFileName '{n}' is not from the HybridDocumentFilename code list."), Some("/Metadata")))
+        }
         _ => {}
     }
     match m.xmp_version.as_deref() {
         None => out.push(f("BR-HYBRID-09", Error, "XMP Version is missing.", Some("/Metadata"))),
         Some("1.0") => {}
         Some(v) => {
-            let applies = !rules26
-                || ((flavor == Flavor::FacturxPrimary || flavor == Flavor::FacturxBrHybrid04) && m.profile != Some(Profile::Xrechnung));
+            let applies = !rules26 || ((flavor == Flavor::FacturxPrimary || flavor == Flavor::FacturxBrHybrid04) && m.profile != Some(Profile::Xrechnung));
             if applies {
                 out.push(f("BR-HYBRID-10", Warning, format!("XMP Version '{v}' is not '1.0'."), Some("/Metadata")));
             }
@@ -282,12 +275,7 @@ fn apply_br_hybrid(out: &mut Vec<HybridFinding>, m: &HybridMetadata, country: Co
     }
     if let Some(emb) = m.embedded_file_name.as_deref() {
         if !in_filename_codelist(emb) {
-            out.push(f(
-                "BR-HYBRID-13",
-                Error,
-                format!("Embedded file name '{emb}' is not from the HybridDocumentFilename code list."),
-                Some("/Catalog/AF"),
-            ));
+            out.push(f("BR-HYBRID-13", Error, format!("Embedded file name '{emb}' is not from the HybridDocumentFilename code list."), Some("/Catalog/AF")));
         }
         if let Some(x) = xmp_name
             && emb != x

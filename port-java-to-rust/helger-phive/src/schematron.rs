@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use fakt_xpath::ast::{Expr, PathStart, SequenceType};
-use fakt_xpath::eval::{convert_to_type, Evaluator, Focus, Host};
+use fakt_xpath::eval::{Evaluator, Focus, Host, convert_to_type};
 use fakt_xpath::value::{Atomic, Item, Seq, XNode};
-use fakt_xpath::{parse, Namespaces, XPathError};
+use fakt_xpath::{Namespaces, XPathError, parse};
 
 const XSL: &str = "http://www.w3.org/1999/XSL/Transform";
 const SVRL: &str = "http://purl.oclc.org/dsdl/svrl";
@@ -268,8 +268,7 @@ impl CompiledSchematron {
         if mode.starts_with("schematron-") || mode == "generate-id-from-path" || mode == "generate-id-2" {
             return Ok(());
         }
-        let priority = attr(t, "priority").unwrap_or("0").parse::<f64>()
-            .map_err(|_| SchematronError::Unsupported("invalid template priority".into()))?;
+        let priority = attr(t, "priority").unwrap_or("0").parse::<f64>().map_err(|_| SchematronError::Unsupported("invalid template priority".into()))?;
         if !priority.is_finite() {
             return Err(SchematronError::Unsupported("non-finite template priority".into()));
         }
@@ -472,16 +471,31 @@ impl CompiledSchematron {
 
     /// [`Self::validate`] that ends with [`SchematronError::Stopped`] soon after `stop` says so. It is asked
     /// before every rule step.
-    pub fn validate_until<'d>(&self, doc: &'d roxmltree::Document<'d>, document_uri: &str, stop: &dyn Fn() -> bool) -> Result<Vec<SvrlFinding>, SchematronError> {
-        let documents = self
-            .documents
-            .iter()
-            .map(|(name, text)| Ok((name.as_str(), parse_xml(text)?)))
-            .collect::<Result<HashMap<_, _>, roxmltree::Error>>()?;
-        let host = RunHost { program: self, documents: &documents, globals: RefCell::new(HashMap::new()), in_progress: RefCell::new(HashSet::new()), keys: RefCell::new(HashMap::new()) };
+    pub fn validate_until<'d>(
+        &self,
+        doc: &'d roxmltree::Document<'d>,
+        document_uri: &str,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Vec<SvrlFinding>, SchematronError> {
+        let documents = self.documents.iter().map(|(name, text)| Ok((name.as_str(), parse_xml(text)?))).collect::<Result<HashMap<_, _>, roxmltree::Error>>()?;
+        let host = RunHost {
+            program: self,
+            documents: &documents,
+            globals: RefCell::new(HashMap::new()),
+            in_progress: RefCell::new(HashSet::new()),
+            keys: RefCell::new(HashMap::new()),
+        };
         let mut ev = Evaluator::new(doc, &host);
         ev.document_uri = Rc::from(document_uri);
-        let mut run = Run { program: self, index: HashMap::new(), findings: Vec::new(), pattern: String::new(), selections: SelectionCache::default(), stop, _d: std::marker::PhantomData };
+        let mut run = Run {
+            program: self,
+            index: HashMap::new(),
+            findings: Vec::new(),
+            pattern: String::new(),
+            selections: SelectionCache::default(),
+            stop,
+            _d: std::marker::PhantomData,
+        };
         let root = ev.root;
         for p in &self.patterns {
             run.pattern = p.id.clone();
@@ -494,7 +508,13 @@ impl CompiledSchematron {
 /// Builds the location path the ISO skeleton writes (`schematron-get-full-path`).
 pub fn full_path(n: XNode<'_>) -> String {
     let mut segs = Vec::new();
-    let mut el = if n.is_attribute() { Some(n.node) } else if n.node.is_element() { Some(n.node) } else { n.node.parent_element() };
+    let mut el = if n.is_attribute() {
+        Some(n.node)
+    } else if n.node.is_element() {
+        Some(n.node)
+    } else {
+        n.node.parent_element()
+    };
     while let Some(e) = el {
         if !e.is_element() {
             break;
@@ -507,7 +527,8 @@ pub fn full_path(n: XNode<'_>) -> String {
         } else {
             s.push_str(&format!("*:{local}[namespace-uri()='{ns}']"));
         }
-        let preceding = e.prev_siblings().skip(1).filter(|p| p.is_element() && p.tag_name().name() == local && p.tag_name().namespace().unwrap_or("") == ns).count();
+        let preceding =
+            e.prev_siblings().skip(1).filter(|p| p.is_element() && p.tag_name().name() == local && p.tag_name().namespace().unwrap_or("") == ns).count();
         s.push_str(&format!("[{}]", preceding + 1));
         segs.push(s);
         el = e.parent_element();
@@ -634,8 +655,7 @@ impl<'p, 'd> Run<'p, 'd> {
                     Err(error) => ev.push_failed_var(name.clone(), error),
                 },
                 Op::Check(c) => {
-                    let id = c.attrs.iter().find(|(k, _)| k == "id")
-                        .map(|(_, v)| text_value(ev, v, &focus)).transpose().map_err(|e| rt("id", e))?;
+                    let id = c.attrs.iter().find(|(k, _)| k == "id").map(|(_, v)| text_value(ev, v, &focus)).transpose().map_err(|e| rt("id", e))?;
                     let rule = id.as_deref().unwrap_or_default();
                     let ok = ev.eval_bool(&c.test, &focus).map_err(|e| rt(rule, e))?;
                     let fires = match c.kind {
@@ -873,7 +893,6 @@ impl<'d> RunHost<'_, 'd> {
         Ok(out.into_iter().map(Item::Node).collect())
     }
 }
-
 
 /// Writes out the bracketed unions of a match pattern: `(a|b)/c` is `a/c | b/c`. Left as parsed, a
 /// bracketed step is matched as a selection from the document root, and `(a|b)` alone selects nothing there:

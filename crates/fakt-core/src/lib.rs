@@ -13,30 +13,31 @@ pub mod convert;
 pub mod date;
 pub mod decimal;
 pub mod document;
-pub mod facturx_pdf;
 pub mod dom;
+pub mod facturx_pdf;
 pub mod identity;
 pub mod pdf;
 pub mod pdf_repair;
+pub mod pdf_save;
 pub mod peppol;
 pub mod peppol_directory;
 pub mod peppol_network;
 pub mod peppol_tls;
 pub mod pint;
-pub mod pdf_save;
 pub mod registry;
 pub mod sysfonts;
+#[rustfmt::skip]
 pub mod encodings;
 pub mod report;
 pub mod target;
 pub mod test_invoice;
-pub mod validate;
 pub mod update_check;
+pub mod validate;
 pub mod visualize;
 pub mod xml;
 
 pub use report::{IssueDetails, ValidationIssue, ValidationLayer, ValidationReport};
-pub use validate::{validate_xml, ValidationProfile};
+pub use validate::{ValidationProfile, validate_xml};
 
 /// Severity of a validation finding, as in the Java `Severity` enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

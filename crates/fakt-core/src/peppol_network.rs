@@ -135,7 +135,13 @@ fn collect_endpoints(metadata: &SignedServiceMetadata, target: &mut Vec<Endpoint
 pub fn smp_certificate(cert: &Certificate) -> SmpCertificate {
     let name = cert.signature_algorithm_name();
     let oid = &cert.signature_oid;
-    let signature_algorithm = if name.is_empty() { oid.clone() } else if oid.is_empty() { name } else { format!("{name} ({oid})") };
+    let signature_algorithm = if name.is_empty() {
+        oid.clone()
+    } else if oid.is_empty() {
+        name
+    } else {
+        format!("{name} ({oid})")
+    };
     SmpCertificate {
         subject: cert.subject_name(),
         issuer: cert.issuer_name(),
@@ -386,12 +392,8 @@ pub fn parse_business_card(xml: &[u8]) -> Vec<BusinessEntity> {
                 .filter(|n| !n.value.trim().is_empty())
                 .collect();
             let country_code = named_children(entity, "CountryCode").first().map(|c| content(*c).trim().to_string()).unwrap_or_default();
-            let registration_date = entity
-                .attribute("registrationDate")
-                .map(str::trim)
-                .filter(|v| !v.is_empty())
-                .and_then(java_compat::Date::parse)
-                .map(|d| d.to_string());
+            let registration_date =
+                entity.attribute("registrationDate").map(str::trim).filter(|v| !v.is_empty()).and_then(java_compat::Date::parse).map(|d| d.to_string());
             BusinessEntity { names, country_code, registration_date }
         })
         .collect()
@@ -598,7 +600,9 @@ impl NetworkClient for HelgerNetworkClient {
                 .ok();
         }
         let checked_at = LocalDateTime::of((self.clock)());
-        let fetch = |document_type: &Identifier| -> MetadataResult { client.service_metadata_or_null(&identifier, document_type, self.clock.as_ref()).map_err(|e| e.message()) };
+        let fetch = |document_type: &Identifier| -> MetadataResult {
+            client.service_metadata_or_null(&identifier, document_type, self.clock.as_ref()).map_err(|e| e.message())
+        };
         let metadata = collect_document_metadata_parallel(&document_types, &fetch, checked_at, METADATA_FETCH_CONCURRENCY);
         let business_entities = await_business_card(&card_rx);
 

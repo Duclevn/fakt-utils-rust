@@ -203,7 +203,8 @@ impl Collector {
                 if self.stop {
                     return;
                 }
-                if !self.cii && path.ends_with(UBL_TAX_SCHEME)
+                if !self.cii
+                    && path.ends_with(UBL_TAX_SCHEME)
                     && let Some(p) = self.party(&path)
                     && !self.vat_done[p]
                     && self.tax_scheme_id.as_deref() == Some("VAT")

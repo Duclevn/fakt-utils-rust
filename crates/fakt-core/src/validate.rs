@@ -4,11 +4,11 @@ use helger_phive::{ExecutorResult, Validity};
 use helger_phive_rules::{Level, VesDef};
 use roxmltree::Document;
 
-use crate::identity::{self, HybridIdentity};
-use crate::registry::{self, RuleSetVersions, FRANCE_CTC_GROUP, UNAVAILABLE_CODE};
-use crate::report::{BASE_RULES_ONLY_CODE, IssueDetails, ValidationLayer, ValidationReport, RULES_NOT_RUN_CODE, XSD_CODE};
-use crate::xml::{MAX_XML_BYTES, XmlDocument};
 use crate::Severity;
+use crate::identity::{self, HybridIdentity};
+use crate::registry::{self, FRANCE_CTC_GROUP, RuleSetVersions, UNAVAILABLE_CODE};
+use crate::report::{BASE_RULES_ONLY_CODE, IssueDetails, RULES_NOT_RUN_CODE, ValidationLayer, ValidationReport, XSD_CODE};
+use crate::xml::{MAX_XML_BYTES, XmlDocument};
 
 /// Which rules a validation runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -171,10 +171,7 @@ fn choose_rule_set_version(
             Some(v) => chosen = v,
             None => {
                 let list: Vec<&str> = versions.iter().map(|v| v.version).collect();
-                let m = format!(
-                    "Version {wanted} of rule set {rule_set} is not registered. Registered versions, newest first: {}.",
-                    list.join(", ")
-                );
+                let m = format!("Version {wanted} of rule set {rule_set} is not registered. Registered versions, newest first: {}.", list.join(", "));
                 report.add(Severity::Fatal, ValidationLayer::Phive, UNAVAILABLE_CODE, &m, system_id);
                 return None;
             }
@@ -310,16 +307,9 @@ fn add_phive_validation<'d>(
             if stop() {
                 return Err(Stopped);
             }
-            let location = if schema {
-                error.node.and_then(|n| doc.get_node(n)).map(|n| schema_error_path(n, &mut positions)).unwrap_or_default()
-            } else {
-                String::new()
-            };
-            let location = if location.is_empty() {
-                normalize_location(error.field.as_deref().unwrap_or(system_id))
-            } else {
-                location
-            };
+            let location =
+                if schema { error.node.and_then(|n| doc.get_node(n)).map(|n| schema_error_path(n, &mut positions)).unwrap_or_default() } else { String::new() };
+            let location = if location.is_empty() { normalize_location(error.field.as_deref().unwrap_or(system_id)) } else { location };
             let unnamed = if schema {
                 XSD_CODE
             } else if result.validity == Validity::Invalid {

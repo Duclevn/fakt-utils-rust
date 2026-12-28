@@ -31,8 +31,8 @@ fn main() {
     let xslt = std::fs::read_to_string(&args[0]).expect("read rules");
     let t0 = Instant::now();
     let dir = Path::new(&args[0]).parent().unwrap().to_path_buf();
-    let rules = helger_phive::CompiledSchematron::load_with_resolver(&xslt, &|n| std::fs::read_to_string(dir.join(n)).ok())
-        .unwrap_or_else(|e| panic!("load: {e}"));
+    let rules =
+        helger_phive::CompiledSchematron::load_with_resolver(&xslt, &|n| std::fs::read_to_string(dir.join(n)).ok()).unwrap_or_else(|e| panic!("load: {e}"));
     let t1 = Instant::now();
     let input = Path::new(&args[1]);
     if input.is_dir() {

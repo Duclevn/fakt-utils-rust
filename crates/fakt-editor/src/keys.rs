@@ -47,11 +47,18 @@ pub enum Motion {
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Command {
-    Move { motion: Motion, select: bool },
+    Move {
+        motion: Motion,
+        select: bool,
+    },
     /// Text typed on the keyboard.
     Type(String),
-    Backspace { word: bool },
-    Delete { word: bool },
+    Backspace {
+        word: bool,
+    },
+    Delete {
+        word: bool,
+    },
     /// A new line, indented like the one it leaves.
     Enter,
     Indent,

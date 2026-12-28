@@ -18,8 +18,18 @@ fn changed(before: &str, after: String) -> String {
 }
 
 fn ubl(country: Country, format: Format) -> String {
-    let invoice = TestInvoice::new(country, format, processes(country, format, false)[0], false, NUMBER, Date::new(2026, 12, 8), "", None,
-        country.sample_lines(), vec![])
+    let invoice = TestInvoice::new(
+        country,
+        format,
+        processes(country, format, false)[0],
+        false,
+        NUMBER,
+        Date::new(2026, 12, 8),
+        "",
+        None,
+        country.sample_lines(),
+        vec![],
+    )
     .unwrap();
     String::from_utf8(invoice.to_ubl()).unwrap()
 }

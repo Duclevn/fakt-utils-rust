@@ -117,6 +117,9 @@ impl App {
         let Some(made) = d.made() else { return Default::default() };
         let name = |s: Syntax| if s == Syntax::Cii { "CII" } else { "UBL" };
         let from = name(if made.syntax == Syntax::Cii { Syntax::Ubl } else { Syntax::Cii });
-        (self.language().format("converted.from.format", &[from]).into(), self.language().format("converted.from.the.current.format", &[from, name(made.syntax)]).into())
+        (
+            self.language().format("converted.from.format", &[from]).into(),
+            self.language().format("converted.from.the.current.format", &[from, name(made.syntax)]).into(),
+        )
     }
 }

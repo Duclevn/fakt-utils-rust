@@ -4,10 +4,10 @@
 
 use roxmltree::{Document, Node};
 
+use crate::Severity;
 use crate::pint;
 use crate::registry::{self, FRANCE_CTC_GROUP};
 use crate::report::{ValidationLayer, ValidationReport};
-use crate::Severity;
 
 const NS_CII: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
 const NS_RAM: &str = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
@@ -73,15 +73,16 @@ pub fn determine_document_details(doc: &Document<'_>) -> Option<helger_ddd::Docu
 pub fn summarize_guideline<'d>(doc: &'d Document<'d>) -> String {
     // Resolve the two fixed paths directly so a failed XPath evaluation
     // cannot turn into an empty guideline and select a fallback rule set.
-    let value = |n: Node<'_, '_>| {
-        n.descendants().filter(|c| c.is_text()).filter_map(|c| c.text()).collect::<String>()
-            .trim_matches(|c: char| c <= ' ').to_string()
-    };
-    if let Some(id) = doc.descendants().find(|n| n.tag_name().name() == "ID"
-        && n.parent_element().is_some_and(|p| p.tag_name().name() == "GuidelineSpecifiedDocumentContextParameter"))
+    let value =
+        |n: Node<'_, '_>| n.descendants().filter(|c| c.is_text()).filter_map(|c| c.text()).collect::<String>().trim_matches(|c: char| c <= ' ').to_string();
+    if let Some(id) = doc
+        .descendants()
+        .find(|n| n.tag_name().name() == "ID" && n.parent_element().is_some_and(|p| p.tag_name().name() == "GuidelineSpecifiedDocumentContextParameter"))
     {
         let id = value(id);
-        if !id.is_empty() { return id; }
+        if !id.is_empty() {
+            return id;
+        }
     }
     let root = doc.root_element();
     if matches!(root.tag_name().name(), "Invoice" | "CreditNote") {
@@ -165,8 +166,20 @@ fn national_vesid(doc: &Document<'_>) -> Option<ChosenVesid> {
     let dutch = group == "org.simplerinvoicing";
     let (syntax, kind) = en16931_syntax(doc)?;
     let artifact = match syntax {
-        "ubl" => if dutch { "invoice" } else { "ubl-invoice" },
-        "ubl-creditnote" => if dutch { "creditnote" } else { "ubl-creditnote" },
+        "ubl" => {
+            if dutch {
+                "invoice"
+            } else {
+                "ubl-invoice"
+            }
+        }
+        "ubl-creditnote" => {
+            if dutch {
+                "creditnote"
+            } else {
+                "ubl-creditnote"
+            }
+        }
         // Only the Dutch rules exist for CII.
         _ if dutch => "nlcius-cii",
         _ => return None,
@@ -246,16 +259,12 @@ fn france_flux_vesid<'d>(doc: &'d Document<'d>) -> Option<(&'static str, String,
         "CrossIndustryInvoice" if ns == NS_CII => {
             Some(("cii", format!("France PPF Flux 1 CII {label}"), latest_flux(FRANCE_FLUX1_GROUP, &format!("cii-{traj}"))))
         }
-        "Invoice" if ns == NS_UBL_INVOICE => Some((
-            "ubl",
-            format!("France PPF Flux 1 UBL Invoice {label}"),
-            latest_flux(FRANCE_FLUX1_GROUP, &format!("ubl-invoice-{traj}")),
-        )),
-        "CreditNote" if ns == NS_UBL_CREDIT_NOTE => Some((
-            "ubl",
-            format!("France PPF Flux 1 UBL Credit Note {label}"),
-            latest_flux(FRANCE_FLUX1_GROUP, &format!("ubl-creditnote-{traj}")),
-        )),
+        "Invoice" if ns == NS_UBL_INVOICE => {
+            Some(("ubl", format!("France PPF Flux 1 UBL Invoice {label}"), latest_flux(FRANCE_FLUX1_GROUP, &format!("ubl-invoice-{traj}"))))
+        }
+        "CreditNote" if ns == NS_UBL_CREDIT_NOTE => {
+            Some(("ubl", format!("France PPF Flux 1 UBL Credit Note {label}"), latest_flux(FRANCE_FLUX1_GROUP, &format!("ubl-creditnote-{traj}"))))
+        }
         _ => None,
     }
 }
@@ -343,11 +352,7 @@ fn facturx_vesid<'d>(doc: &'d Document<'d>, syntax_id: &str, hybrid: &HybridIden
     }
     let explicit_facturx = guideline.contains("factur-x");
     let explicit_zugferd = guideline.contains("zugferd");
-    if !explicit_facturx
-        && !explicit_zugferd
-        && hybrid.standard != HybridStandard::FacturX
-        && hybrid.standard != HybridStandard::Zugferd
-    {
+    if !explicit_facturx && !explicit_zugferd && hybrid.standard != HybridStandard::FacturX && hybrid.standard != HybridStandard::Zugferd {
         return None;
     }
     let zugferd = hybrid.standard == HybridStandard::Zugferd || (hybrid.standard == HybridStandard::None && explicit_zugferd);
@@ -398,9 +403,27 @@ fn france_ctc_facturx_artifact_id(ves_id: &str) -> String {
 pub fn france_ctc_artifact_id_for(doc: &Document<'_>, extended: bool) -> String {
     let name = doc.root_element().tag_name().name();
     let id = match name {
-        "CrossIndustryInvoice" => if extended { "extended-cii" } else { "cii" },
-        "Invoice" => if extended { "extended-ubl-invoice" } else { "ubl-invoice" },
-        "CreditNote" => if extended { "extended-ubl-creditnote" } else { "ubl-creditnote" },
+        "CrossIndustryInvoice" => {
+            if extended {
+                "extended-cii"
+            } else {
+                "cii"
+            }
+        }
+        "Invoice" => {
+            if extended {
+                "extended-ubl-invoice"
+            } else {
+                "ubl-invoice"
+            }
+        }
+        "CreditNote" => {
+            if extended {
+                "extended-ubl-creditnote"
+            } else {
+                "ubl-creditnote"
+            }
+        }
         _ if is_cdar(doc, "") => "cdar",
         _ => "",
     };
@@ -429,7 +452,9 @@ mod extended_profile {
 
     #[test]
     fn a_cen_bii_identifier_that_says_extended_is_not_a_french_one() {
-        assert!(!is_extended_profile("urn:www.cenbii.eu:transaction:biitrns010:ver2.0:extended:urn:www.peppol.eu:bis:peppol4a:ver2.0:extended:urn:www.difi.no:ehf:faktura:ver2.0"));
+        assert!(!is_extended_profile(
+            "urn:www.cenbii.eu:transaction:biitrns010:ver2.0:extended:urn:www.peppol.eu:bis:peppol4a:ver2.0:extended:urn:www.difi.no:ehf:faktura:ver2.0"
+        ));
         assert!(is_extended_profile("urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"));
         assert!(is_extended_profile("urn:cen.eu:en16931:2017#conformant#urn.cpro.gouv.fr:1p0:extended-ctc-fr"));
     }

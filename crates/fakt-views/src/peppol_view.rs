@@ -4,10 +4,7 @@ use crate::{Language, overview::country_display};
 use fakt_core::{
     analyze::XmlInvoiceAnalysis,
     document::{FacturxDocument, InvoiceSourceType},
-    peppol::{
-        self, Compatibility, DiscoveryDetails, EndpointDetails, EndpointMetadataStatus,
-        Environment, LookupResult, SmpCertificate,
-    },
+    peppol::{self, Compatibility, DiscoveryDetails, EndpointDetails, EndpointMetadataStatus, Environment, LookupResult, SmpCertificate},
     peppol_directory::{DirectoryQuery, DirectorySearchResult, DirectoryService, DirectoryStatus},
 };
 use std::time::SystemTime;
@@ -20,32 +17,13 @@ pub struct Invoice {
 }
 
 /// Use the edited XML analysis. Only a PDF needs the opened document for routing.
-pub fn invoice(
-    lang: Language,
-    analysis: &XmlInvoiceAnalysis,
-    source: Option<&FacturxDocument>,
-) -> fakt_core::Result<Invoice> {
-    let (document_type, process) = match source.filter(|d| d.source_type == InvoiceSourceType::Pdf)
-    {
-        Some(pdf) => (
-            peppol::document_type_for(pdf, &analysis.peppol_document_type)?,
-            String::new(),
-        ),
-        None => (
-            analysis.peppol_document_type.clone(),
-            analysis.peppol_process.clone(),
-        ),
+pub fn invoice(lang: Language, analysis: &XmlInvoiceAnalysis, source: Option<&FacturxDocument>) -> fakt_core::Result<Invoice> {
+    let (document_type, process) = match source.filter(|d| d.source_type == InvoiceSourceType::Pdf) {
+        Some(pdf) => (peppol::document_type_for(pdf, &analysis.peppol_document_type)?, String::new()),
+        None => (analysis.peppol_document_type.clone(), analysis.peppol_process.clone()),
     };
-    let document_type_name = if document_type.is_empty() {
-        String::new()
-    } else {
-        document_name(lang, &document_type)
-    };
-    Ok(Invoice {
-        document_type,
-        document_type_name,
-        process,
-    })
+    let document_type_name = if document_type.is_empty() { String::new() } else { document_name(lang, &document_type) };
+    Ok(Invoice { document_type, document_type_name, process })
 }
 
 pub fn document_name(lang: Language, id: &str) -> String {
@@ -83,10 +61,7 @@ impl DocumentGroup {
         for endpoint in &self.endpoints {
             match groups.iter_mut().find(|g| g.process == endpoint.process) {
                 Some(g) => g.endpoints.push(endpoint.clone()),
-                None => groups.push(ProcessGroup {
-                    process: endpoint.process.clone(),
-                    endpoints: vec![endpoint.clone()],
-                }),
+                None => groups.push(ProcessGroup { process: endpoint.process.clone(), endpoints: vec![endpoint.clone()] }),
             }
         }
         groups
@@ -98,25 +73,16 @@ pub fn group(details: &DiscoveryDetails) -> Vec<DocumentGroup> {
     let mut groups: Vec<DocumentGroup> = Vec::new();
     for d in &details.document_types {
         if !d.trim().is_empty() && !groups.iter().any(|g| &g.document_type == d) {
-            groups.push(DocumentGroup {
-                document_type: d.clone(),
-                endpoints: Vec::new(),
-            });
+            groups.push(DocumentGroup { document_type: d.clone(), endpoints: Vec::new() });
         }
     }
     for endpoint in &details.billing_endpoints {
         if endpoint.document_type.trim().is_empty() {
             continue;
         }
-        match groups
-            .iter_mut()
-            .find(|g| g.document_type == endpoint.document_type)
-        {
+        match groups.iter_mut().find(|g| g.document_type == endpoint.document_type) {
             Some(g) => g.endpoints.push(endpoint.clone()),
-            None => groups.push(DocumentGroup {
-                document_type: endpoint.document_type.clone(),
-                endpoints: vec![endpoint.clone()],
-            }),
+            None => groups.push(DocumentGroup { document_type: endpoint.document_type.clone(), endpoints: vec![endpoint.clone()] }),
         }
     }
     groups
@@ -131,14 +97,8 @@ pub fn split_identifier(identifier: &str) -> (String, String) {
 }
 
 /// `selectEndpoint`: the active endpoint, else the earliest scheduled one, else the first.
-pub fn select_endpoint(
-    endpoints: &[EndpointDetails],
-    checked_at: SystemTime,
-) -> Option<&EndpointDetails> {
-    let candidates: Vec<&EndpointDetails> = endpoints
-        .iter()
-        .filter(|e| !e.endpoint_url.trim().is_empty())
-        .collect();
+pub fn select_endpoint(endpoints: &[EndpointDetails], checked_at: SystemTime) -> Option<&EndpointDetails> {
+    let candidates: Vec<&EndpointDetails> = endpoints.iter().filter(|e| !e.endpoint_url.trim().is_empty()).collect();
     if let Some(active) = candidates.iter().find(|e| e.active) {
         return Some(active);
     }
@@ -189,68 +149,38 @@ pub fn lifecycle_status(endpoint: Option<&EndpointDetails>, checked_at: SystemTi
 }
 
 pub fn best_status(endpoints: &[EndpointDetails], checked_at: SystemTime) -> Lifecycle {
-    endpoints
-        .iter()
-        .map(|e| lifecycle_status(Some(e), checked_at))
-        .min()
-        .unwrap_or(Lifecycle::None)
+    endpoints.iter().map(|e| lifecycle_status(Some(e), checked_at)).min().unwrap_or(Lifecycle::None)
 }
 
 /// `thisInvoiceFirst`.
-pub fn this_invoice_first(
-    groups: &[DocumentGroup],
-    matched_registration: &str,
-) -> Vec<DocumentGroup> {
+pub fn this_invoice_first(groups: &[DocumentGroup], matched_registration: &str) -> Vec<DocumentGroup> {
     if matched_registration.trim().is_empty() {
         return groups.to_vec();
     }
-    let mut ordered: Vec<DocumentGroup> = groups
-        .iter()
-        .filter(|g| is_this_invoice(g, matched_registration))
-        .cloned()
-        .collect();
-    ordered.extend(
-        groups
-            .iter()
-            .filter(|g| !is_this_invoice(g, matched_registration))
-            .cloned(),
-    );
+    let mut ordered: Vec<DocumentGroup> = groups.iter().filter(|g| is_this_invoice(g, matched_registration)).cloned().collect();
+    ordered.extend(groups.iter().filter(|g| !is_this_invoice(g, matched_registration)).cloned());
     ordered
 }
 
 /// `isThisInvoice`: the same scheme and value, case-sensitive.
 pub fn is_this_invoice(group: &DocumentGroup, matched_registration: &str) -> bool {
-    !matched_registration.trim().is_empty()
-        && split_identifier(&group.document_type) == split_identifier(matched_registration)
+    !matched_registration.trim().is_empty() && split_identifier(&group.document_type) == split_identifier(matched_registration)
 }
 
 /// `splitName`: the name before the first ` — ` and the rest.
 pub fn split_name(friendly_name: &str) -> (String, String) {
     match friendly_name.find(" — ") {
-        Some(i) => (
-            friendly_name[..i].to_string(),
-            friendly_name[i + " — ".len()..].to_string(),
-        ),
+        Some(i) => (friendly_name[..i].to_string(), friendly_name[i + " — ".len()..].to_string()),
         None => (friendly_name.to_string(), String::new()),
     }
 }
 
 pub fn process_count_text(lang: Language, count: usize) -> String {
-    if count == 0 {
-        String::new()
-    } else {
-        lang.count("count.process", count)
-    }
+    if count == 0 { String::new() } else { lang.count("count.process", count) }
 }
 
 /// `rowAccessibleText`.
-pub fn row_accessible_text(
-    lang: Language,
-    friendly_name: &str,
-    process_count: usize,
-    status: &str,
-    this_invoice: bool,
-) -> String {
+pub fn row_accessible_text(lang: Language, friendly_name: &str, process_count: usize, status: &str, this_invoice: bool) -> String {
     let mut text = format!("{friendly_name}{}", lang.text("document.type"));
     if process_count > 0 {
         text.push_str(", ");
@@ -267,12 +197,7 @@ pub fn row_accessible_text(
 }
 
 /// `periodText`.
-pub fn period_text(
-    lang: Language,
-    from: Option<SystemTime>,
-    until: Option<SystemTime>,
-    format: &dyn Fn(SystemTime) -> String,
-) -> String {
+pub fn period_text(lang: Language, from: Option<SystemTime>, until: Option<SystemTime>, format: &dyn Fn(SystemTime) -> String) -> String {
     match (from, until) {
         (Some(f), Some(u)) => format!("{} – {}", format(f), format(u)),
         (Some(f), None) => lang.format("date.from", &[&format(f)]),
@@ -282,16 +207,8 @@ pub fn period_text(
 }
 
 /// `signingCertificateHint`.
-pub fn signing_certificate_hint(
-    lang: Language,
-    certificates: &[SmpCertificate],
-    format: &dyn Fn(SystemTime) -> String,
-) -> String {
-    certificates
-        .first()
-        .and_then(|c| c.valid_until)
-        .map(|u| lang.format("valid.until.format", &[&format(u)]))
-        .unwrap_or_default()
+pub fn signing_certificate_hint(lang: Language, certificates: &[SmpCertificate], format: &dyn Fn(SystemTime) -> String) -> String {
+    certificates.first().and_then(|c| c.valid_until).map(|u| lang.format("valid.until.format", &[&format(u)])).unwrap_or_default()
 }
 
 fn local_parts(t: SystemTime) -> (java_compat::Date, i64) {
@@ -300,10 +217,7 @@ fn local_parts(t: SystemTime) -> (java_compat::Date, i64) {
         Err(e) => -(e.duration().as_secs() as i64) - i64::from(e.duration().subsec_nanos() != 0),
     };
     let local = utc + java_compat::date::local_offset_seconds(t);
-    (
-        java_compat::Date::from_epoch_day(local.div_euclid(86_400)),
-        local.rem_euclid(86_400),
-    )
+    (java_compat::Date::from_epoch_day(local.div_euclid(86_400)), local.rem_euclid(86_400))
 }
 
 pub fn date_text(lang: Language, t: SystemTime) -> String {
@@ -315,11 +229,7 @@ fn medium_date(lang: Language, d: java_compat::Date) -> String {
         return format!("{:02}.{:02}.{}", d.day, d.month, d.year);
     }
     let month = lang.text(&format!("month.{}", d.month));
-    if lang == Language::En {
-        format!("{} {}, {}", month, d.day, d.year)
-    } else {
-        format!("{} {} {}", d.day, month, d.year)
-    }
+    if lang == Language::En { format!("{} {}, {}", month, d.day, d.year) } else { format!("{} {} {}", d.day, month, d.year) }
 }
 /// `yyyy-MM-dd` in the system time zone (PEPPOL_ISO_DATE_FORMAT).
 pub fn iso_date_text(t: SystemTime) -> String {
@@ -330,12 +240,7 @@ pub fn iso_date_text(t: SystemTime) -> String {
 /// `yyyy-MM-dd HH:mm` in the system time zone (the details view's PEPPOL_TIME_FORMAT).
 pub fn iso_date_time_text(t: SystemTime) -> String {
     let (_, secs) = local_parts(t);
-    format!(
-        "{} {:02}:{:02}",
-        iso_date_text(t),
-        secs / 3600,
-        secs / 60 % 60
-    )
+    format!("{} {:02}:{:02}", iso_date_text(t), secs / 3600, secs / 60 % 60)
 }
 
 /// `HH:mm` in the system time zone (the result heading's PEPPOL_TIME_FORMAT).
@@ -347,8 +252,7 @@ pub fn time_text(t: SystemTime) -> String {
 /// `isInvoiceAccessPoint`: an Invoice (not a credit note) document type, UBL or CII.
 fn is_invoice_access_point(e: &EndpointDetails) -> bool {
     let d = e.document_type.to_lowercase();
-    !d.contains("creditnote")
-        && (d.contains("::invoice##") || d.contains("::crossindustryinvoice##"))
+    !d.contains("creditnote") && (d.contains("::invoice##") || d.contains("::crossindustryinvoice##"))
 }
 
 #[derive(Debug, Clone)]
@@ -367,18 +271,8 @@ fn endpoint_view(lang: Language, e: &EndpointDetails, checked_at: SystemTime) ->
         status: lifecycle_status(Some(e), checked_at),
         process_scheme,
         process_value,
-        service_period: period_text(
-            lang,
-            e.service_active_from,
-            e.service_expires_at,
-            &iso_date_time_text,
-        ),
-        certificate_period: period_text(
-            lang,
-            e.certificate_valid_from,
-            e.certificate_valid_until,
-            &iso_date_time_text,
-        ),
+        service_period: period_text(lang, e.service_active_from, e.service_expires_at, &iso_date_time_text),
+        certificate_period: period_text(lang, e.certificate_valid_from, e.certificate_valid_until, &iso_date_time_text),
     }
 }
 
@@ -463,19 +357,14 @@ pub fn compatibility_reason(lang: Language, reason: &str) -> String {
         let found = KEYS.iter().find_map(|key| {
             let template = Language::En.text(key);
             let Some((prefix, suffix)) = template.split_once("{0}") else {
-                return rest
-                    .strip_prefix(template)
-                    .map(|tail| (lang.text(key).to_owned(), tail));
+                return rest.strip_prefix(template).map(|tail| (lang.text(key).to_owned(), tail));
             };
             let body = rest.strip_prefix(prefix)?;
             let (end, _) = body.match_indices(suffix).find(|(at, _)| {
                 let after = &body[at + suffix.len()..];
                 *at > 0 && (suffix != "." || after.is_empty() || after.starts_with(' '))
             })?;
-            Some((
-                lang.format(key, &[&body[..end]]),
-                &body[end + suffix.len()..],
-            ))
+            Some((lang.format(key, &[&body[..end]]), &body[end + suffix.len()..]))
         });
         let Some((sentence, tail)) = found else {
             return reason.into();
@@ -490,10 +379,7 @@ pub fn public_key(lang: Language, c: &SmpCertificate) -> String {
     if c.public_key_algorithm.trim().is_empty() {
         lang.text("not.available").into()
     } else if c.public_key_size_bits > 0 {
-        lang.format(
-            "key.bits",
-            &[&c.public_key_algorithm, &c.public_key_size_bits.to_string()],
-        )
+        lang.format("key.bits", &[&c.public_key_algorithm, &c.public_key_size_bits.to_string()])
     } else {
         c.public_key_algorithm.clone()
     }
@@ -504,23 +390,13 @@ pub fn entity_country(lang: Language, entity: &peppol::BusinessEntity) -> String
 }
 
 pub fn registration_date(lang: Language, entity: &peppol::BusinessEntity) -> Option<String> {
-    entity.registration_date.as_ref().map(|date| {
-        java_compat::Date::parse(date)
-            .map(|d| medium_date(lang, d))
-            .unwrap_or_else(|| date.clone())
-    })
+    entity.registration_date.as_ref().map(|date| java_compat::Date::parse(date).map(|d| medium_date(lang, d)).unwrap_or_else(|| date.clone()))
 }
 
-pub fn lookup_view(
-    lang: Language,
-    result: LookupResult,
-    compatibility: Option<Compatibility>,
-) -> LookupView {
+pub fn lookup_view(lang: Language, result: LookupResult, compatibility: Option<Compatibility>) -> LookupView {
     let checked_at = result.checked_at;
     let details = &result.discovery_details;
-    let matched = compatibility
-        .as_ref()
-        .map_or("", |c| c.matched_smp_registration.as_str());
+    let matched = compatibility.as_ref().map_or("", |c| c.matched_smp_registration.as_str());
     let mut groups = group(details);
     groups.sort_by_key(|g| !is_this_invoice(g, matched));
     let endpoint = |e: &EndpointDetails| endpoint_view(lang, e, checked_at);
@@ -532,9 +408,7 @@ pub fn lookup_view(
             let (scheme, value) = split_identifier(&g.document_type);
             let status = best_status(&g.endpoints, checked_at);
             let this_invoice = is_this_invoice(&g, matched);
-            let metadata_note = g.endpoints.is_empty().then(|| {
-                metadata_status_text(lang, details.endpoint_metadata_status(&g.document_type))
-            });
+            let metadata_note = g.endpoints.is_empty().then(|| metadata_status_text(lang, details.endpoint_metadata_status(&g.document_type)));
             let processes: Vec<_> = g
                 .process_groups()
                 .into_iter()
@@ -548,13 +422,7 @@ pub fn lookup_view(
                     }
                 })
                 .collect();
-            let accessible_text = row_accessible_text(
-                lang,
-                &name,
-                processes.len(),
-                status.label(lang),
-                this_invoice,
-            );
+            let accessible_text = row_accessible_text(lang, &name, processes.len(), status.label(lang), this_invoice);
             DocumentView {
                 document_type: g.document_type,
                 scheme,
@@ -571,20 +439,12 @@ pub fn lookup_view(
             }
         })
         .collect();
-    let candidates: Vec<_> = details
-        .billing_endpoints
-        .iter()
-        .filter(|e| is_invoice_access_point(e))
-        .cloned()
-        .collect();
+    let candidates: Vec<_> = details.billing_endpoints.iter().filter(|e| is_invoice_access_point(e)).cloned().collect();
     let access_point = select_endpoint(&candidates, checked_at).map(endpoint);
-    let signing_certificate_hint =
-        signing_certificate_hint(lang, &details.smp_signing_certificates, &iso_date_text);
+    let signing_certificate_hint = signing_certificate_hint(lang, &details.smp_signing_certificates, &iso_date_text);
     LookupView {
         result,
-        process_reason: compatibility
-            .as_ref()
-            .map(|c| compatibility_reason(lang, &c.process_endpoint_reason)),
+        process_reason: compatibility.as_ref().map(|c| compatibility_reason(lang, &c.process_endpoint_reason)),
         compatibility,
         documents,
         access_point,
@@ -601,11 +461,7 @@ pub struct Lookup {
 }
 
 /// Blocking. Use only in response to an explicit lookup.
-pub fn lookup(
-    lang: Language,
-    participant: &str,
-    invoice: Option<&Invoice>,
-) -> fakt_core::Result<Lookup> {
+pub fn lookup(lang: Language, participant: &str, invoice: Option<&Invoice>) -> fakt_core::Result<Lookup> {
     let id = peppol::parse_participant_id(participant)?;
     let service = peppol::Service::new(fakt_core::peppol_network::HelgerNetworkClient::default());
     let mut results = service.lookup_both(&id);
@@ -613,16 +469,11 @@ pub fn lookup(
         .iter()
         .filter_map(|env| results.remove(env))
         .map(|r| {
-            let compatibility = invoice.map(|i| {
-                peppol::compatibility(&i.document_type, &i.process, &[Some(r.clone())], false)
-            });
+            let compatibility = invoice.map(|i| peppol::compatibility(&i.document_type, &i.process, &[Some(r.clone())], false));
             lookup_view(lang, r, compatibility)
         })
         .collect();
-    Ok(Lookup {
-        participant: id.display_value(),
-        environments,
-    })
+    Ok(Lookup { participant: id.display_value(), environments })
 }
 
 /// `InvoiceOverview.directorySearchName` with `LookupPage.isSearchText`: the party's name to search
@@ -631,11 +482,7 @@ pub fn directory_search_name(lookup_enabled: bool, name: &str) -> String {
     if lookup_enabled {
         return String::new();
     }
-    let collapsed = name
-        .trim()
-        .split_ascii_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ");
+    let collapsed = name.trim().split_ascii_whitespace().collect::<Vec<_>>().join(" ");
     let max = fakt_core::peppol_directory::MAX_TEXT_LENGTH;
     let text = if collapsed.encode_utf16().count() > max {
         let mut units = 0;
@@ -650,11 +497,7 @@ pub fn directory_search_name(lookup_enabled: bool, name: &str) -> String {
     } else {
         collapsed
     };
-    if text.trim().is_empty() || fakt_core::peppol_directory::looks_like_participant_id(&text) {
-        String::new()
-    } else {
-        text
-    }
+    if text.trim().is_empty() || fakt_core::peppol_directory::looks_like_participant_id(&text) { String::new() } else { text }
 }
 
 #[derive(Debug, Clone)]
@@ -697,14 +540,7 @@ pub fn directory_view(lang: Language, result: DirectorySearchResult) -> Director
         .map(|m| {
             let name = m.display_name().to_owned();
             let country_code = m.country_code().to_owned();
-            let document_types = m
-                .document_types
-                .into_iter()
-                .map(|id| DirectoryDocument {
-                    name: document_name(lang, &id),
-                    id,
-                })
-                .collect();
+            let document_types = m.document_types.into_iter().map(|id| DirectoryDocument { name: document_name(lang, &id), id }).collect();
             DirectoryRow {
                 participant_id: m.participant_id,
                 name,
@@ -731,11 +567,7 @@ pub fn directory_view(lang: Language, result: DirectorySearchResult) -> Director
 }
 
 /// Blocking. Building a query or showing the overview never initiates a search.
-pub fn directory_search(
-    lang: Language,
-    query: &DirectoryQuery,
-    environment: Environment,
-) -> DirectoryView {
+pub fn directory_search(lang: Language, query: &DirectoryQuery, environment: Environment) -> DirectoryView {
     directory_view(lang, DirectoryService::default().search(query, environment))
 }
 
@@ -750,39 +582,19 @@ mod tests {
     #[test]
     fn offers_a_directory_search_only_without_a_usable_id() {
         assert_eq!(directory_search_name(true, "Acme"), "");
-        assert_eq!(
-            directory_search_name(false, "  Acme \n  GmbH "),
-            "Acme GmbH"
-        );
+        assert_eq!(directory_search_name(false, "  Acme \n  GmbH "), "Acme GmbH");
         assert_eq!(directory_search_name(false, "0208:0123456789"), "");
         assert_eq!(directory_search_name(false, "   "), "");
         assert_eq!(directory_search_name(false, &"a".repeat(250)).len(), 200);
-        let crate::overview::LookupTarget::Unavailable { reason, .. } =
-            crate::overview::lookup_target(En, None)
-        else {
-            panic!()
-        };
-        assert_eq!(
-            reason,
-            "No Endpoint ID (electronic address) is declared in the invoice."
-        );
+        let crate::overview::LookupTarget::Unavailable { reason, .. } = crate::overview::lookup_target(En, None) else { panic!() };
+        assert_eq!(reason, "No Endpoint ID (electronic address) is declared in the invoice.");
     }
 
     fn endpoint(document_type: &str, process: &str) -> EndpointDetails {
-        EndpointDetails {
-            document_type: document_type.into(),
-            process: process.into(),
-            active: true,
-            ..Default::default()
-        }
+        EndpointDetails { document_type: document_type.into(), process: process.into(), active: true, ..Default::default() }
     }
 
-    fn with_dates(
-        url: &str,
-        from: Option<SystemTime>,
-        until: Option<SystemTime>,
-        active: bool,
-    ) -> EndpointDetails {
+    fn with_dates(url: &str, from: Option<SystemTime>, until: Option<SystemTime>, active: bool) -> EndpointDetails {
         EndpointDetails {
             document_type: "document".into(),
             process: "process".into(),
@@ -817,38 +629,17 @@ mod tests {
 
     #[test]
     fn groups_exact_document_types_in_published_order_and_retains_all_endpoints() {
-        let (first, second) = (
-            "busdox-docid-qns::urn:example:invoice",
-            "busdox-docid-qns::urn:example:credit-note",
-        );
-        let (a, b, c) = (
-            endpoint(first, "cenbii-procid-ubl::billing"),
-            endpoint(first, "cenbii-procid-ubl::self-billing"),
-            endpoint(second, "cenbii-procid-ubl::billing"),
-        );
-        let groups = group(&details(
-            &[first, second],
-            vec![a.clone(), b.clone(), c.clone()],
-        ));
-        assert_eq!(
-            vec![first, second],
-            groups
-                .iter()
-                .map(|g| g.document_type.as_str())
-                .collect::<Vec<_>>()
-        );
+        let (first, second) = ("busdox-docid-qns::urn:example:invoice", "busdox-docid-qns::urn:example:credit-note");
+        let (a, b, c) =
+            (endpoint(first, "cenbii-procid-ubl::billing"), endpoint(first, "cenbii-procid-ubl::self-billing"), endpoint(second, "cenbii-procid-ubl::billing"));
+        let groups = group(&details(&[first, second], vec![a.clone(), b.clone(), c.clone()]));
+        assert_eq!(vec![first, second], groups.iter().map(|g| g.document_type.as_str()).collect::<Vec<_>>());
         assert_eq!(vec![a.clone(), b.clone()], groups[0].endpoints);
         assert_eq!(vec![c], groups[1].endpoints);
         assert_eq!(
             vec![
-                ProcessGroup {
-                    process: "cenbii-procid-ubl::billing".into(),
-                    endpoints: vec![a]
-                },
-                ProcessGroup {
-                    process: "cenbii-procid-ubl::self-billing".into(),
-                    endpoints: vec![b]
-                }
+                ProcessGroup { process: "cenbii-procid-ubl::billing".into(), endpoints: vec![a] },
+                ProcessGroup { process: "cenbii-procid-ubl::self-billing".into(), endpoints: vec![b] }
             ],
             groups[0].process_groups()
         );
@@ -864,8 +655,7 @@ mod tests {
 
     #[test]
     fn splits_only_the_outer_scheme_separator() {
-        let (scheme, value) =
-            split_identifier("busdox-docid-qns::urn:example:Invoice::Invoice##urn:profile::2.1");
+        let (scheme, value) = split_identifier("busdox-docid-qns::urn:example:Invoice::Invoice##urn:profile::2.1");
         assert_eq!("busdox-docid-qns", scheme);
         assert_eq!("urn:example:Invoice::Invoice##urn:profile::2.1", value);
         assert!(split_identifier("malformed").0.is_empty());
@@ -875,53 +665,19 @@ mod tests {
     fn selects_active_before_future_and_future_before_other_inactive_endpoint() {
         let later = with_dates("future-later", Some(at(CHECKED + 3 * DAY)), None, false);
         let earliest = with_dates("future-earliest", Some(at(CHECKED + DAY)), None, false);
-        let expired = with_dates(
-            "expired",
-            Some(at(CHECKED - 3 * DAY)),
-            Some(at(CHECKED - 1)),
-            false,
-        );
+        let expired = with_dates("expired", Some(at(CHECKED - 3 * DAY)), Some(at(CHECKED - 1)), false);
         let active = with_dates("active", Some(at(CHECKED - DAY)), None, true);
         let checked = at(CHECKED);
-        assert_eq!(
-            Some(&active),
-            select_endpoint(
-                &[
-                    later.clone(),
-                    earliest.clone(),
-                    expired.clone(),
-                    active.clone()
-                ],
-                checked
-            )
-        );
-        assert_eq!(
-            Some(&earliest),
-            select_endpoint(&[later, earliest.clone(), expired.clone()], checked)
-        );
-        assert_eq!(
-            "Not yet active",
-            lifecycle_status(Some(&earliest), checked).label(En)
-        );
-        assert_eq!(
-            "Expired",
-            lifecycle_status(Some(&expired), checked).label(En)
-        );
+        assert_eq!(Some(&active), select_endpoint(&[later.clone(), earliest.clone(), expired.clone(), active.clone()], checked));
+        assert_eq!(Some(&earliest), select_endpoint(&[later, earliest.clone(), expired.clone()], checked));
+        assert_eq!("Not yet active", lifecycle_status(Some(&earliest), checked).label(En));
+        assert_eq!("Expired", lifecycle_status(Some(&expired), checked).label(En));
     }
 
     #[test]
     fn splits_the_friendly_name_at_the_first_dash_only() {
-        assert_eq!(
-            (
-                "Factur-X PDF + XML".into(),
-                "Factur-X 1.0 (D22B) — EN 16931".into()
-            ),
-            split_name("Factur-X PDF + XML — Factur-X 1.0 (D22B) — EN 16931")
-        );
-        assert_eq!(
-            ("UBL Invoice".into(), String::new()),
-            split_name("UBL Invoice")
-        );
+        assert_eq!(("Factur-X PDF + XML".into(), "Factur-X 1.0 (D22B) — EN 16931".into()), split_name("Factur-X PDF + XML — Factur-X 1.0 (D22B) — EN 16931"));
+        assert_eq!(("UBL Invoice".into(), String::new()), split_name("UBL Invoice"));
         assert_eq!((String::new(), String::new()), split_name(""));
     }
 
@@ -939,94 +695,40 @@ mod tests {
         let active = with_dates("active", Some(at(CHECKED - DAY)), None, true);
         let future = with_dates("future", Some(at(CHECKED + DAY)), None, false);
         let inactive = with_dates("inactive", None, None, false);
-        let expired = with_dates(
-            "expired",
-            Some(at(CHECKED - 3 * DAY)),
-            Some(at(CHECKED - 1)),
-            false,
-        );
-        assert_eq!(
-            "Active",
-            best_status(&[expired.clone(), future.clone(), active], checked).label(En)
-        );
-        assert_eq!(
-            "Not yet active",
-            best_status(&[expired.clone(), future, inactive.clone()], checked).label(En)
-        );
-        assert_eq!(
-            "Inactive",
-            best_status(&[expired.clone(), inactive], checked).label(En)
-        );
+        let expired = with_dates("expired", Some(at(CHECKED - 3 * DAY)), Some(at(CHECKED - 1)), false);
+        assert_eq!("Active", best_status(&[expired.clone(), future.clone(), active], checked).label(En));
+        assert_eq!("Not yet active", best_status(&[expired.clone(), future, inactive.clone()], checked).label(En));
+        assert_eq!("Inactive", best_status(&[expired.clone(), inactive], checked).label(En));
         assert_eq!("Expired", best_status(&[expired], checked).label(En));
         assert_eq!("", best_status(&[], checked).label(En));
     }
 
     #[test]
     fn moves_only_the_document_type_of_this_invoice_to_the_front() {
-        let (first, second, third) = (
-            "busdox-docid-qns::urn:example:credit-note",
-            "busdox-docid-qns::urn:example:invoice",
-            "busdox-docid-qns::urn:example:other",
-        );
-        let groups = group(&details(
-            &[first, second, third],
-            vec![
-                endpoint(first, "p"),
-                endpoint(second, "p"),
-                endpoint(third, "p"),
-            ],
-        ));
-        assert_eq!(
-            vec![second, first, third],
-            this_invoice_first(&groups, second)
-                .iter()
-                .map(|g| g.document_type.as_str())
-                .collect::<Vec<_>>()
-        );
+        let (first, second, third) =
+            ("busdox-docid-qns::urn:example:credit-note", "busdox-docid-qns::urn:example:invoice", "busdox-docid-qns::urn:example:other");
+        let groups = group(&details(&[first, second, third], vec![endpoint(first, "p"), endpoint(second, "p"), endpoint(third, "p")]));
+        assert_eq!(vec![second, first, third], this_invoice_first(&groups, second).iter().map(|g| g.document_type.as_str()).collect::<Vec<_>>());
         assert!(is_this_invoice(&groups[1], second));
         assert!(!is_this_invoice(&groups[0], second));
-        assert!(!is_this_invoice(
-            &groups[1],
-            "busdox-docid-qns::urn:example:invoice-2"
-        ));
+        assert!(!is_this_invoice(&groups[1], "busdox-docid-qns::urn:example:invoice-2"));
     }
 
     #[test]
     fn keeps_the_published_order_without_a_match() {
-        let (first, second) = (
-            "busdox-docid-qns::urn:example:credit-note",
-            "busdox-docid-qns::urn:example:invoice",
-        );
-        let groups = group(&details(
-            &[first, second],
-            vec![endpoint(first, "p"), endpoint(second, "p")],
-        ));
+        let (first, second) = ("busdox-docid-qns::urn:example:credit-note", "busdox-docid-qns::urn:example:invoice");
+        let groups = group(&details(&[first, second], vec![endpoint(first, "p"), endpoint(second, "p")]));
         assert_eq!(groups, this_invoice_first(&groups, ""));
-        assert_eq!(
-            groups,
-            this_invoice_first(&groups, "busdox-docid-qns::urn:example:unknown")
-        );
+        assert_eq!(groups, this_invoice_first(&groups, "busdox-docid-qns::urn:example:unknown"));
         assert!(!is_this_invoice(&groups[0], ""));
     }
 
     #[test]
     fn builds_the_accessible_name_of_a_row() {
-        assert_eq!(
-            "UBL Invoice document type",
-            row_accessible_text(En, "UBL Invoice", 0, "", false)
-        );
-        assert_eq!(
-            "UBL Invoice document type, 1 process, Active",
-            row_accessible_text(En, "UBL Invoice", 1, "Active", false)
-        );
-        assert_eq!(
-            "UBL Invoice document type, 2 processes, Not yet active, this invoice",
-            row_accessible_text(En, "UBL Invoice", 2, "Not yet active", true)
-        );
-        assert_eq!(
-            "UBL Invoice document type, this invoice",
-            row_accessible_text(En, "UBL Invoice", 0, "", true)
-        );
+        assert_eq!("UBL Invoice document type", row_accessible_text(En, "UBL Invoice", 0, "", false));
+        assert_eq!("UBL Invoice document type, 1 process, Active", row_accessible_text(En, "UBL Invoice", 1, "Active", false));
+        assert_eq!("UBL Invoice document type, 2 processes, Not yet active, this invoice", row_accessible_text(En, "UBL Invoice", 2, "Not yet active", true));
+        assert_eq!("UBL Invoice document type, this invoice", row_accessible_text(En, "UBL Invoice", 0, "", true));
     }
 
     fn utc_minutes(t: SystemTime) -> String {
@@ -1039,18 +741,9 @@ mod tests {
     fn merges_two_dates_into_one_period_line() {
         // 2025-03-01T00:00:00Z and 2027-02-19T23:59:00Z
         let (from, until) = (at(1_740_787_200), at(1_803_081_540));
-        assert_eq!(
-            "2025-03-01 00:00 – 2027-02-19 23:59",
-            period_text(En, Some(from), Some(until), &utc_minutes)
-        );
-        assert_eq!(
-            "from 2025-03-01 00:00",
-            period_text(En, Some(from), None, &utc_minutes)
-        );
-        assert_eq!(
-            "until 2027-02-19 23:59",
-            period_text(En, None, Some(until), &utc_minutes)
-        );
+        assert_eq!("2025-03-01 00:00 – 2027-02-19 23:59", period_text(En, Some(from), Some(until), &utc_minutes));
+        assert_eq!("from 2025-03-01 00:00", period_text(En, Some(from), None, &utc_minutes));
+        assert_eq!("until 2027-02-19 23:59", period_text(En, None, Some(until), &utc_minutes));
         assert_eq!("", period_text(En, None, None, &utc_minutes));
     }
 
@@ -1069,10 +762,7 @@ mod tests {
         let date = |t: SystemTime| utc_minutes(t)[..10].to_string();
         // 2027-06-30T00:00:00Z
         let (known, unknown) = (cert(Some(at(1_814_313_600))), cert(None));
-        assert_eq!(
-            "valid until 2027-06-30",
-            signing_certificate_hint(En, &[known.clone(), unknown.clone()], &date)
-        );
+        assert_eq!("valid until 2027-06-30", signing_certificate_hint(En, &[known.clone(), unknown.clone()], &date));
         assert_eq!("", signing_certificate_hint(En, &[unknown, known], &date));
         assert_eq!("", signing_certificate_hint(En, &[], &date));
     }
@@ -1082,10 +772,7 @@ mod tests {
         let raw = "The invoice's business process (BT-23) S1 is not a Peppol transport process. Active allowed AS4 v2 processes: urn:example:1.2.";
         for lang in Language::ALL {
             let text = compatibility_reason(lang, raw);
-            assert!(
-                text.contains("S1") && text.contains("urn:example:1.2"),
-                "{text}"
-            );
+            assert!(text.contains("S1") && text.contains("urn:example:1.2"), "{text}");
             assert_eq!(text == raw, lang == En);
             let unknown = format!("{raw} New diagnostic.");
             assert_eq!(compatibility_reason(lang, &unknown), unknown);
@@ -1139,13 +826,8 @@ mod tests {
 
     #[test]
     fn metadata_and_status_are_localized() {
-        assert_eq!(
-            metadata_status_text(En, EndpointMetadataStatus::Fetched),
-            metadata_status_text(En, EndpointMetadataStatus::Missing)
-        );
-        assert!(
-            metadata_status_text(En, EndpointMetadataStatus::Truncated).ends_with("safety limit.")
-        );
+        assert_eq!(metadata_status_text(En, EndpointMetadataStatus::Fetched), metadata_status_text(En, EndpointMetadataStatus::Missing));
+        assert!(metadata_status_text(En, EndpointMetadataStatus::Truncated).ends_with("safety limit."));
         assert_eq!(process_count_text(Language::De, 2), "2 Prozesse");
         assert_eq!(lifecycle_status(None, at(CHECKED)), Lifecycle::Unknown);
     }

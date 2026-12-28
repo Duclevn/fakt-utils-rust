@@ -7,10 +7,10 @@
 
 use super::codes;
 use super::jaxb::text_element;
-use super::jaxb_in::{encode_base64, X};
+use super::jaxb_in::{X, encode_base64};
 use crate::date::Date;
-use fakt_xpath::Decimal;
 use crate::dom::{Attr, Element, Node};
+use fakt_xpath::Decimal;
 
 pub const CAC: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
 pub const CBC: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
@@ -317,10 +317,7 @@ fn extract_first_party_id(party: X) -> Option<Element> {
 fn add_party_id(id: Option<Element>, party: &mut Element) {
     let Some(id) = id else { return };
     let key = id_key(&id);
-    let exists = party
-        .child_elements()
-        .filter(|c| c.qname() == "cac:PartyIdentification")
-        .any(|pi| get(pi, "cbc:ID").is_some_and(|i| id_key(i) == key));
+    let exists = party.child_elements().filter(|c| c.qname() == "cac:PartyIdentification").any(|pi| get(pi, "cbc:ID").is_some_and(|i| id_key(i) == key));
     if !exists {
         let mut pi = cac("PartyIdentification");
         set(&mut pi, id);
@@ -430,7 +427,8 @@ fn convert_party_legal_entity(tp: X, party: &mut Element) {
             break;
         }
     }
-    if !has(&le, "cbc:RegistrationName") && !has(party, "cac:PartyName")
+    if !has(&le, "cbc:RegistrationName")
+        && !has(party, "cac:PartyName")
         && let Some(v) = not_empty(tp.c("Name").text().as_deref())
     {
         set(&mut le, cbc("RegistrationName", v));
@@ -614,9 +612,8 @@ fn convert_payment_means(settlement: X, pm: X, errors: &mut Errors) -> PaymentMe
     if is_bg18 {
         let card = pm.c("ApplicableTradeSettlementFinancialCard");
         if card.is_none() {
-            errors.warn(
-                "The element 'ApplicableTradeSettlementFinancialCard' is missing for Payment Card Information - skipping BG-18 in the UBL output".into(),
-            );
+            errors
+                .warn("The element 'ApplicableTradeSettlementFinancialCard' is missing for Payment Card Information - skipping BG-18 in the UBL output".into());
         } else {
             let mut ca = cac("CardAccount");
             let pan = copy_id(card.c("ID"), "PrimaryAccountNumberID");
@@ -760,7 +757,8 @@ fn is_invoice_type(cii: X, errors: &mut Errors) -> Option<bool> {
     if codes::is_credit_note_type_code(real) {
         return Some(false);
     }
-    let due = cii.c("SupplyChainTradeTransaction").c("ApplicableHeaderTradeSettlement").c("SpecifiedTradeSettlementHeaderMonetarySummation").c("DuePayableAmount");
+    let due =
+        cii.c("SupplyChainTradeTransaction").c("ApplicableHeaderTradeSettlement").c("SpecifiedTradeSettlementHeaderMonetarySummation").c("DuePayableAmount");
     if due.is_some() {
         return Some(due.dec().is_some_and(|d| d.signum() >= 0));
     }
@@ -808,7 +806,8 @@ fn convert_document(cii: X, credit: bool, errors: &mut Errors) -> Result<Option<
     let mut supplier = cac("AccountingSupplierParty");
     let mut customer = cac("AccountingCustomerParty");
 
-    if ed.is_some() && ed.c("IssueDateTime").is_some()
+    if ed.is_some()
+        && ed.c("IssueDateTime").is_some()
         && let Some(d) = parse_date(ed.c("IssueDateTime").c("DateTimeString"), errors)
     {
         set(&mut doc, cbc("IssueDate", &date_text(&d)));
@@ -1045,7 +1044,8 @@ fn convert_document(cii: X, credit: bool, errors: &mut Errors) -> Result<Option<
             }
         }
         if let Some(mut m) = outcome.means {
-            if credit && payment_means.is_empty()
+            if credit
+                && payment_means.is_empty()
                 && let Some(d) = payment_due_date
             {
                 set(&mut m, cbc("PaymentDueDate", &date_text(&d)));
@@ -1249,7 +1249,13 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
         } else {
             errors.add(
                 "ERROR",
-                Some(&[root_path, "SupplyChainTradeTransaction", "IncludedSupplyChainTradeLineItem", "SpecifiedLineTradeSettlement", "SpecifiedTradeAllowanceCharge"]),
+                Some(&[
+                    root_path,
+                    "SupplyChainTradeTransaction",
+                    "IncludedSupplyChainTradeLineItem",
+                    "SpecifiedLineTradeSettlement",
+                    "SpecifiedTradeAllowanceCharge",
+                ]),
                 "Failed to determine if SpecifiedTradeAllowanceCharge is an Allowance or a Charge".into(),
             );
             None
@@ -1272,7 +1278,9 @@ fn convert_line(item: X, credit: bool, dc: Option<&str>, root_path: &str, errors
         if product.has("Name") {
             set_opt(&mut ubl_item, copy_name(product.c("Name"), "Name"), "cbc:Name");
         }
-        for (from, to) in [("BuyerAssignedID", "BuyersItemIdentification"), ("SellerAssignedID", "SellersItemIdentification"), ("GlobalID", "StandardItemIdentification")] {
+        for (from, to) in
+            [("BuyerAssignedID", "BuyersItemIdentification"), ("SellerAssignedID", "SellersItemIdentification"), ("GlobalID", "StandardItemIdentification")]
+        {
             if product.c(from).is_some()
                 && let Some(id) = copy_id(product.c(from), "ID")
                 && value_of(&id).is_some_and(|v| !v.is_empty())

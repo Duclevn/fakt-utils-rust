@@ -15,7 +15,12 @@ fn main() {
         let jw: f32 = p[1].parse().unwrap();
         let Some(c) = char::from_u32(cp) else { continue };
         let rw = f.string_width(&c.to_string(), 1000.0);
-        if rw != jw { bad += 1; if bad < 10 { println!("{:x} java {} rust {}", cp, jw, rw); } }
+        if rw != jw {
+            bad += 1;
+            if bad < 10 {
+                println!("{:x} java {} rust {}", cp, jw, rw);
+            }
+        }
     }
     println!("mismatches {bad}");
 }

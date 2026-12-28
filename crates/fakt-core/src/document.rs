@@ -3,11 +3,11 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::Result;
 use crate::identity::{self, HybridIdentity};
 use crate::report::ValidationReport;
 use crate::validate::{self, ValidationProfile};
-use crate::xml::{self, XmlDocument, MAX_XML_BYTES};
-use crate::Result;
+use crate::xml::{self, MAX_XML_BYTES, XmlDocument};
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InvoiceSummary {
@@ -85,10 +85,7 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
     match std::fs::metadata(&source) {
         Ok(m) if m.is_file() => {
             if m.len() > xml::MAX_SOURCE_FILE_BYTES {
-                return Err(facturx!(SOURCE_LIMIT,
-                    "Invoice file exceeds the {} MiB limit.",
-                    xml::MAX_SOURCE_FILE_BYTES / (1024 * 1024)
-                ));
+                return Err(facturx!(SOURCE_LIMIT, "Invoice file exceeds the {} MiB limit.", xml::MAX_SOURCE_FILE_BYTES / (1024 * 1024)));
             }
         }
         _ => {
@@ -99,17 +96,14 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
         let inspection = crate::pdf::inspect_pdf(&source)?;
         let bytes = crate::pdf::extract_primary_xml(&source)?;
         let summary = summarize(&bytes, &inspection.hybrid)?;
-        let report = if validate {
-            crate::pdf::validate_pdf(&source, ValidationProfile::Default, "", Some(&inspection), Some(&bytes))
-        } else {
-            ValidationReport::new()
-        };
+        let report =
+            if validate { crate::pdf::validate_pdf(&source, ValidationProfile::Default, "", Some(&inspection), Some(&bytes)) } else { ValidationReport::new() };
         return Ok(FacturxDocument {
             source_path: source,
             source_type: InvoiceSourceType::Pdf,
             pdf_page_count: inspection.page_count,
             xml_text: crate::dom::reserialize(&bytes, false)?,
-        original_xml: bytes,
+            original_xml: bytes,
             summary,
             validation_report: report,
         });
@@ -120,11 +114,7 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
     let bytes = xml::read_xml_file(&source)?;
     let summary = summarize(&bytes, &HybridIdentity::default())?;
     let name = source.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-    let report = if validate {
-        validate::validate_xml(&bytes, &name, ValidationProfile::Default, "")
-    } else {
-        ValidationReport::new()
-    };
+    let report = if validate { validate::validate_xml(&bytes, &name, ValidationProfile::Default, "") } else { ValidationReport::new() };
     Ok(FacturxDocument {
         source_path: source,
         source_type: InvoiceSourceType::Xml,
@@ -148,9 +138,7 @@ pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary
 /// [`summarize`] of a parsed document.
 pub fn summarize_doc<'d>(doc: &'d roxmltree::Document<'d>, hybrid: &HybridIdentity) -> InvoiceSummary {
     let id = identity::document_identity(doc, hybrid);
-    let first = |exprs: &[&str]| -> String {
-        exprs.iter().map(|e| xml::text(doc, e)).find(|v| !v.chars().all(java_compat::is_whitespace)).unwrap_or_default()
-    };
+    let first = |exprs: &[&str]| -> String { exprs.iter().map(|e| xml::text(doc, e)).find(|v| !v.chars().all(java_compat::is_whitespace)).unwrap_or_default() };
     InvoiceSummary {
         invoice_id: first(&[
             "//*[local-name()='ExchangedDocument']/*[local-name()='ID']",
@@ -237,7 +225,12 @@ pub fn save_invoice_with(document: &FacturxDocument, edited_xml: &[u8], options:
 
 /// `FacturxXmlSupport.overwriteXml`: validates the edited XML and writes it over `target`.
 pub fn overwrite_xml(target: &Path, edited_xml: &[u8], options: crate::pdf_save::SaveOptions) -> Result<crate::pdf_save::SaveResult> {
-    overwrite_xml_with(target, edited_xml, options, Some(|xml: &[u8], system_id: &str| Some(validate::validate_xml(xml, system_id, ValidationProfile::Default, ""))))
+    overwrite_xml_with(
+        target,
+        edited_xml,
+        options,
+        Some(|xml: &[u8], system_id: &str| Some(validate::validate_xml(xml, system_id, ValidationProfile::Default, ""))),
+    )
 }
 
 /// `FacturxXmlSupport.overwriteXml` with an `XmlSaveValidator`: the validator sees the bytes that

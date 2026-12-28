@@ -293,8 +293,7 @@ impl Machine {
             "true" => Item::Bool(true),
             "false" => Item::Bool(false),
             "bitshift" => Item::Int(self.number()?.whole() >> 1),
-            "abs" | "neg" | "ceiling" | "floor" | "round" | "truncate" | "sqrt" | "cos" | "atan" | "sin" | "exp" | "cvi" | "cvr" | "ln"
-            | "log" => {
+            "abs" | "neg" | "ceiling" | "floor" | "round" | "truncate" | "sqrt" | "cos" | "atan" | "sin" | "exp" | "cvi" | "cvr" | "ln" | "log" => {
                 let r = self.number()?.real();
                 match name {
                     "abs" => Item::Real(r.abs()),

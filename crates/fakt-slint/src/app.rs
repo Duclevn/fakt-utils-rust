@@ -4,16 +4,16 @@
 
 use crate::files::{After, Question};
 use crate::findings::Validating;
-use crate::pages::{Drawn, PageArea};
-use crate::paint::Painter;
-use crate::viewer::Viewer;
-use crate::rows::fill;
-use crate::{
-    About, Action, AppWindow, CheckState, CodeLists, Dialog, DocumentTab, FindingView, Focus, Lists, Lookup as LookupPanel, Menu, Overview, Page, Pages, Palette, Showing as Shown, Start, TestInvoice, Theme, clipboard,
-    keyboard, words,
-};
 use crate::glide::{Glide, Glides};
 use crate::look::{self, Look};
+use crate::pages::{Drawn, PageArea};
+use crate::paint::Painter;
+use crate::rows::fill;
+use crate::viewer::Viewer;
+use crate::{
+    About, Action, AppWindow, CheckState, CodeLists, Dialog, DocumentTab, FindingView, Focus, Lists, Lookup as LookupPanel, Menu, Overview, Page, Pages,
+    Palette, Showing as Shown, Start, TestInvoice, Theme, clipboard, keyboard, words,
+};
 use crate::{Christmas, Pointer, Tips};
 use crate::{christmas, codelists, findings, lookup, overview, palette, testinvoice};
 use fakt_app::peppol::{Answer, Live};
@@ -156,7 +156,17 @@ impl App {
             was_broken: false,
         };
         let (language, look, text_zoom) = (look::kept_language(&state.settings), Look::kept(&state.settings), look::kept_text_zoom(&state.settings));
-        let app = Rc::new(App { ui, language: Cell::new(language), look: Cell::new(look), glide: Glide::default(), held: Cell::default(), #[cfg(not(windows))] drag: RefCell::default(), christmas: christmas::Decoration::default(), state: RefCell::new(state) });
+        let app = Rc::new(App {
+            ui,
+            language: Cell::new(language),
+            look: Cell::new(look),
+            glide: Glide::default(),
+            held: Cell::default(),
+            #[cfg(not(windows))]
+            drag: RefCell::default(),
+            christmas: christmas::Decoration::default(),
+            state: RefCell::new(state),
+        });
         app.connect(inbox);
         app.state.borrow_mut().painter.set_zoom(&app.ui, text_zoom);
         app.state.borrow_mut().session.set_language(language);
@@ -223,7 +233,12 @@ impl App {
         on!(on_fill_menu, |app, menu| app.fill_menu(menu));
         on!(on_right_press, |app, x, y| {
             // On selected text it is about that; else about the place.
-            app.act(|d, font| if !d.view.is_in_selection(x, y, font) { d.view.press(x, y, false, font); d.view.release(); })
+            app.act(|d, font| {
+                if !d.view.is_in_selection(x, y, font) {
+                    d.view.press(x, y, false, font);
+                    d.view.release();
+                }
+            })
         });
         on!(on_bar_moved, |app| {
             app.bar_moved();
@@ -1021,13 +1036,11 @@ impl App {
                     self.ask_peppol_for(&text);
                 }
             }
-            Action::Save => {
-                match self.with_document(|d| (d.id(), d.is_changed())) {
-                    Some((id, true)) => self.save(id),
-                    Some(_) => self.ui.set_status(self.language().text("there.are.no.unsaved.changes").into()),
-                    None => {}
-                }
-            }
+            Action::Save => match self.with_document(|d| (d.id(), d.is_changed())) {
+                Some((id, true)) => self.save(id),
+                Some(_) => self.ui.set_status(self.language().text("there.are.no.unsaved.changes").into()),
+                None => {}
+            },
             Action::SaveAs => self.save_as(),
             Action::Repair => self.repair(),
             Action::SaveVisual => self.save_visual(),
@@ -1188,7 +1201,33 @@ fn is_seen_in_document(action: Action) -> bool {
     use Action::*;
     matches!(
         action,
-        ShowPdf | ShowXml | ShowVisual | NextView | PreviousView | NextPage | PreviousPage | ZoomIn | ZoomOut | ZoomReset | Undo | Redo | Cut | Copy | Paste | SelectAll | Fold | Unfold | FoldAll | UnfoldAll | PrettyPrint | Find | Replace | FindNext | FindPrevious | NextFinding | PreviousFinding
+        ShowPdf
+            | ShowXml
+            | ShowVisual
+            | NextView
+            | PreviousView
+            | NextPage
+            | PreviousPage
+            | ZoomIn
+            | ZoomOut
+            | ZoomReset
+            | Undo
+            | Redo
+            | Cut
+            | Copy
+            | Paste
+            | SelectAll
+            | Fold
+            | Unfold
+            | FoldAll
+            | UnfoldAll
+            | PrettyPrint
+            | Find
+            | Replace
+            | FindNext
+            | FindPrevious
+            | NextFinding
+            | PreviousFinding
     )
 }
 

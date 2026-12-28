@@ -1,0 +1,3 @@
+# What most of the code looked like already. Generated tables are left out with `#[rustfmt::skip]` where they are named.
+max_width = 160
+use_small_heuristics = "Max"

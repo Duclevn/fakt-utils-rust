@@ -572,7 +572,11 @@ fn copies_are_files_of_their_own() {
     // Not over a file that is open, and not over one the file dialog did not ask about.
     for (to, why) in [("in.xml", "is open"), ("in-facturx", "exists already")] {
         let to = folder.0.join(to);
-        if to.extension().is_some() { app.s.anonymize(false, &to) } else { app.s.anonymize(true, &to) };
+        if to.extension().is_some() {
+            app.s.anonymize(false, &to)
+        } else {
+            app.s.anonymize(true, &to)
+        };
         let News::NotConverted(Task::Anonymizing, told) = app.next() else { panic!("{} is taken", to.display()) };
         assert!(told.to_string().contains(why), "{told}");
     }
@@ -783,7 +787,9 @@ fn repair_builds_the_container_anew() {
     app.write(" ");
     assert!(!app.s.prepare_save(id, Kind::Repaired, Some(&folder.0.join("repaired.pdf"))), "it is not the invoice in the PDF any more");
     app.command(Command::Undo);
-    let News::MaySave(save) = app.prepare(Kind::Repaired, Some(&folder.0.join("repaired.pdf"))) else { panic!("the container's faults do not count against its repair") };
+    let News::MaySave(save) = app.prepare(Kind::Repaired, Some(&folder.0.join("repaired.pdf"))) else {
+        panic!("the container's faults do not count against its repair")
+    };
     // A check of the damaged PDF that is still under way says nothing about the new one.
     app.s.set_rules(Rules { profile: ValidationProfile::FranceCtc, ..Rules::default() });
     app.s.validate();

@@ -3,13 +3,13 @@
 use std::cmp::Ordering;
 use std::rc::Rc;
 
-use roxmltree::{Node, NodeType};
 use crate::decimal::Decimal;
 use num_bigint::BigInt;
 use num_traits::{FromPrimitive, ToPrimitive, Zero};
+use roxmltree::{Node, NodeType};
 
-use crate::ast::AtomicType;
 use crate::XPathError;
+use crate::ast::AtomicType;
 
 /// A node of the data model: a tree node, or an attribute of an element.
 #[derive(Clone, Copy)]
@@ -54,11 +54,7 @@ impl<'d> XNode<'d> {
     }
 
     pub fn parent(&self) -> Option<XNode<'d>> {
-        if self.attr.is_some() {
-            Some(XNode::new(self.node))
-        } else {
-            self.node.parent().map(XNode::new)
-        }
+        if self.attr.is_some() { Some(XNode::new(self.node)) } else { self.node.parent().map(XNode::new) }
     }
 
     pub fn root(&self) -> XNode<'d> {
@@ -154,7 +150,12 @@ impl Date {
         let y = parts.next()?;
         let m = parts.next()?;
         let d = parts.next()?;
-        if y.len() < 4 || y.len() > 4 && y.starts_with('0') || m.len() != 2 || d.len() != 2 || !(y.bytes().chain(m.bytes()).chain(d.bytes())).all(|c| c.is_ascii_digit()) {
+        if y.len() < 4
+            || y.len() > 4 && y.starts_with('0')
+            || m.len() != 2
+            || d.len() != 2
+            || !(y.bytes().chain(m.bytes()).chain(d.bytes())).all(|c| c.is_ascii_digit())
+        {
             return None;
         }
         let year: i32 = y.parse().ok()?;
@@ -226,7 +227,11 @@ fn days_in_month(y: i32, m: u8) -> u8 {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,
         _ => {
-            if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 29 } else { 28 }
+            if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 {
+                29
+            } else {
+                28
+            }
         }
     }
 }
@@ -323,7 +328,11 @@ impl Atomic {
             Atomic::Dec(d) => d.plain().parse().unwrap_or(f64::NAN),
             Atomic::Dbl(d) => *d,
             Atomic::Bool(b) => {
-                if *b { 1.0 } else { 0.0 }
+                if *b {
+                    1.0
+                } else {
+                    0.0
+                }
             }
             Atomic::Untyped(s) | Atomic::Str(s) => parse_double(s).unwrap_or(f64::NAN),
             Atomic::Date(_) => f64::NAN,
@@ -358,9 +367,7 @@ impl Atomic {
                 Atomic::Untyped(s) | Atomic::Str(s) => decimal_of(s).ok_or_else(fail)?,
                 Atomic::Int(i) => Atomic::Dec(i.clone().into()),
                 Atomic::Dec(d) => Atomic::Dec(d.clone()),
-                Atomic::Dbl(d) => {
-                    Atomic::Dec(Decimal::from_double(*d).ok_or_else(fail)?)
-                }
+                Atomic::Dbl(d) => Atomic::Dec(Decimal::from_double(*d).ok_or_else(fail)?),
                 Atomic::Bool(b) => Atomic::Dec(BigInt::from(*b).into()),
                 Atomic::Date(_) => return Err(fail()),
             },
@@ -406,9 +413,7 @@ pub fn parse_double(s: &str) -> Option<f64> {
         "NaN" => return Some(f64::NAN),
         _ => {}
     }
-    let ok = !t.is_empty()
-        && t.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-'))
-        && t.chars().any(|c| c.is_ascii_digit());
+    let ok = !t.is_empty() && t.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | 'e' | 'E' | '+' | '-')) && t.chars().any(|c| c.is_ascii_digit());
     if !ok {
         return None;
     }
@@ -446,11 +451,7 @@ pub fn compare_atomic(a: &Atomic, b: &Atomic) -> Result<Option<Ordering>, XPathE
         }
         (x, y) if x.is_numeric() && y.is_numeric() => x.to_double().partial_cmp(&y.to_double()),
         _ => {
-            return Err(XPathError::Type(format!(
-                "cannot compare {} with {}",
-                type_name(a),
-                type_name(b)
-            )));
+            return Err(XPathError::Type(format!("cannot compare {} with {}", type_name(a), type_name(b))));
         }
     })
 }

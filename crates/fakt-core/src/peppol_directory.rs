@@ -32,7 +32,8 @@ pub const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_RETRY_AFTER_SECONDS: i64 = 24 * 60 * 60;
 const PARTICIPANT_SCHEME: &str = "iso6523-actorid-upis";
-const BILLING_INVOICE: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
+const BILLING_INVOICE: &str =
+    "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
 
 /// One page of a Peppol Directory search: the text the user typed, an optional country filter, an
 /// optional "receives Peppol BIS Billing invoices" filter and the zero-based result page.
@@ -280,11 +281,7 @@ impl DirectoryService {
         let body = match (&response.body, response.status_code) {
             (Some(b), 200) => b,
             _ => {
-                return DirectorySearchResult::failed(
-                    environment,
-                    now,
-                    &format!("The Peppol Directory answered with HTTP status {}.", response.status_code),
-                );
+                return DirectorySearchResult::failed(environment, now, &format!("The Peppol Directory answered with HTTP status {}.", response.status_code));
             }
         };
         let page = match parse(body) {
@@ -296,19 +293,11 @@ impl DirectoryService {
             return DirectorySearchResult::failed(
                 environment,
                 now,
-                &format!(
-                    "The Peppol Directory answered with results from {} instead of {}.",
-                    page.first_index + 1,
-                    query.first_result_index() + 1
-                ),
+                &format!("The Peppol Directory answered with results from {} instead of {}.", page.first_index + 1, query.first_result_index() + 1),
             );
         }
         if query.page_index == 0 && page.total_count > 0 && page.matches.is_empty() {
-            return DirectorySearchResult::failed(
-                environment,
-                now,
-                &format!("The Peppol Directory counted {} results but listed none.", page.total_count),
-            );
+            return DirectorySearchResult::failed(environment, now, &format!("The Peppol Directory counted {} results but listed none.", page.total_count));
         }
         DirectorySearchResult {
             environment,
@@ -324,11 +313,7 @@ impl DirectoryService {
 }
 
 fn readable(message: &str) -> String {
-    if message.trim().is_empty() {
-        "Peppol Directory search failed: IOException".into()
-    } else {
-        format!("Peppol Directory search failed: {message}")
-    }
+    if message.trim().is_empty() { "Peppol Directory search failed: IOException".into() } else { format!("Peppol Directory search failed: {message}") }
 }
 
 // ---------------------------------------------------------------------------------------------

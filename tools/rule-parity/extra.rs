@@ -3,10 +3,7 @@ use super::{DAY, PEPPOL, XR};
 fn envelopes() -> Vec<(String, &'static helger_phive_rules::VesDef, String)> {
     let cases = super::corpus();
     let mut out = Vec::new();
-    for v in helger_phive_rules::all()
-        .iter()
-        .filter(|v| v.group.ends_with(".sbdh-envelope"))
-    {
+    for v in helger_phive_rules::all().iter().filter(|v| v.group.ends_with(".sbdh-envelope")) {
         let credit = v.artifact.starts_with("creditnote");
         let name = if credit { "cn-peppol" } else { "peppol" };
         let kind = if credit { "CreditNote" } else { "Invoice" };
@@ -34,11 +31,7 @@ fn envelopes() -> Vec<(String, &'static helger_phive_rules::VesDef, String)> {
             );
             out.push((id, v, xml));
         };
-        push(
-            "amount",
-            &header,
-            &payload.replace(">120.00</cbc:Payable", ">100.00</cbc:Payable"),
-        );
+        push("amount", &header, &payload.replace(">120.00</cbc:Payable", ">100.00</cbc:Payable"));
         if v.artifact.ends_with("-self-billing") {
             // Self-billing reverses the sender and receiver checks.
             let body = payload.replace("poacc:billing:", "poacc:selfbilling:");
@@ -50,18 +43,10 @@ fn envelopes() -> Vec<(String, &'static helger_phive_rules::VesDef, String)> {
             push("wrong-parties", &header.replace("0009:", "0088:"), &payload);
             push("missing-header", "", &payload);
             push("double-header", &header.repeat(2), &payload);
-            push(
-                "bad-header",
-                &header.replace("<Type>DOCUMENTID</Type>", ""),
-                &payload,
-            );
+            push("bad-header", &header.replace("<Type>DOCUMENTID</Type>", ""), &payload);
             push("missing-body", &header, "");
             push("double-body", &header, &payload.repeat(2));
-            push(
-                "bad-body",
-                &header,
-                &payload.replace("2026-06-22", "2026-02-29"),
-            );
+            push("bad-body", &header, &payload.replace("2026-06-22", "2026-02-29"));
         }
     }
     out
@@ -94,21 +79,11 @@ fn envelope_verdicts() {
                 let ids = r
                     .errors
                     .iter()
-                    .map(|e| {
-                        format!(
-                            "{}:{}",
-                            format!("{:?}", e.level)
-                                .to_lowercase()
-                                .replace("fatalerror", "fatal_error"),
-                            e.id.as_deref().unwrap_or("-")
-                        )
-                    })
+                    .map(|e| format!("{}:{}", format!("{:?}", e.level).to_lowercase().replace("fatalerror", "fatal_error"), e.id.as_deref().unwrap_or("-")))
                     .collect::<std::collections::BTreeSet<_>>();
                 format!(
                     "{}[{}]",
-                    format!("{:?}", r.validity)
-                        .to_uppercase()
-                        .replace("IGNORED", "NOT_APPLICABLE"),
+                    format!("{:?}", r.validity).to_uppercase().replace("IGNORED", "NOT_APPLICABLE"),
                     ids.into_iter().collect::<Vec<_>>().join(",")
                 )
             })
@@ -118,17 +93,10 @@ fn envelope_verdicts() {
         // before the payload XSD rejects the document.
         let expected = fields.collect::<Vec<_>>();
         assert_eq!(expected.len(), steps.len());
-        assert_eq!(
-            expected.iter().any(|s| s.starts_with("INVALID")),
-            steps.iter().any(|s| s.starts_with("INVALID")),
-            "{id}"
-        );
+        assert_eq!(expected.iter().any(|s| s.starts_with("INVALID")), steps.iter().any(|s| s.starts_with("INVALID")), "{id}");
         for (index, (java, rust)) in expected.iter().zip(&steps).enumerate() {
             if *java == "VALID[]" && rust == "SKIPPED[]" {
-                assert!(
-                    expected[index + 1].starts_with("INVALID[fatal_error:"),
-                    "{id}"
-                );
+                assert!(expected[index + 1].starts_with("INVALID[fatal_error:"), "{id}");
             } else {
                 assert_eq!(*java, rust, "{id}");
             }
@@ -136,32 +104,13 @@ fn envelope_verdicts() {
     }
 }
 
-pub(super) fn extend(
-    u: &str,
-    c: &str,
-    add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str),
-) {
+pub(super) fn extend(u: &str, c: &str, add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str)) {
     let mut check = |id: &str, xml: String| add(id, &xml, false, "", DAY);
     for (id, space) in [("em", "\u{2003}"), ("narrow", "\u{202f}"), ("tab", "\t")] {
-        check(
-            &format!("profile-{id}"),
-            u.replace(PEPPOL, &format!("{space}{PEPPOL}")),
-        );
-        check(
-            &format!("iban-{id}"),
-            u.replace("FR<", "DE<").replace(
-                "FR7630006000011234567890189",
-                &format!("DE89{space}370400440532013000"),
-            ),
-        );
-        check(
-            &format!("content-{id}"),
-            u.replace("<cac:Price>", &format!("<cac:Price>{space}")),
-        );
-        check(
-            &format!("quantity-{id}"),
-            u.replace(">1</cbc:Invoiced", &format!(">{space}1</cbc:Invoiced")),
-        );
+        check(&format!("profile-{id}"), u.replace(PEPPOL, &format!("{space}{PEPPOL}")));
+        check(&format!("iban-{id}"), u.replace("FR<", "DE<").replace("FR7630006000011234567890189", &format!("DE89{space}370400440532013000")));
+        check(&format!("content-{id}"), u.replace("<cac:Price>", &format!("<cac:Price>{space}")));
+        check(&format!("quantity-{id}"), u.replace(">1</cbc:Invoiced", &format!(">{space}1</cbc:Invoiced")));
     }
     let huge = "9".repeat(85);
     for (tag, value) in [
@@ -172,37 +121,18 @@ pub(super) fn extend(
         ("CalculatedAmount", "20.00"),
         ("GrandTotalAmount", "120.00"),
     ] {
-        check(
-            &format!("cii-large-{tag}"),
-            c.replace(
-                &format!(">{value}</ram:{tag}"),
-                &format!(">{huge}</ram:{tag}"),
-            ),
-        );
+        check(&format!("cii-large-{tag}"), c.replace(&format!(">{value}</ram:{tag}"), &format!(">{huge}</ram:{tag}")));
     }
     for country in ["BE", "DK", "NL", "NO", "IT", "SE", "GR", "IS", "PL", "AU"] {
-        check(
-            &format!("local-{country}"),
-            u.replace("FR<", &format!("{country}<")),
-        );
+        check(&format!("local-{country}"), u.replace("FR<", &format!("{country}<")));
     }
     for (id, attr) in [
         ("schema-bad-uri", "schemaLocation='urn:test %zz'"),
-        (
-            "type-base",
-            "type='udt:IdentifierType' xmlns:udt='urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2'",
-        ),
+        ("type-base", "type='udt:IdentifierType' xmlns:udt='urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2'"),
         ("type-nbsp", "type='cbc:IDType&#160;'"),
         ("schema-wrong-case", "schemalocation='urn:test file.xsd'"),
     ] {
-        check(
-            id,
-            u.replacen(
-                "<cbc:ID>",
-                &format!("<cbc:ID xmlns:i='http://www.w3.org/2001/XMLSchema-instance' i:{attr}>"),
-                1,
-            ),
-        );
+        check(id, u.replacen("<cbc:ID>", &format!("<cbc:ID xmlns:i='http://www.w3.org/2001/XMLSchema-instance' i:{attr}>"), 1));
     }
     for (tag, value) in [
         ("TaxAmount", "20.00"),
@@ -213,70 +143,28 @@ pub(super) fn extend(
         ("InvoicedQuantity", "1"),
         ("PriceAmount", "100.00"),
     ] {
-        check(
-            &format!("large-{tag}"),
-            u.replace(
-                &format!(">{value}</cbc:{tag}"),
-                &format!(">{huge}</cbc:{tag}"),
-            ),
-        );
+        check(&format!("large-{tag}"), u.replace(&format!(">{value}</cbc:{tag}"), &format!(">{huge}</cbc:{tag}")));
     }
     for (id, value) in [
         ("below", "99.97999999999999999999999999999999999999"),
         ("negative", "-0.000000000000000000000000000000000001"),
         ("equal", "100.02000000000000000000000000000000000000"),
     ] {
-        check(
-            &format!("price-{id}"),
-            u.replace(">100.00</cbc:Price", &format!(">{value}</cbc:Price")),
-        );
+        check(&format!("price-{id}"), u.replace(">100.00</cbc:Price", &format!(">{value}</cbc:Price")));
     }
-    check(
-        "quantity-edge",
-        u.replace(
-            ">1</cbc:Invoiced",
-            ">1.00020000000000000000000000000000000001</cbc:Invoiced",
-        ),
-    );
+    check("quantity-edge", u.replace(">1</cbc:Invoiced", ">1.00020000000000000000000000000000000001</cbc:Invoiced"));
     for vat in ["E", "AE", "K", "G", "O", "Z", "L", "M", "B"] {
         check(&format!("vat-{vat}"), u.replace(">S<", &format!(">{vat}<")));
-        check(
-            &format!("cii-vat-{vat}"),
-            c.replace(">S<", &format!(">{vat}<")),
-        );
+        check(&format!("cii-vat-{vat}"), c.replace(">S<", &format!(">{vat}<")));
     }
     for (id, from, to) in [
         ("profile-id", "poacc:billing:01:1.0", "bad"),
-        (
-            "currency",
-            "<cbc:TaxAmount currencyID=\"EUR\"",
-            "<cbc:TaxAmount currencyID=\"GBP\"",
-        ),
-        (
-            "currency-duplicate",
-            "</cbc:DocumentCurrencyCode>",
-            "</cbc:DocumentCurrencyCode><cbc:TaxCurrencyCode>EUR</cbc:TaxCurrencyCode>",
-        ),
-        (
-            "tax-reason",
-            "</cbc:Percent>",
-            "</cbc:Percent><cbc:TaxExemptionReasonCode>BAD</cbc:TaxExemptionReasonCode>",
-        ),
-        (
-            "notes",
-            "</cbc:Note>",
-            "</cbc:Note><cbc:Note>second</cbc:Note>",
-        ),
-        (
-            "base-quantity",
-            "</cbc:PriceAmount>",
-            "</cbc:PriceAmount><cbc:BaseQuantity unitCode=\"KGM\">-2</cbc:BaseQuantity>",
-        ),
-        (
-            "origin",
-            "<cac:Classified",
-            "<cac:OriginCountry><cbc:IdentificationCode>ZZ</cbc:IdentificationCode></cac:OriginCountry><cac:Classified",
-        ),
+        ("currency", "<cbc:TaxAmount currencyID=\"EUR\"", "<cbc:TaxAmount currencyID=\"GBP\""),
+        ("currency-duplicate", "</cbc:DocumentCurrencyCode>", "</cbc:DocumentCurrencyCode><cbc:TaxCurrencyCode>EUR</cbc:TaxCurrencyCode>"),
+        ("tax-reason", "</cbc:Percent>", "</cbc:Percent><cbc:TaxExemptionReasonCode>BAD</cbc:TaxExemptionReasonCode>"),
+        ("notes", "</cbc:Note>", "</cbc:Note><cbc:Note>second</cbc:Note>"),
+        ("base-quantity", "</cbc:PriceAmount>", "</cbc:PriceAmount><cbc:BaseQuantity unitCode=\"KGM\">-2</cbc:BaseQuantity>"),
+        ("origin", "<cac:Classified", "<cac:OriginCountry><cbc:IdentificationCode>ZZ</cbc:IdentificationCode></cac:OriginCountry><cac:Classified"),
         (
             "allowance-total",
             "<cbc:PayableAmount",
@@ -289,11 +177,7 @@ pub(super) fn extend(
         ),
         ("missing-due", "<cbc:DueDate>2026-07-22</cbc:DueDate>", ""),
         ("vat-id", "FR32123456789", "INVALID"),
-        (
-            "payment",
-            "<cbc:ID>FR7630006000011234567890189</cbc:ID>",
-            "",
-        ),
+        ("payment", "<cbc:ID>FR7630006000011234567890189</cbc:ID>", ""),
         ("card", ">58<", ">48<"),
         ("direct-debit", ">58<", ">59<"),
         ("endpoint-scheme", "schemeID=\"0009\"", "schemeID=\"0088\""),
@@ -327,23 +211,25 @@ pub(super) fn extend(
         check(&format!("{id}-prefix-xmlns"), xml.replacen("xmlns:", "xmlns:xmlns=\"urn:x\" xmlns:", 1));
         check(&format!("{id}-two-marks"), format!("\u{feff}\u{feff}{xml}"));
     }
-    let fx = c.replace(
-        super::EN,
-        "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
-    );
+    let fx = c.replace(super::EN, "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended");
     add("fx-invalid-day", &fx, false, "", "2027-02-29");
     add("fx-invalid-format", &fx, false, "", "2027-1-5");
     add("fx-leap-day", &fx, false, "", "2028-02-29");
     // The national rule sets, in each version and on each side of the Dutch change; and the specifications that have none.
     const CIUS: &str = "urn:cen.eu:en16931:2017#compliant#";
     let credit = |s: &str| {
-        s.replace("Invoice", "CreditNote").replace("CreditNotedQuantity", "CreditedQuantity").replace(">380<", ">381<")
+        s.replace("Invoice", "CreditNote")
+            .replace("CreditNotedQuantity", "CreditedQuantity")
+            .replace(">380<", ">381<")
             .replace("<cbc:DueDate>2026-07-22</cbc:DueDate>", "")
     };
     let of = |s: &str, country: &str, currency: &str| s.replace("FR<", &format!("{country}<")).replace("EUR", currency);
     let worse = |s: &str| {
-        s.replace("C62", "BADUNIT").replace(">120.00</cbc:Payable", ">121.00</cbc:Payable").replace(">120.00</ram:Due", ">121.00</ram:Due")
-            .replace("<cbc:BuyerReference>PO-778899</cbc:BuyerReference>", "").replace(">58<", ">XY<")
+        s.replace("C62", "BADUNIT")
+            .replace(">120.00</cbc:Payable", ">121.00</cbc:Payable")
+            .replace(">120.00</ram:Due", ">121.00</ram:Due")
+            .replace("<cbc:BuyerReference>PO-778899</cbc:BuyerReference>", "")
+            .replace(">58<", ">XY<")
     };
     let croatia = "urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0";
     let serbia = "urn:mfin.gov.rs:srbdt:2022";
@@ -410,9 +296,14 @@ pub(super) fn extend(
     }
     // The United Arab Emirates (Peppol PINT AE), in each kind and version, with one thing wrong at a time.
     let uae = include_str!("../../crates/fakt-core/tests/data/pint-ae-invoice.xml").replace("\r\n", "\n");
-    let uae_credit = uae.replace("xsd:Invoice-2", "xsd:CreditNote-2").replace("<Invoice ", "<CreditNote ").replace("</Invoice>", "</CreditNote>")
-        .replace("<cbc:DueDate>2027-02-10</cbc:DueDate>", "").replace("InvoiceTypeCode>380</cbc:InvoiceTypeCode", "CreditNoteTypeCode>381</cbc:CreditNoteTypeCode")
-        .replace("cac:InvoiceLine>", "cac:CreditNoteLine>").replace("InvoicedQuantity", "CreditedQuantity");
+    let uae_credit = uae
+        .replace("xsd:Invoice-2", "xsd:CreditNote-2")
+        .replace("<Invoice ", "<CreditNote ")
+        .replace("</Invoice>", "</CreditNote>")
+        .replace("<cbc:DueDate>2027-02-10</cbc:DueDate>", "")
+        .replace("InvoiceTypeCode>380</cbc:InvoiceTypeCode", "CreditNoteTypeCode>381</cbc:CreditNoteTypeCode")
+        .replace("cac:InvoiceLine>", "cac:CreditNoteLine>")
+        .replace("InvoicedQuantity", "CreditedQuantity");
     let own_bill = |s: &str| s.replace("pint:billing-1@", "pint:selfbilling-1@");
     for (kind, xml) in [("ubl", uae.clone()), ("cn", uae_credit.clone()), ("self", own_bill(&uae)), ("self-cn", own_bill(&uae_credit))] {
         for (id, from, to) in [

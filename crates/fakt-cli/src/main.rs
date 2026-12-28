@@ -165,7 +165,8 @@ fn anonymize(invoice: &Path, copy: &Path, out: &mut String) -> Result<(), String
     let made = if pdf { fakt_core::facturx_pdf::anonymize_to_facturx(&xml) } else { fakt_core::anonymize::anonymize_xml(&xml) }.map_err(message)?;
     let copy = std::path::absolute(copy).map_err(|e| e.to_string())?;
     fakt_core::atomic::write_new(&copy, &made.bytes).map_err(|e| format!("Could not save the anonymized copy: {e}"))?;
-    let places = |found: &[Place]| found.iter().map(|p| format!("{{\"line\":{},\"element\":\"{}\"}}", p.line, escape(&p.element))).collect::<Vec<_>>().join(",");
+    let places =
+        |found: &[Place]| found.iter().map(|p| format!("{{\"line\":{},\"element\":\"{}\"}}", p.line, escape(&p.element))).collect::<Vec<_>>().join(",");
     let note = if made.review.is_empty() {
         ""
     } else {

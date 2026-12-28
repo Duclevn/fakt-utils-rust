@@ -272,10 +272,19 @@ impl Lookups {
 
     /// One thread for each question: they wait for different servers. `failed` makes the answer when there
     /// is none, so that nothing is waited for without end.
-    fn ask<T: 'static>(&self, number: u64, environment: Environment, call: impl FnOnce(&dyn Network) -> T + Send + 'static, failed: impl Fn(String) -> T + Copy + Send + 'static, what: fn(T) -> What) {
+    fn ask<T: 'static>(
+        &self,
+        number: u64,
+        environment: Environment,
+        call: impl FnOnce(&dyn Network) -> T + Send + 'static,
+        failed: impl Fn(String) -> T + Copy + Send + 'static,
+        what: fn(T) -> What,
+    ) {
         let (network, deliver) = (self.network.clone(), self.deliver.clone());
         let answer = move |result| Answer { number, environment, what: what(result) };
-        let began = std::thread::Builder::new().name("peppol".into()).spawn(move || deliver(answer(guarded(|| call(&*network)).unwrap_or_else(|why| failed(why.to_string())))));
+        let began = std::thread::Builder::new()
+            .name("peppol".into())
+            .spawn(move || deliver(answer(guarded(|| call(&*network)).unwrap_or_else(|why| failed(why.to_string())))));
         if let Err(why) = began {
             (self.deliver)(answer(failed(why.to_string())));
         }
@@ -364,7 +373,13 @@ mod tests {
                 result.total_count = 50;
                 let left = [20, 20, 0][query.page_index()];
                 result.matches = (0..left)
-                    .map(|i| DirectoryMatch { participant_id: format!("0208:{}", query.page_index() * 20 + i), document_types: vec![], document_type_count: 0, lists_billing_invoice: false, entities: vec![] })
+                    .map(|i| DirectoryMatch {
+                        participant_id: format!("0208:{}", query.page_index() * 20 + i),
+                        document_types: vec![],
+                        document_type_count: 0,
+                        lists_billing_invoice: false,
+                        entities: vec![],
+                    })
                     .collect();
             }
             result
@@ -398,7 +413,11 @@ mod tests {
         assert!(l.lookup().unwrap().is_from_search);
         assert_eq!(l.lookup().unwrap().environment, Environment::Test);
         let (a, b) = (answers.recv().unwrap(), answers.recv().unwrap());
-        let old = Answer { number: a.number - 1, environment: a.environment, what: What::Lookup(Echo.look_up(&parse_participant_id("0208:9").unwrap(), a.environment)) };
+        let old = Answer {
+            number: a.number - 1,
+            environment: a.environment,
+            what: What::Lookup(Echo.look_up(&parse_participant_id("0208:9").unwrap(), a.environment)),
+        };
         assert_eq!(l.accept(old), Arrival::Quiet);
         assert!(l.lookup().unwrap().is_running());
         l.accept(a);
@@ -451,7 +470,7 @@ mod tests {
     fn tells_an_id_from_a_name() {
         // A letter of two bytes wherever the prefix may end.
         for n in 0..24 {
-            assert!(is_search_text(&format!("{}é", "1".repeat(n))) , "{n}");
+            assert!(is_search_text(&format!("{}é", "1".repeat(n))), "{n}");
         }
         assert!(is_search_text("Acme") && is_search_text("FR123456789"));
         assert!(!is_search_text("  ") && !is_search_text("0208:0105477107"));

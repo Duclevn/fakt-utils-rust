@@ -481,14 +481,34 @@ fn is_xml_whitespace(s: &str) -> bool {
 fn retain_qualifiers(e: &mut Element) {
     e.attributes.retain(|a| {
         (a.ns == XML_NS && matches!(a.local.as_str(), "space" | "lang"))
-            || (a.ns.is_empty() && matches!(a.local.as_str(),
-                "schemeID" | "schemeVersionID" | "listID" | "listVersionID" | "unitCode" |
-                "currencyID" | "format" | "languageID" | "mimeCode" | "encodingCode" | "characterSetCode"))
+            || (a.ns.is_empty()
+                && matches!(
+                    a.local.as_str(),
+                    "schemeID"
+                        | "schemeVersionID"
+                        | "listID"
+                        | "listVersionID"
+                        | "unitCode"
+                        | "currencyID"
+                        | "format"
+                        | "languageID"
+                        | "mimeCode"
+                        | "encodingCode"
+                        | "characterSetCode"
+                ))
     });
 }
 
 /// The copy of `e`: `xsl:strip-space elements="*"`, then the templates.
-fn transform(rules: Rules, e: &Element, parent: Option<&Element>, grandparent: Option<&Element>, root_child: bool, preserve: bool, replaced: &mut Vec<String>) -> Element {
+fn transform(
+    rules: Rules,
+    e: &Element,
+    parent: Option<&Element>,
+    grandparent: Option<&Element>,
+    root_child: bool,
+    preserve: bool,
+    replaced: &mut Vec<String>,
+) -> Element {
     let preserve = match e.attributes.iter().find(|a| a.ns == XML_NS && a.local == "space") {
         Some(a) if a.value == "preserve" => true,
         Some(a) if a.value == "default" => false,
@@ -611,7 +631,9 @@ fn identity_nodes<'a, 'i>(doc: &'a roxmltree::Document<'i>, syntax: Syntax) -> V
             found.extend(children_named(&|p| p == "PartyTaxScheme", &|c| c == "CompanyID"));
             found.extend(children_named(&|p| p == "Party", &|c| c == "EndpointID"));
             found.extend(children_named(&|p| p == "PartyIdentification", &|c| c == "ID"));
-            found.extend(children_named(&|p| matches!(p, "PostalAddress" | "Address"), &|c| matches!(c, "StreetName" | "AdditionalStreetName" | "CityName" | "PostalZone")));
+            found.extend(children_named(&|p| matches!(p, "PostalAddress" | "Address"), &|c| {
+                matches!(c, "StreetName" | "AdditionalStreetName" | "CityName" | "PostalZone")
+            }));
             found.extend(children_named(&|p| p == "AddressLine", &|c| c == "Line"));
             found.extend(children_named(&|p| p == "Contact", &|c| matches!(c, "Name" | "Telephone" | "ElectronicMail")));
             found.extend(children_named(&|p| p == "PayeeFinancialAccount", &|c| matches!(c, "ID" | "Name")));
@@ -700,9 +722,8 @@ impl<'a> Finder<'a> {
     /// not in "Lyonnaise".
     fn finds(&self, text: &str, is_figure: bool) -> bool {
         let text = folded(text);
-        let goes_on = |a: Option<char>, b: Option<char>| {
-            a.zip(b).is_some_and(|(a, b)| a.is_alphabetic() && b.is_alphabetic() || a.is_numeric() && b.is_numeric())
-        };
+        let goes_on =
+            |a: Option<char>, b: Option<char>| a.zip(b).is_some_and(|(a, b)| a.is_alphabetic() && b.is_alphabetic() || a.is_numeric() && b.is_numeric());
         self.search.find_overlapping_iter(&text).any(|found| {
             let secret = &self.everywhere[found.pattern()].folded;
             let (before, after) = (&text[..found.start()], &text[found.end()..]);
@@ -770,10 +791,17 @@ fn shortened(name: &str) -> String {
 
 /// The namespaces the rules were made for.
 fn is_known(ns: &str) -> bool {
-    matches!(ns,
-        UBL_INVOICE_NS | UBL_CREDIT_NOTE_NS | CAC | CBC | CII_NS | RAM |
-        "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100" |
-        "urn:un:unece:uncefact:data:standard:QualifiedDataType:100")
+    matches!(
+        ns,
+        UBL_INVOICE_NS
+            | UBL_CREDIT_NOTE_NS
+            | CAC
+            | CBC
+            | CII_NS
+            | RAM
+            | "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100"
+            | "urn:un:unece:uncefact:data:standard:QualifiedDataType:100"
+    )
 }
 
 /// What is left to look at in the copy.
@@ -814,7 +842,8 @@ pub fn anonymize(xml: &[u8]) -> Result<Anonymized> {
     let parsed = XmlDocument::parse(xml)?;
     let doc = parsed.doc();
     let Some(syntax) = syntax_of(doc.root_element()) else {
-        return Err(facturx!(ANONYMIZE_FORMAT,
+        return Err(facturx!(
+            ANONYMIZE_FORMAT,
             "Anonymize needs a CII invoice or a UBL invoice or credit note; this XML is {}.",
             describe_root(doc.root_element())
         ));

@@ -4,8 +4,8 @@
 
 use std::borrow::Cow;
 
-use crate::format::{self, DateStyle, Locale, Names};
 use crate::decimal::Decimal;
+use crate::format::{self, DateStyle, Locale, Names};
 use crate::model::{Kind, Obj, Value};
 use crate::mustache::{Fetched, Resolver, Template};
 use crate::registry;
@@ -81,9 +81,7 @@ impl<'a> Env<'a> {
         match ctx {
             Data::Root => registry::resolve(self.invoice, name),
             Data::V(Cow::Borrowed(v)) => v.as_obj().and_then(|o| registry::resolve(o, name)),
-            Data::V(Cow::Owned(v)) => {
-                v.as_obj().and_then(|o| registry::resolve(o, name).map(|c| Cow::Owned(c.into_owned())))
-            }
+            Data::V(Cow::Owned(v)) => v.as_obj().and_then(|o| registry::resolve(o, name).map(|c| Cow::Owned(c.into_owned()))),
             Data::S(_) => None,
         }
     }
@@ -281,11 +279,7 @@ impl<'a> Env<'a> {
         if let Some(Value::Bool(b)) = self.derived(head) {
             return Fetched::Bool(b);
         }
-        let value = if head == "epc_payload" {
-            epc_payload(self.invoice).map(|s| Cow::Owned(Value::Str(s)))
-        } else {
-            self.walk_dotted_path(ctx, head)
-        };
+        let value = if head == "epc_payload" { epc_payload(self.invoice).map(|s| Cow::Owned(Value::Str(s))) } else { self.walk_dotted_path(ctx, head) };
         let Some(value) = value else { return Fetched::Null };
         if let Value::List(_) = value.as_ref() {
             return Fetched::List(match value {
@@ -299,11 +293,7 @@ impl<'a> Env<'a> {
             && let Value::Obj(o) = value.as_ref()
             && registry::knows(o.kind)
         {
-            return if registry::is_empty_recursive(Some(value.as_ref())) {
-                Fetched::Null
-            } else {
-                Fetched::Data(Data::V(value))
-            };
+            return if registry::is_empty_recursive(Some(value.as_ref())) { Fetched::Null } else { Fetched::Data(Data::V(value)) };
         }
         if modifiers.is_empty() {
             return Fetched::Str(self.render_leaf(value.as_ref()));
@@ -413,9 +403,7 @@ fn line_extras_present(inv: &Obj) -> bool {
         if l.obj("item").is_some_and(|i| not_empty(i.str("goodsServicesCode"))) {
             return true;
         }
-        if l.obj("lineVat")
-            .is_some_and(|v| not_empty(v.str("exemptionReasonText")) || not_empty(v.str("exemptionReasonCode")))
-        {
+        if l.obj("lineVat").is_some_and(|v| not_empty(v.str("exemptionReasonText")) || not_empty(v.str("exemptionReasonCode"))) {
             return true;
         }
     }
@@ -802,11 +790,7 @@ pub fn epc_payload(inv: &Obj) -> Option<String> {
     if is_credit_note(inv) || inv.str("currency") != Some("EUR") {
         return None;
     }
-    let account = payment
-        .list("creditTransfers")
-        .iter()
-        .filter_map(Value::as_obj)
-        .find(|a| matches!(a.str("paymentMeansCode"), Some("30") | Some("58")))?;
+    let account = payment.list("creditTransfers").iter().filter_map(Value::as_obj).find(|a| matches!(a.str("paymentMeansCode"), Some("30") | Some("58")))?;
     let iban = compact(account.str("accountIdentifier"));
     if !matches_iban(&iban) {
         return None;

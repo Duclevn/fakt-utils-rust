@@ -9,7 +9,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let mut files: Vec<_> = std::fs::read_dir(&args[1]).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "xml" || e == "pdf")).collect();
+    let mut files: Vec<_> =
+        std::fs::read_dir(&args[1]).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "xml" || e == "pdf")).collect();
     files.sort();
     let next = AtomicUsize::new(0);
     let answer = if args.len() > 4 { converted } else { verdict };
@@ -41,8 +42,15 @@ fn converted(file: &std::path::Path) -> String {
         fakt_core::convert::convert_ubl_to_cii_content(file, &xml).map(|r| r.xml)
     };
     match made {
-        Ok(xml) => format!("{name}\tconverted\t{}", String::from_utf8(xml).unwrap().replace('\\', "\\\\").replace('\r', "\\r").replace('\n', "\\n").replace('\t', "\\t")),
-        Err(e) => format!("{name}\trefused\t{}\t{}", e.code().map_or("UNSPECIFIED", |c| c.name()), e.to_string().split_ascii_whitespace().collect::<Vec<_>>().join(" ")),
+        Ok(xml) => format!(
+            "{name}\tconverted\t{}",
+            String::from_utf8(xml).unwrap().replace('\\', "\\\\").replace('\r', "\\r").replace('\n', "\\n").replace('\t', "\\t")
+        ),
+        Err(e) => format!(
+            "{name}\trefused\t{}\t{}",
+            e.code().map_or("UNSPECIFIED", |c| c.name()),
+            e.to_string().split_ascii_whitespace().collect::<Vec<_>>().join(" ")
+        ),
     }
 }
 
@@ -54,7 +62,9 @@ fn verdict(file: &std::path::Path) -> String {
     let profile = if name.starts_with("ctc-") { ValidationProfile::FranceCtc } else { ValidationProfile::Default };
     let report = validate_xml(&std::fs::read(file).unwrap(), "test.xml", profile, "");
     let issues = report.issues().iter().filter(|i| i.blocking() || i.severity == Severity::Warning || i.code == "RULES-NOT-RUN");
-    let text = |i: &fakt_core::ValidationIssue| format!("{} {} {} {} {}", i.layer.name(), i.severity, i.code, i.location, i.message.split_ascii_whitespace().collect::<Vec<_>>().join(" "));
+    let text = |i: &fakt_core::ValidationIssue| {
+        format!("{} {} {} {} {}", i.layer.name(), i.severity, i.code, i.location, i.message.split_ascii_whitespace().collect::<Vec<_>>().join(" "))
+    };
     let verdict = if report.has_blocking_errors() { "invalid" } else { "valid" };
     format!("{name}\t{verdict}\t{}", issues.map(text).collect::<Vec<_>>().join(" \u{2016} "))
 }

@@ -7,9 +7,11 @@
 //! out into a PDF.
 
 pub mod cii;
+#[rustfmt::skip]
 pub mod data;
 pub mod decimal;
 pub mod format;
+#[rustfmt::skip]
 mod i18n;
 pub mod jx;
 pub mod model;

@@ -53,31 +53,19 @@ pub fn type_display(lang: Language, code: &str) -> String {
 }
 
 fn dash(v: &str) -> String {
-    if v.trim().is_empty() {
-        "—".into()
-    } else {
-        v.to_string()
-    }
+    if v.trim().is_empty() { "—".into() } else { v.to_string() }
 }
 
 /// `InvoiceOverview.isoDate`: 20180305 reads 2018-03-05.
 pub fn iso_date(v: &str) -> String {
     let d = v.trim();
-    if d.len() == 8 && d.chars().all(|c| c.is_ascii_digit()) {
-        format!("{}-{}-{}", &d[..4], &d[4..6], &d[6..])
-    } else {
-        v.to_string()
-    }
+    if d.len() == 8 && d.chars().all(|c| c.is_ascii_digit()) { format!("{}-{}-{}", &d[..4], &d[4..6], &d[6..]) } else { v.to_string() }
 }
 
 /// `DesktopUi.amountLabel`.
 fn amount(v: &str, currency: &str) -> String {
     let value = dash(v);
-    if currency.trim().is_empty() || value == "—" {
-        value
-    } else {
-        format!("{value} {currency}")
-    }
+    if currency.trim().is_empty() || value == "—" { value } else { format!("{value} {currency}") }
 }
 
 /// `DesktopUi.syntaxLabel`.
@@ -113,19 +101,13 @@ pub struct Row {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LookupTarget {
     Available(String),
-    Unavailable {
-        state: Option<EndpointState>,
-        reason: String,
-    },
+    Unavailable { state: Option<EndpointState>, reason: String },
 }
 
 pub fn lookup_target(lang: Language, endpoint: Option<&EndpointCandidate>) -> LookupTarget {
     let state = endpoint.map(|e| e.state);
     let scheme = endpoint.map_or("", |e| e.scheme.as_str());
-    if let Some(id) = endpoint
-        .filter(|e| e.eligible())
-        .and_then(|e| e.participant_id.as_ref())
-    {
+    if let Some(id) = endpoint.filter(|e| e.eligible()).and_then(|e| e.participant_id.as_ref()) {
         return LookupTarget::Available(id.display_value());
     }
     use EndpointState::*;
@@ -139,10 +121,7 @@ pub fn lookup_target(lang: Language, endpoint: Option<&EndpointCandidate>) -> Lo
         Some(NonRegistrable) => "endpoint.NON_REGISTRABLE",
         Some(InvalidValue | Eligible) => "endpoint.INVALID_VALUE",
     };
-    LookupTarget::Unavailable {
-        state,
-        reason: lang.format(key, &[scheme]),
-    }
+    LookupTarget::Unavailable { state, reason: lang.format(key, &[scheme]) }
 }
 
 #[derive(Debug, Clone)]
@@ -159,9 +138,7 @@ impl PartyView {
     pub fn tooltip(&self, lang: Language) -> String {
         match &self.lookup {
             LookupTarget::Available(id) => lang.format("lookup.networks", &[id]),
-            LookupTarget::Unavailable { .. } if !self.search_name.is_empty() => {
-                lang.text("put.this.name.in.the.peppol.search").into()
-            }
+            LookupTarget::Unavailable { .. } if !self.search_name.is_empty() => lang.text("put.this.name.in.the.peppol.search").into(),
             LookupTarget::Unavailable { reason, .. } => reason.clone(),
         }
     }
@@ -178,116 +155,49 @@ fn scheme_display(lang: Language, c: &EndpointCandidate) -> String {
     if c.scheme.trim().is_empty() {
         return lang.text("not.available").into();
     }
-    if c.scheme_name.trim().is_empty() {
-        c.scheme.clone()
-    } else {
-        format!("{} — {}", c.scheme, c.scheme_name)
-    }
+    if c.scheme_name.trim().is_empty() { c.scheme.clone() } else { format!("{} — {}", c.scheme, c.scheme_name) }
 }
 
 pub fn party_view(lang: Language, analysis: &XmlInvoiceAnalysis, party: Party) -> PartyView {
     let seller = party == Party::Seller;
     let summary = &analysis.summary;
-    let name = if seller {
-        &summary.seller_name
-    } else {
-        &summary.buyer_name
-    };
+    let name = if seller { &summary.seller_name } else { &summary.buyer_name };
     let details: PartyDetails = analysis.party(party);
     let endpoint = analysis.peppol_endpoints.iter().find(|e| e.party == party);
     let lookup = lookup_target(lang, endpoint);
     let unavailable = lang.text("not.available");
     let mut rows = Vec::new();
-    let mut add = |key: &str, value: String, hint: String| {
-        rows.push(Row {
-            label: lang.text(key),
-            value,
-            hint,
-            strong: false,
-        })
-    };
-    add(
-        "company.name",
-        if name.trim().is_empty() {
-            unavailable.into()
-        } else {
-            name.trim().into()
-        },
-        String::new(),
-    );
+    let mut add = |key: &str, value: String, hint: String| rows.push(Row { label: lang.text(key), value, hint, strong: false });
+    add("company.name", if name.trim().is_empty() { unavailable.into() } else { name.trim().into() }, String::new());
     if !details.vat_id.is_empty() {
-        add(
-            "vat.id",
-            details.vat_id,
-            lang.text(if seller {
-                "seller.vat.identifier.bt.31"
-            } else {
-                "buyer.vat.identifier.bt.48"
-            })
-            .into(),
-        );
+        add("vat.id", details.vat_id, lang.text(if seller { "seller.vat.identifier.bt.31" } else { "buyer.vat.identifier.bt.48" }).into());
     } else if !details.tax_registration_id.is_empty() {
         add(
             "tax.number",
             details.tax_registration_id,
-            lang.text(if seller {
-                "seller.tax.registration.identifier.bt.32"
-            } else {
-                "buyer.tax.registration.identifier"
-            })
-            .into(),
+            lang.text(if seller { "seller.tax.registration.identifier.bt.32" } else { "buyer.tax.registration.identifier" }).into(),
         );
     }
     if !details.country_code.is_empty() {
         add(
             "country",
             country_display(lang, &details.country_code),
-            lang.text(if seller {
-                "seller.country.code.bt.40"
-            } else {
-                "buyer.country.code.bt.55"
-            })
-            .into(),
+            lang.text(if seller { "seller.country.code.bt.40" } else { "buyer.country.code.bt.55" }).into(),
         );
     }
-    let address = lang.text(if seller {
-        "seller.electronic.address.bt.34"
-    } else {
-        "buyer.electronic.address.bt.49"
-    });
+    let address = lang.text(if seller { "seller.electronic.address.bt.34" } else { "buyer.electronic.address.bt.49" });
     match (endpoint, &lookup) {
-        (Some(c), LookupTarget::Available(id)) => add(
-            "participant.id",
-            id.clone(),
-            format!("{}\n{address}", scheme_display(lang, c)),
-        ),
+        (Some(c), LookupTarget::Available(id)) => add("participant.id", id.clone(), format!("{}\n{address}", scheme_display(lang, c))),
         (Some(c), _) if !c.address.trim().is_empty() => add(
             "endpoint.id",
             c.address.trim().into(),
-            if c.scheme.trim().is_empty() {
-                address.into()
-            } else {
-                format!("schemeID {}\n{address}", scheme_display(lang, c))
-            },
+            if c.scheme.trim().is_empty() { address.into() } else { format!("schemeID {}\n{address}", scheme_display(lang, c)) },
         ),
         _ => add("participant.id", unavailable.into(), address.into()),
     }
     let search_name = directory_search_name(matches!(lookup, LookupTarget::Available(_)), name);
-    let warning = endpoint.is_some_and(|c| {
-        matches!(
-            c.state,
-            EndpointState::MissingScheme
-                | EndpointState::InvalidScheme
-                | EndpointState::InvalidValue
-        )
-    });
-    PartyView {
-        party,
-        rows,
-        lookup,
-        search_name,
-        warning,
-    }
+    let warning = endpoint.is_some_and(|c| matches!(c.state, EndpointState::MissingScheme | EndpointState::InvalidScheme | EndpointState::InvalidValue));
+    PartyView { party, rows, lookup, search_name, warning }
 }
 
 #[derive(Debug, Clone)]
@@ -302,26 +212,14 @@ pub struct Overview {
 
 pub fn overview(lang: Language, analysis: &XmlInvoiceAnalysis, format_name: &str) -> Overview {
     let s: &InvoiceSummary = &analysis.summary;
-    let row = |key: &str, value: String| Row {
-        label: lang.text(key),
-        value,
-        strong: false,
-        hint: String::new(),
-    };
+    let row = |key: &str, value: String| Row { label: lang.text(key), value, strong: false, hint: String::new() };
     let mut invoice = vec![row("invoice.number", dash(&s.invoice_id))];
     if !s.type_code.trim().is_empty() {
         invoice.push(row("type.code", type_display(lang, &s.type_code)));
     }
-    invoice.extend([
-        row("issue.date", dash(&iso_date(&s.issue_date))),
-        row("line.items", s.line_count.to_string()),
-        row("currency", dash(&s.currency)),
-    ]);
+    invoice.extend([row("issue.date", dash(&iso_date(&s.issue_date))), row("line.items", s.line_count.to_string()), row("currency", dash(&s.currency))]);
     let amounts = vec![
-        Row {
-            strong: true,
-            ..row("amount.due", amount(&s.due_payable, &s.currency))
-        },
+        Row { strong: true, ..row("amount.due", amount(&s.due_payable, &s.currency)) },
         row("grand.total", amount(&s.grand_total, &s.currency)),
         row("tax.total", amount(&s.tax_total, &s.currency)),
     ];
@@ -330,12 +228,7 @@ pub fn overview(lang: Language, analysis: &XmlInvoiceAnalysis, format_name: &str
         row("xml.syntax", syntax_label(&s.syntax_id)),
         row("profile", dash(&s.profile_name)),
         row("guideline", dash(&s.guideline_id)),
-        Row {
-            label: "VESID",
-            value: dash(&s.ves_id),
-            strong: false,
-            hint: String::new(),
-        },
+        Row { label: "VESID", value: dash(&s.ves_id), strong: false, hint: String::new() },
     ];
     Overview {
         invoice,
@@ -353,10 +246,7 @@ mod tests {
 
     #[test]
     fn names_type_codes_dates_and_syntaxes_as_the_java_card() {
-        assert_eq!(
-            "380 (Commercial invoice)",
-            type_display(Language::En, " 380 ")
-        );
+        assert_eq!("380 (Commercial invoice)", type_display(Language::En, " 380 "));
         assert_eq!("999", type_display(Language::En, "999"));
         assert_eq!("", type_display(Language::En, ""));
         assert_eq!("2018-03-05", iso_date("20180305"));
@@ -369,10 +259,7 @@ mod tests {
 
     #[test]
     fn endpoint_warning_and_scheme_hint_follow_java() {
-        let mut a = fakt_core::analyze::analyze_xml(include_bytes!(
-            "../../fakt-core/tests/data/anonymize-cii.xml"
-        ))
-        .unwrap();
+        let mut a = fakt_core::analyze::analyze_xml(include_bytes!("../../fakt-core/tests/data/anonymize-cii.xml")).unwrap();
         a.summary.seller_name = "Acme".into();
         a.peppol_endpoints = vec![EndpointCandidate {
             party: Party::Seller,
@@ -386,30 +273,19 @@ mod tests {
         let seller = party_view(Language::En, &a, Party::Seller);
         assert!(seller.warning);
         assert_eq!(seller.search_name, "Acme");
-        assert_eq!(
-            seller.rows.last().unwrap().hint,
-            "schemeID 9999 — Example\nSeller electronic address (BT-34)"
-        );
-        assert!(
-            matches!(seller.lookup,LookupTarget::Unavailable{reason,..} if reason.contains("9999"))
-        );
+        assert_eq!(seller.rows.last().unwrap().hint, "schemeID 9999 — Example\nSeller electronic address (BT-34)");
+        assert!(matches!(seller.lookup,LookupTarget::Unavailable{reason,..} if reason.contains("9999")));
     }
 
     #[test]
     fn translates_labels_and_type_names_but_keeps_data() {
-        let mut a = fakt_core::analyze::analyze_xml(include_bytes!(
-            "../../fakt-core/tests/data/anonymize-cii.xml"
-        ))
-        .unwrap();
+        let mut a = fakt_core::analyze::analyze_xml(include_bytes!("../../fakt-core/tests/data/anonymize-cii.xml")).unwrap();
         a.summary.type_code = "380".into();
         a.summary.seller_name = "Invoice".into();
         let v = overview(Language::Fr, &a, "Standalone XML");
         assert_eq!(v.invoice[1].value, "380 (Facture commerciale)");
         assert_eq!(v.seller.rows[0].value, "Invoice");
         assert_eq!(v.format[0].value, "XML autonome");
-        assert_eq!(
-            format_display(Language::En, "XYZ hybrid PDF"),
-            "XYZ hybrid PDF"
-        );
+        assert_eq!(format_display(Language::En, "XYZ hybrid PDF"), "XYZ hybrid PDF");
     }
 }

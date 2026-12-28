@@ -28,25 +28,16 @@ pub fn parse(text: &str) -> Vec<Release> {
     let mut changes = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if let Some(at) = line.find(SEPARATOR) {
-            changes.push(Change {
-                title: line[..at].to_string(),
-                description: line[at + SEPARATOR.len()..].to_string(),
-            });
+            changes.push(Change { title: line[..at].to_string(), description: line[at + SEPARATOR.len()..].to_string() });
             continue;
         }
         if let Some(v) = version.take() {
-            releases.push(Release {
-                version: v,
-                changes: std::mem::take(&mut changes),
-            });
+            releases.push(Release { version: v, changes: std::mem::take(&mut changes) });
         }
         version = Some(line.to_string());
     }
     if let Some(v) = version {
-        releases.push(Release {
-            version: v,
-            changes,
-        });
+        releases.push(Release { version: v, changes });
     }
     releases
 }
@@ -57,22 +48,11 @@ mod tests {
 
     #[test]
     fn reads_versions_and_their_changes() {
-        let r = parse(
-            "2.4.8\nPrint :: Press Ctrl+P.\n\nLanguage :: Choose one.\n2.4.7\nDownloads :: The JAR.\n",
-        );
+        let r = parse("2.4.8\nPrint :: Press Ctrl+P.\n\nLanguage :: Choose one.\n2.4.7\nDownloads :: The JAR.\n");
         assert_eq!(2, r.len());
         assert_eq!("2.4.8", r[0].version);
         assert_eq!(
-            vec![
-                Change {
-                    title: "Print".into(),
-                    description: "Press Ctrl+P.".into()
-                },
-                Change {
-                    title: "Language".into(),
-                    description: "Choose one.".into()
-                }
-            ],
+            vec![Change { title: "Print".into(), description: "Press Ctrl+P.".into() }, Change { title: "Language".into(), description: "Choose one.".into() }],
             r[0].changes
         );
         assert_eq!("2.4.7", r[1].version);

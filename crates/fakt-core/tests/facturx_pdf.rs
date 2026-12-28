@@ -10,7 +10,7 @@ use fakt_core::decimal::Decimal;
 use fakt_core::dom::{self, Node};
 use fakt_core::facturx_pdf::*;
 use fakt_core::pdf::{extract_primary_xml, kaltblut_validate, validate_pdf};
-use fakt_core::pdf_save::{normalize_associated_facturx_files, overwrite_pdf, SaveOptions};
+use fakt_core::pdf_save::{SaveOptions, normalize_associated_facturx_files, overwrite_pdf};
 use fakt_core::test_invoice::*;
 use fakt_core::{Severity, ValidationProfile, ValidationReport};
 use lopdf::{Dictionary, Document, Object};
@@ -304,10 +304,8 @@ fn chooses_the_facturx_specification() {
     assert_eq!(EXTENDED, facturx_specification(Format::ExtendedCtcFr.specification()).unwrap());
     assert_eq!(
         EXTENDED,
-        facturx_specification(&format!(
-            "{EN_16931}#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0"
-        ))
-        .unwrap()
+        facturx_specification(&format!("{EN_16931}#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0"))
+            .unwrap()
     );
     for refused in [
         "",

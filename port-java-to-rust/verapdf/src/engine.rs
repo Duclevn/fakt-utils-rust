@@ -139,7 +139,8 @@ pub fn validate(doc: Document, flavour: &'static str) -> Result<Vec<Failure>, St
     let (types, variables) = profile(flavour)?;
     let nothing = Type::default();
     let cx = Ctx::new(doc, flavour);
-    let mut run = Run { cx: cx.clone(), variables: RefCell::new(variables.into_iter().map(|v| (v, Val::Null)).collect()), counts: HashMap::new(), out: Vec::new() };
+    let mut run =
+        Run { cx: cx.clone(), variables: RefCell::new(variables.into_iter().map(|v| (v, Val::Null)).collect()), counts: HashMap::new(), out: Vec::new() };
     let root = crate::model::root(&cx);
     let mut seen: HashSet<String> = HashSet::new();
     let mut stack: Vec<(NodeRef, Rc<Path>)> = vec![(root, Rc::new(Path { parent: None, link: "", index: 0, id: None, extra: None }))];
@@ -174,7 +175,11 @@ pub fn validate(doc: Document, flavour: &'static str) -> Result<Vec<Failure>, St
     }
     // Java keeps them by rule.
     let mut ids: Vec<&str> = Vec::new();
-    deferred.iter().for_each(|(r, ..)| if !ids.contains(&r.id) { ids.push(r.id) });
+    deferred.iter().for_each(|(r, ..)| {
+        if !ids.contains(&r.id) {
+            ids.push(r.id)
+        }
+    });
     for id in ids {
         for (rule, node, path) in deferred.iter().filter(|(r, ..)| r.id == id) {
             run.check(rule, &**node, path)?;

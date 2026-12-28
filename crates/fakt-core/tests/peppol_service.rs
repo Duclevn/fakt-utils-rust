@@ -2,8 +2,8 @@
 //! a failed lookup here, as any other error of the network client.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use fakt_core::document::{FacturxDocument, InvoiceSourceType, InvoiceSummary};
@@ -76,7 +76,12 @@ fn result_with(status: Status, document_types: &[&str], endpoints: Vec<EndpointD
     })
 }
 
-fn result_with_statuses(document_type: &str, endpoints: Vec<EndpointDetails>, status: EndpointMetadataStatus, more: &[(&str, EndpointMetadataStatus)]) -> Option<LookupResult> {
+fn result_with_statuses(
+    document_type: &str,
+    endpoints: Vec<EndpointDetails>,
+    status: EndpointMetadataStatus,
+    more: &[(&str, EndpointMetadataStatus)],
+) -> Option<LookupResult> {
     let mut statuses = std::collections::BTreeMap::new();
     statuses.insert(document_type.to_string(), status);
     for (k, v) in more {
@@ -336,7 +341,9 @@ fn preserves_structured_discovery_details() {
         None,
     );
     let d = details.clone();
-    let s = service(move |_, _| Ok(NetworkResult { registered: true, billing_capability: BillingCapability::Supported, message: "registered".into(), discovery_details: d.clone() }));
+    let s = service(move |_, _| {
+        Ok(NetworkResult { registered: true, billing_capability: BillingCapability::Supported, message: "registered".into(), discovery_details: d.clone() })
+    });
     let r = s.lookup(&pid("0225", "152857363"), Environment::Test);
     assert_eq!(details, r.discovery_details);
     assert_eq!("https://ap.example.test/as4", r.discovery_details.billing_endpoints[0].endpoint_url);
@@ -351,7 +358,9 @@ const PEPPOL_BILLING_UBL: &str = r#"<Invoice xmlns="urn:oasis:names:specificatio
 fn determines_and_matches_the_exact_peppol_invoice_document_type() {
     let document_type = determine_document_type_identifier(PEPPOL_BILLING_UBL.as_bytes()).unwrap();
     // The envelope an access point puts around an invoice does not change what the invoice is.
-    let envelope = format!("<s:StandardBusinessDocument xmlns:s='http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader'><s:StandardBusinessDocumentHeader/>{PEPPOL_BILLING_UBL}</s:StandardBusinessDocument>");
+    let envelope = format!(
+        "<s:StandardBusinessDocument xmlns:s='http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader'><s:StandardBusinessDocumentHeader/>{PEPPOL_BILLING_UBL}</s:StandardBusinessDocument>"
+    );
     assert_eq!(document_type, determine_document_type_identifier(envelope.as_bytes()).unwrap());
     let matching = result(Status::Registered, &[&document_type]);
     let other = document_type.replace("::Invoice##", "::CreditNote##");
@@ -393,7 +402,8 @@ fn a_business_process_code_in_cii_leaves_the_transport_process_unresolved() {
     let candidate = determine_process_identifier(CII_S1.as_bytes()).unwrap();
     let selected = determine_process_for(&standalone).unwrap();
     let allowed = "cenbii-procid-ubl::urn:fdc:peppol.eu:poacc:en16931:any";
-    let c = compatibility(&document_type, &selected, &[result_with(Status::Registered, &[&document_type], vec![endpoint(&document_type, allowed, true)])], false);
+    let c =
+        compatibility(&document_type, &selected, &[result_with(Status::Registered, &[&document_type], vec![endpoint(&document_type, allowed, true)])], false);
     assert_eq!("cenbii-procid-ubl::S1", candidate);
     assert_eq!(candidate, selected);
     assert!(document_type.starts_with("busdox-docid-qns::urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100::CrossIndustryInvoice##"));
@@ -401,7 +411,11 @@ fn a_business_process_code_in_cii_leaves_the_transport_process_unresolved() {
     assert_eq!(ProcessEndpointSupport::AvailableRequiresSelection, c.process_endpoint_status);
     assert_eq!("", c.requested_process);
     assert_eq!(vec![allowed.to_string()], c.matching_endpoints.iter().map(|e| e.process.clone()).collect::<Vec<_>>());
-    assert!(c.process_endpoint_reason.starts_with("The invoice's business process (BT-23) S1 is not a Peppol transport process."), "{}", c.process_endpoint_reason);
+    assert!(
+        c.process_endpoint_reason.starts_with("The invoice's business process (BT-23) S1 is not a Peppol transport process."),
+        "{}",
+        c.process_endpoint_reason
+    );
 }
 
 fn cii_with_buyer(scheme: &str, value: &str) -> String {
@@ -433,10 +447,7 @@ fn uses_the_facturx_pdf_transport_type_instead_of_its_embedded_cii_type() {
     let pdf = document("invoice.pdf", InvoiceSourceType::Pdf, &cii, summary("Factur-X Extended"));
     let document_type = determine_document_type_for(&pdf).unwrap();
     let embedded = determine_document_type_identifier(cii.as_bytes()).unwrap();
-    assert_eq!(
-        "busdox-docid-qns::urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B",
-        document_type
-    );
+    assert_eq!("busdox-docid-qns::urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B", document_type);
     assert_ne!(embedded, document_type);
     assert_eq!("", determine_process_for(&pdf).unwrap());
     assert_eq!("0225:366392322", find_endpoints(cii.as_bytes()).unwrap()[1].participant_id.as_ref().unwrap().display_value());
@@ -526,13 +537,19 @@ fn separates_document_publication_from_process_and_active_endpoint_metadata() {
     assert_eq!(InvoiceSupport::Supported, active.document_type_status);
     assert_eq!(ProcessEndpointSupport::Supported, active.process_endpoint_status);
 
-    let case_different = compatibility(dt, &regulated.replace("regulated", "Regulated"), &[result_with(Status::Registered, &[dt], vec![active_regulated.clone()])], false);
+    let case_different =
+        compatibility(dt, &regulated.replace("regulated", "Regulated"), &[result_with(Status::Registered, &[dt], vec![active_regulated.clone()])], false);
     assert_eq!(ProcessEndpointSupport::NotSupported, case_different.process_endpoint_status);
 
     let padded = compatibility(dt, &format!(" {regulated} "), &[result_with(Status::Registered, &[dt], vec![active_regulated.clone()])], false);
     assert_eq!(ProcessEndpointSupport::NotSupported, padded.process_endpoint_status);
 
-    let wrong = compatibility(dt, "cenbii-procid-ubl::urn:peppol:france:billing:missing", &[result_with(Status::Registered, &[dt], vec![active_regulated.clone()])], false);
+    let wrong = compatibility(
+        dt,
+        "cenbii-procid-ubl::urn:peppol:france:billing:missing",
+        &[result_with(Status::Registered, &[dt], vec![active_regulated.clone()])],
+        false,
+    );
     assert_eq!(InvoiceSupport::Supported, wrong.document_type_status);
     assert_eq!(ProcessEndpointSupport::NotSupported, wrong.process_endpoint_status);
     assert!(wrong.process_endpoint_reason.contains("not an allowed process"));
@@ -550,7 +567,8 @@ fn separates_document_publication_from_process_and_active_endpoint_metadata() {
     assert_eq!(InvoiceSupport::Supported, missing.document_type_status);
     assert_eq!(ProcessEndpointSupport::Unknown, missing.process_endpoint_status);
 
-    let non_as4 = compatibility(dt, regulated, &[result_with(Status::Registered, &[dt], vec![endpoint_on(dt, regulated, true, "peppol-transport-as4-v2_1")])], false);
+    let non_as4 =
+        compatibility(dt, regulated, &[result_with(Status::Registered, &[dt], vec![endpoint_on(dt, regulated, true, "peppol-transport-as4-v2_1")])], false);
     assert_eq!(ProcessEndpointSupport::NotSupported, non_as4.process_endpoint_status);
 
     let fetched_without_rows = compatibility(dt, regulated, &[result_with_statuses(dt, vec![], EndpointMetadataStatus::Fetched, &[])], false);
@@ -559,7 +577,12 @@ fn separates_document_publication_from_process_and_active_endpoint_metadata() {
     let unrelated_failure = compatibility(
         dt,
         regulated,
-        &[result_with_statuses(dt, vec![active_regulated], EndpointMetadataStatus::Fetched, &[("busdox-docid-qns::unrelated", EndpointMetadataStatus::Failed)])],
+        &[result_with_statuses(
+            dt,
+            vec![active_regulated],
+            EndpointMetadataStatus::Fetched,
+            &[("busdox-docid-qns::unrelated", EndpointMetadataStatus::Failed)],
+        )],
         false,
     );
     assert_eq!(ProcessEndpointSupport::Supported, unrelated_failure.process_endpoint_status);

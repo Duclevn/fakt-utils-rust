@@ -207,7 +207,8 @@ pub fn applied_regex(naptr_regex: &str, domain_name: &str) -> Option<String> {
 
 /// `NaptrResolver.resolveUNAPTR` with flags `U`.
 pub fn resolve_u_naptr(domain_name: &str, records: &[NaptrRecord], service_name: &str) -> Option<String> {
-    let mut matching: Vec<&NaptrRecord> = records.iter().filter(|r| r.flags.eq_ignore_ascii_case("U") && r.service.eq_ignore_ascii_case(service_name)).collect();
+    let mut matching: Vec<&NaptrRecord> =
+        records.iter().filter(|r| r.flags.eq_ignore_ascii_case("U") && r.service.eq_ignore_ascii_case(service_name)).collect();
     matching.sort_by(|a, b| a.order.cmp(&b.order).then(a.preference.cmp(&b.preference)));
     for record in matching {
         if record.regexp.encode_utf16().count() > 3 {
@@ -236,7 +237,10 @@ pub fn smp_uri_of_participant(participant: &Identifier, zone: &str, query: &dyn 
         result = query.run(&dns_name, NetworkMode::UdpTcp);
     }
     if result.status == LookupStatus::DnssecValidationFailed {
-        return Err(Resolution { code: ResolutionError::DnssecValidationFailed, message: format!("DNSSEC validation failed for '{dns_name}': {}", result.error_message) });
+        return Err(Resolution {
+            code: ResolutionError::DnssecValidationFailed,
+            message: format!("DNSSEC validation failed for '{dns_name}': {}", result.error_message),
+        });
     }
     if result.status.is_technical_failure() {
         return Err(Resolution {
@@ -502,7 +506,7 @@ pub fn parse_resolv_conf(text: &str) -> Vec<IpAddr> {
 fn windows_name_servers() -> Vec<IpAddr> {
     use windows_sys::Win32::Foundation::ERROR_BUFFER_OVERFLOW;
     use windows_sys::Win32::NetworkManagement::IpHelper::{
-        GetAdaptersAddresses, GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_FRIENDLY_NAME, GAA_FLAG_SKIP_MULTICAST, GAA_FLAG_SKIP_UNICAST, IP_ADAPTER_ADDRESSES_LH,
+        GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_FRIENDLY_NAME, GAA_FLAG_SKIP_MULTICAST, GAA_FLAG_SKIP_UNICAST, GetAdaptersAddresses, IP_ADAPTER_ADDRESSES_LH,
     };
     use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
     use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6, AF_UNSPEC, SOCKADDR_IN, SOCKADDR_IN6};

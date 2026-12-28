@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::time::SystemTime;
 
 use helger_peppol::id::{self, Identifier};
-use helger_peppol::{wildcard, State};
+use helger_peppol::{State, wildcard};
 
 use crate::document::{FacturxDocument, InvoiceSourceType};
 use crate::xml::XmlDocument;
@@ -21,7 +21,8 @@ const UBL_CBC_NS: &str = "urn:oasis:names:specification:ubl:schema:xsd:CommonBas
 const PARTICIPANT_META_SCHEME: &str = "iso6523-actorid-upis";
 const NON_REGISTRABLE_CODDEST: &str = "0205";
 /// `EPredefinedDocumentTypeIdentifier._CEN_EU_EN16931_2017_CONFORMANT_PEPPOL_FRANCE_BILLING_FACTUR_X_1_0`.
-pub const FACTUR_X_PDF_XML_DOCUMENT_TYPE: &str = "busdox-docid-qns::urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B";
+pub const FACTUR_X_PDF_XML_DOCUMENT_TYPE: &str =
+    "busdox-docid-qns::urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B";
 /// `ESMPTransportProfile.TRANSPORT_PROFILE_PEPPOL_AS4_V2`.
 pub const PEPPOL_AS4_V2_TRANSPORT: &str = "peppol-transport-as4-v2_0";
 
@@ -261,8 +262,7 @@ impl DiscoveryDetails {
     }
 
     pub fn endpoint_metadata_complete(&self) -> bool {
-        !self.document_types.is_empty()
-            && self.document_types.iter().all(|d| self.endpoint_metadata_statuses.get(d) == Some(&EndpointMetadataStatus::Fetched))
+        !self.document_types.is_empty() && self.document_types.iter().all(|d| self.endpoint_metadata_statuses.get(d) == Some(&EndpointMetadataStatus::Fetched))
     }
 
     pub fn endpoint_metadata_status(&self, document_type: &str) -> EndpointMetadataStatus {
@@ -423,7 +423,15 @@ fn is_email_scheme(scheme: &str) -> bool {
     ["EM", "EMAIL", "SMTP"].iter().any(|s| scheme.eq_ignore_ascii_case(s))
 }
 
-fn candidate(party: Party, address: &str, scheme: &str, scheme_name: &str, state: EndpointState, participant_id: Option<ParticipantId>, message: &str) -> EndpointCandidate {
+fn candidate(
+    party: Party,
+    address: &str,
+    scheme: &str,
+    scheme_name: &str,
+    state: EndpointState,
+    participant_id: Option<ParticipantId>,
+    message: &str,
+) -> EndpointCandidate {
     EndpointCandidate { party, address: address.into(), scheme: scheme.into(), scheme_name: scheme_name.into(), state, participant_id, message: message.into() }
 }
 
@@ -458,11 +466,27 @@ fn endpoint(doc: &roxmltree::Document, party: Party) -> EndpointCandidate {
         }
     };
     if scheme == NON_REGISTRABLE_CODDEST {
-        return candidate(party, &address, &scheme, definition.name, EndpointState::NonRegistrable, None, "This electronic-address scheme cannot be registered in Peppol SML/SMP.");
+        return candidate(
+            party,
+            &address,
+            &scheme,
+            definition.name,
+            EndpointState::NonRegistrable,
+            None,
+            "This electronic-address scheme cannot be registered in Peppol SML/SMP.",
+        );
     }
     let participant = ParticipantId { scheme: scheme.clone(), value: address.clone() };
     if !id::is_participant_value_valid(PARTICIPANT_META_SCHEME, &participant.display_value()) {
-        return candidate(party, &address, &scheme, definition.name, EndpointState::InvalidValue, None, "Endpoint ID does not match the Peppol participant identifier format.");
+        return candidate(
+            party,
+            &address,
+            &scheme,
+            definition.name,
+            EndpointState::InvalidValue,
+            None,
+            "Endpoint ID does not match the Peppol participant identifier format.",
+        );
     }
     candidate(party, &address, &scheme, definition.name, EndpointState::Eligible, Some(participant), "Ready for Peppol lookup.")
 }
@@ -491,7 +515,8 @@ pub fn document_type_identifier_of(doc: &roxmltree::Document) -> String {
     }
     let root = helger_ddd::unwrap(doc.root_element());
     let value = format!("{}::{}##{customization}::{version}", root.tag_name().namespace().unwrap_or(""), root.tag_name().name());
-    let scheme = if value.contains(id::PEPPOL_PINT_INDICATOR) { id::DOCUMENT_TYPE_SCHEME_PEPPOL_DOCTYPE_WILDCARD } else { id::DOCUMENT_TYPE_SCHEME_BUSDOX_DOCID_QNS };
+    let scheme =
+        if value.contains(id::PEPPOL_PINT_INDICATOR) { id::DOCUMENT_TYPE_SCHEME_PEPPOL_DOCTYPE_WILDCARD } else { id::DOCUMENT_TYPE_SCHEME_BUSDOX_DOCID_QNS };
     format!("{scheme}::{value}")
 }
 
@@ -742,7 +767,10 @@ fn endpoint_compatibility(result: &LookupResult, supplied: &str, m: DocumentType
     if !is_blank(requested) && !selected {
         let processes = process_list(&active);
         let (status, reason) = if definition.is_none() {
-            (ProcessEndpointSupport::Unknown, format!("{lifecycle}The concrete document type definition is unavailable, so the supplied process cannot be verified."))
+            (
+                ProcessEndpointSupport::Unknown,
+                format!("{lifecycle}The concrete document type definition is unavailable, so the supplied process cannot be verified."),
+            )
         } else {
             (
                 ProcessEndpointSupport::NotSupported,

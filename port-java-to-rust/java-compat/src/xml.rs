@@ -1,7 +1,7 @@
 //! Reading XML as the JDK's parser does: what it takes, what it refuses and the limits it sets.
 
-mod strict;
 pub mod names;
+mod strict;
 
 /// Decodes XML bytes to text by their byte order mark or encoding declaration. It also reads what
 /// [`XmlDocument::parse`] refuses, such as UTF-8 that declares "utf-16": the editor is where that gets repaired.
@@ -16,10 +16,8 @@ pub fn decode(bytes: &[u8]) -> Result<String, String> {
         ByteOrderMark::NoneUtf16Be => Some((false, 0)),
         ByteOrderMark::None | ByteOrderMark::Utf8 => None,
     } {
-        let units: Vec<u16> = bytes[mark..]
-            .chunks_exact(2)
-            .map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) })
-            .collect();
+        let units: Vec<u16> =
+            bytes[mark..].chunks_exact(2).map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) }).collect();
         return String::from_utf16(&units).map_err(|e| e.to_string());
     }
     let head = String::from_utf8_lossy(&bytes[..head_length(bytes)]).to_ascii_lowercase();
@@ -29,13 +27,16 @@ pub fn decode(bytes: &[u8]) -> Result<String, String> {
     }
     let encoding = declared_encoding(&head).unwrap_or("utf-8");
     match encoding {
-        "iso-8859-1" | "latin1" | "iso8859-1" | "iso_8859-1" | "iso8859_1" | "iso_8859_1" | "l1" | "iso-ir-100" | "ibm819" | "ibm-819" | "cp819" | "csisolatin1" | "us-ascii" | "ascii" => Ok(bytes.iter().map(|&b| b as char).collect()),
+        "iso-8859-1" | "latin1" | "iso8859-1" | "iso_8859-1" | "iso8859_1" | "iso_8859_1" | "l1" | "iso-ir-100" | "ibm819" | "ibm-819" | "cp819"
+        | "csisolatin1" | "us-ascii" | "ascii" => Ok(bytes.iter().map(|&b| b as char).collect()),
         "windows-1252" | "cp1252" | "ibm-1252" | "ibm1252" | "cp5348" => Ok(bytes.iter().map(|&b| cp1252(b)).collect()),
         e if other_encoding(e).is_some() => other_encoding(e)
             .and_then(|known| known.decode_without_bom_handling_and_without_replacement(bytes))
             .map(|text| text.into_owned())
             .ok_or_else(|| format!("The file holds bytes that are not {}.", e.to_uppercase())),
-        e if !is_utf8(e) && !bytes.is_ascii() => Err(format!("The encoding {} is not supported for text beyond ASCII. Save the file as UTF-8.", e.to_uppercase())),
+        e if !is_utf8(e) && !bytes.is_ascii() => {
+            Err(format!("The encoding {} is not supported for text beyond ASCII. Save the file as UTF-8.", e.to_uppercase()))
+        }
         _ => String::from_utf8(bytes.to_vec()).map_err(|e| {
             let at = e.utf8_error().valid_up_to();
             format!("Invalid byte {} of UTF-8 sequence at offset {at}.", bytes.get(at).copied().unwrap_or(0))
@@ -54,8 +55,7 @@ fn other_encoding(name: &str) -> Option<&'static encoding_rs::Encoding> {
     if is_utf8(name) {
         return None;
     }
-    encoding_rs::Encoding::for_label(name.as_bytes())
-        .filter(|e| e.is_ascii_compatible() && *e != encoding_rs::UTF_8 && *e != encoding_rs::WINDOWS_1252)
+    encoding_rs::Encoding::for_label(name.as_bytes()).filter(|e| e.is_ascii_compatible() && *e != encoding_rs::UTF_8 && *e != encoding_rs::WINDOWS_1252)
 }
 
 /// The encoding named by the XML declaration at the start of `head`, which is in lower case.
@@ -163,7 +163,8 @@ pub fn encode(text: &str, mark: ByteOrderMark) -> Result<Vec<u8>, EncodeError> {
                     .collect()
             };
             match encoding {
-                "iso-8859-1" | "latin1" | "iso8859-1" | "iso_8859-1" | "iso8859_1" | "iso_8859_1" | "l1" | "iso-ir-100" | "ibm819" | "ibm-819" | "cp819" | "csisolatin1" => single(|c| u8::try_from(c as u32).ok())?,
+                "iso-8859-1" | "latin1" | "iso8859-1" | "iso_8859-1" | "iso8859_1" | "iso_8859_1" | "l1" | "iso-ir-100" | "ibm819" | "ibm-819" | "cp819"
+                | "csisolatin1" => single(|c| u8::try_from(c as u32).ok())?,
                 "us-ascii" | "ascii" => single(|c| u8::try_from(c as u32).ok().filter(u8::is_ascii))?,
                 "windows-1252" | "cp1252" | "ibm-1252" | "ibm1252" | "cp5348" => single(cp1252_byte)?,
                 e if is_utf8(e) || text.is_ascii() => text.as_bytes().to_vec(),
@@ -193,14 +194,13 @@ pub fn declared_encoding_is_legal(text: &str) -> bool {
     let Some(after) = decl.split("encoding").nth(1) else { return true };
     let Some(name) = after.split(['"', '\'']).nth(1) else { return true };
     let mut chars = name.chars();
-    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic())
-        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic()) && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 /// The characters of windows-1252 from 0x80 to 0x9F; the others are those of Latin-1.
 const CP1252_HIGH: [char; 32] = [
-    '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–',
-    '—', '˜', '™', 'š', '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
+    '€', '\u{81}', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', '\u{8d}', 'Ž', '\u{8f}', '\u{90}', '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š',
+    '›', 'œ', '\u{9d}', 'ž', 'Ÿ',
 ];
 
 fn cp1252(b: u8) -> char {
@@ -268,8 +268,9 @@ impl XmlDocument {
         // SAFETY: `doc` borrows the heap buffer of `text`, which never moves or changes while
         // this struct lives, and `doc` is dropped no later than `text`.
         let static_text: &'static str = unsafe { &*(text.as_ref() as *const str) };
-        let doc = roxmltree::Document::parse_with_options(static_text, roxmltree::ParsingOptions { allow_dtd: false, nodes_limit: u32::MAX, ..Default::default() })
-            .map_err(|e| parse_message(&e))?;
+        let doc =
+            roxmltree::Document::parse_with_options(static_text, roxmltree::ParsingOptions { allow_dtd: false, nodes_limit: u32::MAX, ..Default::default() })
+                .map_err(|e| parse_message(&e))?;
         if is_deeper_than(&doc, MAX_XML_DEPTH) {
             return Err(format!("The XML has elements more than {MAX_XML_DEPTH} levels deep."));
         }
@@ -289,9 +290,7 @@ impl XmlDocument {
 
 fn parse_message(e: &roxmltree::Error) -> String {
     match e {
-        roxmltree::Error::DtdDetected => {
-            "DOCTYPE is disallowed when the feature \"http://apache.org/xml/features/disallow-doctype-decl\" set to true.".into()
-        }
+        roxmltree::Error::DtdDetected => "DOCTYPE is disallowed when the feature \"http://apache.org/xml/features/disallow-doctype-decl\" set to true.".into(),
         other => other.to_string(),
     }
 }

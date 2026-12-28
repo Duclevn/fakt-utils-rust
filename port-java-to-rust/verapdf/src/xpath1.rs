@@ -14,8 +14,19 @@ enum Token {
 
 const SIGNS: [&str; 20] = ["::", "//", "..", "!=", "<=", ">=", "/", ".", "@", "(", ")", "[", "]", ",", "|", "+", "-", "=", "<", ">"];
 const AXES: [&str; 13] = [
-    "ancestor", "ancestor-or-self", "attribute", "child", "descendant", "descendant-or-self", "following", "following-sibling", "namespace", "parent",
-    "preceding", "preceding-sibling", "self",
+    "ancestor",
+    "ancestor-or-self",
+    "attribute",
+    "child",
+    "descendant",
+    "descendant-or-self",
+    "following",
+    "following-sibling",
+    "namespace",
+    "parent",
+    "preceding",
+    "preceding-sibling",
+    "self",
 ];
 
 /// The fewest and the most arguments.
@@ -23,8 +34,19 @@ fn arguments(function: &str) -> Option<(usize, usize)> {
     Some(match function {
         "last" | "position" | "true" | "false" | "current" => (0, 0),
         "local-name" | "namespace-uri" | "name" | "string" | "string-length" | "normalize-space" | "number" | "generate-id" => (0, 1),
-        "count" | "id" | "boolean" | "not" | "lang" | "sum" | "floor" | "ceiling" | "round" | "function-available" | "element-available"
-        | "system-property" | "unparsed-entity-uri" => (1, 1),
+        "count"
+        | "id"
+        | "boolean"
+        | "not"
+        | "lang"
+        | "sum"
+        | "floor"
+        | "ceiling"
+        | "round"
+        | "function-available"
+        | "element-available"
+        | "system-property"
+        | "unparsed-entity-uri" => (1, 1),
         "starts-with" | "contains" | "substring-before" | "substring-after" => (2, 2),
         "substring" => (2, 3),
         "translate" => (3, 3),
@@ -58,7 +80,10 @@ fn tokens(text: &str) -> Option<Vec<Token>> {
             (Token::Value, whole + part)
         } else if first == '*' {
             // It multiplies after an operand.
-            let after = matches!(out.last(), None | Some(Token::Sign("::" | "//" | "/" | "@" | "(" | "[" | "," | "|" | "+" | "-" | "=" | "!=" | "<" | "<=" | ">" | ">=" | "*" | "op")));
+            let after = matches!(
+                out.last(),
+                None | Some(Token::Sign("::" | "//" | "/" | "@" | "(" | "[" | "," | "|" | "+" | "-" | "=" | "!=" | "<" | "<=" | ">" | ">=" | "*" | "op"))
+            );
             (if after { Token::Any } else { Token::Sign("*") }, 1)
         } else if first == '$' {
             let (name, length) = qualified(&rest[1..])?;
@@ -308,6 +333,9 @@ mod tests {
                 _ => {}
             }
         }
-        assert_eq!((only_java, only_here), (vec!["a:b:c", "a: b", "a\u{a0}b", "@ or#", "::text() ", "::text('x')", "$a:ba:b", "$a:b1# ", "::position() * $a:b"], Vec::new()));
+        assert_eq!(
+            (only_java, only_here),
+            (vec!["a:b:c", "a: b", "a\u{a0}b", "@ or#", "::text() ", "::text('x')", "$a:ba:b", "$a:b1# ", "::position() * $a:b"], Vec::new())
+        );
     }
 }

@@ -129,12 +129,7 @@ impl Factory {
             Factory::Italic => ("*", Some('*'), Some('*'), Token::Italic),
             Factory::ItalicUnderscore => ("_", Some('_'), Some('_'), Token::Italic),
             Factory::Code => ("`", Some('`'), Some('`'), Token::Code),
-            Factory::Strikethrough => (
-                "~~",
-                Some('~'),
-                Some('~'),
-                Token::Annotation(Annotation::Strikethrough { offset: 0.3, weight: 1.0 }),
-            ),
+            Factory::Strikethrough => ("~~", Some('~'), Some('~'), Token::Annotation(Annotation::Strikethrough { offset: 0.3, weight: 1.0 })),
             _ => return None,
         })
     }
@@ -348,7 +343,8 @@ impl Factory {
                     line = true;
                 }
                 let mut color = Color::BLACK;
-                if starts_with(s, i, ":#") && i + 8 <= s.len()
+                if starts_with(s, i, ":#")
+                    && i + 8 <= s.len()
                     && let Some(c) = Color::from_hex(&collect(s, i + 2, i + 8))
                 {
                     color = c;
@@ -705,8 +701,12 @@ pub fn layout(runs: &[Run], avail: f32, fonts: &[LoadedFont]) -> Vec<Line> {
 pub fn placeholder_estimation(var: &str) -> String {
     match var {
         "${pageset-index}" | "${pageset-number}" | "${pageset-count}" => "X".into(),
-        "${pageset-page-index}" | "${pageset-page-number}" | "${pageset-page-count}" | "${total-page-index}"
-        | "${total-page-number}" | "${total-page-count}" => "XX".into(),
+        "${pageset-page-index}"
+        | "${pageset-page-number}"
+        | "${pageset-page-count}"
+        | "${total-page-index}"
+        | "${total-page-number}"
+        | "${total-page-count}" => "XX".into(),
         _ => var.into(),
     }
 }

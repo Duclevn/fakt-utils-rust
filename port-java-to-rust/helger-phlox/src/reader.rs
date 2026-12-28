@@ -50,9 +50,7 @@ pub fn specification_identifier(doc: &Document) -> Option<String> {
     let is_cii = ns == CII_NS && name.name() == "CrossIndustryInvoice";
     let is_ubl = (ns == UBL_INVOICE_NS && name.name() == "Invoice") || (ns == UBL_CREDIT_NOTE_NS && name.name() == "CreditNote");
     let text = |n: Node| n.descendants().filter(|d| d.is_text()).map(|d| d.text().unwrap_or("")).collect::<String>();
-    let is = |n: &Node, ns: &str, local: &str| {
-        n.is_element() && n.tag_name().name() == local && n.tag_name().namespace().unwrap_or("") == ns
-    };
+    let is = |n: &Node, ns: &str, local: &str| n.is_element() && n.tag_name().name() == local && n.tag_name().namespace().unwrap_or("") == ns;
     if is_cii {
         for ctx in root.children().filter(|c| c.is_element()) {
             if !is(&ctx, CII_NS, "ExchangedDocumentContext") {
@@ -68,9 +66,7 @@ pub fn specification_identifier(doc: &Document) -> Option<String> {
         }
         None
     } else if is_ubl {
-        root.children()
-            .find(|c| is(c, CBC_NS, "CustomizationID"))
-            .map(|c| text(c).trim_matches(|c: char| c <= ' ').to_string())
+        root.children().find(|c| is(c, CBC_NS, "CustomizationID")).map(|c| text(c).trim_matches(|c: char| c <= ' ').to_string())
     } else {
         None
     }

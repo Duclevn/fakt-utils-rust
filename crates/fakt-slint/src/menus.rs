@@ -33,7 +33,14 @@ struct Entries(Language, Vec<MenuEntry>);
 impl Entries {
     /// `reason` says why it cannot be chosen now, and is empty when it can.
     fn add(&mut self, text: impl AsRef<str>, keys: &str, action: Action, reason: String) -> &mut MenuEntry {
-        let entry = MenuEntry { text: text.as_ref().into(), keys: self.0.keys(keys).into(), action, enabled: reason.is_empty(), reason: reason.into(), ..MenuEntry::default() };
+        let entry = MenuEntry {
+            text: text.as_ref().into(),
+            keys: self.0.keys(keys).into(),
+            action,
+            enabled: reason.is_empty(),
+            reason: reason.into(),
+            ..MenuEntry::default()
+        };
         self.1.push(entry);
         self.1.last_mut().expect("it was put there")
     }
@@ -144,7 +151,8 @@ impl App {
                 if is(|d| d.is_cdar) {
                     (auto.enabled, auto.reason) = (false, lang.text("a.cdar.message.has.only.france.ctc").into());
                 }
-                all.mark("France CTC", Action::ValidateFrance, profile == Some(ValidationProfile::FranceCtc)).note = lang.text("adds.the.france.ctc.rule.set.in").into();
+                all.mark("France CTC", Action::ValidateFrance, profile == Some(ValidationProfile::FranceCtc)).note =
+                    lang.text("adds.the.france.ctc.rule.set.in").into();
             }
             Menu::Convert => {
                 all.key("ubl.to.cii", "", Action::ConvertToCii, self.why_not(|r| &r.ubl_to_cii));
@@ -183,7 +191,12 @@ impl App {
                         all.add(lang.format(key, &[&short]), "", Action::LookUpSelection, none()).apart = true;
                     }
                     None => {
-                        let entry = all.add(lang.format("peppol.lookup.select.one.line.up.to.format", &[&MAX_TEXT_LENGTH.to_string()]), "", Action::LookUpSelection, none());
+                        let entry = all.add(
+                            lang.format("peppol.lookup.select.one.line.up.to.format", &[&MAX_TEXT_LENGTH.to_string()]),
+                            "",
+                            Action::LookUpSelection,
+                            none(),
+                        );
                         (entry.apart, entry.enabled) = (true, false);
                     }
                 }

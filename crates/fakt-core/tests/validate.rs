@@ -1,7 +1,7 @@
 //! End-to-end checks of `validate_xml` on small documents written for these tests. The full
 //! comparison with the Java app runs on a corpus outside the repository (see tools/java-oracle).
 
-use fakt_core::{validate_xml, Severity, ValidationProfile};
+use fakt_core::{Severity, ValidationProfile, validate_xml};
 
 fn codes(r: &fakt_core::ValidationReport) -> Vec<String> {
     r.issues().iter().map(|i| i.code.clone()).collect()

@@ -48,8 +48,21 @@ struct Parts {
 
 impl Default for Decoration {
     fn default() -> Decoration {
-        let parts = Parts { bar: Snow::new(Layer::TopBar), start: Snow::new(Layer::StartScreen), lights: StatusLights::default(), drawn: Scene::default(), lamps: vec![], odd: false };
-        Decoration { moves: slint::Timer::default(), draws: slint::Timer::default(), is_focused: Cell::new(false), began: Instant::now(), parts: RefCell::new(parts) }
+        let parts = Parts {
+            bar: Snow::new(Layer::TopBar),
+            start: Snow::new(Layer::StartScreen),
+            lights: StatusLights::default(),
+            drawn: Scene::default(),
+            lamps: vec![],
+            odd: false,
+        };
+        Decoration {
+            moves: slint::Timer::default(),
+            draws: slint::Timer::default(),
+            is_focused: Cell::new(false),
+            began: Instant::now(),
+            parts: RefCell::new(parts),
+        }
     }
 }
 
@@ -67,7 +80,10 @@ fn scene(width: f32, height: f32, scale: f32) -> Option<Image> {
     let mut map = Pixmap::new((width * scale).round() as u32, (height * scale).round() as u32)?;
     let stop = |at, (r, g, b)| GradientStop::new(at, Color::from_rgba8(r, g, b, 255));
     let sky = vec![stop(0., (0xff, 0xf8, 0xeb)), stop(0.3, (0xff, 0xfd, 0xf6)), stop(0.58, (0xff, 0xf7, 0xe6)), stop(0.87, (0xff, 0xcb, 0x98))];
-    let paint = Paint { shader: LinearGradient::new(Point::zero(), Point::from_xy(0., map.height() as f32), sky, SpreadMode::Pad, Transform::identity())?, ..Paint::default() };
+    let paint = Paint {
+        shader: LinearGradient::new(Point::zero(), Point::from_xy(0., map.height() as f32), sky, SpreadMode::Pad, Transform::identity())?,
+        ..Paint::default()
+    };
     map.fill_rect(tiny_skia::Rect::from_xywh(0., 0., map.width() as f32, map.height() as f32)?, &paint, Transform::identity(), None);
 
     let share = christmas::street_layout(width as f64, height as f64, 1.).side_share as f32;
@@ -121,7 +137,14 @@ fn lamps(scale: f32, size: f32) -> Option<Vec<(Lamp, f64)>> {
             pixel.iter_mut().for_each(|c| *c = (*c as u16 * (255 - over.alpha() as u16) / 255) as u8);
         }
         let unit = size / scale;
-        let lamp = Lamp { x: place.x() * size, y: place.y() * size, width: map.width() as f32 * unit, height: map.height() as f32 * unit, picture: image(&map), glow: 1. };
+        let lamp = Lamp {
+            x: place.x() * size,
+            y: place.y() * size,
+            width: map.width() as f32 * unit,
+            height: map.height() as f32 * unit,
+            picture: image(&map),
+            glow: 1.,
+        };
         Some((lamp, ahead))
     };
     Some(tree.root().children().iter().filter_map(lamp).collect())
@@ -212,7 +235,8 @@ impl App {
         // The controls may have moved, so a still layer is shown anew too.
         if parts.bar.update(now, bar, width, height, 1.) || bar == Motion::Still {
             let clear = |left: f32, right: f32| Bounds { left: left as f64, top: 0., right: right as f64, bottom: height };
-            let blocked = [clear(0., ui.get_bar_empty_1_from()), clear(ui.get_bar_empty_1_to(), ui.get_bar_empty_2_from()), clear(ui.get_bar_empty_2_to(), width as f32)];
+            let blocked =
+                [clear(0., ui.get_bar_empty_1_from()), clear(ui.get_bar_empty_1_to(), ui.get_bar_empty_2_from()), clear(ui.get_bar_empty_2_to(), width as f32)];
             fill(global.get_bar_snow(), flakes(&parts.bar, &blocked), |m| global.set_bar_snow(m));
         }
 

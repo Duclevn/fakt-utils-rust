@@ -81,8 +81,8 @@ pub fn text_string(b: &[u8]) -> String {
 
 fn pdf_doc_char(c: u8) -> char {
     const HIGH: [char; 32] = [
-        '•', '†', '‡', '…', '—', '–', 'ƒ', '⁄', '‹', '›', '−', '‰', '„', '“', '”', '‘', '’', '‚', '™', 'ﬁ', 'ﬂ', 'Ł', 'Œ', 'Š', 'Ÿ', 'Ž',
-        'ı', 'ł', 'œ', 'š', 'ž', '\u{FFFD}',
+        '•', '†', '‡', '…', '—', '–', 'ƒ', '⁄', '‹', '›', '−', '‰', '„', '“', '”', '‘', '’', '‚', '™', 'ﬁ', 'ﬂ', 'Ł', 'Œ', 'Š', 'Ÿ', 'Ž', 'ı', 'ł', 'œ', 'š',
+        'ž', '\u{FFFD}',
     ];
     const LOW: [char; 8] = ['˘', 'ˇ', 'ˆ', '˙', '˝', '˛', '˚', '˜'];
     match c {
@@ -150,10 +150,7 @@ pub fn name_tree_node<'a>(doc: &'a Document, node: &'a Dictionary) -> (Vec<(Stri
             }
         }
     }
-    let kids = dict_get(doc, node, b"Kids")
-        .and_then(|o| as_array(doc, o))
-        .map(|a| a.iter().filter_map(|k| as_dict(doc, k)).collect())
-        .unwrap_or_default();
+    let kids = dict_get(doc, node, b"Kids").and_then(|o| as_array(doc, o)).map(|a| a.iter().filter_map(|k| as_dict(doc, k)).collect()).unwrap_or_default();
     (names, kids)
 }
 

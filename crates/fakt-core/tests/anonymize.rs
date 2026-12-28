@@ -2,7 +2,7 @@
 //! PDF are in the Factur-X tests.
 
 use fakt_core::anonymize::{Anonymized, anonymize_xml};
-use fakt_core::{validate_xml, ValidationProfile};
+use fakt_core::{ValidationProfile, validate_xml};
 
 /// Every value here identifies a party, a person, an account or the document, and must not survive.
 const SECRETS: &[&str] = &[
@@ -104,7 +104,16 @@ fn a_party_name_that_a_comment_kept_apart_from_the_text_beside_it_is_told() {
 /// All that is replaced somewhere is looked for: also what is no party's name, number or address.
 #[test]
 fn every_replaced_value_that_stands_elsewhere_is_told() {
-    for (value, invoice) in [("PO-778899", cii()), ("PO-778899", ubl()), ("Livraison au quai 3 avant midi", ubl()), ("INV-2026-0042", cii()), ("Jean Moreau", ubl()), ("Lyon", cii()), ("69003", ubl()), ("F69003", ubl())] {
+    for (value, invoice) in [
+        ("PO-778899", cii()),
+        ("PO-778899", ubl()),
+        ("Livraison au quai 3 avant midi", ubl()),
+        ("INV-2026-0042", cii()),
+        ("Jean Moreau", ubl()),
+        ("Lyon", cii()),
+        ("69003", ubl()),
+        ("F69003", ubl()),
+    ] {
         assert!(invoice.contains(value.trim_start_matches('F')), "fixture changed");
         assert_eq!(checked(&invoice.replace("Consulting service", &format!("Service, {value}."))).1.len(), 1, "{value}");
     }
@@ -119,7 +128,12 @@ fn every_replaced_value_that_stands_elsewhere_is_told() {
 /// A free-form line ID is replaced, or the user is told of the name in it.
 #[test]
 fn a_party_name_in_a_line_id_never_reaches_the_copy_unmentioned() {
-    let ids = ["Ateliers Dupont SARL<!--split--> consulting", "<cbc:x>Ateliers Dupont SARL</cbc:x> 1", "Ateliers<!--a--> Dupont SARL<!--b--> consulting", "1 (Ateliers Dupont SARL)"];
+    let ids = [
+        "Ateliers Dupont SARL<!--split--> consulting",
+        "<cbc:x>Ateliers Dupont SARL</cbc:x> 1",
+        "Ateliers<!--a--> Dupont SARL<!--b--> consulting",
+        "1 (Ateliers Dupont SARL)",
+    ];
     for id in ids {
         let xml = ubl().replace("<cbc:ID>1</cbc:ID>", &format!("<cbc:ID>{id}</cbc:ID>"));
         assert_ne!(xml, ubl(), "fixture changed");
@@ -145,7 +159,10 @@ fn an_extension_is_copied_as_it_is_and_told_once() {
 fn a_large_invoice_is_looked_through_quickly() {
     let original = ubl();
     let (from, to) = (original.find("<cac:InvoiceLine>").unwrap(), original.find("</cac:InvoiceLine>").unwrap() + "</cac:InvoiceLine>".len());
-    let line = |i: usize| original[from..to].replace("<cac:Item>", &format!("<cac:Item><cac:SellersItemIdentification><cbc:ID>ARTICLE-{i:06}</cbc:ID></cac:SellersItemIdentification>"));
+    let line = |i: usize| {
+        original[from..to]
+            .replace("<cac:Item>", &format!("<cac:Item><cac:SellersItemIdentification><cbc:ID>ARTICLE-{i:06}</cbc:ID></cac:SellersItemIdentification>"))
+    };
     let xml = format!("{}{}{}", &original[..from], (0..8000).map(line).collect::<String>(), &original[to..]);
     assert!(xml.contains("ARTICLE-007999"));
     let before = std::time::Instant::now();
@@ -158,7 +175,8 @@ fn refuses_a_copy_that_its_line_breaks_would_make_enormous() {
     // Java takes no longer names, and no more attributes. Each line starts below the first attribute.
     let attributes: String = (0..200).map(|i| format!(" a{i}='1'")).collect();
     let element = format!("<{}{attributes}/>", "n".repeat(1000)).repeat(100);
-    let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2'>{element}</ext:UBLExtensions>");
+    let extension =
+        format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2'>{element}</ext:UBLExtensions>");
     let original = ubl();
     let at = original.find("<cbc:").unwrap();
     let error = anonymize_xml(format!("{}{extension}{}", &original[..at], &original[at..]).as_bytes()).unwrap_err().to_string();
@@ -169,7 +187,10 @@ fn refuses_a_copy_that_its_line_breaks_would_make_enormous() {
 #[test]
 fn an_extension_with_very_long_names_takes_no_more_room_than_it_has() {
     let long = "u".repeat(1000);
-    let extension = format!("<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2' xmlns:n='{long}'>{}<{long}/></ext:UBLExtensions>", "<n:a/>".repeat(10_000));
+    let extension = format!(
+        "<ext:UBLExtensions xmlns:ext='urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2' xmlns:n='{long}'>{}<{long}/></ext:UBLExtensions>",
+        "<n:a/>".repeat(10_000)
+    );
     let original = ubl();
     let at = original.find("<cbc:").unwrap();
     let Anonymized { review, .. } = anonymize_xml(format!("{}{extension}{}", &original[..at], &original[at..]).as_bytes()).unwrap();
@@ -206,9 +227,7 @@ fn refuses_xml_that_is_not_an_invoice() {
 
 #[test]
 fn refuses_a_doctype_before_any_transformation() {
-    let with_doctype = cii().replace(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///c:/x\">]>",
-    );
+    let with_doctype = cii()
+        .replace("<?xml version=\"1.0\" encoding=\"UTF-8\"?>", "<?xml version=\"1.0\" encoding=\"UTF-8\"?><!DOCTYPE x [<!ENTITY e SYSTEM \"file:///c:/x\">]>");
     assert!(anonymize_xml(with_doctype.as_bytes()).is_err());
 }

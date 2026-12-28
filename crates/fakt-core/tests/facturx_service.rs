@@ -4,11 +4,11 @@
 mod common;
 use common::*;
 
-use fakt_core::analyze::{analyze_xml, open_xml_with_analysis, PartyDetails};
-use fakt_core::document::{open, summarize, InvoiceSourceType};
+use fakt_core::analyze::{PartyDetails, analyze_xml, open_xml_with_analysis};
+use fakt_core::document::{InvoiceSourceType, open, summarize};
 use fakt_core::identity::HybridIdentity;
 use fakt_core::peppol::Party;
-use fakt_core::{validate_xml, ValidationLayer, ValidationProfile};
+use fakt_core::{ValidationLayer, ValidationProfile, validate_xml};
 use std::path::Path;
 
 /// The rules of Factur-X change on 2027-01-04. The tests that name a version go by a day before it.
@@ -203,8 +203,7 @@ fn keeps_a_zero_tax_total_through_ubl_to_cii_and_back() {
     // A CII that leaves the zero total out still gives a UBL with one.
     let without = regex::Regex::new(r"\s*<ram:TaxTotalAmount[^>]*>0\.00</ram:TaxTotalAmount>").unwrap().replace(&cii, "").into_owned();
     assert!(!without.contains("TaxTotalAmount"), "{without}");
-    let from_bare =
-        String::from_utf8(fakt_core::convert::convert_cii_to_ubl_content(&cii_source, without.as_bytes()).unwrap().xml).unwrap();
+    let from_bare = String::from_utf8(fakt_core::convert::convert_cii_to_ubl_content(&cii_source, without.as_bytes()).unwrap().xml).unwrap();
     assert!(zero.is_match(&from_bare), "{from_bare}");
 }
 
@@ -300,11 +299,17 @@ fn rejects_typed_cii_to_ubl_output_when_converter_reports_errors() {
 fn ubl_summary_keeps_the_grand_total_apart_from_the_amount_due() {
     for type_code in ["380", "381"] {
         let id = format!("INV-PREPAID-{type_code}");
-        let ubl = ubl_invoice_xml(&id, type_code, "", &default_ubl_tax_subtotal("S", "20", "", ""), &default_ubl_line(&id, "1", "", "", "", "Consulting service", "100.00", ""))
-            .replace(
-                r#"<cbc:PayableAmount currencyID="EUR">120.00</cbc:PayableAmount>"#,
-                r#"<cbc:PrepaidAmount currencyID="EUR">20.00</cbc:PrepaidAmount><cbc:PayableAmount currencyID="EUR">100.00</cbc:PayableAmount>"#,
-            );
+        let ubl = ubl_invoice_xml(
+            &id,
+            type_code,
+            "",
+            &default_ubl_tax_subtotal("S", "20", "", ""),
+            &default_ubl_line(&id, "1", "", "", "", "Consulting service", "100.00", ""),
+        )
+        .replace(
+            r#"<cbc:PayableAmount currencyID="EUR">120.00</cbc:PayableAmount>"#,
+            r#"<cbc:PrepaidAmount currencyID="EUR">20.00</cbc:PrepaidAmount><cbc:PayableAmount currencyID="EUR">100.00</cbc:PayableAmount>"#,
+        );
         let s = summarize(ubl.as_bytes(), &HybridIdentity::default()).unwrap();
         assert_eq!("120.00", s.grand_total, "{type_code}");
         assert_eq!("100.00", s.due_payable, "{type_code}");
@@ -365,8 +370,7 @@ fn overwrite_xml_stages_and_replaces_an_existing_invoice() {
     let invoice = dir.join("invoice.xml");
     std::fs::write(&invoice, valid_invoice_xml("INV-ORIGINAL")).unwrap();
     let result =
-        fakt_core::document::overwrite_xml(&invoice, valid_invoice_xml("INV-UPDATED").as_bytes(), fakt_core::pdf_save::SaveOptions::ALLOW_INVALID_XML)
-            .unwrap();
+        fakt_core::document::overwrite_xml(&invoice, valid_invoice_xml("INV-UPDATED").as_bytes(), fakt_core::pdf_save::SaveOptions::ALLOW_INVALID_XML).unwrap();
     assert_eq!(std::path::absolute(&invoice).unwrap(), result.output_path);
     assert!(std::fs::read_to_string(&invoice).unwrap().contains("INV-UPDATED"));
     assert!(!std::fs::read_dir(&dir).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with(".facturx-save-")));
@@ -438,7 +442,8 @@ fn allow_invalid_xml_never_bypasses_an_unreadable_pdf_attachment() {
     let dir = temp_dir("unreadable-attachment");
     let pdf = dir.join("invoice.pdf");
     // A Factur-X PDF without its output intent, as Mustang made it in the Java test.
-    let mut doc = lopdf::Document::load_mem(&fakt_core::facturx_pdf::convert_to_facturx(mustang_invoice_xml("INV-BROKEN-ATTACHMENT").as_bytes()).unwrap()).unwrap();
+    let mut doc =
+        lopdf::Document::load_mem(&fakt_core::facturx_pdf::convert_to_facturx(mustang_invoice_xml("INV-BROKEN-ATTACHMENT").as_bytes()).unwrap()).unwrap();
     let root = doc.trailer.get(b"Root").unwrap().as_reference().unwrap();
     doc.get_dictionary_mut(root).unwrap().remove(b"OutputIntents");
     doc.save(&pdf).unwrap();
@@ -929,12 +934,8 @@ fn unsigned_recovery_rejects_same_file_without_changing_signed_source() {
     let signed = add_placeholder_signature(&non_compliant_facturx_pdf(&dir, &mustang_invoice_xml("INV-UNSIGNED-SAME-FILE")));
     let original = std::fs::read(&signed).unwrap();
 
-    let failure = save_unsigned_facturx_copy(
-        &signed,
-        mustang_invoice_xml("INV-UNSIGNED-SAME-FILE-EDITED").as_bytes(),
-        &signed,
-        SaveOptions::ALLOW_INVALID_SCHEMATRON,
-    );
+    let failure =
+        save_unsigned_facturx_copy(&signed, mustang_invoice_xml("INV-UNSIGNED-SAME-FILE-EDITED").as_bytes(), &signed, SaveOptions::ALLOW_INVALID_SCHEMATRON);
     assert!(matches!(failure, Err(FaktError::Facturx(_))), "{failure:?}");
     assert_eq!(original, std::fs::read(&signed).unwrap());
 }

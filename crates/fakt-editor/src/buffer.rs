@@ -793,9 +793,8 @@ mod tests {
         };
         let long = "<b>é</b>".repeat(300);
         let dashes = "-".repeat(1500);
-        let pieces = [
-            "a", "\n", "\r\n", "\r", "<a>", "</a>", "ü", "<!--", "-->", "\"", "x=\"1\"", "漢字", "<b/>", "", "\n\n", "e\u{301}", "\u{301}", &long, &dashes,
-        ];
+        let pieces =
+            ["a", "\n", "\r\n", "\r", "<a>", "</a>", "ü", "<!--", "-->", "\"", "x=\"1\"", "漢字", "<b/>", "", "\n\n", "e\u{301}", "\u{301}", &long, &dashes];
         for round in 0..80 {
             let start = ["", "<a>\r\n  <b>1</b>\r\n</a>\r\n", &long, "<a>\n<b>\n1\n2\n</b>\n<c>\n3\n4\n</c>\n</a>"][round % 4].to_string();
             let mut b = buffer(&start);

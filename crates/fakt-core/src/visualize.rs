@@ -137,11 +137,10 @@ pub fn render_context() -> RenderContext {
 
 /// `PhloxDocumentProperties` and `PageLayoutPDF`'s producer.
 fn doc_info(inv: &Obj, locale: Locale) -> DocInfo {
-    let kind = helger_phlox::format::label(if inv.str("kind") == Some("CREDIT_NOTE") {
-        "section.header.title.creditnote"
-    } else {
-        "section.header.title.invoice"
-    }, locale);
+    let kind = helger_phlox::format::label(
+        if inv.str("kind") == Some("CREDIT_NOTE") { "section.header.title.creditnote" } else { "section.header.title.invoice" },
+        locale,
+    );
     let title = match inv.str("number") {
         Some(n) => format!("{kind}: {n}"),
         None => kind.clone(),
@@ -158,7 +157,8 @@ fn doc_info(inv: &Obj, locale: Locale) -> DocInfo {
     }
 }
 
-const NO_OUTPUT: &str = "Could not visualize XML into PDF: the visualizer produced no output for this XML. It may not be a CII or UBL invoice that it supports.";
+const NO_OUTPUT: &str =
+    "Could not visualize XML into PDF: the visualizer produced no output for this XML. It may not be a CII or UBL invoice that it supports.";
 
 /// `FacturxService.visualizeXmlIntoPdf`: draws a CII or UBL invoice as a PDF, in English.
 pub fn visualize_xml_into_pdf(xml: &[u8]) -> crate::Result<Vec<u8>> {

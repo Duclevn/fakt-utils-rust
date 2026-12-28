@@ -136,12 +136,24 @@ impl App {
         let mut add = |title: String, words: &'static str, keys: &'static str, reason: String, run: Run| all.push(Command { title, words, keys, reason, run });
         let go = |action| Run::Do(action);
         add(text("open.invoice"), "file factur-x pdf xml", "Ctrl+O", String::new(), go(Action::Open));
-        add(text("new.test.invoice.beta"), "file create generate sample credit note xrechnung zugferd factur-x peppol", "Ctrl+N", String::new(), go(Action::NewTestInvoice));
+        add(
+            text("new.test.invoice.beta"),
+            "file create generate sample credit note xrechnung zugferd factur-x peppol",
+            "Ctrl+N",
+            String::new(),
+            go(Action::NewTestInvoice),
+        );
         add(text("save.changes"), "file write", "Ctrl+S", because(!has_changes, "there.are.no.unsaved.changes"), go(Action::Save));
         add(text("save.as"), "file write copy", "Ctrl+Shift+S", invoice(), go(Action::SaveAs));
         add(text("print"), "pdf", "Ctrl+P", self.why_not_print(), go(Action::Print));
         add(text("close.invoice"), "file", "", invoice(), go(Action::Close));
-        add(text("close.result.tab"), "converted output", "Ctrl+W", if is_made { String::new() } else { text("no.result.tab.is.selected") }, go(Action::CloseTab));
+        add(
+            text("close.result.tab"),
+            "converted output",
+            "Ctrl+W",
+            if is_made { String::new() } else { text("no.result.tab.is.selected") },
+            go(Action::CloseTab),
+        );
         for profile in [ValidationProfile::Default, ValidationProfile::FranceCtc] {
             let name = crate::app::rules_name(profile);
             // F5 goes by the rules chosen last, so it stands beside those. A new invoice starts with the default ones.
@@ -149,13 +161,26 @@ impl App {
             let reason = because(is_cdar && profile == ValidationProfile::Default, "a.cdar.message.has.only.france.ctc");
             add(lang.format("validate.format", &[name]), "check rules errors en16931 peppol bis", keys, reason, Run::Validate(profile));
         }
-        let has_versions = self.with_document(|d| d.findings().is_some_and(|f| Versions::from_report(lang, &f.report).is_some_and(|v| v.show_picker()))) == Some(true);
-        add(text("rule.set"), "version older newer validate", "", because(!has_versions, "validate.an.invoice.with.several.rule.versions"), go(Action::RuleSet));
+        let has_versions =
+            self.with_document(|d| d.findings().is_some_and(|f| Versions::from_report(lang, &f.report).is_some_and(|v| v.show_picker()))) == Some(true);
+        add(
+            text("rule.set"),
+            "version older newer validate",
+            "",
+            because(!has_versions, "validate.an.invoice.with.several.rule.versions"),
+            go(Action::RuleSet),
+        );
         add(text("copy.report"), "validation findings clipboard", "", because(!self.has_report(), "app.validate.first"), go(Action::CopyReport));
         add(text("convert.ubl.to.cii"), "", "", self.why_not(|r| &r.ubl_to_cii), go(Action::ConvertToCii));
         add(text("convert.cii.to.ubl"), "", "", self.why_not(|r| &r.cii_to_ubl), go(Action::ConvertToUbl));
         add(text("convert.to.factur.x.zugferd.pdf"), "cii ubl hybrid france germany", "", self.why_not(|r| &r.to_facturx), go(Action::ConvertToFacturx));
-        add(text("convert.to.zugferd.xrechnung.pdf"), "cii ubl hybrid germany public leitweg", "", self.why_not(|r| &r.to_xrechnung), go(Action::ConvertToXrechnung));
+        add(
+            text("convert.to.zugferd.xrechnung.pdf"),
+            "cii ubl hybrid germany public leitweg",
+            "",
+            self.why_not(|r| &r.to_xrechnung),
+            go(Action::ConvertToXrechnung),
+        );
         add(text("show.the.original.pdf"), "view tab page", "", because(!has_pdf, "only.a.factur.x.file.has.one"), go(Action::ShowPdf));
         add(text("show.the.xml"), "view tab editor source", "", invoice(), go(Action::ShowXml));
         add(text("visualize.from.xml"), "view tab render preview pdf", "", because(is_cdar, "not.available.for.a.cdar.message"), go(Action::ShowVisual));
@@ -170,7 +195,13 @@ impl App {
         add(text("copy.xml"), "clipboard", "", invoice(), go(Action::CopyXml));
         add(text("peppol.lookup"), "open panel search participant directory smp", "Ctrl+L", String::new(), go(Action::Lookup));
         let nothing_selected = showing != Showing::Xml || self.selection_to_look_up().is_none();
-        add(text("peppol.lookup.selected.xml.text"), "search participant directory smp selection schemeid", "", because(nothing_selected, "select.an.identifier.or.a.name.in"), go(Action::LookUpSelection));
+        add(
+            text("peppol.lookup.selected.xml.text"),
+            "search participant directory smp selection schemeid",
+            "",
+            because(nothing_selected, "select.an.identifier.or.a.name.in"),
+            go(Action::LookUpSelection),
+        );
         add(party("seller"), "participant smp endpoint", "", look_up(Party::Seller), go(Action::LookUpSeller));
         add(party("buyer"), "participant smp endpoint", "", look_up(Party::Buyer), go(Action::LookUpBuyer));
         add(text("peppol.code.lists"), "document types schemes processes", "", String::new(), go(Action::CodeLists));
@@ -182,7 +213,13 @@ impl App {
             };
             add(lang.format("theme.format", &[lang.text(theme.key())]), "appearance colour color", "", reason, go(theme.action()));
         }
-        add(text("falling.snow"), "christmas winter", "", if self.look().theme == Theme::Christmas { self.why_no_theme() } else { text("app.only.christmas") }, go(Action::FallingSnow));
+        add(
+            text("falling.snow"),
+            "christmas winter",
+            "",
+            if self.look().theme == Theme::Christmas { self.why_no_theme() } else { text("app.only.christmas") },
+            go(Action::FallingSnow),
+        );
         add(text("zoom.in"), "larger interface size", "Ctrl+=", String::new(), go(Action::Larger));
         add(text("zoom.out"), "smaller interface size", "Ctrl+-", String::new(), go(Action::Smaller));
         add(text("reset.zoom"), "normal interface size 100", "Ctrl+0", String::new(), go(Action::UsualSize));
@@ -298,8 +335,16 @@ mod tests {
     use fakt_views::Language;
 
     fn commands() -> Vec<Command> {
-        let of = [("Save changes", "file write", "", Action::Save), ("Save as", "file write copy", "", Action::SaveAs), ("Validate - Auto", "check rules", "no invoice", Action::Validate), ("Zoom in", "larger", "", Action::ZoomIn), ("Zoom out", "smaller", "", Action::ZoomOut)];
-        of.into_iter().map(|(title, words, reason, action)| Command { title: title.into(), words, keys: "", reason: reason.into(), run: Run::Do(action) }).collect()
+        let of = [
+            ("Save changes", "file write", "", Action::Save),
+            ("Save as", "file write copy", "", Action::SaveAs),
+            ("Validate - Auto", "check rules", "no invoice", Action::Validate),
+            ("Zoom in", "larger", "", Action::ZoomIn),
+            ("Zoom out", "smaller", "", Action::ZoomOut),
+        ];
+        of.into_iter()
+            .map(|(title, words, reason, action)| Command { title: title.into(), words, keys: "", reason: reason.into(), run: Run::Do(action) })
+            .collect()
     }
     fn titles(query: &str, recent: &[Run]) -> Vec<String> {
         find(commands(), query, recent).into_iter().map(|c| c.title).collect()

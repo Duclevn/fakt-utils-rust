@@ -242,10 +242,8 @@ fn write_element(node: Node, set: &NodeSet, c14n: &C14n, rendered: &BTreeMap<Str
     }
 
     // Attributes, sorted by namespace URI then local name; no-namespace attributes first.
-    let mut attrs: Vec<(String, String, String, String)> = node
-        .attributes()
-        .map(|a| (a.namespace().unwrap_or("").to_string(), a.name().to_string(), attribute_qname(&node, &a), a.value().to_string()))
-        .collect();
+    let mut attrs: Vec<(String, String, String, String)> =
+        node.attributes().map(|a| (a.namespace().unwrap_or("").to_string(), a.name().to_string(), attribute_qname(&node, &a), a.value().to_string())).collect();
     if apex && c14n.mode != Mode::Exclusive && !node.parent().is_some_and(|p| p.is_root()) {
         // Inclusive canonicalization of a document subset: xml:* attributes of the ancestors.
         let own: HashSet<String> = attrs.iter().filter(|a| a.0 == NS_XML).map(|a| a.1.clone()).collect();
@@ -387,10 +385,8 @@ pub fn key_info_certificates(signature: Node) -> Vec<Vec<u8>> {
 
 /// Checks every Signature of the document; `Err` names why the first failing one failed.
 pub fn check_signatures(doc: &Document, selector: &dyn KeySelector) -> Result<(), String> {
-    let signatures: Vec<Node> = doc
-        .descendants()
-        .filter(|n| n.is_element() && n.tag_name().namespace() == Some(NS_DSIG) && n.tag_name().name() == "Signature")
-        .collect();
+    let signatures: Vec<Node> =
+        doc.descendants().filter(|n| n.is_element() && n.tag_name().namespace() == Some(NS_DSIG) && n.tag_name().name() == "Signature").collect();
     if signatures.is_empty() {
         return Err("Element <Signature> not found in SMP XML response".into());
     }

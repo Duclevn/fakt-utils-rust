@@ -21,7 +21,9 @@ fn main() {
             Ok(_) => "saved".to_string(),
             Err(e) => {
                 std::fs::remove_file(&copy).unwrap();
-                if std::env::var_os("SAY").is_some() { eprintln!("{name}: {e}"); }
+                if std::env::var_os("SAY").is_some() {
+                    eprintln!("{name}: {e}");
+                }
                 format!("refused\t{}", e.code().map_or("UNSPECIFIED", |c| c.name()))
             }
         };

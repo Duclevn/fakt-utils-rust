@@ -1,17 +1,12 @@
 //! Clipboard text, rule set choices and 1-based element positions for raw reports.
 use crate::Language;
-use fakt_core::{
-    Severity, ValidationIssue, ValidationLayer, ValidationProfile, ValidationReport,
-    registry::RuleSetVersions,
-    report::BASE_RULES_ONLY_CODE,
-};
+use fakt_core::{Severity, ValidationIssue, ValidationLayer, ValidationProfile, ValidationReport, registry::RuleSetVersions, report::BASE_RULES_ONLY_CODE};
 use regex::Regex;
 use std::{path::Path, sync::LazyLock};
 const NL: &str = if cfg!(windows) { "\r\n" } else { "\n" };
 
 pub fn role_label(role: &str) -> String {
-    static FATAL: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(?i)\bfatal(?:[_ -]?error)?\b").unwrap());
+    static FATAL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)\bfatal(?:[_ -]?error)?\b").unwrap());
     FATAL.replace_all(role, "ERROR").into_owned()
 }
 
@@ -42,20 +37,11 @@ pub fn format_issue(lang: Language, issue: &ValidationIssue) -> String {
         Severity::Warning => "warning",
         _ => "info",
     });
-    let mut text = format!(
-        "[{severity}] {} / {}",
-        issue.layer.display_label(),
-        issue.code
-    );
+    let mut text = format!("[{severity}] {} / {}", issue.layer.display_label(), issue.code);
     let trimmed = issue.code == "WORKER-REPORT-TRIMMED";
     let mut message = message(lang, issue).into_owned();
     if trimmed {
-        let counts: Vec<_> = issue
-            .message
-            .split(|c: char| !c.is_ascii_digit())
-            .filter(|v| !v.is_empty())
-            .take(7)
-            .collect();
+        let counts: Vec<_> = issue.message.split(|c: char| !c.is_ascii_digit()).filter(|v| !v.is_empty()).take(7).collect();
         if counts.len() == 6 {
             message = lang.format("report.trimmed", &counts);
         }
@@ -69,14 +55,7 @@ pub fn format_issue(lang: Language, issue: &ValidationIssue) -> String {
         ("validator.test", &issue.details.test),
         ("source.document", &issue.details.source_location),
         ("validator.flag.role", &role_label(&issue.details.role)),
-        (
-            "expected.allowed.values",
-            if trimmed {
-                lang.text("report.trimmed.help")
-            } else {
-                &issue.guidance
-            },
-        ),
+        ("expected.allowed.values", if trimmed { lang.text("report.trimmed.help") } else { &issue.guidance }),
     ] {
         if !value.trim().is_empty() {
             text.push_str(NL);
@@ -90,18 +69,10 @@ pub fn format_validation_details(lang: Language, report: &ValidationReport) -> S
     let summary = if lang == Language::En {
         report.summary()
     } else {
-        format!(
-            "{}, {}",
-            lang.count("count.errors", report.blocking_count()),
-            lang.count("count.warnings", report.warning_count())
-        )
+        format!("{}, {}", lang.count("count.errors", report.blocking_count()), lang.count("count.warnings", report.warning_count()))
     };
     let mut text = format!("{}{summary}", lang.text("summary"));
-    for issue in report
-        .issues()
-        .iter()
-        .filter(|i| i.severity != Severity::Ok)
-    {
+    for issue in report.issues().iter().filter(|i| i.severity != Severity::Ok) {
         text.push_str(NL);
         text.push_str(NL);
         text.push_str(&format_issue(lang, issue));
@@ -126,35 +97,19 @@ pub fn rule_options(lang: Language, rules: &RuleSetVersions) -> Vec<RuleOption> 
             } else {
                 ""
             };
-            RuleOption {
-                version: v.clone(),
-                label: format!("{}{suffix}", rules.name_of(v)),
-            }
+            RuleOption { version: v.clone(), label: format!("{}{suffix}", rules.name_of(v)) }
         })
         .collect()
 }
 
 /// The unmodified PDF is checked as a container. Its edited XML retains
 /// the PDF's hybrid identity for rule selection but has its own system ID.
-pub fn validate_invoice(
-    doc: &fakt_core::document::FacturxDocument,
-    edited: Option<&[u8]>,
-    profile: ValidationProfile,
-    version: &str,
-) -> ValidationReport {
+pub fn validate_invoice(doc: &fakt_core::document::FacturxDocument, edited: Option<&[u8]>, profile: ValidationProfile, version: &str) -> ValidationReport {
     let path = &doc.source_path;
     match (doc.source_type, edited) {
-        (fakt_core::document::InvoiceSourceType::Pdf, None) => {
-            fakt_core::pdf::validate_pdf(path, profile, version, None, None)
-        }
+        (fakt_core::document::InvoiceSourceType::Pdf, None) => fakt_core::pdf::validate_pdf(path, profile, version, None, None),
         (fakt_core::document::InvoiceSourceType::Pdf, Some(xml)) => {
-            fakt_core::validate::validate_xml_with_facturx_format(
-                xml,
-                "edited.xml",
-                Some(path),
-                profile,
-                version,
-            )
+            fakt_core::validate::validate_xml_with_facturx_format(xml, "edited.xml", Some(path), profile, version)
         }
         (fakt_core::document::InvoiceSourceType::Xml, _) => {
             let name = path.file_name().unwrap_or_default().to_string_lossy();
@@ -166,11 +121,7 @@ pub fn validate_invoice(
 /// The confirmation before a save always uses the default XML rules.
 pub fn check_save(path: &Path, xml: &[u8]) -> ValidationReport {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let id = if name.to_ascii_lowercase().ends_with(".pdf") {
-        "edited.xml"
-    } else {
-        &name
-    };
+    let id = if name.to_ascii_lowercase().ends_with(".pdf") { "edited.xml" } else { &name };
     fakt_core::validate_xml(xml, id, ValidationProfile::Default, "")
 }
 
@@ -180,17 +131,13 @@ pub fn locate_in(xml: &str, location: &str) -> Option<(usize, usize)> {
 
 pub fn locate_many(xml: &str, locations: &[impl AsRef<str>]) -> Vec<Option<(usize, usize)>> {
     let doc = roxmltree::Document::parse(xml).ok();
-    locations
-        .iter()
-        .map(|loc| locate_doc(doc.as_ref()?, loc.as_ref()))
-        .collect()
+    locations.iter().map(|loc| locate_doc(doc.as_ref()?, loc.as_ref())).collect()
 }
 
 /// XmlLocationFinder counts same-local-name siblings and ignores namespace predicates.
 fn locate_doc(doc: &roxmltree::Document<'_>, location: &str) -> Option<(usize, usize)> {
-    static STEP: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"/(?:(?:\*|[A-Za-z_][\w.-]*)?:)?([A-Za-z_][\w.-]*)((?:\[(?:[^\]'"]|'[^']*'|"[^"]*")*\])*)"#).unwrap()
-    });
+    static STEP: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r#"/(?:(?:\*|[A-Za-z_][\w.-]*)?:)?([A-Za-z_][\w.-]*)((?:\[(?:[^\]'"]|'[^']*'|"[^"]*")*\])*)"#).unwrap());
     static POSITION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\s*([0-9]+)\s*\]").unwrap());
     static ATTR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/@[A-Za-z_][\w.:-]*$").unwrap());
     let path = ATTR.replace(location.trim(), "");
@@ -206,10 +153,7 @@ fn locate_doc(doc: &roxmltree::Document<'_>, location: &str) -> Option<(usize, u
             Some(c) => c[1].parse::<usize>().ok()?,
             None => 1,
         };
-        node = node
-            .children()
-            .filter(|n| n.is_element() && n.tag_name().name() == &step[1])
-            .nth(index.checked_sub(1)?)?;
+        node = node.children().filter(|n| n.is_element() && n.tag_name().name() == &step[1]).nth(index.checked_sub(1)?)?;
     }
     if offset != path.len() || node.is_root() {
         return None;
@@ -227,13 +171,7 @@ mod tests {
         let mut report = ValidationReport::new();
         report.add(Severity::Fatal, ValidationLayer::Xml, "bad", "Invoice", "");
         report.add(Severity::Ok, ValidationLayer::Xml, "ok", "unused", "");
-        let rules = RuleSetVersions::new(
-            "test",
-            "1",
-            vec!["2".into(), "1".into()],
-            vec!["New".into(), "Old".into()],
-            Some("1"),
-        );
+        let rules = RuleSetVersions::new("test", "1", vec!["2".into(), "1".into()], vec!["New".into(), "Old".into()], Some("1"));
         for lang in Language::ALL {
             let text = format_validation_details(lang, &report);
             assert!(text.contains("Invoice") && !text.contains("unused"));
@@ -301,23 +239,14 @@ mod tests {
     #[test]
     fn matches_local_names_and_quoted_predicates() {
         let xml = "<r xmlns:a='urn:a'><a:x/>\n<x/></r>";
-        assert_eq!(
-            locate_many(
-                xml,
-                &["/r/a:x[namespace-uri()='http://a'][2]", "/r/x[0]", "/r//x"]
-            ),
-            [Some((2, 1)), None, None]
-        );
+        assert_eq!(locate_many(xml, &["/r/a:x[namespace-uri()='http://a'][2]", "/r/x[0]", "/r//x"]), [Some((2, 1)), None, None]);
         assert_eq!(role_label("İ fatal-error fatality"), "İ ERROR fatality");
     }
     #[test]
     fn locates_elements_by_prefixed_and_default_namespace_paths() {
         let xml = "<Invoice xmlns=\"urn:i\" xmlns:cbc=\"urn:c\">\n  <cbc:ID>1</cbc:ID>\n  <cbc:Note>a</cbc:Note>\n  <cbc:Note>b</cbc:Note>\n</Invoice>";
         assert_eq!(locate_in(xml, "/:Invoice[1]/cbc:Note[2]"), Some((4, 3)));
-        assert_eq!(
-            locate_in(xml, "/:Invoice[1]/cbc:ID[1]/@schemeID"),
-            Some((2, 3))
-        );
+        assert_eq!(locate_in(xml, "/:Invoice[1]/cbc:ID[1]/@schemeID"), Some((2, 3)));
         assert_eq!(locate_in(xml, "/:Invoice[1]/cbc:Missing[1]"), None);
     }
 }

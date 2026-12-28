@@ -209,7 +209,19 @@ impl Schemas {
     /// `isKnownType`. Without a container only the simple types are known.
     pub fn knows(&self, container: Option<usize>, kind: &str) -> bool {
         const BASIC: [&str; 14] = [
-            "date", "lang alt", "uri", "url", "xpath", "boolean", "integer", "real", "mimetype", "propername", "text", "agentname", "rational",
+            "date",
+            "lang alt",
+            "uri",
+            "url",
+            "xpath",
+            "boolean",
+            "integer",
+            "real",
+            "mimetype",
+            "propername",
+            "text",
+            "agentname",
+            "rational",
             "renditionclass",
         ];
         let kind = simplified(kind);

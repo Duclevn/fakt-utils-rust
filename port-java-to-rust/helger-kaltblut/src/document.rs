@@ -223,10 +223,8 @@ fn xml_text_any(bytes: &[u8]) -> Option<String> {
     }
     if bytes.starts_with(b"\xFE\xFF") || bytes.starts_with(b"\xFF\xFE") {
         let be = bytes[0] == 0xFE;
-        let units: Vec<u16> = bytes[2..]
-            .chunks_exact(2)
-            .map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) })
-            .collect();
+        let units: Vec<u16> =
+            bytes[2..].chunks_exact(2).map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) }).collect();
         return String::from_utf16(&units).ok();
     }
     match String::from_utf8(bytes.to_vec()) {
@@ -243,8 +241,7 @@ pub fn declared_encoding_is_legal(text: &str) -> bool {
     let Some(after) = decl.split("encoding").nth(1) else { return true };
     let Some(name) = after.split(['"', '\'']).nth(1) else { return true };
     let mut chars = name.chars();
-    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic())
-        && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+    matches!(chars.next(), Some(c) if c.is_ascii_alphabetic()) && chars.all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
 }
 
 #[cfg(test)]

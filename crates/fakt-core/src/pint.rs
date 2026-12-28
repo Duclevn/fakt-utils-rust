@@ -12,16 +12,8 @@ const UAE_SELF_BILLING: &str = "urn:peppol:pint:selfbilling-1@ae-1";
 const TRANSACTION_TYPE: &str = "BTAE-02";
 const REGISTRATION_TYPE: &str = "BTAE-15";
 /// The transaction type of each position in BTAE-02.
-const TRANSACTION_TYPES: [&str; 8] = [
-    "Free trade zone",
-    "Deemed supply",
-    "Profit margin scheme",
-    "Summary invoice",
-    "Continuous supply",
-    "Disclosed agent billing",
-    "E-commerce",
-    "Exports",
-];
+const TRANSACTION_TYPES: [&str; 8] =
+    ["Free trade zone", "Deemed supply", "Profit margin scheme", "Summary invoice", "Continuous supply", "Disclosed agent billing", "E-commerce", "Exports"];
 
 /// The specification (BT-24) of a UBL invoice or credit note, without the space around it, or empty.
 pub fn specification(doc: &Document<'_>) -> String {

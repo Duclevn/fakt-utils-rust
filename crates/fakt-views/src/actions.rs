@@ -53,23 +53,13 @@ pub struct ConversionReasons {
 
 /// `refreshConversionNotes`: why each Convert item is not available now (`None`: available).
 /// `output`: an output tab is selected; `pdf_source`: the opened invoice is a PDF.
-pub fn conversion_reasons(
-    lang: Language,
-    xml: &[u8],
-    output: bool,
-    pdf_source: bool,
-) -> ConversionReasons {
+pub fn conversion_reasons(lang: Language, xml: &[u8], output: bool, pdf_source: bool) -> ConversionReasons {
     let (syntax, cdar) = classify(xml);
     reasons(lang, syntax, !output && cdar, output, pdf_source)
 }
 
 /// Avoid parsing again when the invoice has already been analyzed.
-pub fn reasons_for(
-    lang: Language,
-    analysis: &fakt_core::analyze::XmlInvoiceAnalysis,
-    output: bool,
-    pdf_source: bool,
-) -> ConversionReasons {
+pub fn reasons_for(lang: Language, analysis: &fakt_core::analyze::XmlInvoiceAnalysis, output: bool, pdf_source: bool) -> ConversionReasons {
     let syntax = if analysis.cii {
         Some(Syntax::Cii)
     } else if analysis.ubl {
@@ -80,19 +70,9 @@ pub fn reasons_for(
     reasons(lang, syntax, !output && analysis.cdar, output, pdf_source)
 }
 
-fn reasons(
-    lang: Language,
-    syntax: Option<Syntax>,
-    cdar: bool,
-    output: bool,
-    pdf_source: bool,
-) -> ConversionReasons {
+fn reasons(lang: Language, syntax: Option<Syntax>, cdar: bool, output: bool, pdf_source: bool) -> ConversionReasons {
     let (ubl, cii) = (syntax == Some(Syntax::Ubl), syntax == Some(Syntax::Cii));
-    let shown = lang.text(if output {
-        "this.output"
-    } else {
-        "the.open.xml"
-    });
+    let shown = lang.text(if output { "this.output" } else { "the.open.xml" });
     let cdar_note = cdar.then_some(lang.text("convert.cdar"));
     let ubl_reason = cdar_note.map(str::to_string).or_else(|| {
         if ubl {
@@ -129,9 +109,7 @@ fn reasons(
         cii_to_ubl: cii_reason,
         to_facturx: facturx_reason.clone(),
         to_xrechnung: facturx_reason,
-        anonymize: syntax
-            .is_none()
-            .then(|| lang.text("available.for.a.cii.or.ubl.invoice").into()),
+        anonymize: syntax.is_none().then(|| lang.text("available.for.a.cii.or.ubl.invoice").into()),
         visualize: cdar.then(|| lang.text("not.available.for.a.cdar.message").into()),
     }
 }
@@ -166,47 +144,23 @@ fn specification_name(specification: &str) -> String {
             return format!("XRechnung {version}");
         }
     }
-    if key.ends_with(":extended") {
-        "Factur-X EXTENDED".into()
-    } else {
-        "EN 16931".into()
-    }
+    if key.ends_with(":extended") { "Factur-X EXTENDED".into() } else { "EN 16931".into() }
 }
 
 /// `facturxCopyText`: what the new PDF holds, its profile when that is XRECHNUNG, and the
 /// specification it names when that is not the invoice's own.
-pub fn facturx_copy_text(
-    lang: Language,
-    declared: &str,
-    specification: &str,
-    lost: &[String],
-    xrechnung_checked: bool,
-) -> String {
+pub fn facturx_copy_text(lang: Language, declared: &str, specification: &str, lost: &[String], xrechnung_checked: bool) -> String {
     let xrechnung = specification.to_lowercase().contains("xrechnung");
 
     let mut text = lang.text("its.pages.are.drawn.from.the.cii").to_owned();
-    text.push_str(lang.text(if xrechnung_checked {
-        "that.xml.meets.the.xrechnung.rules.the"
-    } else {
-        "it.has.not.been.validated.yet"
-    }));
+    text.push_str(lang.text(if xrechnung_checked { "that.xml.meets.the.xrechnung.rules.the" } else { "it.has.not.been.validated.yet" }));
     if xrechnung {
         text.push_str(&lang.format("has.the.zugferd.profile.xrechnung.for.germany", &[]));
     }
     if !lost.is_empty() {
-        text.push_str(&lang.format(
-            "e.values.of.the.ubl.are.not.format",
-            &[&lost_content_list(lang, lost)],
-        ));
+        text.push_str(&lang.format("e.values.of.the.ubl.are.not.format", &[&lost_content_list(lang, lost)]));
     }
-    if specification == declared {
-        text
-    } else {
-        lang.format(
-            "pdf.names.format",
-            &[&text, &specification_name(specification), declared],
-        )
-    }
+    if specification == declared { text } else { lang.format("pdf.names.format", &[&text, &specification_name(specification), declared]) }
 }
 
 /// The stem a default file name is made of: the name without its last extension.
@@ -224,62 +178,28 @@ pub fn pdf_copy_name(source_name: &str, xrechnung: bool) -> String {
         Some(d) => &source_name[..d],
         _ => source_name,
     };
-    format!(
-        "{base}{}",
-        if xrechnung {
-            "-xrechnung.pdf"
-        } else {
-            "-facturx.pdf"
-        }
-    )
+    format!("{base}{}", if xrechnung { "-xrechnung.pdf" } else { "-facturx.pdf" })
 }
 
 /// `chooseAnonymizedTarget`'s default file name.
 pub fn anonymized_name(source_name: &str, prefer_pdf: bool) -> String {
-    format!(
-        "{}-anonymized{}",
-        stem(source_name),
-        if prefer_pdf { ".pdf" } else { ".xml" }
-    )
+    format!("{}-anonymized{}", stem(source_name), if prefer_pdf { ".pdf" } else { ".xml" })
 }
 
 /// The file chooser only confirmed replacement of the exact path it returned.
-pub fn new_file_target(
-    lang: Language,
-    chosen: &Path,
-    extension: &str,
-    open_files: &[PathBuf],
-) -> Result<PathBuf> {
+pub fn new_file_target(lang: Language, chosen: &Path, extension: &str, open_files: &[PathBuf]) -> Result<PathBuf> {
     let mut target = std::path::absolute(chosen)?;
-    let mut name = target
-        .file_name()
-        .ok_or(std::io::ErrorKind::InvalidInput)
-        .map_err(std::io::Error::from)?
-        .to_owned();
-    if !name
-        .to_string_lossy()
-        .to_ascii_lowercase()
-        .ends_with(extension)
-    {
+    let mut name = target.file_name().ok_or(std::io::ErrorKind::InvalidInput).map_err(std::io::Error::from)?.to_owned();
+    if !name.to_string_lossy().to_ascii_lowercase().ends_with(extension) {
         name.push(extension);
         target.set_file_name(&name);
         if target.try_exists()? {
-            return Err(FaktError::Facturx(
-                lang.format(
-                    "choose.another.file.name.format",
-                    &[&name.to_string_lossy()],
-                )
-                .into(),
-            ));
+            return Err(FaktError::Facturx(lang.format("choose.another.file.name.format", &[&name.to_string_lossy()]).into()));
         }
     }
     for file in open_files {
-        if std::path::absolute(file)? == target
-            || same_file::is_same_file(file, &target).unwrap_or(false)
-        {
-            return Err(FaktError::Facturx(
-                lang.text("choose.another.file.name.that.file.is").into(),
-            ));
+        if std::path::absolute(file)? == target || same_file::is_same_file(file, &target).unwrap_or(false) {
+            return Err(FaktError::Facturx(lang.text("choose.another.file.name.that.file.is").into()));
         }
     }
     Ok(target)
@@ -287,10 +207,7 @@ pub fn new_file_target(
 
 fn staged(bytes: &[u8], target: &Path) -> std::io::Result<tempfile::NamedTempFile> {
     let folder = target.parent().ok_or(std::io::ErrorKind::InvalidInput)?;
-    let mut file = tempfile::Builder::new()
-        .prefix(".peppol-utils-output-")
-        .suffix(".tmp")
-        .tempfile_in(folder)?;
+    let mut file = tempfile::Builder::new().prefix(".peppol-utils-output-").suffix(".tmp").tempfile_in(folder)?;
     file.write_all(bytes)?;
     Ok(file)
 }
@@ -308,12 +225,7 @@ pub(crate) struct Place(Target);
 
 impl Place {
     /// See [`new_file_target`].
-    pub(crate) fn of(
-        lang: Language,
-        chosen: &Path,
-        extension: &str,
-        open_files: &[PathBuf],
-    ) -> Result<Place> {
+    pub(crate) fn of(lang: Language, chosen: &Path, extension: &str, open_files: &[PathBuf]) -> Result<Place> {
         let path = new_file_target(lang, chosen, extension, open_files)?;
         let target = Target::look(&path)?;
         // Again, now that it is known what is there: a link may have led elsewhere a moment ago.
@@ -342,12 +254,7 @@ impl Place {
     }
 
     /// Gives the file its name. `may_write` is asked last: once it says so, the file is written.
-    pub(crate) fn publish(
-        self,
-        lang: Language,
-        file: Staged,
-        may_write: &dyn Fn() -> bool,
-    ) -> Result<PathBuf> {
+    pub(crate) fn publish(self, lang: Language, file: Staged, may_write: &dyn Fn() -> bool) -> Result<PathBuf> {
         let path = self.0.path().to_path_buf();
         if !self.0.is_same()? {
             return Err(Place::taken(lang, &path));
@@ -371,26 +278,13 @@ pub struct PdfCopy {
     pub announce: String,
 }
 
-pub fn convert_to_pdf(
-    lang: Language,
-    xml: &[u8],
-    target: &Path,
-    xrechnung: bool,
-    open_files: &[PathBuf],
-) -> Result<PdfCopy> {
+pub fn convert_to_pdf(lang: Language, xml: &[u8], target: &Path, xrechnung: bool, open_files: &[PathBuf]) -> Result<PdfCopy> {
     convert_to_pdf_if(lang, xml, target, xrechnung, open_files, &|| true)
 }
 
 /// [`convert_to_pdf`], which asks `may_write` right before the file gets its name. Nothing is left behind
 /// when it may not.
-pub fn convert_to_pdf_if(
-    lang: Language,
-    xml: &[u8],
-    target: &Path,
-    xrechnung: bool,
-    open_files: &[PathBuf],
-    may_write: &dyn Fn() -> bool,
-) -> Result<PdfCopy> {
+pub fn convert_to_pdf_if(lang: Language, xml: &[u8], target: &Path, xrechnung: bool, open_files: &[PathBuf], may_write: &dyn Fn() -> bool) -> Result<PdfCopy> {
     let place = Place::of(lang, target, ".pdf", open_files)?;
     let pdf = if xrechnung {
         fakt_core::facturx_pdf::convert_to_zugferd_xrechnung_in(xml, lang.of_pages())
@@ -398,11 +292,8 @@ pub fn convert_to_pdf_if(
         fakt_core::facturx_pdf::convert_to_facturx_in(xml, lang.of_pages())
     }?;
     let declared = fakt_core::document::summarize(xml, &Default::default())?.guideline_id;
-    let specification = if xrechnung {
-        fakt_core::facturx_pdf::xrechnung_specification(&declared)
-    } else {
-        fakt_core::facturx_pdf::facturx_specification(&declared)
-    }?;
+    let specification =
+        if xrechnung { fakt_core::facturx_pdf::xrechnung_specification(&declared) } else { fakt_core::facturx_pdf::facturx_specification(&declared) }?;
     let file = place.staged(lang, &pdf)?;
     let mut lost = Vec::new();
     if syntax_of(xml) == Some(Syntax::Ubl) {
@@ -412,26 +303,10 @@ pub fn convert_to_pdf_if(
         lost.retain(|v| !v.starts_with("CustomizationID: "));
     }
     let path = place.publish(lang, file, may_write)?;
-    let announce = lang.format(
-        "saved.the.pdf.as.format",
-        &[&path.file_name().unwrap().to_string_lossy()],
-    );
+    let announce = lang.format("saved.the.pdf.as.format", &[&path.file_name().unwrap().to_string_lossy()]);
     let text = facturx_copy_text(lang, &declared, &specification, &lost, xrechnung);
-    let title = lang.text(if xrechnung {
-        "convert.to.zugferd.xrechnung.pdf"
-    } else {
-        "convert.to.factur.x.zugferd.pdf"
-    });
-    Ok(PdfCopy {
-        path,
-        title,
-        text,
-        lost,
-        declared,
-        specification,
-        xrechnung_checked: xrechnung,
-        announce,
-    })
+    let title = lang.text(if xrechnung { "convert.to.zugferd.xrechnung.pdf" } else { "convert.to.factur.x.zugferd.pdf" });
+    Ok(PdfCopy { path, title, text, lost, declared, specification, xrechnung_checked: xrechnung, announce })
 }
 
 #[derive(Debug, Clone)]
@@ -458,32 +333,15 @@ pub fn convert_syntax(lang: Language, xml: &[u8], source: &Path, to: Syntax) -> 
     let (converted, suggested_path, from, target, announce) = match to {
         Syntax::Cii => {
             let r = fakt_core::convert::convert_ubl_to_cii_content(source, xml)?;
-            (
-                r.xml,
-                r.suggested_output_path,
-                "UBL",
-                "CII",
-                "converted.ubl.to.cii.review.or.save",
-            )
+            (r.xml, r.suggested_output_path, "UBL", "CII", "converted.ubl.to.cii.review.or.save")
         }
         Syntax::Ubl => {
             let r = fakt_core::convert::convert_cii_to_ubl_content(source, xml)?;
-            (
-                r.xml,
-                r.suggested_output_path,
-                "CII",
-                "UBL",
-                "converted.cii.to.ubl.review.or.save",
-            )
+            (r.xml, r.suggested_output_path, "CII", "UBL", "converted.cii.to.ubl.review.or.save")
         }
     };
     let lost = fakt_core::convert::loss::content_lost_by_conversion(xml, &converted)?;
-    let lost_text = (!lost.is_empty()).then(|| {
-        lang.format(
-            "these.values.of.the.format",
-            &[from, target, &lost_content_list(lang, &lost), target],
-        )
-    });
+    let lost_text = (!lost.is_empty()).then(|| lang.format("these.values.of.the.format", &[from, target, &lost_content_list(lang, &lost), target]));
     Ok(Converted {
         xml: fakt_core::xml::decode(&converted).map_err(|e| FaktError::Facturx(e.into()))?,
         suggested_path,
@@ -529,7 +387,8 @@ impl CopyCheck {
             if found.is_empty() {
                 continue;
             }
-            let told: Vec<String> = found.iter().map(|p| lang.format("label.value", &[&lang.format("line.format", &[&p.line.to_string()]), &p.element])).collect();
+            let told: Vec<String> =
+                found.iter().map(|p| lang.format("label.value", &[&lang.format("line.format", &[&p.line.to_string()]), &p.element])).collect();
             text.push_str(&format!("\n\n{}\n{}", lang.text(key), listed(lang, &told, LISTED)));
             if told.len() > LISTED {
                 places.push(lang.text(key).to_string());
@@ -547,13 +406,7 @@ impl CopyCheck {
     }
 }
 
-pub fn anonymized_copy(
-    lang: Language,
-    xml: &[u8],
-    target: &Path,
-    prefer_pdf: bool,
-    open_files: &[PathBuf],
-) -> Result<AnonymizedCopy> {
+pub fn anonymized_copy(lang: Language, xml: &[u8], target: &Path, prefer_pdf: bool, open_files: &[PathBuf]) -> Result<AnonymizedCopy> {
     anonymized_copy_if(lang, xml, target, prefer_pdf, open_files, &|| true)
 }
 
@@ -566,38 +419,20 @@ pub fn anonymized_copy_if(
     open_files: &[PathBuf],
     may_write: &dyn Fn() -> bool,
 ) -> Result<AnonymizedCopy> {
-    let name = target
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .to_ascii_lowercase();
+    let name = target.file_name().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
     let pdf = name.ends_with(".pdf") || (!name.ends_with(".xml") && prefer_pdf);
     if pdf && syntax_of(xml) != Some(Syntax::Cii) {
-        return Err(FaktError::Facturx(
-            lang.text("a.factur.x.pdf.carries.cii.xml").into(),
-        ));
+        return Err(FaktError::Facturx(lang.text("a.factur.x.pdf.carries.cii.xml").into()));
     }
     let place = Place::of(lang, target, if pdf { ".pdf" } else { ".xml" }, open_files)?;
-    let Anonymized { bytes, review } = if pdf {
-        fakt_core::facturx_pdf::anonymize_to_facturx_in(xml, lang.of_pages())
-    } else {
-        fakt_core::anonymize::anonymize_xml(xml)
-    }?;
+    let Anonymized { bytes, review } =
+        if pdf { fakt_core::facturx_pdf::anonymize_to_facturx_in(xml, lang.of_pages()) } else { fakt_core::anonymize::anonymize_xml(xml) }?;
     let file = place.staged(lang, &bytes)?;
     let path = place.publish(lang, file, may_write)?;
     let name = path.file_name().unwrap().to_string_lossy().into_owned();
     let mut announce = lang.format("saved.an.anonymized.copy.as.format", &[&name]);
-    announce.push_str(if pdf {
-        lang.text("factur.x.pdf.drawn.from.the.anonymized")
-    } else {
-        "."
-    });
-    Ok(AnonymizedCopy {
-        check: CopyCheck::new(lang, &name, &review, pdf),
-        path,
-        pdf,
-        announce,
-    })
+    announce.push_str(if pdf { lang.text("factur.x.pdf.drawn.from.the.anonymized") } else { "." });
+    Ok(AnonymizedCopy { check: CopyCheck::new(lang, &name, &review, pdf), path, pdf, announce })
 }
 #[cfg(test)]
 mod tests {
@@ -670,12 +505,7 @@ mod tests {
         #[cfg(unix)]
         std::os::unix::fs::symlink(to, link).ok()?;
         #[cfg(windows)]
-        std::process::Command::new("cmd")
-            .args(["/c", "mklink", "/J"])
-            .args([link, to])
-            .output()
-            .ok()
-            .filter(|o| o.status.success())?;
+        std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).args([link, to]).output().ok().filter(|o| o.status.success())?;
         Some(())
     }
     fn unlink(link: &Path) {
@@ -716,35 +546,27 @@ mod tests {
     #[test]
     fn copy_text_names_another_specification() {
         let en = "urn:cen.eu:en16931:2017";
-        assert_eq!(
-            facturx_copy_text(En, en, en, &[], false),
-            "Its pages are drawn from the CII XML it carries. It has not been validated yet."
-        );
+        assert_eq!(facturx_copy_text(En, en, en, &[], false), "Its pages are drawn from the CII XML it carries. It has not been validated yet.");
         let peppol = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
-        assert!(facturx_copy_text(En,peppol, en, &[], false)
-            .ends_with("The PDF names EN 16931 as its specification (BT-24). The invoice names urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0."));
+        assert!(facturx_copy_text(En, peppol, en, &[], false).ends_with(
+            "The PDF names EN 16931 as its specification (BT-24). The invoice names urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0."
+        ));
         let xr = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0";
         let text = facturx_copy_text(En, xr, xr, &s(&["Note: a"]), true);
-        assert!(
-            text.contains(
-                "That XML meets the XRechnung rules; the PDF has not been validated yet."
-            )
-        );
+        assert!(text.contains("That XML meets the XRechnung rules; the PDF has not been validated yet."));
         assert!(text.contains("It has the ZUGFeRD profile XRECHNUNG, for Germany"));
         assert!(text.ends_with("These values of the UBL are not in the PDF:\n\n• Note: a"));
-        assert!(facturx_copy_text(En,en, xr, &[], true).ends_with("The PDF names XRechnung 3.0 as its specification (BT-24). The invoice names urn:cen.eu:en16931:2017."));
-        let ext = "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended";
         assert!(
-            facturx_copy_text(En, en, ext, &[], false).contains("The PDF names Factur-X EXTENDED")
+            facturx_copy_text(En, en, xr, &[], true)
+                .ends_with("The PDF names XRechnung 3.0 as its specification (BT-24). The invoice names urn:cen.eu:en16931:2017.")
         );
+        let ext = "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended";
+        assert!(facturx_copy_text(En, en, ext, &[], false).contains("The PDF names Factur-X EXTENDED"));
     }
 
     #[test]
     fn default_names_follow_the_java_app() {
-        assert_eq!(
-            pdf_copy_name("invoice.ubl.xml", false),
-            "invoice.ubl-facturx.pdf"
-        );
+        assert_eq!(pdf_copy_name("invoice.ubl.xml", false), "invoice.ubl-facturx.pdf");
         assert_eq!(pdf_copy_name("invoice", true), "invoice-xrechnung.pdf");
         assert_eq!(anonymized_name("a.pdf", true), "a-anonymized.pdf");
         assert_eq!(anonymized_name("a.b.xml", false), "a.b-anonymized.xml");
@@ -756,22 +578,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("fakt-actions-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("taken.pdf"), b"x").unwrap();
-        assert_eq!(
-            new_file_target(En, &dir.join("new"), ".pdf", &[]).unwrap(),
-            dir.join("new.pdf")
-        );
-        assert!(
-            new_file_target(En, &dir.join("taken"), ".pdf", &[])
-                .unwrap_err()
-                .to_string()
-                .contains("taken.pdf exists already")
-        );
-        assert!(
-            new_file_target(En, &dir.join("taken.pdf"), ".pdf", &[dir.join("taken.pdf")])
-                .unwrap_err()
-                .to_string()
-                .contains("open in Fakt-utils")
-        );
+        assert_eq!(new_file_target(En, &dir.join("new"), ".pdf", &[]).unwrap(), dir.join("new.pdf"));
+        assert!(new_file_target(En, &dir.join("taken"), ".pdf", &[]).unwrap_err().to_string().contains("taken.pdf exists already"));
+        assert!(new_file_target(En, &dir.join("taken.pdf"), ".pdf", &[dir.join("taken.pdf")]).unwrap_err().to_string().contains("open in Fakt-utils"));
         let written = write_generated_file(b"abc", &dir.join("taken.pdf")).unwrap();
         assert_eq!(std::fs::read(written).unwrap(), b"abc");
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
@@ -784,10 +593,7 @@ mod tests {
         let state = conversion_reasons(En, xml, false, false);
         assert!(state.cdar && state.visualize.is_some());
         assert_eq!(state.ubl_to_cii, state.to_facturx);
-        assert_eq!(
-            state.to_xrechnung.as_deref(),
-            Some("not available for a CDAR message")
-        );
+        assert_eq!(state.to_xrechnung.as_deref(), Some("not available for a CDAR message"));
         assert_eq!(state.syntax, None);
     }
     #[test]
@@ -795,57 +601,27 @@ mod tests {
         let cii = br#"<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>"#;
         let r = conversion_reasons(En, cii, false, true);
         assert_eq!(r.syntax, Some(Syntax::Cii));
-        assert_eq!(
-            r.ubl_to_cii.as_deref().unwrap(),
-            "the open XML is CII; available when it is UBL"
-        );
+        assert_eq!(r.ubl_to_cii.as_deref().unwrap(), "the open XML is CII; available when it is UBL");
         assert!(r.cii_to_ubl.is_none());
-        assert_eq!(
-            r.to_facturx.as_deref().unwrap(),
-            "this invoice is a hybrid PDF already"
-        );
+        assert_eq!(r.to_facturx.as_deref().unwrap(), "this invoice is a hybrid PDF already");
         let r = conversion_reasons(En, cii, true, true);
         assert!(r.to_facturx.is_none());
-        assert_eq!(
-            r.ubl_to_cii.as_deref().unwrap(),
-            "this output is CII; available when it is UBL"
-        );
+        assert_eq!(r.ubl_to_cii.as_deref().unwrap(), "this output is CII; available when it is UBL");
         let r = conversion_reasons(En, b"<x/>", false, false);
-        assert_eq!(
-            r.to_facturx.as_deref().unwrap(),
-            "available when the XML is CII or UBL"
-        );
-        assert_eq!(
-            r.anonymize.as_deref().unwrap(),
-            "Available for a CII or UBL invoice"
-        );
+        assert_eq!(r.to_facturx.as_deref().unwrap(), "available when the XML is CII or UBL");
+        assert_eq!(r.anonymize.as_deref().unwrap(), "Available for a CII or UBL invoice");
     }
 
-    fn test_ubl(
-        country: fakt_core::test_invoice::Country,
-        format: fakt_core::test_invoice::Format,
-    ) -> Vec<u8> {
+    fn test_ubl(country: fakt_core::test_invoice::Country, format: fakt_core::test_invoice::Format) -> Vec<u8> {
         use fakt_core::test_invoice::*;
         let date = fakt_core::date::Date::new(2026, 12, 8);
-        TestInvoice::new(
-            country,
-            format,
-            processes(country, format, false)[0],
-            false,
-            "TEST-1",
-            date,
-            "TEST-0",
-            date,
-            country.sample_lines(),
-            vec![],
-        )
-        .unwrap()
-        .to_ubl()
+        TestInvoice::new(country, format, processes(country, format, false)[0], false, "TEST-1", date, "TEST-0", date, country.sample_lines(), vec![])
+            .unwrap()
+            .to_ubl()
     }
 
     fn folder(name: &str) -> PathBuf {
-        let d =
-            std::env::temp_dir().join(format!("fakt-views-actions-{}-{name}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("fakt-views-actions-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -861,17 +637,12 @@ mod tests {
 
         let copy = convert_to_pdf(En, &ubl, &dir.join("invoice-facturx.pdf"), false, &[]).unwrap();
         assert_eq!(copy.path.file_name().unwrap(), "invoice-facturx.pdf");
-        assert!(copy.text.starts_with(
-            "Its pages are drawn from the CII XML it carries. It has not been validated yet."
-        ));
+        assert!(copy.text.starts_with("Its pages are drawn from the CII XML it carries. It has not been validated yet."));
         let pdf = dir.join("invoice-facturx.pdf");
         let carried = fakt_core::pdf::extract_primary_xml(&pdf).unwrap();
         assert_eq!(syntax_of(&carried), Some(Syntax::Cii));
         // Only the PDF is left in the folder: no staged file stays behind.
-        let mut names: Vec<String> = std::fs::read_dir(&dir)
-            .unwrap()
-            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
-            .collect();
+        let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().to_string()).collect();
         names.sort();
         assert_eq!(names, ["invoice-facturx.pdf", "invoice.xml"]);
 
@@ -881,10 +652,7 @@ mod tests {
         let back = convert_syntax(En, cii.xml.as_bytes(), &source, Syntax::Ubl).unwrap();
         assert_eq!(back.suggested_path, dir.join("invoice.ubl.xml"));
         assert_eq!(syntax_of(back.xml.as_bytes()), Some(Syntax::Ubl));
-        assert_eq!(
-            back.announce,
-            "Converted CII to UBL. Review or save the result from the Converted UBL tab."
-        );
+        assert_eq!(back.announce, "Converted CII to UBL. Review or save the result from the Converted UBL tab.");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -895,10 +663,7 @@ mod tests {
         let ubl = test_ubl(Country::Germany, Format::XrechnungUbl);
         let copy = convert_to_pdf(En, &ubl, &dir.join("x-xrechnung.pdf"), true, &[]).unwrap();
         assert_eq!(copy.title, "Convert to ZUGFeRD XRECHNUNG PDF");
-        assert!(
-            copy.text
-                .contains("It has the ZUGFeRD profile XRECHNUNG, for Germany")
-        );
+        assert!(copy.text.contains("It has the ZUGFeRD profile XRECHNUNG, for Germany"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -908,30 +673,17 @@ mod tests {
         let dir = folder("anonymize");
         let ubl = test_ubl(Country::France, Format::FacturxEn16931);
         let xml = anonymized_copy(En, &ubl, &dir.join("a-anonymized.xml"), false, &[]).unwrap();
-        assert_eq!(
-            xml.announce,
-            "Saved an anonymized copy as a-anonymized.xml."
-        );
+        assert_eq!(xml.announce, "Saved an anonymized copy as a-anonymized.xml.");
         assert_ne!(std::fs::read(dir.join("a-anonymized.xml")).unwrap(), ubl);
         assert!(xml.check.is_none(), "{xml:?}");
         assert_eq!(
-            anonymized_copy(En, &ubl, &dir.join("b.pdf"), true, &[])
-                .unwrap_err()
-                .to_string(),
+            anonymized_copy(En, &ubl, &dir.join("b.pdf"), true, &[]).unwrap_err().to_string(),
             "A Factur-X PDF carries CII XML; save the anonymized copy of a UBL invoice as .xml."
         );
-        let cii = fakt_core::convert::convert_ubl_to_cii_content(Path::new("a.xml"), &ubl)
-            .unwrap()
-            .xml;
+        let cii = fakt_core::convert::convert_ubl_to_cii_content(Path::new("a.xml"), &ubl).unwrap().xml;
         let pdf = anonymized_copy(En, &cii, &dir.join("a-anonymized.pdf"), true, &[]).unwrap();
-        assert_eq!(
-            pdf.announce,
-            "Saved an anonymized copy as a-anonymized.pdf (Factur-X PDF drawn from the anonymized XML)."
-        );
-        assert_eq!(
-            syntax_of(&fakt_core::pdf::extract_primary_xml(&dir.join("a-anonymized.pdf")).unwrap()),
-            Some(Syntax::Cii)
-        );
+        assert_eq!(pdf.announce, "Saved an anonymized copy as a-anonymized.pdf (Factur-X PDF drawn from the anonymized XML).");
+        assert_eq!(syntax_of(&fakt_core::pdf::extract_primary_xml(&dir.join("a-anonymized.pdf")).unwrap()), Some(Syntax::Cii));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

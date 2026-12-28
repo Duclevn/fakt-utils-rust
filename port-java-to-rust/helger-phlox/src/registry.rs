@@ -68,11 +68,7 @@ fn table(kind: Kind) -> &'static [(&'static str, G)] {
         Kind::ProcessControl => &[("BT-23", F("businessProcessType")), ("BT-24", F("specificationIdentifier"))],
         Kind::PaymentTerms => &[("BT-20", F("text")), ("BG-35", L("earlyDiscounts")), ("BG-36", L("latePenalties"))],
         Kind::EarlyPaymentDiscount => &[("BT-170", F("endDate")), ("BT-171", F("percentage")), ("BT-172", F("amount"))],
-        Kind::LatePaymentPenalty => &[
-            ("BT-181", F("startDate")),
-            ("BT-182", F("yearlyInterestPercentage")),
-            ("BT-183", F("amount")),
-        ],
+        Kind::LatePaymentPenalty => &[("BT-181", F("startDate")), ("BT-182", F("yearlyInterestPercentage")), ("BT-183", F("amount"))],
         Kind::Seller => &[
             ("BT-27", F("name")),
             ("BT-28", F("tradingName")),
@@ -136,32 +132,15 @@ fn table(kind: Kind) -> &'static [(&'static str, G)] {
             ("BT-208", F("countrySubdivision")),
             ("BT-209", F("countryCode")),
         ],
-        Kind::Contact => &[
-            ("BT-41", F("name")),
-            ("BT-42", F("telephone")),
-            ("BT-43", F("email")),
-            ("BT-56", F("name")),
-            ("BT-57", F("telephone")),
-            ("BT-58", F("email")),
-        ],
+        Kind::Contact => {
+            &[("BT-41", F("name")), ("BT-42", F("telephone")), ("BT-43", F("email")), ("BT-56", F("name")), ("BT-57", F("telephone")), ("BT-58", F("email"))]
+        }
         Kind::Payee => &[("BT-59", F("name")), ("BT-60", F("identifier")), ("BT-61", F("legalRegistration"))],
-        Kind::SellerTaxRepresentative => &[
-            ("BT-62", F("name")),
-            ("BT-63", F("vatIdentifier")),
-            ("BG-12", F("postalAddress")),
-        ],
-        Kind::DeliveryInformation => &[
-            ("BT-70", F("partyName")),
-            ("BT-71", F("locationIdentifier")),
-            ("BT-72", F("actualDeliveryDate")),
-            ("BG-15", F("postalAddress")),
-        ],
-        Kind::InvoicingPeriod => &[
-            ("BT-73", F("startDate")),
-            ("BT-74", F("endDate")),
-            ("BT-134", F("startDate")),
-            ("BT-135", F("endDate")),
-        ],
+        Kind::SellerTaxRepresentative => &[("BT-62", F("name")), ("BT-63", F("vatIdentifier")), ("BG-12", F("postalAddress"))],
+        Kind::DeliveryInformation => {
+            &[("BT-70", F("partyName")), ("BT-71", F("locationIdentifier")), ("BT-72", F("actualDeliveryDate")), ("BG-15", F("postalAddress"))]
+        }
+        Kind::InvoicingPeriod => &[("BT-73", F("startDate")), ("BT-74", F("endDate")), ("BT-134", F("startDate")), ("BT-135", F("endDate"))],
         Kind::PaymentInstructions => &[
             ("BT-81", F("paymentMeansCode")),
             ("BT-82", F("paymentMeansText")),
@@ -171,11 +150,7 @@ fn table(kind: Kind) -> &'static [(&'static str, G)] {
             ("BG-19", F("directDebit")),
             ("additional_terms", L("additionalTerms")),
         ],
-        Kind::CreditTransfer => &[
-            ("BT-84", F("accountIdentifier")),
-            ("BT-85", F("accountName")),
-            ("BT-86", F("serviceProviderID")),
-        ],
+        Kind::CreditTransfer => &[("BT-84", F("accountIdentifier")), ("BT-85", F("accountName")), ("BT-86", F("serviceProviderID"))],
         Kind::PaymentCard => &[("BT-87", F("pan")), ("BT-88", F("holderName"))],
         Kind::DirectDebit => &[
             ("BT-89", F("mandateReferenceID")),
@@ -272,25 +247,13 @@ fn table(kind: Kind) -> &'static [(&'static str, G)] {
         ],
         Kind::InvoiceNote => &[("BT-21", F("subjectCode")), ("BT-22", F("content"))],
         Kind::PrecedingInvoiceRef => &[("BT-25", F("number")), ("BT-26", F("issueDate")), ("BT-202", F("typeCode"))],
-        Kind::LinePrecedingInvoiceRef => &[
-            ("BT-217", F("number")),
-            ("BT-218", F("issueDate")),
-            ("BT-219", F("typeCode")),
-            ("BT-220", F("lineReference")),
-        ],
-        Kind::LineDelivery => &[
-            ("BT-185", F("partyName")),
-            ("BT-186", F("locationIdentifier")),
-            ("BT-187", F("actualDeliveryDate")),
-            ("BG-38", F("postalAddress")),
-        ],
-        Kind::LineAllowance => &[
-            ("BT-136", F("amount")),
-            ("BT-137", F("baseAmount")),
-            ("BT-138", F("percentage")),
-            ("BT-140", F("reasonCode")),
-            ("BT-139", F("reason")),
-        ],
+        Kind::LinePrecedingInvoiceRef => &[("BT-217", F("number")), ("BT-218", F("issueDate")), ("BT-219", F("typeCode")), ("BT-220", F("lineReference"))],
+        Kind::LineDelivery => {
+            &[("BT-185", F("partyName")), ("BT-186", F("locationIdentifier")), ("BT-187", F("actualDeliveryDate")), ("BG-38", F("postalAddress"))]
+        }
+        Kind::LineAllowance => {
+            &[("BT-136", F("amount")), ("BT-137", F("baseAmount")), ("BT-138", F("percentage")), ("BT-140", F("reasonCode")), ("BT-139", F("reason"))]
+        }
         Kind::LineCharge => &[
             ("BT-141", F("amount")),
             ("BT-142", F("baseAmount")),
@@ -308,12 +271,7 @@ fn table(kind: Kind) -> &'static [(&'static str, G)] {
             ("BT-149-if-not-one", D(base_quantity_if_not_one)),
             ("BT-150", F("baseQuantityUnit")),
         ],
-        Kind::LineVat => &[
-            ("BT-151", F("categoryCode")),
-            ("BT-152", F("rate")),
-            ("BT-194", F("exemptionReasonText")),
-            ("BT-195", F("exemptionReasonCode")),
-        ],
+        Kind::LineVat => &[("BT-151", F("categoryCode")), ("BT-152", F("rate")), ("BT-194", F("exemptionReasonText")), ("BT-195", F("exemptionReasonCode"))],
         Kind::Item => &[
             ("BT-153", F("name")),
             ("BT-154", F("description")),
@@ -326,12 +284,7 @@ fn table(kind: Kind) -> &'static [(&'static str, G)] {
             ("BT-196", F("goodsServicesCode")),
             ("BG-32", L("attributes")),
         ],
-        Kind::ItemAttribute => &[
-            ("BT-160", F("name")),
-            ("BT-161", F("value")),
-            ("BT-211", F("code")),
-            ("BT-212", F("valueUnit")),
-        ],
+        Kind::ItemAttribute => &[("BT-160", F("name")), ("BT-161", F("value")), ("BT-211", F("code")), ("BT-212", F("valueUnit"))],
         Kind::ItemClassification => &[],
         Kind::Identifier => &[("value", F("value")), ("schemeID", F("schemeID"))],
         Kind::AdditionalTerm => &[("term", F("term")), ("value", This)],

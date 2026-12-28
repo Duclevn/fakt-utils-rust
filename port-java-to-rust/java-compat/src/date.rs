@@ -72,7 +72,13 @@ fn days_in_month(year: i32, month: u32) -> u32 {
 
 impl fmt::Display for Date {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let sign = if self.year < 0 { "-" } else if self.year > 9999 { "+" } else { "" };
+        let sign = if self.year < 0 {
+            "-"
+        } else if self.year > 9999 {
+            "+"
+        } else {
+            ""
+        };
         write!(f, "{sign}{:04}-{:02}-{:02}", self.year.abs(), self.month, self.day)
     }
 }

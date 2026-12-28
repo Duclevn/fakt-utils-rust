@@ -40,7 +40,9 @@ fn compares_versions_by_number() {
     assert!(is_newer("3.0.0", "2.99.99"));
     assert!(!is_newer("2.3.0", "2.3.0"));
     assert!(!is_newer("2.2.3", "2.3.0"));
-    for (older, newer) in [("2.4.9-Alpha2", "2.4.9-Alpha10"), ("2.4.9-Alpha10", "2.4.9-Beta1"), ("2.4.9-Beta2", "2.4.9-RC1"), ("2.4.9-RC2", "2.4.9"), ("2.4.8", "2.4.9-Alpha1")] {
+    for (older, newer) in
+        [("2.4.9-Alpha2", "2.4.9-Alpha10"), ("2.4.9-Alpha10", "2.4.9-Beta1"), ("2.4.9-Beta2", "2.4.9-RC1"), ("2.4.9-RC2", "2.4.9"), ("2.4.8", "2.4.9-Alpha1")]
+    {
         assert!(is_newer(newer, older) && !is_newer(older, newer), "{older} {newer}");
     }
     assert!(!is_version("development build"));

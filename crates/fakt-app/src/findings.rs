@@ -416,7 +416,8 @@ mod tests {
             ]),
             TEXT,
         );
-        let seen: Vec<_> = f.items.iter().enumerate().map(|(i, x)| (&*f.issue(i).code, &*x.message, x.line, x.range.clone().map(|r| &TEXT[r]), &*x.element)).collect();
+        let seen: Vec<_> =
+            f.items.iter().enumerate().map(|(i, x)| (&*f.issue(i).code, &*x.message, x.line, x.range.clone().map(|r| &TEXT[r]), &*x.element)).collect();
         assert_eq!(
             seen,
             [

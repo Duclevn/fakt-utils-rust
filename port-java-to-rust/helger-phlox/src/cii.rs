@@ -160,11 +160,7 @@ fn read_contact(tc: X) -> Obj {
 }
 
 fn electronic_addresses(tp: X) -> Vec<Option<Obj>> {
-    tp.all("URIUniversalCommunication")
-        .into_iter()
-        .filter(|uc| uc.c("URIID").is_some())
-        .map(|uc| identifier(uc.c("URIID")))
-        .collect()
+    tp.all("URIUniversalCommunication").into_iter().filter(|uc| uc.c("URIID").is_some()).map(|uc| identifier(uc.c("URIID"))).collect()
 }
 
 fn read_contacts(tp: X, target: &mut Obj, terms: [&str; 3], term_target: &mut Vec<Value>) {
@@ -199,13 +195,7 @@ fn parse_formatted_date(value: Option<String>, format: Option<String>, w: &mut W
 
 /// `parseFormattedDate (value, format, term, terms, errors)`: an unreadable date, or a date with a
 /// time, is also kept as an additional term.
-fn parse_formatted_date_t(
-    value: Option<String>,
-    format: Option<String>,
-    term: &str,
-    terms: &mut Vec<Value>,
-    w: &mut Warnings,
-) -> Option<Date> {
+fn parse_formatted_date_t(value: Option<String>, format: Option<String>, term: &str, terms: &mut Vec<Value>, w: &mut Warnings) -> Option<Date> {
     let ret = parse_formatted_date(value.clone(), format.clone(), w);
     if let Some(d) = str_opt(value)
         && (ret.is_none() || str_opt(format).as_deref() == Some(FORMAT_CODE_DATE_TIME))
@@ -279,12 +269,7 @@ impl CiiReader {
             first = false;
         }
         seller.set_opt("additionalLegalInfo", join_texts(&tp.all("Description")));
-        set_and_add_repeated(
-            electronic_addresses(tp),
-            "BT-34",
-            |v| seller.set("electronicAddress", v),
-            &mut terms,
-        );
+        set_and_add_repeated(electronic_addresses(tp), "BT-34", |v| seller.set("electronicAddress", v), &mut terms);
         if tp.c("PostalTradeAddress").is_some() {
             seller.set("postalAddress", read_address(tp.c("PostalTradeAddress")));
         }
@@ -485,10 +470,13 @@ impl CiiReader {
             let vm = pc.c("ValueMeasure");
             if let Some(n) = vm.dec() {
                 let num = n.to_plain_string();
-                a.set("value", match text {
-                    None => num,
-                    Some(t) => format!("{t} / {num}"),
-                });
+                a.set(
+                    "value",
+                    match text {
+                        None => num,
+                        Some(t) => format!("{t} / {num}"),
+                    },
+                );
                 a.set_opt("valueUnit", vm.attr("unitCode"));
             } else {
                 a.set_opt("value", text);
@@ -513,12 +501,7 @@ impl CiiReader {
         }
         let gross = lta.c("GrossPriceProductTradePrice");
         if gross.is_some() {
-            set_and_add_repeated(
-                amounts(&gross.all("ChargeAmount")),
-                "BT-148",
-                |v| o.set("grossPrice", v),
-                line_terms,
-            );
+            set_and_add_repeated(amounts(&gross.all("ChargeAmount")), "BT-148", |v| o.set("grossPrice", v), line_terms);
             let mut first_discount = true;
             for ac in gross.all("AppliedTradeAllowanceCharge") {
                 let charge = ac.c("ChargeIndicator").indicator();
@@ -542,17 +525,9 @@ impl CiiReader {
                     }
                     Some(bq) => {
                         if let Some(gv) = gq.dec()
-                            && (bq.compare(&gv) != std::cmp::Ordering::Equal
-                                || o.str("baseQuantityUnit").map(str::to_string) != gq.attr("unitCode"))
+                            && (bq.compare(&gv) != std::cmp::Ordering::Equal || o.str("baseQuantityUnit").map(str::to_string) != gq.attr("unitCode"))
                         {
-                            line_terms.push(
-                                Obj::term(
-                                    "BT-149",
-                                    format!("{} {}", gv.to_plain_string(), gq.attr("unitCode").unwrap_or_default()),
-                                    None,
-                                )
-                                .into(),
-                            );
+                            line_terms.push(Obj::term("BT-149", format!("{} {}", gv.to_plain_string(), gq.attr("unitCode").unwrap_or_default()), None).into());
                         }
                     }
                 }
@@ -870,20 +845,14 @@ impl CiiReader {
             if format::is_direct_debit(code.as_deref()) {
                 dd_means = true;
             }
-            let accounts =
-                if self.d25a { m.all("PayeePartyCreditorFinancialAccount") } else { vec![m.c("PayeePartyCreditorFinancialAccount")] };
+            let accounts = if self.d25a { m.all("PayeePartyCreditorFinancialAccount") } else { vec![m.c("PayeePartyCreditorFinancialAccount")] };
             for fa in accounts {
                 if fa.is_none() {
                     continue;
                 }
                 let mut ct = Obj::new(Kind::CreditTransfer);
                 ct.set_opt("paymentMeansCode", code.clone());
-                set_and_add_repeated(
-                    [fa.c("IBANID").tok(), fa.c("ProprietaryID").tok()],
-                    "BT-84",
-                    |v| ct.set("accountIdentifier", v),
-                    &mut pi_terms,
-                );
+                set_and_add_repeated([fa.c("IBANID").tok(), fa.c("ProprietaryID").tok()], "BT-84", |v| ct.set("accountIdentifier", v), &mut pi_terms);
                 ct.set_opt("accountName", fa.c("AccountName").text());
                 let fi = m.c("PayeeSpecifiedCreditorFinancialInstitution");
                 if fi.is_some() {
@@ -923,12 +892,7 @@ impl CiiReader {
             if fa.is_some() || fi.is_some() {
                 let mut payer = if first_payer { std::mem::replace(&mut dd, Obj::new(Kind::DirectDebit)) } else { Obj::new(Kind::DirectDebit) };
                 if fa.is_some() {
-                    set_and_add_repeated(
-                        [fa.c("IBANID").tok(), fa.c("ProprietaryID").tok()],
-                        "BT-91",
-                        |v| payer.set("debitedAccountID", v),
-                        &mut pi_terms,
-                    );
+                    set_and_add_repeated([fa.c("IBANID").tok(), fa.c("ProprietaryID").tok()], "BT-91", |v| payer.set("debitedAccountID", v), &mut pi_terms);
                     payer.set_opt("debitedAccountName", fa.c("AccountName").text());
                 }
                 if fi.is_some() {
@@ -1238,9 +1202,7 @@ impl CiiReader {
                     let mapped = format::due_date_type_code_cii_to_ubl(&code);
                     match model.str("vatPointDateCode").map(str::to_string) {
                         None => model.set("vatPointDateCode", mapped),
-                        Some(e) if e != mapped => {
-                            model.push("additionalTerms", Obj::term("BT-8", mapped, Some("vatpointdate")))
-                        }
+                        Some(e) if e != mapped => model.push("additionalTerms", Obj::term("BT-8", mapped, Some("vatpointdate"))),
                         _ => {}
                     }
                 }

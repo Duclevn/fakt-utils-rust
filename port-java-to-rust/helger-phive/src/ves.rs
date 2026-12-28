@@ -70,7 +70,12 @@ pub fn execute<'d>(ves: &'static VesDef, doc: &'d roxmltree::Document<'d>, syste
 }
 
 /// [`execute`] that gives up soon after `stop` says so, with an error that [`VesError::is_stopped`].
-pub fn execute_until<'d>(ves: &'static VesDef, doc: &'d roxmltree::Document<'d>, system_id: &str, stop_now: &dyn Fn() -> bool) -> Result<Vec<ExecutorResult>, VesError> {
+pub fn execute_until<'d>(
+    ves: &'static VesDef,
+    doc: &'d roxmltree::Document<'d>,
+    system_id: &str,
+    stop_now: &dyn Fn() -> bool,
+) -> Result<Vec<ExecutorResult>, VesError> {
     let mut results = Vec::new();
     let mut stop = false;
     for (index, executor) in ves.executors.iter().enumerate() {
@@ -93,9 +98,7 @@ pub fn execute_until<'d>(ves: &'static VesDef, doc: &'d roxmltree::Document<'d>,
 }
 
 fn select_elements<'d>(doc: &'d roxmltree::Document<'d>, selector: &helger_phive_rules::Prerequisite) -> Result<Vec<fakt_xpath::XNode<'d>>, VesError> {
-    evaluate(doc, selector)
-        .and_then(fakt_xpath::eval::nodes_of)
-        .map_err(|source| crate::SchematronError::XPath { expr: selector.xpath.into(), source }.into())
+    evaluate(doc, selector).and_then(fakt_xpath::eval::nodes_of).map_err(|source| crate::SchematronError::XPath { expr: selector.xpath.into(), source }.into())
 }
 
 fn run(
@@ -111,7 +114,11 @@ fn run(
             let mut errors = Vec::new();
             if nodes.len() != 1 {
                 errors.push(PhiveError {
-                    level: Level::FatalError, id: None, field: None, node: None, test: None,
+                    level: Level::FatalError,
+                    id: None,
+                    field: None,
+                    node: None,
+                    test: None,
                     text: format!("Expected exactly one node for '{}', found {}.", selector.xpath, nodes.len()),
                 });
             }
@@ -128,9 +135,7 @@ fn run(
                 // The subtree has the same preorder as in the envelope. Map XSD
                 // locations back to the original document before dropping it.
                 for mut error in findings {
-                    error.node = error.node.map(|id| roxmltree::NodeId::new(
-                        selected.node.id().get() + (id.get() - part.root_element().id().get())
-                    ));
+                    error.node = error.node.map(|id| roxmltree::NodeId::new(selected.node.id().get() + (id.get() - part.root_element().id().get())));
                     errors.push(error);
                 }
             }
@@ -138,8 +143,7 @@ fn run(
             (if invalid { Validity::Invalid } else { Validity::Valid }, errors)
         }
         Executor::Xsd { .. } => {
-            let sources: Vec<(String, String)> =
-                executor.schema_sources().into_iter().map(|(p, t)| (p, t.to_string())).collect();
+            let sources: Vec<(String, String)> = executor.schema_sources().into_iter().map(|(p, t)| (p, t.to_string())).collect();
             let set = fakt_xsd::SchemaSet::from_sources(&sources).map_err(|e| VesError::Schema(e.to_string()))?;
             let errors: Vec<PhiveError> = set
                 .validate_until(doc, stop_now)
@@ -160,26 +164,30 @@ fn run(
             (if stop { Validity::Invalid } else { Validity::Valid }, errors)
         }
         Executor::Schematron { resource, prerequisite, .. } => {
-            if let Some(p) = prerequisite && !prerequisite_holds(doc, p)? {
+            if let Some(p) = prerequisite
+                && !prerequisite_holds(doc, p)?
+            {
                 return Ok((Validity::Ignored, Vec::new()));
             }
             // An envelope with duplicate payloads cannot supply singleton
             // parameters. The following XSD rejects the count and checks each copy.
-            if let Some(selector) = payload && select_elements(doc, selector)?.len() > 1 {
+            if let Some(selector) = payload
+                && select_elements(doc, selector)?.len() > 1
+            {
                 return Ok((Validity::Skipped, Vec::new()));
             }
             let xslt = helger_phive_rules::file(resource).ok_or_else(|| VesError::Schema(format!("{resource} is not embedded")))?;
             let dir = resource.trim_start_matches('/').rsplit_once('/').map(|(d, _)| d).unwrap_or("");
-            let program = CompiledSchematron::load_with_resolver(&xslt, &|name: &str| {
-                helger_phive_rules::file(&format!("{dir}/{name}")).map(|t| t.to_string())
-            })?;
+            let program =
+                CompiledSchematron::load_with_resolver(&xslt, &|name: &str| helger_phive_rules::file(&format!("{dir}/{name}")).map(|t| t.to_string()))?;
             // phive lists every failed assertion first, then every successful report.
             let mut findings = match program.validate_until(doc, system_id, stop_now) {
                 Ok(findings) => findings,
                 // A rule that the document breaks down: an error of these rules, and the executors after them still run.
                 Err(e @ (crate::SchematronError::Runtime { .. } | crate::SchematronError::XPath { .. })) => {
                     let text = format!("Internal error evaluating Schematron result: {e}");
-                    let error = PhiveError { level: Level::Error, id: None, field: Some(resource.trim_start_matches('/').to_string()), node: None, text, test: None };
+                    let error =
+                        PhiveError { level: Level::Error, id: None, field: Some(resource.trim_start_matches('/').to_string()), node: None, text, test: None };
                     return Ok((Validity::Invalid, vec![error]));
                 }
                 Err(e) => return Err(e.into()),
@@ -232,7 +240,7 @@ fn standalone(node: roxmltree::Node<'_, '_>) -> String {
     let mut quote = None;
     for (i, ch) in raw.char_indices() {
         match (quote, ch) {
-            (None, '>' ) => {
+            (None, '>') => {
                 out.push_str(&raw[i - usize::from(raw[..i].ends_with('/'))..]);
                 break;
             }
@@ -270,9 +278,7 @@ fn evaluate<'d>(doc: &'d roxmltree::Document<'d>, p: &helger_phive_rules::Prereq
 }
 
 fn prerequisite_holds(doc: &roxmltree::Document<'_>, p: &helger_phive_rules::Prerequisite) -> Result<bool, crate::SchematronError> {
-    evaluate(doc, p)
-        .and_then(|seq| fakt_xpath::ebv(&seq))
-        .map_err(|source| crate::SchematronError::XPath { expr: p.xpath.into(), source })
+    evaluate(doc, p).and_then(|seq| fakt_xpath::ebv(&seq)).map_err(|source| crate::SchematronError::XPath { expr: p.xpath.into(), source })
 }
 
 fn java_trim(s: &str) -> &str {

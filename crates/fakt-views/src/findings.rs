@@ -22,9 +22,7 @@ impl From<ValidationLayer> for ValidationSet {
             Input | Xml => Self::InputXml,
             Ddd => Self::Profile,
             Phive => Self::InvoiceRules,
-            FrCtc | FrRfeXsd | FrRfeProfile | FrRfe | FrRfeExtended | FrRfeWarning => {
-                Self::FranceCtc
-            }
+            FrCtc | FrRfeXsd | FrRfeProfile | FrRfe | FrRfeExtended | FrRfeWarning => Self::FranceCtc,
             Kaltblut | Mustang => Self::PdfContainer,
             Save => Self::Save,
         }
@@ -80,23 +78,13 @@ pub struct Groups {
 impl Groups {
     pub fn new(report: &ValidationReport) -> Self {
         let issues = report.issues();
-        let mut actionable: Vec<_> = issues
-            .iter()
-            .enumerate()
-            .filter(|(_, issue)| issue.blocking() || issue.warning())
-            .map(|(i, _)| i)
-            .collect();
+        let mut actionable: Vec<_> = issues.iter().enumerate().filter(|(_, issue)| issue.blocking() || issue.warning()).map(|(i, _)| i).collect();
         actionable.sort_by_key(|&i| (issues[i].warning(), ValidationSet::from(issues[i].layer)));
         let mut by_set = BTreeMap::new();
         for &i in &actionable {
             let issue = &issues[i];
             let set = ValidationSet::from(issue.layer);
-            let group = by_set.entry(set).or_insert_with(|| Group {
-                set,
-                indices: Vec::new(),
-                errors: 0,
-                warnings: 0,
-            });
+            let group = by_set.entry(set).or_insert_with(|| Group { set, indices: Vec::new(), errors: 0, warnings: 0 });
             group.indices.push(i);
             if issue.warning() {
                 group.warnings += 1;
@@ -107,11 +95,7 @@ impl Groups {
         let sets = by_set.keys().copied().collect();
         let mut groups: Vec<_> = by_set.into_values().collect();
         groups.sort_by_key(|group| group.errors == 0);
-        Self {
-            sets,
-            actionable,
-            groups,
-        }
+        Self { sets, actionable, groups }
     }
     /// Show headers and the filter even when filtering leaves just one group.
     pub fn grouped(&self) -> bool {
@@ -119,20 +103,11 @@ impl Groups {
     }
 
     pub fn visible(&self, filter: Option<ValidationSet>) -> impl Iterator<Item = &Group> {
-        self.groups
-            .iter()
-            .filter(move |g| filter.is_none_or(|set| set == g.set))
+        self.groups.iter().filter(move |g| filter.is_none_or(|set| set == g.set))
     }
 
-    pub fn filters(
-        &self,
-        lang: Language,
-    ) -> impl Iterator<Item = (Option<ValidationSet>, &'static str)> + '_ {
-        std::iter::once((None, core_messages::text(lang, "all.sets"))).chain(
-            self.sets
-                .iter()
-                .map(move |&set| (Some(set), set.label(lang))),
-        )
+    pub fn filters(&self, lang: Language) -> impl Iterator<Item = (Option<ValidationSet>, &'static str)> + '_ {
+        std::iter::once((None, core_messages::text(lang, "all.sets"))).chain(self.sets.iter().map(move |&set| (Some(set), set.label(lang))))
     }
 }
 
@@ -171,11 +146,7 @@ pub fn run_summary(lang: Language, rules: &str, report: &ValidationReport) -> St
 }
 
 /// Copy the full run, including informational entries, independent of sorting and filtering.
-pub fn copy_report(
-    lang: Language,
-    report: &ValidationReport,
-    outdated_reason: Option<&str>,
-) -> String {
+pub fn copy_report(lang: Language, report: &ValidationReport, outdated_reason: Option<&str>) -> String {
     let body = validation::format_validation_details(lang, report);
     match outdated_reason {
         None => body,
@@ -196,25 +167,10 @@ mod tests {
 
     fn report() -> ValidationReport {
         let mut report = ValidationReport::new();
-        for (i, (severity, layer)) in [
-            (Warning, Xml),
-            (Info, Ddd),
-            (Warning, FrCtc),
-            (Error, Phive),
-            (Fatal, FrRfeWarning),
-            (Error, Phive),
-            (Ok, Save),
-        ]
-        .into_iter()
-        .enumerate()
+        for (i, (severity, layer)) in
+            [(Warning, Xml), (Info, Ddd), (Warning, FrCtc), (Error, Phive), (Fatal, FrRfeWarning), (Error, Phive), (Ok, Save)].into_iter().enumerate()
         {
-            report.add(
-                severity,
-                layer,
-                &format!("CODE-{i}"),
-                "message {0}",
-                "a.xml",
-            );
+            report.add(severity, layer, &format!("CODE-{i}"), "message {0}", "a.xml");
         }
         report
     }
@@ -227,15 +183,9 @@ mod tests {
         assert_eq!(filters[0], (None, "All sets"));
         assert_eq!(filters[1].0, Some(ValidationSet::InputXml));
         assert_eq!(filters.len(), 4);
-        let all: Vec<_> = groups
-            .visible(None)
-            .flat_map(|g| g.indices.iter().copied())
-            .collect();
+        let all: Vec<_> = groups.visible(None).flat_map(|g| g.indices.iter().copied()).collect();
         assert_eq!(all, [3, 5, 4, 2, 0]);
-        let group = groups
-            .visible(Some(ValidationSet::FranceCtc))
-            .next()
-            .unwrap();
+        let group = groups.visible(Some(ValidationSet::FranceCtc)).next().unwrap();
         assert_eq!(group.header(Language::En), "FR CTC · 1 error, 1 warning");
         assert_eq!(group.indices, [4, 2]);
         assert!(!Groups::new(&ValidationReport::new()).grouped());

@@ -19,12 +19,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Self {
-            selected: false,
-            high_contrast: false,
-            falling_snow: true,
-            reduced_motion: false,
-        }
+        Self { selected: false, high_contrast: false, falling_snow: true, reduced_motion: false }
     }
 }
 
@@ -82,9 +77,7 @@ pub struct StreetLayout {
 
 pub fn street_layout(width: f64, height: f64, zoom: f64) -> StreetLayout {
     StreetLayout {
-        top_padding: (0.2 * height - 97.0 * zoom)
-            .max(44.0 * zoom)
-            .min(92.0 * zoom),
+        top_padding: (0.2 * height - 97.0 * zoom).max(44.0 * zoom).min(92.0 * zoom),
         bottom_padding: (420.0 - 166.0) * width / 1440.0,
         side_share: if width >= 1120.0 {
             0.19
@@ -132,11 +125,7 @@ pub struct StatusLights {
 
 impl Default for StatusLights {
     fn default() -> Self {
-        Self {
-            random: Random::new(5),
-            last: None,
-            opacity: Vec::new(),
-        }
+        Self { random: Random::new(5), last: None, opacity: Vec::new() }
     }
 }
 
@@ -148,10 +137,7 @@ impl StatusLights {
         }
         if motion != Motion::Running {
             self.opacity.fill(1.0);
-        } else if self
-            .last
-            .is_none_or(|last| now.saturating_sub(last) >= STATUS_INTERVAL)
-        {
+        } else if self.last.is_none_or(|last| now.saturating_sub(last) >= STATUS_INTERVAL) {
             self.last = Some(now);
             for value in &mut self.opacity {
                 *value = if self.random.next() < 0.3 { 0.45 } else { 1.0 };
@@ -221,29 +207,12 @@ impl Snow {
                 alpha: 0.55 + random.next() * 0.4,
             })
             .collect();
-        Self {
-            particles,
-            random,
-            max_radius,
-            width: 0.,
-            seeded: false,
-            last_draw: None,
-            motion: Motion::Hidden,
-            time: 0.,
-            zoom: 1.,
-        }
+        Self { particles, random, max_radius, width: 0., seeded: false, last_draw: None, motion: Motion::Hidden, time: 0., zoom: 1. }
     }
 
     /// True when the layer needs repainting. A paused layer needs no timer.
     /// Layout and exclusion changes can be rendered separately with flakes().
-    pub fn update(
-        &mut self,
-        now: Duration,
-        motion: Motion,
-        width: f64,
-        height: f64,
-        zoom: f64,
-    ) -> bool {
+    pub fn update(&mut self, now: Duration, motion: Motion, width: f64, height: f64, zoom: f64) -> bool {
         let previous = self.motion;
         if motion == Motion::Hidden || !(width > 0. && height > 0. && zoom > 0.) {
             self.seeded &= self.width == width;
@@ -271,8 +240,7 @@ impl Snow {
             self.width = width;
             self.seeded = false;
         }
-        let mut changed =
-            previous != motion || !self.seeded || self.zoom != zoom || motion == Motion::Running;
+        let mut changed = previous != motion || !self.seeded || self.zoom != zoom || motion == Motion::Running;
         self.motion = motion;
         self.zoom = zoom;
         if !self.seeded {
@@ -301,20 +269,10 @@ impl Snow {
                 return None;
             }
             let x = p.x + (p.phase + self.time * 0.6).sin() * 6. * self.zoom;
-            if blocked.iter().any(|b| {
-                x > b.left - margin
-                    && x < b.right + margin
-                    && p.y > b.top - margin
-                    && p.y < b.bottom + margin
-            }) {
+            if blocked.iter().any(|b| x > b.left - margin && x < b.right + margin && p.y > b.top - margin && p.y < b.bottom + margin) {
                 return None;
             }
-            Some(Flake {
-                x,
-                y: p.y,
-                radius: p.radius * self.zoom,
-                alpha: p.alpha,
-            })
+            Some(Flake { x, y: p.y, radius: p.radius * self.zoom, alpha: p.alpha })
         })
     }
 }
@@ -329,47 +287,13 @@ mod tests {
 
     #[test]
     fn preference_survives_platform_override_and_start_screen_hiding() {
-        let mut settings = Settings {
-            selected: true,
-            ..Default::default()
-        };
-        let window = Window {
-            showing: true,
-            focused: true,
-            minimized: false,
-        };
+        let mut settings = Settings { selected: true, ..Default::default() };
+        let window = Window { showing: true, focused: true, minimized: false };
         assert_eq!(settings.motion(window, true), Running);
         assert_eq!(settings.motion(window, false), Hidden);
-        assert_eq!(
-            settings.motion(
-                Window {
-                    focused: false,
-                    ..window
-                },
-                true
-            ),
-            Still
-        );
-        assert_eq!(
-            settings.motion(
-                Window {
-                    minimized: true,
-                    ..window
-                },
-                true
-            ),
-            Still
-        );
-        assert_eq!(
-            settings.motion(
-                Window {
-                    showing: false,
-                    ..window
-                },
-                true
-            ),
-            Still
-        );
+        assert_eq!(settings.motion(Window { focused: false, ..window }, true), Still);
+        assert_eq!(settings.motion(Window { minimized: true, ..window }, true), Still);
+        assert_eq!(settings.motion(Window { showing: false, ..window }, true), Still);
         settings.reduced_motion = true;
         assert_eq!(settings.motion(window, true), Still);
         settings.falling_snow = false;
@@ -385,9 +309,7 @@ mod tests {
     #[test]
     fn no_more_than_thirty_frames_per_second_even_on_a_fast_timer() {
         let mut snow = Snow::new(Layer::TopBar);
-        let frames: Vec<_> = (0..3000)
-            .filter(|&i| snow.update(ms(i), Running, 800., 50., 1.))
-            .collect();
+        let frames: Vec<_> = (0..3000).filter(|&i| snow.update(ms(i), Running, 800., 50., 1.)).collect();
         // With millisecond ticks the next eligible frame is 34 ms later.
         assert_eq!(frames.len(), 89);
         assert!(frames.windows(31).all(|w| w[30] - w[0] >= 1000));
@@ -396,32 +318,14 @@ mod tests {
     #[test]
     fn seed_positions_frame_limit_pause_and_elapsed_cap() {
         for (layer, count, x, y, radius, speed) in [
-            (
-                Layer::TopBar,
-                26,
-                400.90787972789536,
-                98.41938335316557,
-                1.4573066434741,
-                1.0,
-            ),
-            (
-                Layer::StartScreen,
-                70,
-                96.79355329847601,
-                91.68088945776695,
-                1.9685451439539554,
-                1.2,
-            ),
+            (Layer::TopBar, 26, 400.90787972789536, 98.41938335316557, 1.4573066434741, 1.0),
+            (Layer::StartScreen, 70, 96.79355329847601, 91.68088945776695, 1.9685451439539554, 1.2),
         ] {
             let mut snow = Snow::new(layer);
             assert!(snow.update(ms(1000), Running, 1000., 100., 1.));
             assert_eq!(snow.flakes(&[]).count(), count);
             let f = snow.flakes(&[]).next().unwrap();
-            assert!(
-                (f.x - x).abs() < 1e-10
-                    && (f.y - y).abs() < 1e-10
-                    && (f.radius - radius).abs() < 1e-10
-            );
+            assert!((f.x - x).abs() < 1e-10 && (f.y - y).abs() < 1e-10 && (f.radius - radius).abs() < 1e-10);
             assert!(!snow.update(ms(1033), Running, 1000., 100., 1.));
             assert!(snow.update(ms(1034), Running, 1000., 100., 1.));
             snow.update(ms(1100), Still, 1000., 100., 1.);
@@ -441,12 +345,7 @@ mod tests {
         let mut snow = Snow::new(Layer::TopBar);
         snow.update(ms(0), Still, 1000., 100., 1.);
         let f = snow.flakes(&[]).next().unwrap();
-        let blocked = [Bounds {
-            left: f.x + 3.,
-            top: f.y,
-            right: f.x + 5.,
-            bottom: f.y + 10.,
-        }];
+        let blocked = [Bounds { left: f.x + 3., top: f.y, right: f.x + 5., bottom: f.y + 10. }];
         assert!(!snow.flakes(&blocked).any(|p| p == f));
         snow.update(ms(1), Still, 1000., 200., 1.);
         assert_eq!(snow.flakes(&[]).next(), Some(f));

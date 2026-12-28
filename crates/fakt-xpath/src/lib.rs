@@ -13,8 +13,8 @@ pub mod parser;
 pub mod value;
 
 pub use ast::Expr;
-pub use eval::{ebv, Evaluator, Focus, Host, NoHost};
-pub use parser::{parse, Namespaces};
+pub use eval::{Evaluator, Focus, Host, NoHost, ebv};
+pub use parser::{Namespaces, parse};
 pub use value::{Atomic, Item, Seq, XNode};
 
 pub const XS_NS: &str = "http://www.w3.org/2001/XMLSchema";

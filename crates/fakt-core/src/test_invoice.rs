@@ -97,9 +97,7 @@ impl Format {
             Format::FacturxEn16931 | Format::ZugferdEn16931 => "urn:cen.eu:en16931:2017",
             Format::FacturxExtended => "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
             Format::ExtendedCtcFr => "urn:cen.eu:en16931:2017#conformant#urn.cpro.gouv.fr:1p0:extended-ctc-fr",
-            Format::XrechnungUbl | Format::XrechnungCii | Format::ZugferdXrechnung => {
-                "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
-            }
+            Format::XrechnungUbl | Format::XrechnungCii | Format::ZugferdXrechnung => "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
         }
     }
 
@@ -189,11 +187,8 @@ pub struct Company {
 impl Company {
     /// The address as the country writes it on one line.
     pub fn address(&self, country: Country) -> String {
-        let town = if country == Country::UnitedKingdom {
-            format!("{} {}", self.city, self.postal_code)
-        } else {
-            format!("{} {}", self.postal_code, self.city)
-        };
+        let town =
+            if country == Country::UnitedKingdom { format!("{} {}", self.city, self.postal_code) } else { format!("{} {}", self.postal_code, self.city) };
         format!("{}, {}{}", self.street, town, if self.region.is_empty() { String::new() } else { format!(" {}", self.region) })
     }
 
@@ -245,52 +240,111 @@ impl Country {
         use Format::*;
         match self {
             Country::Austria => CountryData {
-                code: "AT", label: "Austria", currency: "EUR", vat_rates: "20 13 10 0", lower_rate: "10", note: "",
+                code: "AT",
+                label: "Austria",
+                currency: "EUR",
+                vat_rates: "20 13 10 0",
+                lower_rate: "10",
+                note: "",
                 formats: &[PeppolBis],
                 seller: company("Musterlieferant Test GmbH", "Beispielgasse 10", "1040", "Wien", "", "ATU99999993", "", "", "9914", "ATU99999993"),
                 buyer: company("Mustereinkauf Test GmbH", "Musterweg 25", "8010", "Graz", "", "ATU99999984", "", "", "9914", "ATU99999984"),
             },
             Country::Belgium => CountryData {
-                code: "BE", label: "Belgium", currency: "EUR", vat_rates: "21 12 6 0", lower_rate: "6", note: "",
+                code: "BE",
+                label: "Belgium",
+                currency: "EUR",
+                vat_rates: "21 12 6 0",
+                lower_rate: "6",
+                note: "",
                 formats: &[PeppolBis, PeppolSelfBilling],
                 seller: company("Test Seller BV", "Voorbeeldstraat 10", "1000", "Brussel", "", "BE0999999922", "0999999922", "0208", "0208", "0999999922"),
                 buyer: company("Test Buyer SRL", "Rue de l'Exemple 25", "4000", "Liège", "", "BE0999999823", "0999999823", "0208", "0208", "0999999823"),
             },
             Country::France => CountryData {
-                code: "FR", label: "France", currency: "EUR", vat_rates: "20 10 5.5 0", lower_rate: "5.5", note: "",
+                code: "FR",
+                label: "France",
+                currency: "EUR",
+                vat_rates: "20 10 5.5 0",
+                lower_rate: "5.5",
+                note: "",
                 formats: &[FacturxEn16931, FacturxExtended, ExtendedCtcFr, PeppolBis, PeppolSelfBilling],
                 seller: company("Test Seller SARL", "10 rue de l'Exemple", "75002", "Paris", "", "FR79999999956", "999999956", "0002", "0225", "999999956"),
                 buyer: company("Test Buyer SAS", "25 avenue du Modèle", "69003", "Lyon", "", "FR54999999980", "999999980", "0002", "0225", "999999980"),
             },
             Country::Germany => CountryData {
-                code: "DE", label: "Germany", currency: "EUR", vat_rates: "19 7 0", lower_rate: "7", note: "",
+                code: "DE",
+                label: "Germany",
+                currency: "EUR",
+                vat_rates: "19 7 0",
+                lower_rate: "7",
+                note: "",
                 formats: &[XrechnungUbl, XrechnungCii, ZugferdEn16931, ZugferdXrechnung, PeppolBis],
                 seller: company("Test Seller GmbH", "Musterstraße 10", "10115", "Berlin", "", "DE999999995", "HRB 999998", "", "9930", "DE999999995"),
                 buyer: company("Test Buyer GmbH", "Beispielweg 25", "80331", "München", "", "DE999999987", "HRB 999999", "", "9930", "DE999999987"),
             },
             Country::Italy => CountryData {
-                code: "IT", label: "Italy", currency: "EUR", vat_rates: "22 10 5 4 0", lower_rate: "4",
+                code: "IT",
+                label: "Italy",
+                currency: "EUR",
+                vat_rates: "22 10 5 4 0",
+                lower_rate: "4",
                 note: "A Peppol invoice. FatturaPA, the format of domestic invoices in Italy, is not available here.",
                 formats: &[PeppolBis],
-                seller: company("Test Seller S.r.l.", "Via dell'Esempio 10", "00184", "Roma", "RM", "IT99999990585", "99999990585", "", "0211", "IT99999990585"),
+                seller: company(
+                    "Test Seller S.r.l.",
+                    "Via dell'Esempio 10",
+                    "00184",
+                    "Roma",
+                    "RM",
+                    "IT99999990585",
+                    "99999990585",
+                    "",
+                    "0211",
+                    "IT99999990585",
+                ),
                 buyer: company("Test Buyer S.r.l.", "Via del Modello 25", "20121", "Milano", "MI", "IT99999980156", "99999980156", "", "0211", "IT99999980156"),
             },
             Country::Poland => CountryData {
-                code: "PL", label: "Poland", currency: "PLN", vat_rates: "23 8 5 0", lower_rate: "5",
+                code: "PL",
+                label: "Poland",
+                currency: "PLN",
+                vat_rates: "23 8 5 0",
+                lower_rate: "5",
                 note: "A Peppol invoice. KSeF FA(3), the format of domestic invoices in Poland, is not available here.",
                 formats: &[PeppolBis],
-                seller: company("Test Seller Sp. z o.o.", "ul. Przykładowa 10", "00-001", "Warszawa", "", "PL9999999982", "9999999982", "", "9945", "PL9999999982"),
+                seller: company(
+                    "Test Seller Sp. z o.o.",
+                    "ul. Przykładowa 10",
+                    "00-001",
+                    "Warszawa",
+                    "",
+                    "PL9999999982",
+                    "9999999982",
+                    "",
+                    "9945",
+                    "PL9999999982",
+                ),
                 buyer: company("Test Buyer Sp. z o.o.", "ul. Wzorcowa 25", "30-001", "Kraków", "", "PL9999999976", "9999999976", "", "9945", "PL9999999976"),
             },
             Country::Spain => CountryData {
-                code: "ES", label: "Spain", currency: "EUR", vat_rates: "21 10 4 0", lower_rate: "4",
+                code: "ES",
+                label: "Spain",
+                currency: "EUR",
+                vat_rates: "21 10 4 0",
+                lower_rate: "4",
                 note: "A Peppol invoice. The format of the Spanish tax agency (AEAT) for domestic invoices is not available here.",
                 formats: &[PeppolBis],
                 seller: company("Test Seller S.L.", "Calle del Ejemplo 10", "28001", "Madrid", "", "ESB28999993", "B28999993", "", "9920", "ESB28999993"),
                 buyer: company("Test Buyer S.L.", "Avenida del Modelo 25", "46001", "València", "", "ESB46999991", "B46999991", "", "9920", "ESB46999991"),
             },
             Country::UnitedKingdom => CountryData {
-                code: "GB", label: "United Kingdom", currency: "GBP", vat_rates: "20 5 0", lower_rate: "0", note: "",
+                code: "GB",
+                label: "United Kingdom",
+                currency: "GBP",
+                vat_rates: "20 5 0",
+                lower_rate: "0",
+                note: "",
                 formats: &[PeppolBis],
                 seller: company("Test Seller Ltd", "10 Example Street", "EC1A 1BB", "London", "", "GB999999973", "99999998", "", "9932", "GB999999973"),
                 buyer: company("Test Buyer Ltd", "25 Sample Road", "M1 1AE", "Manchester", "", "GB999999875", "99999999", "", "9932", "GB999999875"),
@@ -568,8 +622,10 @@ impl TestInvoice {
         if !processes(country, format, credit_note).contains(&process) {
             return Err(facturx!(TEST_PROCESS, "The process {} is not valid for this document.", process.value()));
         }
-        let require_number = |field: &str, v: &str| if is_valid_number(v) { Ok(()) } else { Err(facturx!(TEST_NUMBER, "{}: 1 to 35 letters, digits or - + _ /", field)) };
-        let require_date = |field: &str, d: Option<Date>| if is_valid_date(d) { Ok(()) } else { Err(facturx!(TEST_DATE, "{}: a date from 2000 to 2099", field)) };
+        let require_number =
+            |field: &str, v: &str| if is_valid_number(v) { Ok(()) } else { Err(facturx!(TEST_NUMBER, "{}: 1 to 35 letters, digits or - + _ /", field)) };
+        let require_date =
+            |field: &str, d: Option<Date>| if is_valid_date(d) { Ok(()) } else { Err(facturx!(TEST_DATE, "{}: a date from 2000 to 2099", field)) };
         require_number("Invoice number", number)?;
         require_date("Issue date", issue_date)?;
         let (preceding_number, preceding_date) = if credit_note {

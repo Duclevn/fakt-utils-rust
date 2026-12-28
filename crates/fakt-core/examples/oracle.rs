@@ -27,8 +27,18 @@ fn test_inv_all(dir: &str) -> Result<String, String> {
                                 adj.push(Adjustment::new(false, WHOLE_INVOICE, d("1"), Some(rates[0]))?);
                                 adj.push(Adjustment::new(true, 2, d("0.99"), None)?);
                             }
-                            TestInvoice::new(c, f, p, cn, &format!("TI-{variant}/A"), Date::new(2026, 12, 8),
-                                if cn { "ORIG-1" } else { "" }, if cn { Date::new(2026, 11, 2) } else { None }, lines.clone(), adj.clone())
+                            TestInvoice::new(
+                                c,
+                                f,
+                                p,
+                                cn,
+                                &format!("TI-{variant}/A"),
+                                Date::new(2026, 12, 8),
+                                if cn { "ORIG-1" } else { "" },
+                                if cn { Date::new(2026, 11, 2) } else { None },
+                                lines.clone(),
+                                adj.clone(),
+                            )
                         })();
                         let name = format!("{}_{}_{}_{}_{}", c.java_name(), f.java_name(), p.java_name(), if cn { "CN" } else { "INV" }, variant);
                         match r {
@@ -90,7 +100,20 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
             let m = &a.summary;
             let mut out = format!(
                 "InvoiceSummary[invoiceId={}, typeCode={}, issueDate={}, sellerName={}, buyerName={}, currency={}, lineCount={}, taxTotal={}, grandTotal={}, duePayable={}, guidelineId={}, syntaxId={}, profileName={}, vesId={}]\n",
-                m.invoice_id, m.type_code, m.issue_date, m.seller_name, m.buyer_name, m.currency, m.line_count, m.tax_total, m.grand_total, m.due_payable, m.guideline_id, m.syntax_id, m.profile_name, m.ves_id
+                m.invoice_id,
+                m.type_code,
+                m.issue_date,
+                m.seller_name,
+                m.buyer_name,
+                m.currency,
+                m.line_count,
+                m.tax_total,
+                m.grand_total,
+                m.due_payable,
+                m.guideline_id,
+                m.syntax_id,
+                m.profile_name,
+                m.ves_id
             );
             for e in &a.peppol_endpoints {
                 let state = format!("{:?}", e.state);

@@ -73,7 +73,12 @@ impl App {
         global.set_date_wrong(i.issue_date);
         global.set_preceding_number_wrong(i.preceding_number);
         global.set_preceding_date_wrong(i.preceding_date);
-        let lines = i.lines.iter().zip(&v.line_amounts).map(|(l, amount)| LineState { amount: amount.into(), description: l.description, quantity: l.quantity, price: l.price });
+        let lines = i.lines.iter().zip(&v.line_amounts).map(|(l, amount)| LineState {
+            amount: amount.into(),
+            description: l.description,
+            quantity: l.quantity,
+            price: l.price,
+        });
         fill(global.get_line_states(), lines.collect(), |m| global.set_line_states(m));
         let adjustments = i.adjustments.iter().zip(&v.adjustment_amounts).zip(&form.adjustments);
         let adjustments = adjustments.map(|((invalid, amount), a)| AdjustmentState { amount: amount.into(), invalid: *invalid, has_rate: a.target < 0 });
@@ -271,9 +276,15 @@ fn show_choices(lang: Language, g: &Global, form: &Form, v: &View) {
     g.set_preceding_date((&*form.preceding_date).into());
     g.set_currency(d.currency.into());
     fill(g.get_rates(), d.vat_rates.iter().map(|r| slint::format!("{r} %")).collect(), |m| g.set_rates(m));
-    let targets = std::iter::once(lang.text("on.the.whole.invoice").into()).chain((1..=form.lines.len()).map(|n| lang.format("on.line", &[&n.to_string()]).into()));
+    let targets =
+        std::iter::once(lang.text("on.the.whole.invoice").into()).chain((1..=form.lines.len()).map(|n| lang.format("on.line", &[&n.to_string()]).into()));
     fill(g.get_targets(), targets.collect::<Vec<SharedString>>(), |m| g.set_targets(m));
-    let lines = form.lines.iter().map(|l| LineRow { description: (&*l.description).into(), quantity: (&*l.quantity).into(), price: (&*l.price).into(), rate: rate(&l.rate) });
+    let lines = form.lines.iter().map(|l| LineRow {
+        description: (&*l.description).into(),
+        quantity: (&*l.quantity).into(),
+        price: (&*l.price).into(),
+        rate: rate(&l.rate),
+    });
     let adjustments = form.adjustments.iter().map(|a| AdjustmentRow {
         kind: lang.text(if a.charge { "charge.label" } else { "discount.label" }).into(),
         target: a.target + 1,

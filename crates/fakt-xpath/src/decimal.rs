@@ -17,20 +17,14 @@ fn power(n: i64) -> BigInt {
 
 impl From<BigInt> for Decimal {
     fn from(coefficient: BigInt) -> Self {
-        Self {
-            coefficient,
-            scale: 0,
-        }
+        Self { coefficient, scale: 0 }
     }
 }
 
 impl std::ops::Neg for Decimal {
     type Output = Self;
     fn neg(self) -> Self {
-        Self {
-            coefficient: -self.coefficient,
-            ..self
-        }
+        Self { coefficient: -self.coefficient, ..self }
     }
 }
 
@@ -61,10 +55,7 @@ impl Decimal {
         if text.starts_with('-') {
             coefficient = -coefficient;
         }
-        Some(Self {
-            coefficient,
-            scale: fraction.len().try_into().ok()?,
-        })
+        Some(Self { coefficient, scale: fraction.len().try_into().ok()? })
     }
 
     pub fn signum(&self) -> i32 {
@@ -114,10 +105,7 @@ impl Decimal {
         let mut digits = self.coefficient.to_string();
         let sign = usize::from(self.coefficient.is_negative());
         let scale = self.scale as usize;
-        digits.insert_str(
-            sign,
-            &"0".repeat((scale + 1 + sign).saturating_sub(digits.len())),
-        );
+        digits.insert_str(sign, &"0".repeat((scale + 1 + sign).saturating_sub(digits.len())));
         digits.insert(digits.len() - scale, '.');
         digits
     }
@@ -126,10 +114,7 @@ impl Decimal {
         if self.scale <= 0 || self.is_zero() {
             return (&self.coefficient * power(-self.scale)).to_string();
         }
-        self.to_plain_string()
-            .trim_end_matches('0')
-            .trim_end_matches('.')
-            .to_owned()
+        self.to_plain_string().trim_end_matches('0').trim_end_matches('.').to_owned()
     }
 
     pub fn is_zero(&self) -> bool {
@@ -142,11 +127,7 @@ impl Decimal {
     }
 
     fn scaled(&self, scale: i64) -> BigInt {
-        if self.scale == scale {
-            self.coefficient.clone()
-        } else {
-            &self.coefficient * power(scale - self.scale)
-        }
+        if self.scale == scale { self.coefficient.clone() } else { &self.coefficient * power(scale - self.scale) }
     }
 
     pub fn compare(&self, other: &Self) -> Ordering {
@@ -163,8 +144,7 @@ impl Decimal {
         if drop <= 0 {
             return self;
         }
-        if drop as u64 > self.coefficient.bits() + 1 && matches!(mode, Round::Even | Round::Nearest)
-        {
+        if drop as u64 > self.coefficient.bits() + 1 && matches!(mode, Round::Even | Round::Nearest) {
             return BigInt::zero().into();
         }
         let factor = power(drop);
@@ -188,17 +168,10 @@ impl Decimal {
         if places < 0 {
             q *= power(places.saturating_neg());
         }
-        Self {
-            coefficient: q,
-            scale: places.max(0),
-        }
+        Self { coefficient: q, scale: places.max(0) }
     }
 
-    pub fn arithmetic(
-        self,
-        op: crate::ast::ArithOp,
-        other: Self,
-    ) -> Result<crate::Atomic, crate::XPathError> {
+    pub fn arithmetic(self, op: crate::ast::ArithOp, other: Self) -> Result<crate::Atomic, crate::XPathError> {
         use crate::ast::ArithOp::*;
         use crate::{Atomic, XPathError};
         if matches!(op, Div | IDiv | Mod) && other.is_zero() {

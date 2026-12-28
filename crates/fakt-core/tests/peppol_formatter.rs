@@ -19,7 +19,10 @@ fn names_xrechnung_like_the_peppol_directory() {
 
 #[test]
 fn names_peppol_billing_and_self_billing_like_the_peppol_directory() {
-    assert_eq!("Peppol BIS Billing UBL Invoice V3", format(&format!("{UBL_INVOICE}urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1")));
+    assert_eq!(
+        "Peppol BIS Billing UBL Invoice V3",
+        format(&format!("{UBL_INVOICE}urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1"))
+    );
     assert_eq!(
         "Peppol BIS Self-Billing UBL Invoice V3",
         format(&format!("{UBL_INVOICE}urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0::2.1"))
@@ -34,10 +37,15 @@ fn names_french_documents_like_the_peppol_directory() {
         "France UBL Credit Note Extension",
         format(&format!("{UBL_CREDIT_NOTE}urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:extended:1.0::2.1"))
     );
-    assert_eq!("France Factur-X", format("busdox-docid-qns::urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B"));
+    assert_eq!(
+        "France Factur-X",
+        format("busdox-docid-qns::urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B")
+    );
     assert_eq!(
         "France CDAR",
-        format("busdox-docid-qns::urn:un:unece:uncefact:data:standard:CrossDomainAcknowledgementAndResponse:100::CrossDomainAcknowledgementAndResponse##urn:peppol:france:billing:cdv:1.0::D22B")
+        format(
+            "busdox-docid-qns::urn:un:unece:uncefact:data:standard:CrossDomainAcknowledgementAndResponse:100::CrossDomainAcknowledgementAndResponse##urn:peppol:france:billing:cdv:1.0::D22B"
+        )
     );
 }
 

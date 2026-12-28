@@ -24,11 +24,7 @@ pub fn decode_checked(stream: &Stream) -> Result<Vec<u8>, String> {
 
 /// `COSFilters.updateFromObject`: a name, or an array of them; anything else is no filter.
 pub fn names(filter: &Obj) -> Vec<Option<String>> {
-    if let Some(items) = filter.array() {
-        items.iter().map(|x| x.name()).collect()
-    } else {
-        filter.name().map(|n| vec![Some(n)]).unwrap_or_default()
-    }
+    if let Some(items) = filter.array() { items.iter().map(|x| x.name()).collect() } else { filter.name().map(|n| vec![Some(n)]).unwrap_or_default() }
 }
 
 fn parameters(params: &Obj, filters: usize) -> Option<Vec<Obj>> {
@@ -278,7 +274,13 @@ fn predict(data: &[u8], params: &Obj) -> Result<Vec<u8>, String> {
                     let corner = if i >= per_char { i32::from(previous[i - per_char]) } else { 0 };
                     let p = left + up - corner;
                     let (a, b, c) = ((p - left).abs(), (p - up).abs(), (p - corner).abs());
-                    let best = if a <= b && a <= c { left } else if b <= c { up } else { corner };
+                    let best = if a <= b && a <= c {
+                        left
+                    } else if b <= c {
+                        up
+                    } else {
+                        corner
+                    };
                     now[i] = now[i].wrapping_add(best as u8);
                 }
             }

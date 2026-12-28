@@ -5,9 +5,9 @@ use std::rc::Rc;
 
 use roxmltree::Node;
 
+use crate::XSI;
 use crate::datatypes::{self, Builtin, WhiteSpace};
 use crate::model::*;
-use crate::XSI;
 
 /// One validation error, at the line and column where the element or attribute starts.
 #[derive(Debug, Clone, PartialEq)]
@@ -192,7 +192,15 @@ impl<'s, 'd> Validator<'s, 'd> {
                 _ => true,
             };
             if !valid {
-                self.error(n, format!("cvc-attribute.3: The value '{}' of attribute '{}' on element '{}' is not valid with respect to its type.", a.value(), attr_display(&a, n), display(n)));
+                self.error(
+                    n,
+                    format!(
+                        "cvc-attribute.3: The value '{}' of attribute '{}' on element '{}' is not valid with respect to its type.",
+                        a.value(),
+                        attr_display(&a, n),
+                        display(n)
+                    ),
+                );
             }
         }
         // What an empty element stands for.
@@ -212,7 +220,10 @@ impl<'s, 'd> Validator<'s, 'd> {
                     self.error(n, format!("cvc-type.3.1.1: Element '{}' is a simple type, so it cannot have attributes, excepting those whose namespace name is identical to 'http://www.w3.org/2001/XMLSchema-instance' and whose [local name] is one of 'type', 'nil', 'schemaLocation' or 'noNamespaceSchemaLocation'. However, the attribute, '{}' was found.", display(n), attr_display(&a, n)));
                 }
                 if n.children().any(|c| c.is_element()) {
-                    self.error(n, format!("cvc-type.3.1.2: Element '{}' is a simple type, so it must have no element information item [children].", display(n)));
+                    self.error(
+                        n,
+                        format!("cvc-type.3.1.2: Element '{}' is a simple type, so it must have no element information item [children].", display(n)),
+                    );
                     self.lax_children(n);
                 }
                 if !nil {
@@ -232,7 +243,10 @@ impl<'s, 'd> Validator<'s, 'd> {
             && is_valid
             && !self.is_same_value(&content, fixed, &type_ref)
         {
-            self.error(n, format!("cvc-elt.5.2.2.2.2: The value '{content}' of element '{}' does not match the {{value constraint}} value '{fixed}'.", display(n)));
+            self.error(
+                n,
+                format!("cvc-elt.5.2.2.2.2: The value '{content}' of element '{}' does not match the {{value constraint}} value '{fixed}'.", display(n)),
+            );
         }
     }
 
@@ -333,7 +347,14 @@ impl<'s, 'd> Validator<'s, 'd> {
                             self.error(n, e);
                             let shown = self.normalized_for(a.value(), t);
                             let tn = self.type_name(t);
-                            self.error(n, format!("cvc-attribute.3: The value '{shown}' of attribute '{}' on element '{}' is not valid with respect to its type, '{tn}'.", attr_display(&a, n), display(n)));
+                            self.error(
+                                n,
+                                format!(
+                                    "cvc-attribute.3: The value '{shown}' of attribute '{}' on element '{}' is not valid with respect to its type, '{tn}'.",
+                                    attr_display(&a, n),
+                                    display(n)
+                                ),
+                            );
                             continue;
                         }
                     }
@@ -349,7 +370,10 @@ impl<'s, 'd> Validator<'s, 'd> {
                 None => {
                     let allowed = any_attr.as_ref().is_some_and(|(c, _)| c.allows(ns));
                     if !allowed {
-                        self.error(n, format!("cvc-complex-type.3.2.2: Attribute '{}' is not allowed to appear in element '{}'.", attr_display(&a, n), display(n)));
+                        self.error(
+                            n,
+                            format!("cvc-complex-type.3.2.2: Attribute '{}' is not allowed to appear in element '{}'.", attr_display(&a, n), display(n)),
+                        );
                     } else if let Some((_, process @ (Process::Strict | Process::Lax))) = &any_attr {
                         let set = self.set;
                         match set.attributes.get(&q) {
@@ -361,7 +385,14 @@ impl<'s, 'd> Validator<'s, 'd> {
                                 }
                             }
                             None if *process == Process::Strict => {
-                                self.error(n, format!("cvc-complex-type.3.2.2: Attribute '{}' is not allowed to appear in element '{}'.", attr_display(&a, n), display(n)));
+                                self.error(
+                                    n,
+                                    format!(
+                                        "cvc-complex-type.3.2.2: Attribute '{}' is not allowed to appear in element '{}'.",
+                                        attr_display(&a, n),
+                                        display(n)
+                                    ),
+                                );
                             }
                             None => {}
                         }
@@ -403,7 +434,13 @@ impl<'s, 'd> Validator<'s, 'd> {
                 if !mixed {
                     if let Some(t) = n.children().find(|c| c.is_text() && !c.text().unwrap_or("").trim_ascii().is_empty()) {
                         let _ = t;
-                        self.error(n, format!("cvc-complex-type.2.3: Element '{}' cannot have character [children], because the type's content type is element-only.", display(n)));
+                        self.error(
+                            n,
+                            format!(
+                                "cvc-complex-type.2.3: Element '{}' cannot have character [children], because the type's content type is element-only.",
+                                display(n)
+                            ),
+                        );
                     }
                 }
                 let kids: Vec<Node<'d, 'd>> = n.children().filter(|c| c.is_element()).collect();
@@ -439,9 +476,20 @@ impl<'s, 'd> Validator<'s, 'd> {
                     if expected.is_empty() {
                         // Xerces names the element as written here, prefix and all.
                         let raw = raw_name(self.doc, k);
-                        self.error(k, format!("cvc-complex-type.2.4.d: Invalid content was found starting with element '{raw}'. No child element is expected at this point."));
+                        self.error(
+                            k,
+                            format!(
+                                "cvc-complex-type.2.4.d: Invalid content was found starting with element '{raw}'. No child element is expected at this point."
+                            ),
+                        );
                     } else {
-                        self.error(k, format!("cvc-complex-type.2.4.a: Invalid content was found starting with element '{shown}'. One of '{{{}}}' is expected.", expected.join(", ")));
+                        self.error(
+                            k,
+                            format!(
+                                "cvc-complex-type.2.4.a: Invalid content was found starting with element '{shown}'. One of '{{{}}}' is expected.",
+                                expected.join(", ")
+                            ),
+                        );
                     }
                     // Xerces (XSDFACM.findMatchingDecl): after the error, each remaining child is
                     // checked against the declaration of that name in this content model, or else its
@@ -454,7 +502,14 @@ impl<'s, 'd> Validator<'s, 'd> {
                         }
                     }
                 } else {
-                    self.error(n, format!("cvc-complex-type.2.4.b: The content of element '{}' is not complete. One of '{{{}}}' is expected.", display(n), expected.join(", ")));
+                    self.error(
+                        n,
+                        format!(
+                            "cvc-complex-type.2.4.b: The content of element '{}' is not complete. One of '{{{}}}' is expected.",
+                            display(n),
+                            expected.join(", ")
+                        ),
+                    );
                 }
             }
         }
@@ -467,7 +522,10 @@ impl<'s, 'd> Validator<'s, 'd> {
             Matched::Wild(Process::Skip) => {}
             Matched::Wild(process) => {
                 if process == Process::Strict && self.global(k).is_none() && k.attribute((XSI, "type")).is_none() {
-                    self.error(k, format!("cvc-complex-type.2.4.c: The matching wildcard is strict, but no declaration can be found for element '{}'.", display(k)));
+                    self.error(
+                        k,
+                        format!("cvc-complex-type.2.4.c: The matching wildcard is strict, but no declaration can be found for element '{}'.", display(k)),
+                    );
                 }
                 self.lax(k);
             }
@@ -768,7 +826,10 @@ impl<'s, 'd> Validator<'s, 'd> {
                 en.iter().any(|e| e == v)
             };
             if !ok {
-                return Err(format!("cvc-enumeration-valid: Value '{v}' is not facet-valid with respect to enumeration '[{}]'. It must be a value from the enumeration.", en.join(", ")));
+                return Err(format!(
+                    "cvc-enumeration-valid: Value '{v}' is not facet-valid with respect to enumeration '[{}]'. It must be a value from the enumeration.",
+                    en.join(", ")
+                ));
             }
         }
         for (alts, re) in &f.patterns {
@@ -791,17 +852,19 @@ impl<'s, 'd> Validator<'s, 'd> {
         }
         if let Some(l) = f.min_length {
             if counts && len < l {
-                return Err(format!("cvc-minLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to minLength '{l}' for type '{tn}'."));
+                return Err(format!(
+                    "cvc-minLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to minLength '{l}' for type '{tn}'."
+                ));
             }
         }
         if let Some(l) = f.max_length {
             if counts && len > l {
-                return Err(format!("cvc-maxLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to maxLength '{l}' for type '{tn}'."));
+                return Err(format!(
+                    "cvc-maxLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to maxLength '{l}' for type '{tn}'."
+                ));
             }
         }
-        let cmp = |bound: &str| -> Option<std::cmp::Ordering> {
-            datatypes::compare_numbers(v, bound)
-        };
+        let cmp = |bound: &str| -> Option<std::cmp::Ordering> { datatypes::compare_numbers(v, bound) };
         use std::cmp::Ordering::*;
         if let Some(b) = &f.min_inclusive {
             if !matches!(cmp(b), Some(Greater | Equal)) {
@@ -827,12 +890,16 @@ impl<'s, 'd> Validator<'s, 'd> {
             let (total, frac) = datatypes::digits(v);
             if let Some(t) = f.total_digits {
                 if total > t {
-                    return Err(format!("cvc-totalDigits-valid: Value '{v}' has {total} total digits, but the number of total digits has been limited to {t}."));
+                    return Err(format!(
+                        "cvc-totalDigits-valid: Value '{v}' has {total} total digits, but the number of total digits has been limited to {t}."
+                    ));
                 }
             }
             if let Some(fd) = f.fraction_digits {
                 if frac > fd {
-                    return Err(format!("cvc-fractionDigits-valid: Value '{v}' has {frac} fraction digits, but the number of fraction digits has been limited to {fd}."));
+                    return Err(format!(
+                        "cvc-fractionDigits-valid: Value '{v}' has {frac} fraction digits, but the number of fraction digits has been limited to {fd}."
+                    ));
                 }
             }
         }

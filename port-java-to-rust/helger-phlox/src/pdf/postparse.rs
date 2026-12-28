@@ -16,8 +16,7 @@ const MAX_GROUP_DEPTH: usize = 16;
 
 static CLASS_SENTINEL: LazyLock<Regex> = LazyLock::new(|| Regex::new("\u{FDD0}PHLOX:CLASS=([^\u{FDD0}]+)\u{FDD0}").unwrap());
 static GROUP_SENTINEL: LazyLock<Regex> = LazyLock::new(|| Regex::new("^\u{FDD0}PHLOX:(GROUP|ROW)=([^\u{FDD0}]+)\u{FDD0}$").unwrap());
-static SPAN_SENTINEL: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new("\u{FDD0}PHLOX:(?:(COLOR|BG)=([0-9A-Fa-f]{6})|END(COLOR|BG))\u{FDD0}").unwrap());
+static SPAN_SENTINEL: LazyLock<Regex> = LazyLock::new(|| Regex::new("\u{FDD0}PHLOX:(?:(COLOR|BG)=([0-9A-Fa-f]{6})|END(COLOR|BG))\u{FDD0}").unwrap());
 static PAGE_SENTINEL: LazyLock<Regex> = LazyLock::new(|| Regex::new("\u{FDD0}PHLOX:PAGE(S?)\u{FDD0}").unwrap());
 static ANY_SENTINEL: LazyLock<Regex> = LazyLock::new(|| Regex::new("\u{FDD0}PHLOX:[^\u{FDD0}]*\u{FDD0}").unwrap());
 static HEIGHT_PX_TITLE: LazyLock<Regex> = LazyLock::new(|| Regex::new("^height-px:([1-9][0-9]{0,4})$").unwrap());
@@ -359,10 +358,8 @@ fn build_spans(t: &mut Tree, parent: usize) {
         if let NodeKind::SpanTag { kind, color } = t.kind(n).clone() {
             if let Some(col) = color {
                 let is_color = kind == "COLOR";
-                let span = t.create(NodeKind::Span {
-                    text_color: if is_color { Some(col.clone()) } else { None },
-                    bg_color: if is_color { None } else { Some(col) },
-                });
+                let span =
+                    t.create(NodeKind::Span { text_color: if is_color { Some(col.clone()) } else { None }, bg_color: if is_color { None } else { Some(col) } });
                 if let Some(&top) = open.last() {
                     t.append_child(top, span);
                 } else {
@@ -372,7 +369,11 @@ fn build_spans(t: &mut Tree, parent: usize) {
             } else if let Some(&top) = open.last() {
                 let closing = match t.kind(top) {
                     NodeKind::Span { text_color, bg_color } => {
-                        if kind == "COLOR" { text_color.is_some() } else { bg_color.is_some() }
+                        if kind == "COLOR" {
+                            text_color.is_some()
+                        } else {
+                            bg_color.is_some()
+                        }
                     }
                     _ => false,
                 };

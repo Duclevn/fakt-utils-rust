@@ -2,7 +2,7 @@
 //! (`FacturxPdfRepairSupport.sanitizePdfForReembedding`). They need an installed TrueType font
 //! for Helvetica and Times (Arial, Liberation or Nimbus), as the Java tests do.
 
-use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream};
+use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
 
 fn helvetica(doc: &mut Document, encoding: Option<Object>) -> ObjectId {
     let mut d = dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => "Helvetica" };
@@ -259,10 +259,7 @@ fn leaves_fonts_untouched_when_ext_g_state_font_cannot_be_resolved() {
 fn leaves_fonts_untouched_when_text_font_state_cannot_be_resolved() {
     let (mut doc, page) = document(|doc| {
         let f = helvetica(doc, Some(degree_and_eacute()));
-        (
-            dictionary! { "Font" => dictionary! { "Safe" => f } },
-            b"BT /Safe 12 Tf 20 700 Td (Safe) Tj ET BT /Missing 12 Tf 20 650 Td (Unknown) Tj ET".to_vec(),
-        )
+        (dictionary! { "Font" => dictionary! { "Safe" => f } }, b"BT /Safe 12 Tf 20 700 Td (Safe) Tj ET BT /Missing 12 Tf 20 650 Td (Unknown) Tj ET".to_vec())
     });
     fakt_core::pdf_repair::sanitize_pdf_for_reembedding(&mut doc).unwrap();
     assert_eq!(b"Type1", subtype(font(&doc, page, b"Safe")));

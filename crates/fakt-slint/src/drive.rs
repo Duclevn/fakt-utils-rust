@@ -165,22 +165,51 @@ fn state(app: &App) -> String {
         let state = app.state.borrow();
         let tabs: Vec<String> = ui.get_tabs().iter().map(|t| format!("{}{}", t.title, if t.changed_text { "*" } else { "" })).collect();
         let look = app.look();
-        format!("theme={:?} snow={} zoom={} text-zoom={} language={} rules={:?} rules-chosen={:?} versions={:?} version={} sets={:?} set={} maximized={} in-list={} own-title={} moving={} page-open={:?} lookup={} palette={} menu={:?} tabs={tabs:?} tab={} drawer={} task={} looking={} searching={} details={:?}", look.theme, look.snow, look.zoom, state.painter.zoom(), app.language().code(), ui.get_rules(), ui.get_rules_chosen(), ui.get_versions().iter().collect::<Vec<_>>(), ui.get_version(), ui.get_sets().iter().collect::<Vec<_>>(), ui.get_set(), ui.get_results_maximized(), (ui.get_finding_row() >= 0), ui.get_own_title(), app.glide.is_on(), ui.get_page(), ui.get_lookup_open(), ui.get_palette_open(), ui.get_menu(), ui.get_tab(), ui.get_drawer_open(), state.session.task().is_some(), state.lookups.is_looking_up(), state.lookups.is_searching(), ui.get_question_details())
+        format!(
+            "theme={:?} snow={} zoom={} text-zoom={} language={} rules={:?} rules-chosen={:?} versions={:?} version={} sets={:?} set={} maximized={} in-list={} own-title={} moving={} page-open={:?} lookup={} palette={} menu={:?} tabs={tabs:?} tab={} drawer={} task={} looking={} searching={} details={:?}",
+            look.theme,
+            look.snow,
+            look.zoom,
+            state.painter.zoom(),
+            app.language().code(),
+            ui.get_rules(),
+            ui.get_rules_chosen(),
+            ui.get_versions().iter().collect::<Vec<_>>(),
+            ui.get_version(),
+            ui.get_sets().iter().collect::<Vec<_>>(),
+            ui.get_set(),
+            ui.get_results_maximized(),
+            (ui.get_finding_row() >= 0),
+            ui.get_own_title(),
+            app.glide.is_on(),
+            ui.get_page(),
+            ui.get_lookup_open(),
+            ui.get_palette_open(),
+            ui.get_menu(),
+            ui.get_tab(),
+            ui.get_drawer_open(),
+            state.session.task().is_some(),
+            state.lookups.is_looking_up(),
+            state.lookups.is_searching(),
+            ui.get_question_details()
+        )
     };
-    let text = more + " " + &format!(
-        "showing={:?} profile={:?} waiting={:?} status={:?} page={} count={} page-zoom={:?} message={:?} tiles={tiles} pixels={pixels} done={done} question={question} title={:?} says={:?} {}",
-        ui.get_showing(),
-        ui.get_profile(),
-        ui.get_waiting(),
-        ui.get_status(),
-        pages.get_page(),
-        pages.get_count(),
-        pages.get_zoom(),
-        pages.get_message(),
-        ui.get_question_title(),
-        ui.get_question_message(),
-        text.unwrap_or_default()
-    );
+    let text = more
+        + " "
+        + &format!(
+            "showing={:?} profile={:?} waiting={:?} status={:?} page={} count={} page-zoom={:?} message={:?} tiles={tiles} pixels={pixels} done={done} question={question} title={:?} says={:?} {}",
+            ui.get_showing(),
+            ui.get_profile(),
+            ui.get_waiting(),
+            ui.get_status(),
+            pages.get_page(),
+            pages.get_count(),
+            pages.get_zoom(),
+            pages.get_message(),
+            ui.get_question_title(),
+            ui.get_question_message(),
+            text.unwrap_or_default()
+        );
     format!(
         "document={:?} changed={} position={:?} check={:?} errors={} warnings={} findings={} selected-finding={} card={} finding-view={} find={:?} notice={:?} dialog={:?} {}",
         ui.get_document(),
@@ -207,7 +236,10 @@ fn on_screen(ui: &AppWindow) -> Vec<ElementHandle> {
         let (at, size) = (e.absolute_position(), e.size());
         size.width > 0. && size.height > 0. && at.x + size.width > 0. && at.y + size.height > 0. && at.x < window.width && at.y < window.height
     };
-    let all = ElementQuery::from_root(ui).match_descendants().match_predicate(|e| e.accessible_role().is_some_and(|r| r != i_slint_backend_testing::AccessibleRole::None)).find_all();
+    let all = ElementQuery::from_root(ui)
+        .match_descendants()
+        .match_predicate(|e| e.accessible_role().is_some_and(|r| r != i_slint_backend_testing::AccessibleRole::None))
+        .find_all();
     // The query gives what is inside repeated parts more than once.
     let mut told_of = std::collections::HashSet::new();
     all.into_iter().filter(is_seen).filter(|e| told_of.insert(told(e))).collect()
@@ -219,7 +251,12 @@ fn told(e: &ElementHandle) -> String {
     if let Some(value) = e.accessible_value().filter(|v| !v.is_empty()) {
         line += &format!(" = {:?}", value.as_str());
     }
-    for (is_so, word) in [(e.accessible_enabled() == Some(false), "off"), (e.accessible_checked() == Some(true), "checked"), (e.accessible_item_selected() == Some(true), "selected"), (e.accessible_expanded() == Some(true), "open")] {
+    for (is_so, word) in [
+        (e.accessible_enabled() == Some(false), "off"),
+        (e.accessible_checked() == Some(true), "checked"),
+        (e.accessible_item_selected() == Some(true), "selected"),
+        (e.accessible_expanded() == Some(true), "open"),
+    ] {
         if is_so {
             line += &format!(" {word}");
         }
@@ -532,7 +569,11 @@ fn run(app: &Rc<App>, line: &str) {
         // Where the text is, and a menu's entries with their keys and why they cannot be used.
         "top" => return say(&format!("top {:.1}", ui.get_first() as f32 * ui.get_line_height() + ui.get_shift())),
         "menu" => {
-            let entries: Vec<String> = ui.get_menu_entries().iter().map(|e| format!("{}{}{}", e.text, if e.enabled { "" } else { " [off]" }, if e.marked { " [x]" } else { "" })).collect();
+            let entries: Vec<String> = ui
+                .get_menu_entries()
+                .iter()
+                .map(|e| format!("{}{}{}", e.text, if e.enabled { "" } else { " [off]" }, if e.marked { " [x]" } else { "" }))
+                .collect();
             return say(&format!("menu {:?} {entries:?}", ui.get_menu()));
         }
         #[cfg(windows)]
@@ -553,7 +594,14 @@ fn run(app: &Rc<App>, line: &str) {
         "clipboard-set" => crate::clipboard::system::write(ui.window(), &rest.replace("\\r", "\r").replace("\\n", "\n")),
         "text" => return say(&app.with_document(|d| format!("{:?}", d.view.buffer.text())).unwrap_or_default()),
         "sizes" => {
-            return say(&format!("scale {} window {:?} text {} x {} line {}", ui.window().scale_factor(), ui.window().size(), ui.get_text_width(), ui.get_text_height(), ui.get_line_height()));
+            return say(&format!(
+                "scale {} window {:?} text {} x {} line {}",
+                ui.window().scale_factor(),
+                ui.window().size(),
+                ui.get_text_width(),
+                ui.get_text_height(),
+                ui.get_line_height()
+            ));
         }
         "shot" => match ui.window().take_snapshot() {
             Ok(shot) => {

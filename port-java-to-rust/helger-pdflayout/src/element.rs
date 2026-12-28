@@ -59,18 +59,49 @@ pub struct Text {
 #[derive(Debug, Clone)]
 pub enum Kind {
     /// `PLBox`, or `PLTableCell` when `cell` (a cell keeps its basic data in empty split parts).
-    Box { child: Option<std::boxed::Box<Element>>, child_size: Option<Size>, cell: bool },
-    VBox { rows: Vec<Element>, header_rows: usize, full_width: bool, row_sizes: Vec<Size>, elem_sizes: Vec<Size> },
+    Box {
+        child: Option<std::boxed::Box<Element>>,
+        child_size: Option<Size>,
+        cell: bool,
+    },
+    VBox {
+        rows: Vec<Element>,
+        header_rows: usize,
+        full_width: bool,
+        row_sizes: Vec<Size>,
+        elem_sizes: Vec<Size>,
+    },
     /// `PLHBox`, or `PLTableRow` when `table_row`.
-    HBox { cols: Vec<(Element, WidthSpec)>, col_sizes: Vec<Size>, elem_sizes: Vec<Size>, table_row: bool },
-    Table { widths: Vec<WidthSpec>, rows: std::boxed::Box<Element> },
+    HBox {
+        cols: Vec<(Element, WidthSpec)>,
+        col_sizes: Vec<Size>,
+        elem_sizes: Vec<Size>,
+        table_row: bool,
+    },
+    Table {
+        widths: Vec<WidthSpec>,
+        rows: std::boxed::Box<Element>,
+    },
     RichText(RichText),
     Text(Text),
-    SpacerX { w: f32 },
-    SpacerY { h: f32 },
-    SpacerXY { w: f32, h: f32 },
-    PageBreak { force: bool },
-    Image { image: usize, w: f32, h: f32 },
+    SpacerX {
+        w: f32,
+    },
+    SpacerY {
+        h: f32,
+    },
+    SpacerXY {
+        w: f32,
+        h: f32,
+    },
+    PageBreak {
+        force: bool,
+    },
+    Image {
+        image: usize,
+        w: f32,
+        h: f32,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -556,11 +587,7 @@ impl Element {
                     Split::Split(a, b) => {
                         let mk = |part: Sized, splittable: bool| {
                             let hf = part.height_full();
-                            let mut e = with(Kind::Box {
-                                child: Some(std::boxed::Box::new(part.el)),
-                                child_size: Some(part.size),
-                                cell,
-                            });
+                            let mut e = with(Kind::Box { child: Some(std::boxed::Box::new(part.el)), child_size: Some(part.size), cell });
                             e.vert_splittable = splittable;
                             e.min = Size::new(smin.w, 0.0);
                             e.max = Size::new(smax.w, f32::MAX);
@@ -737,9 +764,7 @@ impl Element {
                     }
                 }
                 for i in 0..n {
-                    for (cols_x, net, full, cs, es) in
-                        [(&mut c1, net1, full1, &mut cs1, &mut es1), (&mut c2, net2, full2, &mut cs2, &mut es2)]
-                    {
+                    for (cols_x, net, full, cs, es) in [(&mut c1, net1, full1, &mut cs1, &mut es1), (&mut c2, net2, full2, &mut cs2, &mut es2)] {
                         let e = &mut cols_x[i].0;
                         if e.is_element() {
                             let w = col_sizes[i].w - e.outline_x();
@@ -904,8 +929,7 @@ impl Element {
 
     /// `PLTableRow.internalCreatePreparedCopyWithBorderTopFrom`.
     fn copy_with_border_top_from(&self, reference: &Element) -> Option<Element> {
-        let (Kind::HBox { cols, col_sizes, elem_sizes, table_row }, Kind::HBox { cols: ref_cols, .. }) = (&self.kind, &reference.kind)
-        else {
+        let (Kind::HBox { cols, col_sizes, elem_sizes, table_row }, Kind::HBox { cols: ref_cols, .. }) = (&self.kind, &reference.kind) else {
             return None;
         };
         let mut new_cols = cols.clone();

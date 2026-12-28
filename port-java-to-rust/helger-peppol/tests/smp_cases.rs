@@ -43,7 +43,12 @@ impl RevocationFetcher for Files {
 fn compare(kind: &str, least: usize, answer: impl Fn(&str) -> String) {
     let cases = cases(kind);
     assert!(cases.len() >= least, "{kind}: {}", cases.len());
-    let wrong: Vec<String> = cases.iter().map(|(name, java)| (name, java, answer(name))).filter(|(_, java, rust)| *java != rust).map(|(n, j, r)| format!("{n}: Java {j}, Rust {r}")).collect();
+    let wrong: Vec<String> = cases
+        .iter()
+        .map(|(name, java)| (name, java, answer(name)))
+        .filter(|(_, java, rust)| *java != rust)
+        .map(|(n, j, r)| format!("{n}: Java {j}, Rust {r}"))
+        .collect();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 

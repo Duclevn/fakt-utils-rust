@@ -71,10 +71,18 @@ impl App {
         let global = self.ui.global::<About>();
         let found: Vec<LibraryRow> = libraries()
             .filter(|l| l.iter().any(|part| part.to_lowercase().contains(&text)))
-            .map(|[name, version, licence]| LibraryRow { name: name.into(), version: version.into(), licence: licence.into(), label: [name, version, licence].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ").into() })
+            .map(|[name, version, licence]| LibraryRow {
+                name: name.into(),
+                version: version.into(),
+                licence: licence.into(),
+                label: [name, version, licence].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(", ").into(),
+            })
             .collect();
         let all = libraries().count();
-        global.set_count(if text.is_empty() { lang.count("count.libraries", all) } else { lang.format("libraries.filtered", &[&found.len().to_string(), &all.to_string()]) }.into());
+        global.set_count(
+            if text.is_empty() { lang.count("count.libraries", all) } else { lang.format("libraries.filtered", &[&found.len().to_string(), &all.to_string()]) }
+                .into(),
+        );
         fill(global.get_libraries(), found, |m| global.set_libraries(m));
     }
 
@@ -99,7 +107,21 @@ mod tests {
     fn the_libraries_are_those_in_the_program() {
         let mut crates = BTreeSet::new();
         for target in ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin"] {
-            let tree = ["tree", "-p", "fakt-slint", "--target", target, "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}\t{l}", "--offline", "--locked"];
+            let tree = [
+                "tree",
+                "-p",
+                "fakt-slint",
+                "--target",
+                target,
+                "--edges",
+                "normal,no-proc-macro",
+                "--prefix",
+                "none",
+                "--format",
+                "{p}\t{l}",
+                "--offline",
+                "--locked",
+            ];
             let told = Command::new(env!("CARGO")).args(tree).current_dir(env!("CARGO_MANIFEST_DIR")).output().unwrap();
             assert!(told.status.success(), "{}", String::from_utf8_lossy(&told.stderr));
             for line in String::from_utf8(told.stdout).unwrap().lines() {

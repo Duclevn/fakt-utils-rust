@@ -24,9 +24,7 @@ impl AfRelationship {
     /// Case-insensitive, as Helger's `EnumHelper.getFromIDCaseInsensitiveOrNull`.
     pub fn from_id(id: Option<&str>) -> Option<Self> {
         let id = id?;
-        [Self::Data, Self::Source, Self::Alternative, Self::Supplement, Self::Unspecified]
-            .into_iter()
-            .find(|r| java_compat::equals_ignore_case(r.id(), id))
+        [Self::Data, Self::Source, Self::Alternative, Self::Supplement, Self::Unspecified].into_iter().find(|r| java_compat::equals_ignore_case(r.id(), id))
     }
 }
 
@@ -74,8 +72,7 @@ pub enum Flavor {
 }
 
 impl Flavor {
-    pub const ALL: [Flavor; 5] =
-        [Flavor::Zugferd1, Flavor::Zugferd20Legacy, Flavor::FacturxPrimary, Flavor::Zugferd22Legacy, Flavor::FacturxBrHybrid04];
+    pub const ALL: [Flavor; 5] = [Flavor::Zugferd1, Flavor::Zugferd20Legacy, Flavor::FacturxPrimary, Flavor::Zugferd22Legacy, Flavor::FacturxBrHybrid04];
 
     pub fn namespace_uri(self) -> &'static str {
         match self {
@@ -113,8 +110,7 @@ pub enum Profile {
 }
 
 impl Profile {
-    const ALL: [Profile; 7] =
-        [Profile::Minimum, Profile::BasicWl, Profile::Basic, Profile::Comfort, Profile::En16931, Profile::Extended, Profile::Xrechnung];
+    const ALL: [Profile; 7] = [Profile::Minimum, Profile::BasicWl, Profile::Basic, Profile::Comfort, Profile::En16931, Profile::Extended, Profile::Xrechnung];
 
     pub fn id(self) -> &'static str {
         match self {

@@ -157,16 +157,10 @@ fn substitutes(name: &str) -> &'static [&'static str] {
         "helvetica-boldoblique" => &["Arial-BoldItalicMT", "Helvetica-BoldItalic", "LiberationSans-BoldItalic", "NimbusSanL-BoldItal"],
         "times-roman" => &["TimesNewRomanPSMT", "TimesNewRoman", "TimesNewRomanPS", "LiberationSerif", "NimbusRomNo9L-Regu"],
         "times-bold" => &["TimesNewRomanPS-BoldMT", "TimesNewRomanPS-Bold", "TimesNewRoman-Bold", "LiberationSerif-Bold", "NimbusRomNo9L-Medi"],
-        "times-italic" => {
-            &["TimesNewRomanPS-ItalicMT", "TimesNewRomanPS-Italic", "TimesNewRoman-Italic", "LiberationSerif-Italic", "NimbusRomNo9L-ReguItal"]
+        "times-italic" => &["TimesNewRomanPS-ItalicMT", "TimesNewRomanPS-Italic", "TimesNewRoman-Italic", "LiberationSerif-Italic", "NimbusRomNo9L-ReguItal"],
+        "times-bolditalic" => {
+            &["TimesNewRomanPS-BoldItalicMT", "TimesNewRomanPS-BoldItalic", "TimesNewRoman-BoldItalic", "LiberationSerif-BoldItalic", "NimbusRomNo9L-MediItal"]
         }
-        "times-bolditalic" => &[
-            "TimesNewRomanPS-BoldItalicMT",
-            "TimesNewRomanPS-BoldItalic",
-            "TimesNewRoman-BoldItalic",
-            "LiberationSerif-BoldItalic",
-            "NimbusRomNo9L-MediItal",
-        ],
         _ => &[],
     }
 }

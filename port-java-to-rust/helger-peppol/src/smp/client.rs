@@ -324,9 +324,7 @@ pub fn parse_signed_service_metadata(bytes: &[u8]) -> Option<SignedServiceMetada
             children(list, NS_SMP, "Process")
                 .map(|p| Process {
                     identifier: identifier(child(p, NS_IDS, "ProcessIdentifier")),
-                    endpoints: child(p, NS_SMP, "ServiceEndpointList")
-                        .map(|l| children(l, NS_SMP, "Endpoint").map(endpoint).collect())
-                        .unwrap_or_default(),
+                    endpoints: child(p, NS_SMP, "ServiceEndpointList").map(|l| children(l, NS_SMP, "Endpoint").map(endpoint).collect()).unwrap_or_default(),
                 })
                 .collect()
         }),
@@ -344,12 +342,7 @@ pub fn parse_signed_service_metadata(bytes: &[u8]) -> Option<SignedServiceMetada
             }));
         }
     }
-    Some(SignedServiceMetadata {
-        service_information,
-        redirect,
-        signing_certificates: signature.map(dsig::key_info_certificates).unwrap_or_default(),
-        signers,
-    })
+    Some(SignedServiceMetadata { service_information, redirect, signing_certificates: signature.map(dsig::key_info_certificates).unwrap_or_default(), signers })
 }
 
 fn endpoint(e: Node) -> Endpoint {
@@ -373,7 +366,8 @@ fn decode(bytes: &[u8]) -> Option<String> {
     }
     if bytes.starts_with(&[0xFE, 0xFF]) || bytes.starts_with(&[0xFF, 0xFE]) {
         let be = bytes[0] == 0xFE;
-        let units: Vec<u16> = bytes[2..].chunks_exact(2).map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) }).collect();
+        let units: Vec<u16> =
+            bytes[2..].chunks_exact(2).map(|c| if be { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) }).collect();
         return String::from_utf16(&units).ok();
     }
     let head = String::from_utf8_lossy(&bytes[..bytes.len().min(200)]).to_ascii_lowercase();
@@ -495,10 +489,9 @@ impl<'a> SmpClient<'a> {
         match response.status {
             200..=299 => Ok(response.body),
             404 => Err(SmpError::NotFound),
-            400 | 403 => Err(SmpError::Message(format!(
-                "com.helger.httpclient.response.ExtendedHttpResponseException: {} [{}]",
-                response.reason, response.status
-            ))),
+            400 | 403 => {
+                Err(SmpError::Message(format!("com.helger.httpclient.response.ExtendedHttpResponseException: {} [{}]", response.reason, response.status)))
+            }
             status => Err(SmpError::Message(format!("Error thrown with HTTP status code {status}"))),
         }
     }
@@ -534,7 +527,12 @@ impl<'a> SmpClient<'a> {
 
     /// `getServiceMetadataOrNull`: verifies the signature, follows one SMP redirect and checks the
     /// returned identifiers.
-    pub fn service_metadata_or_null(&self, participant: &Identifier, document_type: &Identifier, clock: Clock) -> Result<Option<SignedServiceMetadata>, SmpError> {
+    pub fn service_metadata_or_null(
+        &self,
+        participant: &Identifier,
+        document_type: &Identifier,
+        clock: Clock,
+    ) -> Result<Option<SignedServiceMetadata>, SmpError> {
         let url = format!("{}{}/services/{}", self.host, uri_percent_encoded(participant), uri_percent_encoded(document_type));
         let mut metadata = match self.signed(&url, clock) {
             Ok(m) => m,
@@ -580,10 +578,16 @@ fn contains_redirect_subject(metadata: &SignedServiceMetadata, certificate_uid: 
 
 /// `checkServiceMetadataIdentifiers` with the Peppol identifier factory: participant values of
 /// `iso6523-actorid-upis` compare case-insensitively, document types exactly.
-fn check_identifiers(participant: &Identifier, returned_participant: Option<&Identifier>, document_type: &Identifier, returned_document_type: Option<&Identifier>) -> Result<(), SmpError> {
+fn check_identifiers(
+    participant: &Identifier,
+    returned_participant: Option<&Identifier>,
+    document_type: &Identifier,
+    returned_document_type: Option<&Identifier>,
+) -> Result<(), SmpError> {
     if let Some(r) = returned_participant {
         let case_insensitive = participant.scheme == id::PARTICIPANT_SCHEME_ISO6523_ACTORID_UPIS;
-        let same = participant.scheme == r.scheme && if case_insensitive { participant.value.to_lowercase() == r.value.to_lowercase() } else { participant.value == r.value };
+        let same = participant.scheme == r.scheme
+            && if case_insensitive { participant.value.to_lowercase() == r.value.to_lowercase() } else { participant.value == r.value };
         if !same {
             return Err(SmpError::Message(format!(
                 "The SMP response contained the participant identifier '{}' instead of the requested '{}'. This may indicate a case sensitivity issue on the SMP side.",

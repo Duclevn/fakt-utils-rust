@@ -414,8 +414,7 @@ pub fn perms(object: &Obj) -> NodeRef {
 /// `GFPDOCProperties`: the default configuration, and the others.
 pub fn layers(object: &Obj) -> NodeRef {
     let groups = object.key("OCGs").array();
-    let groups: BTreeSet<String> =
-        groups.iter().flat_map(|a| a.iter()).filter(|g| g.is_dict()).map(|g| g.string_key("Name").unwrap_or_default()).collect();
+    let groups: BTreeSet<String> = groups.iter().flat_map(|a| a.iter()).filter(|g| g.is_dict()).map(|g| g.string_key("Name").unwrap_or_default()).collect();
     let first = Some(object.key("D")).filter(Obj::is_dict);
     let mut names: Vec<String> = first.iter().filter_map(|d| d.string_key("Name")).collect();
     let config = |o: &Obj, is_double: bool| -> NodeRef { Rc::new(Config { object: o.clone(), groups: groups.clone(), is_double }) };

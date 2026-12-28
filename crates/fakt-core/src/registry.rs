@@ -8,8 +8,8 @@
 use chrono::{Datelike, Local, NaiveDate};
 use helger_phive_rules::{self as rules, VesDef};
 
-use crate::report::{ValidationLayer, ValidationReport};
 use crate::Severity;
+use crate::report::{ValidationLayer, ValidationReport};
 
 pub const FRANCE_CTC_GROUP: &str = "fr.ctc";
 pub const PINT_AE_GROUP: &str = "org.peppol.pint.ae";
@@ -88,8 +88,7 @@ pub fn latest_ves_id(group: &str, artifact: &str) -> String {
 }
 
 /// The national rule sets: the invoices of the Netherlands, Romania, Croatia, Serbia and the United Arab Emirates.
-const NATIONAL: &[&str] =
-    &["org.simplerinvoicing", "ro.gov.mfinante.cius-ro", "hr.gov.porezna.eracun", "rs.gov.mfin.srbdt", PINT_AE_GROUP];
+const NATIONAL: &[&str] = &["org.simplerinvoicing", "ro.gov.mfinante.cius-ro", "hr.gov.porezna.eracun", "rs.gov.mfin.srbdt", PINT_AE_GROUP];
 
 /// Every version of a rule set to choose from, newest first. A national rule set offers its coming, current and
 /// previous version only.
@@ -223,10 +222,7 @@ impl RuleSetVersions {
         let mut m = format!("Validated with {} ({})", self.used_name(), self.used_vesid());
         if default_used {
             if !latest_used {
-                m += &format!(
-                    ", the version in force for this document; {} is registered but is not the default",
-                    self.name_of(self.latest_version())
-                );
+                m += &format!(", the version in force for this document; {} is registered but is not the default", self.name_of(self.latest_version()));
             }
         } else {
             m += &format!(", chosen instead of the default, {}", self.name_of(&self.default_version));

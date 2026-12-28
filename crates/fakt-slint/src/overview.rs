@@ -74,7 +74,8 @@ impl Shown {
     pub fn show(&mut self, ui: &AppWindow, lang: Language, d: &Document, active: Option<Party>) -> bool {
         let global = ui.global::<Overview>();
         global.set_outdated(d.facts().is_broken);
-        let is_same = |(facts, has_pdf, party): &(Arc<Facts>, bool, Option<Party>)| Arc::ptr_eq(facts, d.facts()) && *has_pdf == d.pdf().is_some() && *party == active;
+        let is_same =
+            |(facts, has_pdf, party): &(Arc<Facts>, bool, Option<Party>)| Arc::ptr_eq(facts, d.facts()) && *has_pdf == d.pdf().is_some() && *party == active;
         if self.of.as_ref().is_some_and(is_same) {
             return false;
         }

@@ -106,7 +106,13 @@ pub fn oid_string(value: &[u8]) -> String {
         acc = (acc << 7) | (b & 0x7F) as u128;
         if b & 0x80 == 0 {
             if first {
-                let (a, rest) = if acc < 40 { (0, acc) } else if acc < 80 { (1, acc - 40) } else { (2, acc - 80) };
+                let (a, rest) = if acc < 40 {
+                    (0, acc)
+                } else if acc < 80 {
+                    (1, acc - 40)
+                } else {
+                    (2, acc - 80)
+                };
                 parts.push(a.to_string());
                 parts.push(rest.to_string());
                 first = false;

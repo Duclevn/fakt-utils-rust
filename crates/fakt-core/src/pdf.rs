@@ -11,8 +11,8 @@ use lopdf::{Dictionary, Document, Object};
 use crate::identity::{self, HybridIdentity, HybridStandard};
 use crate::registry;
 use crate::report::{IssueDetails, ValidationLayer, ValidationReport};
-use crate::validate::{self, normalize_location, ValidationProfile};
-use crate::xml::{self, XmlDocument, MAX_SOURCE_FILE_BYTES, MAX_XML_BYTES};
+use crate::validate::{self, ValidationProfile, normalize_location};
+use crate::xml::{self, MAX_SOURCE_FILE_BYTES, MAX_XML_BYTES, XmlDocument};
 use crate::{FaktError, Result, Severity};
 
 /// The most pages a PDF the app opens may have.
@@ -456,11 +456,7 @@ fn kaltblut_validate_bytes(bytes: &[u8], pdf: &Path, german_relaxation: bool) ->
                 helger_kaltblut::Severity::Warning => Severity::Warning,
                 helger_kaltblut::Severity::Information => Severity::Info,
             };
-            let details = IssueDetails {
-                source_location: pdf.display().to_string(),
-                test: String::new(),
-                role: layer.kind.display_name().to_string(),
-            };
+            let details = IssueDetails { source_location: pdf.display().to_string(), test: String::new(), role: layer.kind.display_name().to_string() };
             let location = f.location.as_deref().map(normalize_location).unwrap_or_default();
             report.add_full(severity, ValidationLayer::Kaltblut, &f.rule_id, &f.message, &location, artefact, details);
         }

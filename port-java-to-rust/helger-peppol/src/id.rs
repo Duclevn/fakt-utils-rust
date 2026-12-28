@@ -1,7 +1,7 @@
 //! `PeppolIdentifierFactory`, `PeppolIdentifierHelper` and the code list managers of peppol-id.
 
-use crate::codelists::{DOCUMENT_TYPES, PARTICIPANT_SCHEMES, PROCESSES};
 use crate::State;
+use crate::codelists::{DOCUMENT_TYPES, PARTICIPANT_SCHEMES, PROCESSES};
 
 pub const MAX_IDENTIFIER_SCHEME_LENGTH: usize = 25;
 pub const DOCUMENT_TYPE_SCHEME_BUSDOX_DOCID_QNS: &str = "busdox-docid-qns";
@@ -104,8 +104,7 @@ pub fn create_document_type(scheme: &str, value: &str) -> Option<Identifier> {
     if scheme.is_empty() || value.is_empty() {
         return None;
     }
-    (is_valid_identifier_scheme(scheme) && is_document_type_value_valid(scheme, value))
-        .then(|| Identifier { scheme: scheme.into(), value: value.into() })
+    (is_valid_identifier_scheme(scheme) && is_document_type_value_valid(scheme, value)).then(|| Identifier { scheme: scheme.into(), value: value.into() })
 }
 
 /// `isParticipantIdentifierSchemeValid`.

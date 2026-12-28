@@ -119,11 +119,14 @@ fn runs_the_schema_and_the_two_rule_files_and_nothing_of_en16931() {
         let kind = if set.artifact.starts_with("credit") { "CreditNote" } else { "Invoice" };
         let rules = format!("external/schematron/pint-ae/{}/{folder}", set.version);
         let resources: Vec<_> = set.executors.iter().map(|e| e.resource().trim_start_matches('/')).collect();
-        assert_eq!(resources, [
-            format!("external/schemas/ubl21/maindoc/UBL-{kind}-2.1.xsd"),
-            format!("{rules}/PINT-UBL-validation-preprocessed.xslt"),
-            format!("{rules}/PINT-jurisdiction-aligned-rules.xslt"),
-        ]);
+        assert_eq!(
+            resources,
+            [
+                format!("external/schemas/ubl21/maindoc/UBL-{kind}-2.1.xsd"),
+                format!("{rules}/PINT-UBL-validation-preprocessed.xslt"),
+                format!("{rules}/PINT-jurisdiction-aligned-rules.xslt"),
+            ]
+        );
     }
 }
 
@@ -167,10 +170,7 @@ fn refuses_conversions_to_formats_that_pint_does_not_have() {
         let xml = with(&invoice(), BILLING, specification);
         let cii = fakt_core::convert::convert_ubl_to_cii_content(Path::new("invoice.xml"), xml.as_bytes()).unwrap_err();
         assert_eq!(cii.code(), Some(MessageCode::PINT_TO_CII));
-        assert_eq!(
-            cii.to_string(),
-            format!("Peppol PINT invoices exist in UBL only, so this one was not converted to CII. It names {specification} (BT-24).")
-        );
+        assert_eq!(cii.to_string(), format!("Peppol PINT invoices exist in UBL only, so this one was not converted to CII. It names {specification} (BT-24)."));
         assert_eq!(convert_to_facturx(xml.as_bytes()).unwrap_err().code(), Some(MessageCode::FACTURX_PROFILE));
         assert_eq!(convert_to_zugferd_xrechnung(xml.as_bytes()).unwrap_err().code(), Some(MessageCode::XRECHNUNG_PROFILE));
     }
@@ -180,7 +180,15 @@ fn refuses_conversions_to_formats_that_pint_does_not_have() {
 fn an_anonymized_copy_stays_valid_and_can_be_anonymized_again() {
     let copy = copy_of(&invoice());
     for secret in [
-        "Sample Dune", "Sample Palm", "Sample Oasis", "19999999", "EX-00000", "UAE-2027-0001", "Example Street", "SHJ", "DXB",
+        "Sample Dune",
+        "Sample Palm",
+        "Sample Oasis",
+        "19999999",
+        "EX-00000",
+        "UAE-2027-0001",
+        "Example Street",
+        "SHJ",
+        "DXB",
         // Java keeps the name of the authority.
         "Example Licensing Office",
     ] {
@@ -198,14 +206,20 @@ fn an_anonymized_copy_stays_valid_and_can_be_anonymized_again() {
 
 #[test]
 fn an_anonymized_copy_keeps_the_forms_the_rules_ask_for() {
-    let party = |id: &str| format!("<cac:PartyIdentification><cbc:ID>{id}</cbc:ID></cac:PartyIdentification>\n      <cac:PartyName><cbc:Name>Sample Dune Trading<");
+    let party =
+        |id: &str| format!("<cac:PartyIdentification><cbc:ID>{id}</cbc:ID></cac:PartyIdentification>\n      <cac:PartyName><cbc:Name>Sample Dune Trading<");
     let xml = with(&invoice(), "<cac:PartyName><cbc:Name>Sample Dune Trading<", &party("199999999300003"));
     let xml = with(&xml, ">199999999200003<", ">1999999992<");
     let xml = with(&xml, r#""0235">1999999992<"#, r#""0235">9900000098<"#);
     let copy = copy_of(&xml);
     for kept in [
-        "<cbc:CompanyID>100000000000003<", "<cbc:CompanyID>1000000000<", "<cbc:ID>100000000000103<",
-        r#"schemeID="0235">1000000000<"#, r#"schemeID="0235">9900000098<"#, ">Anonymized Payee<", ">ANONYMIZED-PAYEE-COMPANY-ID<",
+        "<cbc:CompanyID>100000000000003<",
+        "<cbc:CompanyID>1000000000<",
+        "<cbc:ID>100000000000103<",
+        r#"schemeID="0235">1000000000<"#,
+        r#"schemeID="0235">9900000098<"#,
+        ">Anonymized Payee<",
+        ">ANONYMIZED-PAYEE-COMPANY-ID<",
     ] {
         assert!(copy.contains(kept), "{kept} {copy}");
     }

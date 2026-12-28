@@ -97,7 +97,6 @@ impl Dict {
         }
     }
 
-
     /// The entries in the order the Java `HashMap` gives them.
     pub fn ordered(&self) -> Vec<(Rc<str>, Obj)> {
         let hashes: Vec<i32> = self.entries.iter().map(|(k, _)| string_hash(k)).collect();
@@ -346,13 +345,9 @@ fn alike(a: &Obj, b: &Obj, met: &mut Vec<(usize, usize)>) -> bool {
         (Obj::Real(a), Obj::Real(b)) => a.to_bits() == b.to_bits(),
         (Obj::Name(a), Obj::Name(b)) => a == b,
         (Obj::Str(a), Obj::Str(b)) => a.bytes == b.bytes && a.hex == b.hex && a.only_hex == b.only_hex && a.hex_count == b.hex_count,
-        (Obj::Array(a), Obj::Array(b)) => {
-            a.items.len() == b.items.len() && a.items.iter().zip(&b.items).all(|(x, y)| alike(&x.direct(), &y.direct(), met))
-        }
+        (Obj::Array(a), Obj::Array(b)) => a.items.len() == b.items.len() && a.items.iter().zip(&b.items).all(|(x, y)| alike(&x.direct(), &y.direct(), met)),
         (Obj::Dict(a), Obj::Dict(b)) => a.entries.len() == b.entries.len() && values(a, b, met, false),
-        (Obj::Stream(a), Obj::Stream(b)) => {
-            values(&a.dict, &b.dict, met, true) && values(&b.dict, &a.dict, met, true) && a.raw() == b.raw()
-        }
+        (Obj::Stream(a), Obj::Stream(b)) => values(&a.dict, &b.dict, met, true) && values(&b.dict, &a.dict, met, true) && a.raw() == b.raw(),
         _ => false,
     }
 }

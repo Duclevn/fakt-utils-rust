@@ -2,7 +2,7 @@
 
 use crate::cos::{Key, Obj};
 use crate::ctx::Ctx;
-use crate::interactive::{appearance_streams, annotation_objects};
+use crate::interactive::{annotation_objects, appearance_streams};
 use crate::resources::Resources;
 use crate::structure::children;
 use std::collections::HashSet;

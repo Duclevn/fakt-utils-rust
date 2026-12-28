@@ -7,8 +7,8 @@
 //! collapse spaces, numbers and dates are parsed after trimming).
 
 use crate::date::Date;
-use fakt_xpath::Decimal;
 use crate::dom::{Element, Node};
+use fakt_xpath::Decimal;
 
 /// An element of the source, or nothing.
 #[derive(Clone, Copy)]

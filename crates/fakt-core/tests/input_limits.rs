@@ -5,7 +5,7 @@ use fakt_core::dom::pretty_print_xml;
 use fakt_core::pdf_save::SaveOptions;
 use fakt_core::xml::{MAX_SOURCE_FILE_BYTES, MAX_XML_BYTES};
 use fakt_core::{FaktError, IssueDetails, Severity, ValidationLayer, ValidationProfile, ValidationReport};
-use lopdf::{dictionary, Document, Object, Stream, StringFormat};
+use lopdf::{Document, Object, Stream, StringFormat, dictionary};
 
 const CII: &str = "<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100\"/>";
 
@@ -42,7 +42,8 @@ fn pdf_with_attachments(files: &[(&str, &str, Vec<u8>, bool)]) -> Vec<u8> {
         names.push(s(name));
         names.push(spec.into());
     }
-    let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id, "Names" => dictionary! { "EmbeddedFiles" => dictionary! { "Names" => names } } });
+    let catalog = doc
+        .add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id, "Names" => dictionary! { "EmbeddedFiles" => dictionary! { "Names" => names } } });
     doc.trailer.set("Root", catalog);
     let mut out = Vec::new();
     doc.save_to(&mut out).unwrap();
@@ -171,7 +172,11 @@ fn a_small_attachment_still_reads_back() {
     let pdf = dir.join("small.pdf");
     std::fs::write(&pdf, pdf_with_attachments(&[("notes.xml", "text/xml", xml.to_vec(), true)])).unwrap();
     let doc = Document::load(&pdf).unwrap();
-    let stream = doc.objects.values().find_map(|o| o.as_stream().ok().filter(|s| s.dict.get(b"Type").ok().and_then(|t| t.as_name().ok()) == Some(b"EmbeddedFile".as_slice()))).unwrap();
+    let stream = doc
+        .objects
+        .values()
+        .find_map(|o| o.as_stream().ok().filter(|s| s.dict.get(b"Type").ok().and_then(|t| t.as_name().ok()) == Some(b"EmbeddedFile".as_slice())))
+        .unwrap();
     assert_eq!(xml.to_vec(), fakt_core::pdf::bounded(stream, 1024, "test").unwrap());
     let error = fakt_core::pdf::bounded(stream, 8, "test").unwrap_err();
     assert_eq!(error.code(), Some(fakt_core::MessageCode::PDF_LIMIT));

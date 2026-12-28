@@ -8,7 +8,9 @@ use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use windows::Win32::Foundation::{HWND, POINTL};
 use windows::Win32::System::Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, TYMED_HGLOBAL};
-use windows::Win32::System::Ole::{CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop};
+use windows::Win32::System::Ole::{
+    CF_HDROP, DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop,
+};
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 use windows::core::{Ref, Result, implement};
@@ -118,7 +120,11 @@ pub fn drag(window: *mut core::ffi::c_void, files: &[&str], is_dropped: bool) ->
         let (mut enter, mut over, mut end) = (all, all, all);
         target.DragEnter(&data, keys, at, &mut enter)?;
         target.DragOver(keys, at, &mut over)?;
-        if is_dropped { target.Drop(&data, keys, at, &mut end)? } else { target.DragLeave()? }
+        if is_dropped {
+            target.Drop(&data, keys, at, &mut end)?
+        } else {
+            target.DragLeave()?
+        }
         Ok(format!("enter {} over {} end {}", enter.0, over.0, if is_dropped { end.0 } else { 0 }))
     }
 }

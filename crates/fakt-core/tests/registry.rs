@@ -2,7 +2,7 @@
 //! Java core. The Java tests of the generated rule-set catalog have no Rust counterpart: the Rust
 //! build compiles the registry in, with no catalog file.
 
-use fakt_core::registry::{latest_ves, versions_of, REFERENCE_DATE_ENV};
+use fakt_core::registry::{REFERENCE_DATE_ENV, latest_ves, versions_of};
 
 static DAY: std::sync::Mutex<()> = std::sync::Mutex::new(());
 

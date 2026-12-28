@@ -81,8 +81,14 @@ fn extended_cii_uses_one_composite_vesid_split_across_two_layers() {
 #[test]
 fn ubl_invoice_credit_note_and_cdar_select_their_own_france_rule_sets() {
     assert_route(&validate(&ubl("Invoice", "urn:cen.eu:en16931:2017"), "invoice.ubl.xml"), ValidationLayer::FrCtc, "FR-CTC-VESID", "fr.ctc:ubl-invoice:");
-    assert_route(&validate(&ubl("CreditNote", "urn:cen.eu:en16931:2017"), "credit-note.ubl.xml"), ValidationLayer::FrCtc, "FR-CTC-VESID", "fr.ctc:ubl-creditnote:");
-    let cdar = "<rsm:CrossDomainAcknowledgementAndResponse\n    xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossDomainAcknowledgementAndResponse:100\"/>\n";
+    assert_route(
+        &validate(&ubl("CreditNote", "urn:cen.eu:en16931:2017"), "credit-note.ubl.xml"),
+        ValidationLayer::FrCtc,
+        "FR-CTC-VESID",
+        "fr.ctc:ubl-creditnote:",
+    );
+    let cdar =
+        "<rsm:CrossDomainAcknowledgementAndResponse\n    xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossDomainAcknowledgementAndResponse:100\"/>\n";
     let report = validate(cdar, "response.cdar.xml");
     assert_route(&report, ValidationLayer::Phive, "COMPLIANCE-VESID", "fr.ctc:cdar:");
     assert_route(&report, ValidationLayer::FrCtc, "FR-CTC-VESID", "fr.ctc:cdar:");
@@ -130,8 +136,18 @@ fn selects_the_latest_france_rules_independently_of_validity_dates() {
 fn test_xml(format: Format) -> Vec<u8> {
     let country = if format == Format::PeppolBis { Country::Belgium } else { Country::France };
     let date = Date::new(2026, 12, 8);
-    let invoice = TestInvoice::new(country, format, processes(country, format, false)[0], false, "TEST-1", date, "TEST-0", date, country.sample_lines(),
-        vec![Adjustment::new(false, 0, "50.00".parse().unwrap(), None).unwrap()])
+    let invoice = TestInvoice::new(
+        country,
+        format,
+        processes(country, format, false)[0],
+        false,
+        "TEST-1",
+        date,
+        "TEST-0",
+        date,
+        country.sample_lines(),
+        vec![Adjustment::new(false, 0, "50.00".parse().unwrap(), None).unwrap()],
+    )
     .unwrap();
     let ubl = invoice.to_ubl();
     if format.container() == Container::Ubl {
@@ -198,10 +214,8 @@ fn the_france_ctc_layer_runs_the_chosen_release_and_the_first_layer_keeps_its_de
 #[test]
 fn an_older_release_keeps_todays_factur_x_extended_rules() {
     let cii = String::from_utf8(test_xml(Format::FacturxExtended)).unwrap();
-    let with_note = cii.replace(
-        "</rsm:ExchangedDocument>",
-        "<ram:IncludedNote><ram:SubjectCode>AAI</ram:SubjectCode></ram:IncludedNote></rsm:ExchangedDocument>",
-    );
+    let with_note =
+        cii.replace("</rsm:ExchangedDocument>", "<ram:IncludedNote><ram:SubjectCode>AAI</ram:SubjectCode></ram:IncludedNote></rsm:ExchangedDocument>");
     assert_ne!(cii, with_note);
     let dir = temp("older-extended");
     let pdf = dir.join("extended-note.pdf");

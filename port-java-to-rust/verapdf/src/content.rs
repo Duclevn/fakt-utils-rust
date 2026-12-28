@@ -246,8 +246,18 @@ impl Node for Op {
             ("lineCap" | "lineJoin", _) => self.from_end(1).filter(|a| a.kind() == Kind::Int).map(|a| cos(a, cx)).into_iter().collect(),
             ("horizontalOffset" | "horizontalDisplacement", _) => self.number(2, cx),
             (
-                "miterLimit" | "flatness" | "lineWidth" | "charSpace" | "wordSpace" | "scale" | "leading" | "rise" | "size" | "dashPhase"
-                | "verticalOffset" | "verticalDisplacement",
+                "miterLimit"
+                | "flatness"
+                | "lineWidth"
+                | "charSpace"
+                | "wordSpace"
+                | "scale"
+                | "leading"
+                | "rise"
+                | "size"
+                | "dashPhase"
+                | "verticalOffset"
+                | "verticalDisplacement",
                 _,
             ) => self.number(1, cx),
             ("controlPoints" | "point" | "rectBox" | "matrix", _) => self.numbers(cx),
@@ -409,15 +419,7 @@ impl<'a> Reader<'a> {
         let handler = &content.handler;
         let mut state = content.state.clone().unwrap_or_else(|| State::new(handler, cx));
         state.initial = Some(Rc::new(RefCell::new(state.clone())));
-        let clear = Clear {
-            mask: Obj::Empty,
-            stroke: 1.0,
-            fill: 1.0,
-            blend: Obj::Empty,
-            object: None,
-            fill_space: None,
-            stroke_space: None,
-        };
+        let clear = Clear { mask: Obj::Empty, stroke: 1.0, fill: 1.0, blend: Obj::Empty, object: None, fill_space: None, stroke_space: None };
         let (states, clears, marked, out) = Default::default();
         Reader { content, cx, handler, state, clear, states, clears, marked, out, transparent: false }
     }
@@ -499,11 +501,8 @@ impl<'a> Reader<'a> {
     fn see(&mut self, fill: bool, stroke: bool) {
         let c = &self.clear;
         let pattern = |n: &Option<NodeRef>| n.as_ref().is_some_and(|n| n.is_transparent(self.cx));
-        let clear = c.base()
-            || (fill && c.fill < 1.0)
-            || (stroke && c.stroke < 1.0)
-            || (fill && pattern(&c.fill_space))
-            || (stroke && pattern(&c.stroke_space));
+        let clear =
+            c.base() || (fill && c.fill < 1.0) || (stroke && c.stroke < 1.0) || (fill && pattern(&c.fill_space)) || (stroke && pattern(&c.stroke_space));
         self.transparent |= clear;
     }
 

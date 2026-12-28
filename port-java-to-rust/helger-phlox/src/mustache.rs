@@ -261,11 +261,7 @@ fn add_tag(stack: &mut Vec<Acc>, raw: &str) -> Result<(), ParseError> {
     }
     let tag1 = tag[tag.chars().next().unwrap().len_utf8()..].trim_matches(|c: char| c <= ' ').to_string();
     let no_newlines = |t: &str| {
-        if t.contains('\n') || t.contains('\r') {
-            Err(ParseError(format!("Invalid tag name: contains newline '{t}'")))
-        } else {
-            Ok(())
-        }
+        if t.contains('\n') || t.contains('\r') { Err(ParseError(format!("Invalid tag name: contains newline '{t}'"))) } else { Ok(()) }
     };
     match tag.chars().next().unwrap() {
         '#' | '^' => {
@@ -314,8 +310,7 @@ fn trim(segs: &mut [Seg], top: bool) {
     let ll = segs.len();
     for ii in 0..ll {
         let prev_blank = (ii == 0 && top) || (ii > 0 && matches!(&segs[ii - 1], Seg::Text(t) if t.trails_blank()));
-        let next_blank =
-            (ii + 1 == ll && top) || (ii + 1 < ll && matches!(&segs[ii + 1], Seg::Text(t) if t.leads_blank()));
+        let next_blank = (ii + 1 == ll && top) || (ii + 1 < ll && matches!(&segs[ii + 1], Seg::Text(t) if t.leads_blank()));
         match &segs[ii] {
             Seg::Section(sect) => {
                 let first_lead = first_leads_blank(sect);

@@ -47,18 +47,12 @@ pub struct Source<'a> {
 
 impl<'a> Source<'a> {
     pub fn new(xml: &'a str) -> Self {
-        Self {
-            xml,
-            tree: OnceLock::new(),
-        }
+        Self { xml, tree: OnceLock::new() }
     }
 
     /// Only a named term implies absence. An XPath alone describes an existing target.
     pub fn find(&self, issue: &ValidationIssue) -> Option<Missing> {
-        self.place(
-            elements::named(&issue.code, &issue.message)?,
-            &issue.location,
-        )
+        self.place(elements::named(&issue.code, &issue.message)?, &issue.location)
     }
 
     pub fn place(&self, term: &'static Term, location: &str) -> Option<Missing> {
@@ -70,11 +64,7 @@ impl<'a> Source<'a> {
             "CrossIndustryInvoice" => Syntax::Cii,
             _ => return None,
         };
-        let steps: Vec<_> = term
-            .path(syntax)?
-            .trim_start_matches('/')
-            .split('/')
-            .collect();
+        let steps: Vec<_> = term.path(syntax)?.trim_start_matches('/').split('/').collect();
         if local(steps[0]) != root.name {
             return None;
         }
@@ -82,11 +72,7 @@ impl<'a> Source<'a> {
         // when its depth and local name agree with an ancestor on this path.
         let (mut current, depth) = tree
             .locate(location)
-            .filter(|(id, depth)| {
-                *depth > 0
-                    && *depth + 1 < steps.len()
-                    && local(steps[*depth]) == tree.nodes[*id].name
-            })
+            .filter(|(id, depth)| *depth > 0 && *depth + 1 < steps.len() && local(steps[*depth]) == tree.nodes[*id].name)
             .unwrap_or((0, 0));
         for &step in &steps[depth + 1..] {
             match tree.child(current, local(step), 1) {
@@ -100,17 +86,11 @@ impl<'a> Source<'a> {
     /// The Element column, including missing terms even on findings without an XPath.
     pub fn column(&self, issue: &ValidationIssue) -> String {
         let named = elements::named(&issue.code, &issue.message);
-        named
-            .and_then(|term| self.place(term, &issue.location))
-            .map_or_else(|| elements::column_for(issue, named), |m| m.term.label())
+        named.and_then(|term| self.place(term, &issue.location)).map_or_else(|| elements::column_for(issue, named), |m| m.term.label())
     }
 
     /// One ghost per (line, tag), preserving first occurrence of each rule and set.
-    pub fn lines<'i>(
-        &self,
-        lang: Language,
-        issues: impl IntoIterator<Item = &'i ValidationIssue>,
-    ) -> Vec<Ghost> {
+    pub fn lines<'i>(&self, lang: Language, issues: impl IntoIterator<Item = &'i ValidationIssue>) -> Vec<Ghost> {
         struct Place<'i> {
             missing: Missing,
             rules: Vec<&'i str>,
@@ -125,12 +105,7 @@ impl<'a> Source<'a> {
             };
             let key = (missing.line_before, missing.tag.clone());
             let i = *index.entry(key).or_insert_with(|| {
-                places.push(Place {
-                    missing,
-                    rules: Vec::new(),
-                    sets: Vec::new(),
-                    warning: true,
-                });
+                places.push(Place { missing, rules: Vec::new(), sets: Vec::new(), warning: true });
                 places.len() - 1
             });
             let place = &mut places[i];
@@ -146,15 +121,7 @@ impl<'a> Source<'a> {
         places
             .into_iter()
             .map(|p| Ghost {
-                reason: core_messages::format(
-                    lang,
-                    "xml.missing",
-                    &[
-                        &p.missing.term.label(),
-                        &p.rules.join(", "),
-                        &p.sets.join(", "),
-                    ],
-                ),
+                reason: core_messages::format(lang, "xml.missing", &[&p.missing.term.label(), &p.rules.join(", "), &p.sets.join(", ")]),
                 missing: p.missing,
                 warning: p.warning,
             })
@@ -201,9 +168,7 @@ impl<'a> Tree<'a> {
                 None
             };
             if let Some((prefix, terminator)) = skip {
-                cursor = tail[prefix..].find(terminator).map_or(xml.len(), |offset| {
-                    start + 1 + prefix + offset + terminator.len()
-                });
+                cursor = tail[prefix..].find(terminator).map_or(xml.len(), |offset| start + 1 + prefix + offset + terminator.len());
                 if tail.starts_with('/') {
                     if let Some(id) = open.pop() {
                         nodes[id].end = cursor;
@@ -211,8 +176,7 @@ impl<'a> Tree<'a> {
                 }
                 continue;
             }
-            let Some(length) = tail.find(|ch: char| ch.is_whitespace() || ch == '/' || ch == '>')
-            else {
+            let Some(length) = tail.find(|ch: char| ch.is_whitespace() || ch == '/' || ch == '>') else {
                 break;
             };
             let name = local(&tail[..length]);
@@ -225,40 +189,24 @@ impl<'a> Tree<'a> {
             } else if id != 0 {
                 break;
             }
-            nodes.push(Node {
-                name,
-                start,
-                tag_end: end,
-                end,
-                children: Vec::new(),
-            });
+            nodes.push(Node { name, start, tag_end: end, end, children: Vec::new() });
             if xml.as_bytes()[end - 2] != b'/' {
                 open.push(id);
             }
             cursor = end;
         }
-        let starts = std::iter::once(0)
-            .chain(xml.match_indices('\n').map(|(i, _)| i + 1))
-            .collect();
+        let starts = std::iter::once(0).chain(xml.match_indices('\n').map(|(i, _)| i + 1)).collect();
         let mut large_families = HashMap::new();
         for (id, node) in nodes.iter().enumerate() {
             if node.children.len() > 64 {
                 let mut by_name = HashMap::new();
                 for &child in &node.children {
-                    by_name
-                        .entry(nodes[child].name)
-                        .or_insert_with(Vec::new)
-                        .push(child);
+                    by_name.entry(nodes[child].name).or_insert_with(Vec::new).push(child);
                 }
                 large_families.insert(id, by_name);
             }
         }
-        Self {
-            xml,
-            nodes,
-            starts,
-            large_families,
-        }
+        Self { xml, nodes, starts, large_families }
     }
 
     fn child(&self, parent: usize, name: &str, position: usize) -> Option<usize> {
@@ -266,12 +214,7 @@ impl<'a> Tree<'a> {
         if let Some(by_name) = self.large_families.get(&parent) {
             return by_name.get(name)?.get(index).copied();
         }
-        self.nodes[parent]
-            .children
-            .iter()
-            .copied()
-            .filter(|&i| self.nodes[i].name == name)
-            .nth(index)
+        self.nodes[parent].children.iter().copied().filter(|&i| self.nodes[i].name == name).nth(index)
     }
 
     fn locate(&self, location: &str) -> Option<(usize, usize)> {
@@ -293,10 +236,7 @@ impl<'a> Tree<'a> {
 
     fn indent(&self, node: &Node<'_>) -> usize {
         let start = self.starts[self.line(node.start) - 1];
-        self.xml[start..]
-            .bytes()
-            .take_while(|b| matches!(b, b' ' | b'\t'))
-            .count()
+        self.xml[start..].bytes().take_while(|b| matches!(b, b' ' | b'\t')).count()
     }
 
     fn missing(&self, term: &'static Term, syntax: Syntax, parent: usize, step: &str) -> Missing {
@@ -316,19 +256,13 @@ impl<'a> Tree<'a> {
         }
         let after = previous.map_or(ancestor.tag_end, |p| p.end);
         let line_before = self.line(after) + 1;
-        let indent = next
-            .or(previous)
-            .map_or_else(|| self.indent(ancestor) + 2, |n| self.indent(n));
+        let indent = next.or(previous).map_or_else(|| self.indent(ancestor) + 2, |n| self.indent(n));
         let root = &self.nodes[0];
         Missing {
             term,
             line_before,
             indent,
-            offset: self
-                .starts
-                .get(line_before - 1)
-                .copied()
-                .unwrap_or(self.xml.len()),
+            offset: self.starts.get(line_before - 1).copied().unwrap_or(self.xml.len()),
             tag: qualify(&self.xml[root.start..root.tag_end], step),
             parent_name: ancestor.name.into(),
             element_name: local(step).into(),
@@ -351,16 +285,12 @@ fn tag_end(xml: &str, from: usize) -> Option<usize> {
 }
 
 fn qualify(root: &str, step: &str) -> String {
-    static NS: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r#"xmlns(?::([A-Za-z_][\w.-]*))?\s*=\s*(?:"([^"]*)"|'([^']*)')"#).unwrap()
-    });
+    static NS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"xmlns(?::([A-Za-z_][\w.-]*))?\s*=\s*(?:"([^"]*)"|'([^']*)')"#).unwrap());
     let Some((prefix, name)) = step.split_once(':') else {
         return format!("<{step}>");
     };
     let uri = match prefix {
-        "ram" => {
-            "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
-        }
+        "ram" => "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100",
         "rsm" => "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100",
         "udt" => "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100",
         "cac" => "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
@@ -368,11 +298,7 @@ fn qualify(root: &str, step: &str) -> String {
         _ => return format!("<{step}>"),
     };
     for capture in NS.captures_iter(root) {
-        if capture
-            .get(2)
-            .or_else(|| capture.get(3))
-            .is_some_and(|m| m.as_str() == uri)
-        {
+        if capture.get(2).or_else(|| capture.get(3)).is_some_and(|m| m.as_str() == uri) {
             return match capture.get(1) {
                 Some(p) => format!("<{}:{name}>", p.as_str()),
                 None => format!("<{name}>"),
@@ -405,14 +331,9 @@ mod tests {
 </SupplyChainTradeTransaction>
 </CrossIndustryInvoice>"#;
         let source = Source::new(xml);
-        let m = source
-            .find(&issue("BR-FR-13_BT-34", "/CrossIndustryInvoice"))
-            .unwrap();
+        let m = source.find(&issue("BR-FR-13_BT-34", "/CrossIndustryInvoice")).unwrap();
         assert_eq!(m.tag, "<a:URIUniversalCommunication>");
-        assert_eq!(
-            m.short_path(),
-            "SellerTradeParty / URIUniversalCommunication"
-        );
+        assert_eq!(m.short_path(), "SellerTradeParty / URIUniversalCommunication");
         assert_eq!((m.line_before, m.indent, m.scope), (7, 4, Some(4..=8)));
         assert!(xml[m.offset..].starts_with("    <a:Specified"));
         assert!(source.find(&issue("BT-27", "")).is_none());
@@ -422,19 +343,11 @@ mod tests {
 
     #[test]
     fn a_large_invoice_counts_only_siblings_with_the_same_local_name() {
-        let xml = format!(
-            "<Invoice>\n{}<InvoiceLine>\n<Item/>\n</InvoiceLine></Invoice>",
-            "<Note/><InvoiceLine><Item><Name/></Item></InvoiceLine>\n".repeat(1000)
-        );
+        let xml =
+            format!("<Invoice>\n{}<InvoiceLine>\n<Item/>\n</InvoiceLine></Invoice>", "<Note/><InvoiceLine><Item><Name/></Item></InvoiceLine>\n".repeat(1000));
         let source = Source::new(&xml);
-        assert!(
-            source
-                .find(&issue("BT-153", "/Invoice/InvoiceLine[1000]"))
-                .is_none()
-        );
-        let m = source
-            .find(&issue("BT-153", "/Invoice/InvoiceLine[1001]"))
-            .unwrap();
+        assert!(source.find(&issue("BT-153", "/Invoice/InvoiceLine[1000]")).is_none());
+        let m = source.find(&issue("BT-153", "/Invoice/InvoiceLine[1001]")).unwrap();
         assert_eq!(m.line_before, 1004);
         assert_eq!(m.tag, "<cbc:Name>");
     }
@@ -467,10 +380,7 @@ mod tests {
         assert_eq!(ghosts.len(), 1);
         let ghost = &ghosts[0];
         assert!(!ghost.warning);
-        assert_eq!(
-            ghost.reason,
-            "Missing: BT-34 Seller electronic address · BT-34, R020 · FR CTC, Invoice profile rules"
-        );
+        assert_eq!(ghost.reason, "Missing: BT-34 Seller electronic address · BT-34, R020 · FR CTC, Invoice profile rules");
         assert_eq!(ghost.missing.line_before, 4);
         assert_eq!(ghost.missing.tag, "<cbc:EndpointID>");
         assert_eq!(source.column(&a), "BT-34 Seller electronic address");

@@ -122,10 +122,8 @@ fn revocation(cert: &Certificate, anchors: &[Certificate], now: SystemTime, fetc
         return Revocation::Unknown;
     }
     // RevocationCheckBuilder gives the PKIX validator every CRL the certificate names.
-    let crls: Vec<Vec<u8>> = crl_urls(&cert.distribution_points().unwrap_or_default())
-        .iter()
-        .filter_map(|url| cached_crl(url, CRL_CACHE_DURATION, fetcher))
-        .collect();
+    let crls: Vec<Vec<u8>> =
+        crl_urls(&cert.distribution_points().unwrap_or_default()).iter().filter_map(|url| cached_crl(url, CRL_CACHE_DURATION, fetcher)).collect();
     let issuer = Issuer { name: issuer.subject, key: issuer.public_key(), signs_crls: true };
     status(cert, &issuer, now, fetcher, &|_| crls.clone(), None)
 }
@@ -170,7 +168,14 @@ pub struct TlsAnchor {
 /// The revocation check of a server's certificate chain, whose signatures, dates and host name the caller has
 /// checked: a path to an anchor of which every certificate has a good status. `stapled` is the OCSP answer the
 /// server sent for its own certificate; where there is one, no other is asked for.
-pub fn check_tls_chain(end_entity: &[u8], intermediates: &[&[u8]], anchors: &[TlsAnchor], stapled: &[u8], now: SystemTime, fetcher: &dyn RevocationFetcher) -> bool {
+pub fn check_tls_chain(
+    end_entity: &[u8],
+    intermediates: &[&[u8]],
+    anchors: &[TlsAnchor],
+    stapled: &[u8],
+    now: SystemTime,
+    fetcher: &dyn RevocationFetcher,
+) -> bool {
     let Some(cert) = Certificate::parse(end_entity) else { return false };
     let others: Vec<Certificate> = intermediates.iter().filter_map(|der| Certificate::parse(der)).collect();
     TlsCheck { others: &others, anchors, stapled, now, fetcher }.path(&cert, &mut Vec::new())
@@ -333,13 +338,8 @@ fn cert_id(cert: &Certificate, issuer: &Issuer) -> Vec<u8> {
     let alg = der::write(der::SEQUENCE, &[der::write(der::OID, &der::oid_bytes(OID_SHA1)), der::write(der::NULL, &[])].concat());
     der::write(
         der::SEQUENCE,
-        &[
-            alg,
-            der::write(der::OCTET_STRING, &sha1(issuer.name)),
-            der::write(der::OCTET_STRING, &sha1(issuer.key.key)),
-            der::write(der::INTEGER, cert.serial),
-        ]
-        .concat(),
+        &[alg, der::write(der::OCTET_STRING, &sha1(issuer.name)), der::write(der::OCTET_STRING, &sha1(issuer.key.key)), der::write(der::INTEGER, cert.serial)]
+            .concat(),
     )
 }
 
@@ -356,11 +356,7 @@ fn ocsp_status(cert: &Certificate, issuer: &Issuer, now: SystemTime, fetcher: &d
     let request = ocsp_request(cert, issuer);
     // OCSP.check: a GET when the whole URL stays within 255 characters, else a POST.
     let get_url = format!("{}/{}", url.trim_end_matches('/'), form_encode(&x509::base64_encode(&request)));
-    let response = if get_url.len() <= 255 {
-        fetcher.get(&get_url).ok()?
-    } else {
-        fetcher.post(&url, "application/ocsp-request", &request).ok()?
-    };
+    let response = if get_url.len() <= 255 { fetcher.get(&get_url).ok()? } else { fetcher.post(&url, "application/ocsp-request", &request).ok()? };
     parse_ocsp_response(&response, cert, issuer, now)
 }
 

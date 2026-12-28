@@ -1,6 +1,6 @@
 //! Ported from `RuleSetVersionsTest` and `PeppolBisValidationTest` of the Java core.
 
-use fakt_core::registry::{RuleSetVersions, RULE_SET_VERSIONS_CODE, UNAVAILABLE_CODE};
+use fakt_core::registry::{RULE_SET_VERSIONS_CODE, RuleSetVersions, UNAVAILABLE_CODE};
 use fakt_core::{ValidationLayer, ValidationProfile, ValidationReport};
 
 fn strings(v: &[&str]) -> Vec<String> {
@@ -157,7 +157,11 @@ fn validate(xml: &str) -> ValidationReport {
 #[test]
 fn auto_validates_a_peppol_bis_invoice_with_the_peppol_rule_set() {
     let report = validate(&invoice(BUYER_ENDPOINT));
-    assert!(report.issues().iter().any(|i| i.layer == ValidationLayer::Ddd && i.code == "VESID" && i.message.starts_with("eu.peppol.bis3:invoice:")), "{:?}", report.issues());
+    assert!(
+        report.issues().iter().any(|i| i.layer == ValidationLayer::Ddd && i.code == "VESID" && i.message.starts_with("eu.peppol.bis3:invoice:")),
+        "{:?}",
+        report.issues()
+    );
     assert!(!report.issues().iter().any(|i| i.code.ends_with("NOT-REGISTERED")), "{:?}", report.issues());
     assert!(!report.issues().iter().any(|i| i.blocking()), "{:?}", report.issues());
 }

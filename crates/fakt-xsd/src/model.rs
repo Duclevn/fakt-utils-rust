@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::datatypes::{Builtin, Facets, WhiteSpace};
 use crate::XS;
+use crate::datatypes::{Builtin, Facets, WhiteSpace};
 
 #[derive(Debug, thiserror::Error)]
 pub enum SchemaError {
@@ -315,7 +315,10 @@ impl SchemaSet {
                     _ => break None,
                 }
             };
-            let is_by_value = matches!(builtin, Some(Base64Binary | HexBinary | Boolean | Date | Time | DateTime | Duration | GYear | GYearMonth | GMonth | GMonthDay | GDay));
+            let is_by_value = matches!(
+                builtin,
+                Some(Base64Binary | HexBinary | Boolean | Date | Time | DateTime | Duration | GYear | GYearMonth | GMonth | GMonthDay | GDay)
+            );
             if has_bounds && !builtin.is_some_and(Builtin::is_numeric) || f.enumeration.is_some() && is_by_value {
                 let name = st.name.as_ref().map_or("?", |n| &*n.1).to_string();
                 return Err(SchemaError::Invalid { name, msg: "a facet that is not supported for this type".into() });
@@ -410,8 +413,7 @@ impl SchemaSet {
     }
 
     fn particle(&mut self, n: roxmltree::Node<'_, '_>, ctx: &Ctx<'_>) -> Result<Particle, SchemaError> {
-        let occurs = |key| n.attribute(key).unwrap_or("1").trim_ascii().parse::<u32>()
-            .map_err(|_| self.err(ctx, &format!("invalid {key}")));
+        let occurs = |key| n.attribute(key).unwrap_or("1").trim_ascii().parse::<u32>().map_err(|_| self.err(ctx, &format!("invalid {key}")));
         let min = occurs("minOccurs")?;
         let max = if n.attribute("maxOccurs") == Some("unbounded") { None } else { Some(occurs("maxOccurs")?) };
         let term = match n.tag_name().name() {
@@ -511,7 +513,19 @@ impl SchemaSet {
                     let ns = match c.attribute("namespace").unwrap_or("##any") {
                         "##any" => NsConstraint::Any,
                         "##other" => NsConstraint::Other(ctx.target.clone()),
-                        l => NsConstraint::List(l.split_ascii_whitespace().map(|t| if t == "##targetNamespace" { ctx.target.clone() } else if t == "##local" { Rc::from("") } else { Rc::from(t) }).collect()),
+                        l => NsConstraint::List(
+                            l.split_ascii_whitespace()
+                                .map(|t| {
+                                    if t == "##targetNamespace" {
+                                        ctx.target.clone()
+                                    } else if t == "##local" {
+                                        Rc::from("")
+                                    } else {
+                                        Rc::from(t)
+                                    }
+                                })
+                                .collect(),
+                        ),
                     };
                     let p = match c.attribute("processContents").unwrap_or("strict") {
                         "lax" => Process::Lax,
@@ -594,7 +608,12 @@ impl SchemaSet {
                     let t = self.simple_type(st, ctx, None)?;
                     item = Some(TypeRef::Id(self.push(TypeDef::Simple(t))));
                 }
-                Ok(SimpleType { name, base: None, variety: Some(Variety::List(item)), facets: Facets { white_space: Some(WhiteSpace::Collapse), ..Default::default() } })
+                Ok(SimpleType {
+                    name,
+                    base: None,
+                    variety: Some(Variety::List(item)),
+                    facets: Facets { white_space: Some(WhiteSpace::Collapse), ..Default::default() },
+                })
             }
             "union" => {
                 let mut members = Vec::new();
@@ -636,9 +655,10 @@ impl SchemaSet {
                 TypeDef::Complex(t) => (t.base.as_ref(), t.derivation),
                 TypeDef::Simple(t) => (t.base.as_ref(), Derivation::Restriction),
             };
-            if block.split_ascii_whitespace().any(|b| b == "#all" ||
-                (b == "extension" && method == Derivation::Extension) ||
-                (b == "restriction" && method != Derivation::Extension)) {
+            if block
+                .split_ascii_whitespace()
+                .any(|b| b == "#all" || (b == "extension" && method == Derivation::Extension) || (b == "restriction" && method != Derivation::Extension))
+            {
                 return false;
             }
             if let Some(r) = base {
@@ -647,7 +667,9 @@ impl SchemaSet {
             } else {
                 use Builtin::*;
                 let parent = match &self.types[id.0] {
-                    TypeDef::Complex(_) | TypeDef::Simple(SimpleType { variety: Some(Variety::Atomic(AnySimpleType)), .. }) => return Some(declared) == self.any_type,
+                    TypeDef::Complex(_) | TypeDef::Simple(SimpleType { variety: Some(Variety::Atomic(AnySimpleType)), .. }) => {
+                        return Some(declared) == self.any_type;
+                    }
                     TypeDef::Simple(SimpleType { variety: Some(Variety::Atomic(b)), .. }) => match b {
                         NormalizedString => String,
                         Token => NormalizedString,
@@ -656,10 +678,14 @@ impl SchemaSet {
                         Id | IdRef | Entity => NCName,
                         Integer => Decimal,
                         Long | NonNegativeInteger | NonPositiveInteger => Integer,
-                        Int => Long, Short => Int, Byte => Short,
+                        Int => Long,
+                        Short => Int,
+                        Byte => Short,
                         NegativeInteger => NonPositiveInteger,
                         PositiveInteger | UnsignedLong => NonNegativeInteger,
-                        UnsignedInt => UnsignedLong, UnsignedShort => UnsignedInt, UnsignedByte => UnsignedShort,
+                        UnsignedInt => UnsignedLong,
+                        UnsignedShort => UnsignedInt,
+                        UnsignedByte => UnsignedShort,
                         _ => AnySimpleType,
                     },
                     _ => AnySimpleType,

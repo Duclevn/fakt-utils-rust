@@ -95,5 +95,6 @@ fn is_ipv6(address: &str) -> bool {
 }
 
 fn is_ipv4(address: &str) -> bool {
-    address.split('.').count() == 4 && address.split('.').all(|n| (1..=3).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u16>().is_ok_and(|n| n <= 255))
+    address.split('.').count() == 4
+        && address.split('.').all(|n| (1..=3).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit()) && n.parse::<u16>().is_ok_and(|n| n <= 255))
 }

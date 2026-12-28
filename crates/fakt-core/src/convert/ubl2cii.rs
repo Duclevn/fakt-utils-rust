@@ -9,10 +9,10 @@ use std::collections::HashSet;
 
 use super::codes;
 use super::jaxb::text_element;
-use super::jaxb_in::{encode_base64, X};
+use super::jaxb_in::{X, encode_base64};
 use crate::date::Date;
-use fakt_xpath::Decimal;
 use crate::dom::{Attr, Element, Node};
+use fakt_xpath::Decimal;
 
 pub const RSM: &str = "urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100";
 pub const RAM: &str = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
@@ -145,7 +145,8 @@ fn note(local: &str, x: X) -> Option<Element> {
     let value = x.text()?;
     let mut e = ram(local);
     let mut content: &str = &value;
-    if value.encode_utf16().count() >= 3 && value.starts_with('#')
+    if value.encode_utf16().count() >= 3
+        && value.starts_with('#')
         && let Some(end) = value[1..].find('#').map(|i| i + 1)
         && end > 1
     {
@@ -339,7 +340,8 @@ fn additional_referenced_document(local: &str, x: X) -> Element {
     let attachment = x.c("Attachment");
     if attachment.is_some() {
         let ext = attachment.c("ExternalReference");
-        if ext.is_some() && ext.c("URI").is_some()
+        if ext.is_some()
+            && ext.c("URI").is_some()
             && let Some(v) = not_empty(&ext.c("URI").norm())
         {
             set_val(&mut e, "URIID", v);
@@ -382,7 +384,8 @@ fn header_trade_delivery(delivery: X) -> Element {
             }
         }
         let dp = delivery.c("DeliveryParty");
-        if dp.is_some() && dp.has("PartyName")
+        if dp.is_some()
+            && dp.has("PartyName")
             && let Some(v) = not_empty(&dp.c("PartyName").c("Name").text())
         {
             set_val(&mut ship_to, "Name", v);
@@ -498,7 +501,8 @@ fn payment_terms(terms: X, means: X, invoice_due_date: Option<Option<Date>>) -> 
             }
         }
         None => {
-            if means.is_some() && means.c("PaymentDueDate").is_some()
+            if means.is_some()
+                && means.c("PaymentDueDate").is_some()
                 && let Some(d) = date_time("DueDateDateTime", means.c("PaymentDueDate").date())
             {
                 set(&mut ret, d);
@@ -766,7 +770,8 @@ fn line_item(line: X, credit: bool) -> Result<Element, String> {
 fn header_trade_settlement(doc: X, credit: bool) -> Element {
     let mut ret = ram("ApplicableHeaderTradeSettlement");
     let means = if doc.has("PaymentMeans") { doc.c("PaymentMeans") } else { X::none() };
-    if means.is_some() && means.has("PaymentID")
+    if means.is_some()
+        && means.has("PaymentID")
         && let Some(v) = not_empty(&means.c("PaymentID").norm())
     {
         add(&mut ret, val("PaymentReference", v));
@@ -909,9 +914,7 @@ fn header_trade_settlement(doc: X, credit: bool) -> Element {
             add(&mut ret, tpt);
         }
     }
-    if means.is_some() && means.c("PaymentMandate").is_some()
-        && not_empty(&means.c("PaymentMandate").c("ID").norm()).is_some()
-    {
+    if means.is_some() && means.c("PaymentMandate").is_some() && not_empty(&means.c("PaymentMandate").c("ID").norm()).is_some() {
         let i = match ret.children.iter().position(|n| matches!(n, Node::Element(c) if c.local == "SpecifiedTradePaymentTerms")) {
             Some(i) => i,
             None => {
@@ -1033,7 +1036,8 @@ pub fn convert(root: &Element, credit: bool) -> Result<Element, String> {
                     None => hta.children.retain(|n| !matches!(n, Node::Element(c) if c.local == "BuyerTradeParty")),
                 }
             }
-            if !credit && doc.has("ProjectReference")
+            if !credit
+                && doc.has("ProjectReference")
                 && let Some(v) = not_empty(&doc.c("ProjectReference").c("ID").norm())
             {
                 let mut pp = ram("SpecifiedProcuringProject");
@@ -1083,7 +1087,9 @@ pub fn convert(root: &Element, credit: bool) -> Result<Element, String> {
         {
             let delivery = if doc.has("Delivery") { doc.c("Delivery") } else { X::none() };
             let mut htd = header_trade_delivery(delivery);
-            for (from, to) in [("DespatchDocumentReference", "DespatchAdviceReferencedDocument"), ("ReceiptDocumentReference", "ReceivingAdviceReferencedDocument")] {
+            for (from, to) in
+                [("DespatchDocumentReference", "DespatchAdviceReferencedDocument"), ("ReceiptDocumentReference", "ReceivingAdviceReferencedDocument")]
+            {
                 if doc.has(from) {
                     let mut r = ram(to);
                     if let Some(v) = doc.c(from).c("ID").norm() {

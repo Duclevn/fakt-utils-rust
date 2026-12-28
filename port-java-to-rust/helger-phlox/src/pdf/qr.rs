@@ -94,7 +94,13 @@ impl Mode {
         }
     }
     fn count_bits(self, ver: usize) -> usize {
-        let i = if ver <= 9 { 0 } else if ver <= 26 { 1 } else { 2 };
+        let i = if ver <= 9 {
+            0
+        } else if ver <= 26 {
+            1
+        } else {
+            2
+        };
         match self {
             Mode::Numeric => [10, 12, 14][i],
             Mode::Alnum => [9, 11, 13][i],
@@ -159,11 +165,7 @@ impl Gf {
         Gf { exp, log }
     }
     fn mul(&self, a: u8, b: u8) -> u8 {
-        if a == 0 || b == 0 {
-            0
-        } else {
-            self.exp[(self.log[a as usize] as usize + self.log[b as usize] as usize) % 255]
-        }
+        if a == 0 || b == 0 { 0 } else { self.exp[(self.log[a as usize] as usize + self.log[b as usize] as usize) % 255] }
     }
 }
 
@@ -200,23 +202,8 @@ const PDP: [[u8; 7]; 7] = [
     [1, 1, 1, 1, 1, 1, 1],
 ];
 const PAP: [[u8; 5]; 5] = [[1, 1, 1, 1, 1], [1, 0, 0, 0, 1], [1, 0, 1, 0, 1], [1, 0, 0, 0, 1], [1, 1, 1, 1, 1]];
-const TYPE_INFO_COORDINATES: [(usize, usize); 15] = [
-    (8, 0),
-    (8, 1),
-    (8, 2),
-    (8, 3),
-    (8, 4),
-    (8, 5),
-    (8, 7),
-    (8, 8),
-    (7, 8),
-    (5, 8),
-    (4, 8),
-    (3, 8),
-    (2, 8),
-    (1, 8),
-    (0, 8),
-];
+const TYPE_INFO_COORDINATES: [(usize, usize); 15] =
+    [(8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8), (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8)];
 
 struct Matrix {
     n: usize,
@@ -420,15 +407,11 @@ fn penalty(m: &Matrix) -> u32 {
     let mut r3 = 0;
     for y in 0..n {
         for x in 0..n {
-            if x + 6 < n
-                && (0..7).all(|k| m.get(x + k, y) == pat[k])
-                && (white_h(y, x as isize - 4, x as isize) || white_h(y, x as isize + 7, x as isize + 11))
+            if x + 6 < n && (0..7).all(|k| m.get(x + k, y) == pat[k]) && (white_h(y, x as isize - 4, x as isize) || white_h(y, x as isize + 7, x as isize + 11))
             {
                 r3 += 1;
             }
-            if y + 6 < n
-                && (0..7).all(|k| m.get(x, y + k) == pat[k])
-                && (white_v(x, y as isize - 4, y as isize) || white_v(x, y as isize + 7, y as isize + 11))
+            if y + 6 < n && (0..7).all(|k| m.get(x, y + k) == pat[k]) && (white_v(x, y as isize - 4, y as isize) || white_v(x, y as isize + 7, y as isize + 11))
             {
                 r3 += 1;
             }

@@ -7,10 +7,10 @@ use std::rc::Rc;
 use num_bigint::BigInt;
 use num_traits::{FromPrimitive, ToPrimitive, Zero};
 
+use crate::XPathError;
 use crate::ast::*;
 use crate::decimal::Decimal;
 use crate::value::*;
-use crate::XPathError;
 
 /// The focus: context item, position and size.
 #[derive(Clone)]
@@ -39,14 +39,7 @@ pub trait Host<'d> {
     /// A global variable, evaluated lazily by the host.
     fn global(&self, ev: &mut Evaluator<'d, '_>, name: &str) -> Option<Result<Rc<Seq<'d>>, XPathError>>;
     /// A function the host defines (stylesheet functions, `key()`, ...).
-    fn function(
-        &self,
-        ev: &mut Evaluator<'d, '_>,
-        focus: &Focus<'d>,
-        ns: &str,
-        local: &str,
-        args: Vec<Seq<'d>>,
-    ) -> Option<Result<Seq<'d>, XPathError>>;
+    fn function(&self, ev: &mut Evaluator<'d, '_>, focus: &Focus<'d>, ns: &str, local: &str, args: Vec<Seq<'d>>) -> Option<Result<Seq<'d>, XPathError>>;
 }
 
 /// A host with nothing to add.
@@ -422,10 +415,8 @@ impl<'d, 'h> Evaluator<'d, 'h> {
             }
             self.attr_index.as_ref().unwrap()
         };
-        let candidates: Vec<XNode<'d>> = index
-            .get(&**local)
-            .map(|v| v.iter().copied().filter(|n| nt.ns.as_ref().is_none_or(|ns| n.namespace_uri() == &**ns)).collect())
-            .unwrap_or_default();
+        let candidates: Vec<XNode<'d>> =
+            index.get(&**local).map(|v| v.iter().copied().filter(|n| nt.ns.as_ref().is_none_or(|ns| n.namespace_uri() == &**ns)).collect()).unwrap_or_default();
         let mut out = Vec::with_capacity(candidates.len());
         'cand: for n in candidates {
             let focus = Focus::node(n);
@@ -691,11 +682,7 @@ pub fn arith(op: ArithOp, a: Atomic, b: Atomic) -> Result<Atomic, XPathError> {
                     if !q.is_finite() {
                         return Err(overflow());
                     }
-                    if q.abs() <= i64::MAX as f64 {
-                        Int((q as i64).into())
-                    } else {
-                        Int(BigInt::from_f64(q).ok_or_else(overflow)?)
-                    }
+                    if q.abs() <= i64::MAX as f64 { Int((q as i64).into()) } else { Int(BigInt::from_f64(q).ok_or_else(overflow)?) }
                 }
             }
         }
@@ -839,9 +826,7 @@ pub fn node_test(n: &XNode<'_>, t: &NodeTest, axis: Axis) -> bool {
         }
         NodeTest::Text => !n.is_attribute() && n.node.node_type() == NodeType::Text,
         NodeTest::Comment => !n.is_attribute() && n.node.node_type() == NodeType::Comment,
-        NodeTest::Pi(name) => {
-            !n.is_attribute() && n.node.node_type() == NodeType::PI && name.as_ref().is_none_or(|x| n.local_name() == &**x)
-        }
+        NodeTest::Pi(name) => !n.is_attribute() && n.node.node_type() == NodeType::PI && name.as_ref().is_none_or(|x| n.local_name() == &**x),
         NodeTest::Document => !n.is_attribute() && n.node.node_type() == NodeType::Root,
         NodeTest::Element(nt) => n.is_element() && nt.as_ref().is_none_or(|x| name_matches(n, x)),
         NodeTest::Attribute(nt) => n.is_attribute() && nt.as_ref().is_none_or(|x| name_matches(n, x)),

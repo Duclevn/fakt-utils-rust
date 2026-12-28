@@ -52,7 +52,13 @@ impl Model for Rows {
         let cell = |key: &str| if key == "state" { if e.state == State::Active { "" } else { "\u{1}" } } else { e.cells.get(key).map_or("", String::as_str) };
         let cells: Vec<SharedString> = list.columns.iter().map(|c| cell(c.key).into()).collect();
         let state = e.state.label(self.language);
-        Some(CodeRow { cells: ModelRc::new(VecModel::from(cells)), code: (&*e.code).into(), state: state.into(), state_tone: e.state as i32, label: format!("{}, {}, {state}", e.code, e.name).into() })
+        Some(CodeRow {
+            cells: ModelRc::new(VecModel::from(cells)),
+            code: (&*e.code).into(),
+            state: state.into(),
+            state_tone: e.state as i32,
+            label: format!("{}, {}, {state}", e.code, e.name).into(),
+        })
     }
     fn model_tracker(&self) -> &dyn ModelTracker {
         // Another search makes another model.

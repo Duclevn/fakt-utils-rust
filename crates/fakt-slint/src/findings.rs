@@ -225,7 +225,11 @@ impl App {
         ui.set_version(at as i32);
 
         let sets: Vec<ValidationSet> = found.map(filters).unwrap_or_default();
-        let names = if sets.is_empty() { vec![] } else { [lang.text("all.sets")].into_iter().chain(sets.iter().map(|s| s.label(lang))).map(SharedString::from).collect() };
+        let names = if sets.is_empty() {
+            vec![]
+        } else {
+            [lang.text("all.sets")].into_iter().chain(sets.iter().map(|s| s.label(lang))).map(SharedString::from).collect()
+        };
         fill(ui.get_sets(), names, |m| ui.set_sets(m));
         let chosen = document.and_then(Document::filter).and_then(|set| sets.iter().position(|s| *s == set));
         ui.set_set(chosen.map_or(0, |i| i as i32 + 1));
@@ -365,7 +369,10 @@ impl App {
             })
             .flatten();
         if let Some((text, is_current)) = text {
-            self.copied(&text, lang.text(if is_current { "copied.the.validation.report.to.the.clipboard" } else { "copied.the.previous.validation.report.out.of" }).into());
+            self.copied(
+                &text,
+                lang.text(if is_current { "copied.the.validation.report.to.the.clipboard" } else { "copied.the.previous.validation.report.out.of" }).into(),
+            );
         }
     }
 
@@ -501,7 +508,8 @@ fn finding_view(lang: Language, d: &Document, i: usize) -> Option<FindingView> {
     let facts = facts.into_iter().filter(|(_, value, _)| !value.trim().is_empty());
     let facts: Vec<FindingFact> = facts.map(|(key, value, mono)| FindingFact { name: lang.text(key).into(), value: value.trim().into(), mono }).collect();
     let is_ctc = d.rules().profile == fakt_core::validate::ValidationProfile::FranceCtc;
-    let note = if findings.rules_not_run && issue.code == XSD_CODE { lang.text(if is_ctc { "rules.not.run.ctc" } else { "rules.not.run.business" }) } else { "" };
+    let note =
+        if findings.rules_not_run && issue.code == XSD_CODE { lang.text(if is_ctc { "rules.not.run.ctc" } else { "rules.not.run.business" }) } else { "" };
     Some(FindingView {
         code: (&*issue.code).into(),
         error,

@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fakt_xpath::{parse, Expr, Namespaces};
+use fakt_xpath::{Expr, Namespaces, parse};
 
 const SYNTAXES_XML: &str = include_str!("../data/syntaxes.xml");
 const VALUE_PROVIDERS_XML: &str = include_str!("../data/value-providers.xml");
@@ -162,7 +162,12 @@ impl Determinator {
         let sdoc = roxmltree::Document::parse(syntaxes_xml)?;
         let mut syntaxes = Vec::new();
         for s in child_elems(sdoc.root_element(), "syntax") {
-            let text = |name: &str| s.children().find(|c| c.is_element() && c.tag_name().name() == name).and_then(|c| c.text()).map(|t| t.trim_matches(|c: char| c <= ' ').to_string());
+            let text = |name: &str| {
+                s.children()
+                    .find(|c| c.is_element() && c.tag_name().name() == name)
+                    .and_then(|c| c.text())
+                    .map(|t| t.trim_matches(|c: char| c <= ' ').to_string())
+            };
             let mut getters: BTreeMap<SourceField, Vec<(String, Expr)>> = BTreeMap::new();
             for g in child_elems(s, "get") {
                 let id = g.attribute("id").unwrap_or_default();
@@ -405,7 +410,9 @@ mod tests {
     #[test]
     fn an_identifier_ends_where_a_cdata_section_starts() {
         let found = |id: &str| {
-            let xml = format!("<Invoice xmlns='urn:oasis:names:specification:ubl:schema:xsd:Invoice-2' xmlns:b='urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2'><b:CustomizationID>{id}</b:CustomizationID></Invoice>");
+            let xml = format!(
+                "<Invoice xmlns='urn:oasis:names:specification:ubl:schema:xsd:Invoice-2' xmlns:b='urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2'><b:CustomizationID>{id}</b:CustomizationID></Invoice>"
+            );
             Determinator::new().unwrap().find(&roxmltree::Document::parse(&xml).unwrap()).unwrap().unwrap()
         };
         let peppol = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
@@ -423,8 +430,12 @@ mod tests {
     #[test]
     fn envelopes_are_opened() {
         let cii = "<c:CrossIndustryInvoice xmlns:c='urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100'/>";
-        let xhe = format!("<x:XHE xmlns:x='http://docs.oasis-open.org/bdxr/ns/XHE/1/ExchangeHeaderEnvelope' xmlns:a='http://docs.oasis-open.org/bdxr/ns/XHE/1/AggregateComponents'><a:Payloads><a:Payload><a:PayloadContent>{cii}</a:PayloadContent></a:Payload></a:Payloads></x:XHE>");
-        let sbdh = format!("<s:StandardBusinessDocument xmlns:s='http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader'><s:StandardBusinessDocumentHeader/>{xhe}</s:StandardBusinessDocument>");
+        let xhe = format!(
+            "<x:XHE xmlns:x='http://docs.oasis-open.org/bdxr/ns/XHE/1/ExchangeHeaderEnvelope' xmlns:a='http://docs.oasis-open.org/bdxr/ns/XHE/1/AggregateComponents'><a:Payloads><a:Payload><a:PayloadContent>{cii}</a:PayloadContent></a:Payload></a:Payloads></x:XHE>"
+        );
+        let sbdh = format!(
+            "<s:StandardBusinessDocument xmlns:s='http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader'><s:StandardBusinessDocumentHeader/>{xhe}</s:StandardBusinessDocument>"
+        );
         for xml in [&xhe, &sbdh] {
             let d = Determinator::new().unwrap().find(&roxmltree::Document::parse(xml).unwrap()).unwrap().unwrap();
             assert_eq!(d.syntax_id, "cii");

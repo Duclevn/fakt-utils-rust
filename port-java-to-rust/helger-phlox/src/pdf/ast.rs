@@ -187,11 +187,9 @@ impl Tree {
             NodeKind::Group { row } => line.push_str(&format!("PhloxGroupNode[{row}]")),
             NodeKind::PageMargin { header } => line.push_str(&format!("PhloxPageMarginNode[{header}]")),
             NodeKind::PageNumber { count } => line.push_str(&format!("PhloxPageNumberNode[{count}]")),
-            NodeKind::Span { text_color, bg_color } => line.push_str(&format!(
-                "PhloxSpanNode[{}|{}]",
-                text_color.as_deref().unwrap_or("null"),
-                bg_color.as_deref().unwrap_or("null")
-            )),
+            NodeKind::Span { text_color, bg_color } => {
+                line.push_str(&format!("PhloxSpanNode[{}|{}]", text_color.as_deref().unwrap_or("null"), bg_color.as_deref().unwrap_or("null")))
+            }
             other => line.push_str(match other {
                 NodeKind::Document => "Document",
                 NodeKind::Paragraph => "Paragraph",

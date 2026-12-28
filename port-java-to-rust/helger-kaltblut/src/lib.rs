@@ -15,7 +15,7 @@ pub mod validator;
 
 pub use document::HybridDocument;
 pub use model::*;
-pub use validator::{validate, HybridFinding, LayerKind, RuleSet, Settings, Severity, ValidationLayer};
+pub use validator::{HybridFinding, LayerKind, RuleSet, Settings, Severity, ValidationLayer, validate};
 
 /// `HybridExtractor.extractInvoiceXml`: the bytes of the attachment the metadata names as the
 /// invoice, if any. The error is an `IOException`'s message.

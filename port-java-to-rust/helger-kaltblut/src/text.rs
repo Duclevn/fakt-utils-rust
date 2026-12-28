@@ -95,10 +95,7 @@ struct FontInfo {
 impl FontInfo {
     fn read(doc: &Document, font: &Dictionary) -> FontInfo {
         let subtype = get_name_as_string(doc, font, b"Subtype").unwrap_or_default();
-        let to_unicode = dict_get(doc, font, b"ToUnicode")
-            .and_then(|o| as_stream(doc, o))
-            .and_then(|s| decoded(s).ok())
-            .map(|b| parse_cmap(&b));
+        let to_unicode = dict_get(doc, font, b"ToUnicode").and_then(|o| as_stream(doc, o)).and_then(|s| decoded(s).ok()).map(|b| parse_cmap(&b));
         let mut differences = HashMap::new();
         if let Some(enc) = dict_get(doc, font, b"Encoding").and_then(|o| as_dict(doc, o))
             && let Some(diffs) = dict_get(doc, enc, b"Differences").and_then(|o| as_array(doc, o))
@@ -157,11 +154,13 @@ fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &m
     for op in &ops.operations {
         match op.operator.as_str() {
             "Tf" => {
-                font = op.operands.first().and_then(|o| o.as_name().ok()).and_then(|n| lookup(doc, resources, b"Font", n)).and_then(|o| as_dict(doc, o)).map(|d| {
-                    let key = d as *const Dictionary;
-                    fonts.fonts.entry(key).or_insert_with(|| FontInfo::read(doc, d));
-                    key
-                });
+                font = op.operands.first().and_then(|o| o.as_name().ok()).and_then(|n| lookup(doc, resources, b"Font", n)).and_then(|o| as_dict(doc, o)).map(
+                    |d| {
+                        let key = d as *const Dictionary;
+                        fonts.fonts.entry(key).or_insert_with(|| FontInfo::read(doc, d));
+                        key
+                    },
+                );
             }
             "Tj" | "'" | "\"" | "TJ" => {
                 let Some(info) = font.and_then(|f| fonts.fonts.get(&f)) else { continue };

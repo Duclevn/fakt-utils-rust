@@ -43,7 +43,8 @@ pub fn appearance() -> Appearance {
 /// GTK, whose colours nobody else is told.
 #[cfg(target_os = "linux")]
 pub fn appearance() -> Appearance {
-    let told = std::process::Command::new("gsettings").args(["get", "org.gnome.desktop.interface", "enable-animations"]).stderr(std::process::Stdio::null()).output();
+    let told =
+        std::process::Command::new("gsettings").args(["get", "org.gnome.desktop.interface", "enable-animations"]).stderr(std::process::Stdio::null()).output();
     Appearance { contrast: None, still: told.is_ok_and(|t| t.stdout.starts_with(b"false")) }
 }
 

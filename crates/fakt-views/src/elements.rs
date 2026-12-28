@@ -31,11 +31,7 @@ impl Term {
         (!path.is_empty()).then_some(path.as_str())
     }
     pub fn label(&self) -> String {
-        if self.name.trim().is_empty() {
-            self.id.clone()
-        } else {
-            format!("{} {}", self.id, self.name)
-        }
+        if self.name.trim().is_empty() { self.id.clone() } else { format!("{} {}", self.id, self.name) }
     }
 }
 
@@ -49,8 +45,7 @@ struct Table {
 }
 
 static TABLE: LazyLock<Table> = LazyLock::new(|| {
-    let mut json: serde_json::Value =
-        serde_json::from_str(include_str!("../en16931-bt-paths.json")).unwrap();
+    let mut json: serde_json::Value = serde_json::from_str(include_str!("../en16931-bt-paths.json")).unwrap();
     let mut terms = HashMap::new();
     let mut paths = HashMap::new();
     for (id, row) in json["terms"].as_object().unwrap() {
@@ -62,19 +57,11 @@ static TABLE: LazyLock<Table> = LazyLock::new(|| {
             lower: name.to_lowercase(),
             cii: row["cii"].as_str().unwrap().into(),
             invoice: invoice.into(),
-            credit: row["ublCreditNote"]
-                .as_str()
-                .map(str::to_owned)
-                .unwrap_or_else(|| invoice.replacen("/Invoice/", "/CreditNote/", 1)),
+            credit: row["ublCreditNote"].as_str().map(str::to_owned).unwrap_or_else(|| invoice.replacen("/Invoice/", "/CreditNote/", 1)),
         };
         for syntax in [Syntax::Cii, Syntax::Invoice, Syntax::CreditNote] {
             if let Some(path) = term.path(syntax) {
-                let key = path
-                    .trim_start_matches('/')
-                    .split('/')
-                    .map(local)
-                    .collect::<Vec<_>>()
-                    .join("/");
+                let key = path.trim_start_matches('/').split('/').map(local).collect::<Vec<_>>().join("/");
                 let entry = paths.entry(key).or_insert_with(|| Some(id.clone()));
                 if entry.as_ref() != Some(id) {
                     *entry = None;
@@ -83,12 +70,7 @@ static TABLE: LazyLock<Table> = LazyLock::new(|| {
         }
         terms.insert(id.clone(), term);
     }
-    Table {
-        terms,
-        paths,
-        cii: serde_json::from_value(json["ciiOrder"].take()).unwrap(),
-        ubl: serde_json::from_value(json["ublOrder"].take()).unwrap(),
-    }
+    Table { terms, paths, cii: serde_json::from_value(json["ciiOrder"].take()).unwrap(), ubl: serde_json::from_value(json["ublOrder"].take()).unwrap() }
 });
 
 pub(crate) fn local(name: &str) -> &str {
@@ -139,22 +121,12 @@ pub fn named(code: &str, message: &str) -> Option<&'static Term> {
         .filter(|t| {
             t.lower.len() >= 6
                 && text.match_indices(&t.lower).any(|(at, name)| {
-                    !text[..at]
-                        .chars()
-                        .next_back()
-                        .is_some_and(char::is_alphanumeric)
-                        && !text[at + name.len()..]
-                            .chars()
-                            .next()
-                            .is_some_and(char::is_alphanumeric)
+                    !text[..at].chars().next_back().is_some_and(char::is_alphanumeric)
+                        && !text[at + name.len()..].chars().next().is_some_and(char::is_alphanumeric)
                 })
         })
         .collect();
-    unique(found.iter().copied().filter(|t| {
-        !found
-            .iter()
-            .any(|other| other.lower.len() > t.lower.len() && other.lower.contains(&t.lower))
-    }))
+    unique(found.iter().copied().filter(|t| !found.iter().any(|other| other.lower.len() > t.lower.len() && other.lower.contains(&t.lower))))
 }
 
 pub(crate) struct Step<'a> {
@@ -176,10 +148,8 @@ impl<'a> Path<'a> {
             let predicate = r#"\[(?:[^\]'"]|'[^']*'|"[^"]*")*\]"#;
             Regex::new(&format!(r"/((?:(?:\*|{name})?:)?{name})((?:{predicate})*)")).unwrap()
         });
-        static POSITION: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"\[\s*([0-9]+)\s*\]").unwrap());
-        static ATTR: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"/@[A-Za-z_][A-Za-z0-9_.:-]*$").unwrap());
+        static POSITION: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\s*([0-9]+)\s*\]").unwrap());
+        static ATTR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/@[A-Za-z_][A-Za-z0-9_.:-]*$").unwrap());
         let location = location.trim();
         if !location.starts_with('/') {
             return None;
@@ -198,24 +168,13 @@ impl<'a> Path<'a> {
                 Some(n) => n[1].parse().ok()?,
                 None => 1,
             };
-            steps.push(Step {
-                name: capture.get(1)?.as_str(),
-                position,
-            });
+            steps.push(Step { name: capture.get(1)?.as_str(), position });
         }
-        (!steps.is_empty() && offset == path.len()).then_some(Self {
-            steps,
-            attribute: attr.map(|m| &m.as_str()[2..]),
-        })
+        (!steps.is_empty() && offset == path.len()).then_some(Self { steps, attribute: attr.map(|m| &m.as_str()[2..]) })
     }
 
     fn term(&self) -> Option<&'static Term> {
-        let key = self
-            .steps
-            .iter()
-            .map(|s| local(s.name))
-            .collect::<Vec<_>>()
-            .join("/");
+        let key = self.steps.iter().map(|s| local(s.name)).collect::<Vec<_>>().join("/");
         term(TABLE.paths.get(&key)?.as_deref()?)
     }
 }
@@ -235,35 +194,19 @@ pub struct Target {
 
 impl Target {
     pub fn of(issue: &ValidationIssue) -> Option<Self> {
-        static ATTRIBUTE: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"@[A-Za-z_][A-Za-z0-9_.-]*").unwrap());
+        static ATTRIBUTE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"@[A-Za-z_][A-Za-z0-9_.-]*").unwrap());
         let path = Path::parse(&issue.location)?;
-        let attribute = path.attribute.or_else(|| {
-            unique(
-                ATTRIBUTE
-                    .find_iter(&issue.details.test)
-                    .map(|m| &m.as_str()[1..]),
-            )
-        });
+        let attribute = path.attribute.or_else(|| unique(ATTRIBUTE.find_iter(&issue.details.test).map(|m| &m.as_str()[1..])));
         let mut crumbs = path.steps[path.steps.len().saturating_sub(2)..]
             .iter()
-            .map(|s| {
-                s.name
-                    .strip_prefix("*:")
-                    .or_else(|| s.name.strip_prefix(':'))
-                    .unwrap_or(s.name)
-            })
+            .map(|s| s.name.strip_prefix("*:").or_else(|| s.name.strip_prefix(':')).unwrap_or(s.name))
             .collect::<Vec<_>>()
             .join(" › ");
         if let Some(attr) = attribute {
             crumbs.push_str(" › @");
             crumbs.push_str(attr);
         }
-        Some(Self {
-            term: path.term(),
-            breadcrumb: crumbs,
-            attribute: attribute.map(str::to_owned),
-        })
+        Some(Self { term: path.term(), breadcrumb: crumbs, attribute: attribute.map(str::to_owned) })
     }
 }
 
@@ -303,11 +246,7 @@ mod tests {
                 };
                 assert_eq!(at_path(path), Some(term), "{path}");
                 let (parents, leaf) = path.rsplit_once('/').unwrap();
-                let mut xml: String = parents
-                    .split('/')
-                    .skip(1)
-                    .map(|s| format!("<{s}>\n"))
-                    .collect();
+                let mut xml: String = parents.split('/').skip(1).map(|s| format!("<{s}>\n")).collect();
                 let missing = Source::new(&xml).place(term, parents).unwrap();
                 assert_eq!(missing.tag, format!("<{leaf}>"));
                 assert_eq!(missing.offset, xml.len());
@@ -325,10 +264,7 @@ mod tests {
         assert_eq!(named("BR-FR-13_BT-34", "BT-1"), term("BT-34"));
         assert_eq!(named("", "BT-008 and BT-8"), term("BT-8"));
         assert_eq!(named("XBT-34", "BT-3456"), None);
-        assert_eq!(
-            named("", "Seller electronic address MUST be provided"),
-            term("BT-34")
-        );
+        assert_eq!(named("", "Seller electronic address MUST be provided"), term("BT-34"));
         assert_eq!(named("", "Seller name and Buyer name"), None);
         assert_eq!(named("", "BT-8 and BT-9"), None);
         assert_eq!(named("", "äSeller name"), None);
@@ -344,21 +280,13 @@ mod tests {
         }
         assert_eq!(at_path("/CreditNote/cbc:CreditNoteTypeCode"), term("BT-3"));
         assert_eq!(at_path("/Invoice//ID"), None);
-        assert_eq!(
-            at_path("/Invoice[namespace-uri()='http://a']/ID"),
-            term("BT-1")
-        );
+        assert_eq!(at_path("/Invoice[namespace-uri()='http://a']/ID"), term("BT-1"));
     }
 
     #[test]
     fn column_prefers_rule_and_attribute_then_falls_back_to_crumbs() {
-        let mut i = ValidationIssue::new(
-            Severity::Error,
-            ValidationLayer::Phive,
-            "X",
-            "",
-            "/Invoice/cac:AccountingSupplierParty/cac:Party/cbc:EndpointID/@schemeID",
-        );
+        let mut i =
+            ValidationIssue::new(Severity::Error, ValidationLayer::Phive, "X", "", "/Invoice/cac:AccountingSupplierParty/cac:Party/cbc:EndpointID/@schemeID");
         assert_eq!(column(&i), "BT-34 Seller electronic address · @schemeID");
         i.location = "/Invoice/cac:Party/*:Name".into();
         i.details.test = "contains(@schemeID,@schemeID)".into();

@@ -23,13 +23,7 @@ struct Case {
 fn corpus() -> Vec<Case> {
     let mut cases = Vec::new();
     let mut add = |id: &str, xml: &str, fr: bool, version, day| {
-        cases.push(Case {
-            id: id.into(),
-            xml: xml.replace("\r\n", "\n"),
-            day,
-            version,
-            profile: if fr { "FRANCE_CTC" } else { "DEFAULT" },
-        });
+        cases.push(Case { id: id.into(), xml: xml.replace("\r\n", "\n"), day, version, profile: if fr { "FRANCE_CTC" } else { "DEFAULT" } });
     };
     let u = include_str!("data/anonymize-ubl.xml");
     let c = include_str!("data/anonymize-cii.xml");
@@ -48,10 +42,7 @@ fn corpus() -> Vec<Case> {
         .replace("0009", "9999")
         .replace("<cbc:BuyerReference>PO-778899</cbc:BuyerReference>", "")
         .replace("<cbc:Name>Consulting service</cbc:Name>", "")
-        .replace(
-            "<cbc:RegistrationName>Ateliers Dupont SARL</cbc:RegistrationName>",
-            "",
-        );
+        .replace("<cbc:RegistrationName>Ateliers Dupont SARL</cbc:RegistrationName>", "");
     let bad_c = c
         .replace("EUR", "ZZZ")
         .replace("C62", "BADUNIT")
@@ -110,28 +101,15 @@ fn corpus() -> Vec<Case> {
         ("unknown-attr", "bogus=\"x\""),
         ("type", "type=\"cbc:NameType\""),
     ] {
-        let xml = eu.replacen(
-            "<cbc:ID>",
-            &format!("<cbc:ID xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:{attr}>"),
-            1,
-        );
+        let xml = eu.replacen("<cbc:ID>", &format!("<cbc:ID xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:{attr}>"), 1);
         add(id, &xml, false, "", DAY);
     }
     for (id, gl) in [
         ("cii", EN),
         ("xr-cii", XR),
-        (
-            "fx",
-            "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
-        ),
-        (
-            "zf",
-            "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended",
-        ),
-        (
-            "basic",
-            "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic",
-        ),
+        ("fx", "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"),
+        ("zf", "urn:cen.eu:en16931:2017#conformant#urn:zugferd.de:2p0:extended"),
+        ("basic", "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic"),
         ("minimum", "urn:factur-x.eu:1p0:minimum"),
         ("basicwl", "urn:factur-x.eu:1p0:basicwl"),
     ] {
@@ -142,50 +120,14 @@ fn corpus() -> Vec<Case> {
             ("date", &c.replace("20260622", "20260229")),
             ("total", &c.replace(">120.00</ram:Due", ">121.00</ram:Due")),
         ] {
-            add(
-                &format!("{id}-{name}"),
-                &xml.replace(EN, gl),
-                false,
-                "",
-                DAY,
-            );
+            add(&format!("{id}-{name}"), &xml.replace(EN, gl), false, "", DAY);
         }
         add(&format!("fr-{id}-base"), &c.replace(EN, gl), true, "", DAY);
-        add(
-            &format!("{id}-next"),
-            &c.replace(EN, gl),
-            false,
-            "",
-            "2027-01-04",
-        );
+        add(&format!("{id}-next"), &c.replace(EN, gl), false, "", "2027-01-04");
     }
-    add(
-        "fr-old",
-        &c.replace(
-            EN,
-            "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
-        ),
-        true,
-        "1.4",
-        DAY,
-    );
-    add(
-        "fr-cius",
-        &u.replace(
-            PEPPOL,
-            "urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:1.0",
-        ),
-        true,
-        "",
-        DAY,
-    );
-    add(
-        "flux1",
-        &u.replace(PEPPOL, "urn.cpro.gouv.fr:1p0:einvoicingextract#Full"),
-        true,
-        "",
-        DAY,
-    );
+    add("fr-old", &c.replace(EN, "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"), true, "1.4", DAY);
+    add("fr-cius", &u.replace(PEPPOL, "urn:cen.eu:en16931:2017#compliant#urn:peppol:france:billing:cius:1.0"), true, "", DAY);
+    add("flux1", &u.replace(PEPPOL, "urn.cpro.gouv.fr:1p0:einvoicingextract#Full"), true, "", DAY);
     add("bad-version", c, false, "0.0.999", DAY);
     add("en-old", minimal, false, "1.3.15", DAY);
     add("en-first", minimal, false, "1.3.0", DAY);
@@ -196,77 +138,16 @@ fn corpus() -> Vec<Case> {
     add("fr-cii-many", &bad_c, true, "", DAY);
     add("en-retired", minimal, false, "1.3.6", DAY);
     add("en-retired-endpoint", c, false, "1.3.6", DAY);
-    add(
-        "en-retired-clean",
-        &c.replace("0225", "0088"),
-        false,
-        "1.3.6",
-        DAY,
-    );
-    add(
-        "profile-nbsp",
-        &u.replace(PEPPOL, &format!("{PEPPOL}\u{a0}")),
-        false,
-        "",
-        DAY,
-    );
-    add(
-        "profile-space",
-        &u.replace(PEPPOL, &format!(" {PEPPOL} ")),
-        false,
-        "",
-        DAY,
-    );
+    add("en-retired-clean", &c.replace("0225", "0088"), false, "1.3.6", DAY);
+    add("profile-nbsp", &u.replace(PEPPOL, &format!("{PEPPOL}\u{a0}")), false, "", DAY);
+    add("profile-space", &u.replace(PEPPOL, &format!(" {PEPPOL} ")), false, "", DAY);
     add("profile-missing", &u.replace(PEPPOL, ""), false, "", DAY);
-    add(
-        "profile-unknown",
-        &u.replace(PEPPOL, "urn:example:unknown"),
-        false,
-        "",
-        DAY,
-    );
-    add(
-        "fx-before",
-        &c.replace(
-            EN,
-            "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
-        ),
-        false,
-        "",
-        "2027-01-03",
-    );
-    add(
-        "fx-explicit",
-        &c.replace(
-            EN,
-            "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
-        ),
-        false,
-        "1.10",
-        DAY,
-    );
-    add(
-        "fx-retired",
-        &c.replace(
-            EN,
-            "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
-        ),
-        false,
-        "1.0.5",
-        DAY,
-    );
-    for (id, price) in [
-        ("limit", "100.02"),
-        ("over", "100.02001"),
-        ("precision", "100.0200000000000000000000000000000001"),
-    ] {
-        add(
-            id,
-            &u.replace(">100.00</cbc:Price", &format!(">{price}</cbc:Price")),
-            false,
-            "",
-            DAY,
-        );
+    add("profile-unknown", &u.replace(PEPPOL, "urn:example:unknown"), false, "", DAY);
+    add("fx-before", &c.replace(EN, "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"), false, "", "2027-01-03");
+    add("fx-explicit", &c.replace(EN, "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"), false, "1.10", DAY);
+    add("fx-retired", &c.replace(EN, "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended"), false, "1.0.5", DAY);
+    for (id, price) in [("limit", "100.02"), ("over", "100.02001"), ("precision", "100.0200000000000000000000000000000001")] {
+        add(id, &u.replace(">100.00</cbc:Price", &format!(">{price}</cbc:Price")), false, "", DAY);
     }
     for (id, iban) in [
         ("iban", "DE89370400440532013000"),
@@ -274,9 +155,7 @@ fn corpus() -> Vec<Case> {
         ("iban-nbsp", "DE89\u{a0}370400440532013000"),
         ("iban-bad", "DE89370400440532013001"),
     ] {
-        let de = u
-            .replace("FR<", "DE<")
-            .replace("FR7630006000011234567890189", iban);
+        let de = u.replace("FR<", "DE<").replace("FR7630006000011234567890189", iban);
         add(id, &de, false, "", DAY);
     }
     let credit = |s: &str| {
@@ -286,30 +165,15 @@ fn corpus() -> Vec<Case> {
             .replace("<cbc:DueDate>2026-07-22</cbc:DueDate>", "")
     };
     for (id, gl) in [("peppol", PEPPOL), ("en", EN), ("xr", XR)] {
-        add(
-            &format!("cn-{id}"),
-            &credit(&u.replace(PEPPOL, gl)),
-            false,
-            "",
-            DAY,
-        );
-        add(
-            &format!("cn-{id}-bad"),
-            &credit(&bad_u.replace(PEPPOL, gl)),
-            false,
-            "",
-            DAY,
-        );
+        add(&format!("cn-{id}"), &credit(&u.replace(PEPPOL, gl)), false, "", DAY);
+        add(&format!("cn-{id}-bad"), &credit(&bad_u.replace(PEPPOL, gl)), false, "", DAY);
     }
     add("cn-fr", &credit(u), true, "", DAY);
     let strip = |s: &str, tags: &str| {
         let mut s = s.to_string();
         for tag in tags.split_whitespace() {
             let pattern = format!(r"(?s)<ram:{tag}>.*?</ram:{tag}>");
-            s = regex::Regex::new(&pattern)
-                .unwrap()
-                .replace_all(&s, "")
-                .into_owned();
+            s = regex::Regex::new(&pattern).unwrap().replace_all(&s, "").into_owned();
         }
         s
     };
@@ -320,23 +184,10 @@ fn corpus() -> Vec<Case> {
         "IncludedNote PostcodeCode LineOne CityName URIUniversalCommunication SpecifiedTradeSettlementPaymentMeans ApplicableTradeTax SpecifiedTradePaymentTerms LineTotalAmount",
     );
     let (seller, buyer) = min.split_once("<ram:BuyerTradeParty>").unwrap();
-    let minimal_fx = format!(
-        "{seller}<ram:BuyerTradeParty>{}",
-        strip(buyer, "PostalTradeAddress SpecifiedTaxRegistration")
-    );
-    add(
-        "minimum-trimmed",
-        &minimal_fx.replace(EN, "urn:factur-x.eu:1p0:minimum"),
-        false,
-        "",
-        DAY,
-    );
+    let minimal_fx = format!("{seller}<ram:BuyerTradeParty>{}", strip(buyer, "PostalTradeAddress SpecifiedTaxRegistration"));
+    add("minimum-trimmed", &minimal_fx.replace(EN, "urn:factur-x.eu:1p0:minimum"), false, "", DAY);
     for (id, s, gl) in [
-        (
-            "basic",
-            basic,
-            "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic",
-        ),
+        ("basic", basic, "urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic"),
         ("basicwl", wl, "urn:factur-x.eu:1p0:basicwl"),
         ("minimum", min, "urn:factur-x.eu:1p0:minimum"),
     ] {
@@ -344,10 +195,7 @@ fn corpus() -> Vec<Case> {
         add(&format!("{id}-small"), &doc, false, "", DAY);
         add(
             &format!("{id}-small-bad"),
-            &doc.replace("EUR", "ZZZ")
-                .replace(">380<", ">999<")
-                .replace("FR<", "XX<")
-                .replace(">120.00</ram:Due", ">121.00</ram:Due"),
+            &doc.replace("EUR", "ZZZ").replace(">380<", ">999<").replace("FR<", "XX<").replace(">120.00</ram:Due", ">121.00</ram:Due"),
             false,
             "",
             DAY,
@@ -374,27 +222,16 @@ fn export_inputs() {
     for c in corpus() {
         assert!(ids.insert(c.id.clone()), "duplicate {}", c.id);
         fs::write(out().join(format!("{}.xml", c.id)), c.xml).unwrap();
-        manifest.push_str(&format!(
-            "{}\t{}\t{}\t{}\n",
-            c.id, c.day, c.profile, c.version
-        ));
+        manifest.push_str(&format!("{}\t{}\t{}\t{}\n", c.id, c.day, c.profile, c.version));
     }
     fs::write(out().join("cases.tsv"), manifest).unwrap();
     extra::export_envelopes();
 }
 
 fn actual(c: &Case) -> String {
-    let p = if c.profile == "DEFAULT" {
-        ValidationProfile::Default
-    } else {
-        ValidationProfile::FranceCtc
-    };
+    let p = if c.profile == "DEFAULT" { ValidationProfile::Default } else { ValidationProfile::FranceCtc };
     let r = validate_xml(c.xml.as_bytes(), "test.xml", p, c.version);
-    for i in r
-        .issues()
-        .iter()
-        .filter(|i| i.code.ends_with("PHIVE-ERROR"))
-    {
+    for i in r.issues().iter().filter(|i| i.code.ends_with("PHIVE-ERROR")) {
         eprintln!("{}: {}", c.id, i.message);
     }
     let mut codes = BTreeSet::new();
@@ -414,18 +251,9 @@ fn actual(c: &Case) -> String {
         }
     }
     let join = |s: BTreeSet<String>| {
-        if s.is_empty() {
-            "-".to_string()
-        } else {
-            s.into_iter().collect::<Vec<_>>().join(",")
-        }
+        if s.is_empty() { "-".to_string() } else { s.into_iter().collect::<Vec<_>>().join(",") }
     };
-    format!(
-        "{}\t{}\t{}",
-        !r.has_blocking_errors(),
-        join(routes),
-        join(codes)
-    )
+    format!("{}\t{}\t{}", !r.has_blocking_errors(), join(routes), join(codes))
 }
 
 #[test]
@@ -452,10 +280,7 @@ fn java_verdicts() {
             .status()
             .unwrap();
         assert!(status.success());
-        for line in fs::read_to_string(out().join(format!("rust-{day}.tsv")))
-            .unwrap()
-            .lines()
-        {
+        for line in fs::read_to_string(out().join(format!("rust-{day}.tsv"))).unwrap().lines() {
             let (id, r) = line.split_once('\t').unwrap();
             assert!(results.insert(id.to_string(), r.to_string()).is_none());
         }
@@ -478,10 +303,5 @@ fn java_verdicts() {
         }
         assert!(remaining.is_empty());
     }
-    assert!(
-        errors.is_empty(),
-        "{} differences\n{}",
-        errors.len(),
-        errors.join("\n")
-    );
+    assert!(errors.is_empty(), "{} differences\n{}", errors.len(), errors.join("\n"));
 }

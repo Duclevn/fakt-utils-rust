@@ -52,11 +52,7 @@ impl fmt::Display for CoreMessage {
 
 impl From<String> for CoreMessage {
     fn from(text: String) -> Self {
-        Self {
-            code: None,
-            params: Vec::new(),
-            text,
-        }
+        Self { code: None, params: Vec::new(), text }
     }
 }
 
@@ -68,11 +64,7 @@ impl From<&str> for CoreMessage {
 
 impl crate::FaktError {
     pub(crate) fn coded(code: MessageCode, text: String, params: Vec<String>) -> Self {
-        Self::Facturx(CoreMessage {
-            code: Some(code),
-            text,
-            params,
-        })
+        Self::Facturx(CoreMessage { code: Some(code), text, params })
     }
 
     /// Java FacturxException.Code, absent for UNSPECIFIED and unrelated errors.

@@ -151,20 +151,21 @@ fn tells_invoice_numbers_codes_and_schemes_apart() {
         "CopyIndicator: true"
     ));
     assert_eq!(lost_in_cii(&ubl), lost_in_cii(&ubl.replacen(">7.5</cbc:InvoicedQuantity>", ">007.50</cbc:InvoicedQuantity>", 1)));
-    assert_eq!(
-        lost_in_cii(&ubl),
-        lost_in_cii(&ubl.replace("<cbc:IssueDate>2026-01-02", "<cbc:CopyIndicator>0</cbc:CopyIndicator><cbc:IssueDate>2026-01-02"))
-    );
+    assert_eq!(lost_in_cii(&ubl), lost_in_cii(&ubl.replace("<cbc:IssueDate>2026-01-02", "<cbc:CopyIndicator>0</cbc:CopyIndicator><cbc:IssueDate>2026-01-02")));
     assert!(has(
-        &lost_in_cii(&ubl.replace("line-cost</cbc:AccountingCost>", "line-cost</cbc:AccountingCost><cbc:FreeOfChargeIndicator>true</cbc:FreeOfChargeIndicator>")),
+        &lost_in_cii(
+            &ubl.replace("line-cost</cbc:AccountingCost>", "line-cost</cbc:AccountingCost><cbc:FreeOfChargeIndicator>true</cbc:FreeOfChargeIndicator>")
+        ),
         "InvoiceLine/FreeOfChargeIndicator: true"
     ));
     assert_eq!(lost_in_cii(&ubl), lost_in_cii(&ubl.replace("#AAI#note-1", "#INFO#note-1")));
     assert!(!lost_in_cii(&ubl.replace("card-net", "mapped-from-cii")).iter().any(|v| v.contains("NetworkID")));
     // BT-8: 35 in UBL is 29 in CII.
-    let vat_date = ubl
-        .replacen("<cbc:TaxPointDate>2026-01-04</cbc:TaxPointDate>", "", 1)
-        .replacen("<cbc:EndDate>2026-01-06</cbc:EndDate>", "<cbc:EndDate>2026-01-06</cbc:EndDate><cbc:DescriptionCode>35</cbc:DescriptionCode>", 1);
+    let vat_date = ubl.replacen("<cbc:TaxPointDate>2026-01-04</cbc:TaxPointDate>", "", 1).replacen(
+        "<cbc:EndDate>2026-01-06</cbc:EndDate>",
+        "<cbc:EndDate>2026-01-06</cbc:EndDate><cbc:DescriptionCode>35</cbc:DescriptionCode>",
+        1,
+    );
     let cii = to_cii(vat_date.as_bytes());
     assert!(String::from_utf8_lossy(&cii).contains("DueDateTypeCode>29<"));
     assert_eq!(lost_in_cii(&ubl), lost_in_cii(&vat_date));

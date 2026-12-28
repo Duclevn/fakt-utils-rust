@@ -336,7 +336,8 @@ pub fn ubl_invoice_xml(invoice_id: &str, type_code: &str, header_extra: &str, ta
 
 pub fn default_ubl_tax_subtotal(category: &str, percent: &str, exemption_reason: &str, exemption_reason_code: &str) -> String {
     let percent = percent.trim();
-    let reason = if exemption_reason.trim().is_empty() { String::new() } else { format!("<cbc:TaxExemptionReason>{exemption_reason}</cbc:TaxExemptionReason>\n") };
+    let reason =
+        if exemption_reason.trim().is_empty() { String::new() } else { format!("<cbc:TaxExemptionReason>{exemption_reason}</cbc:TaxExemptionReason>\n") };
     let code = if exemption_reason_code.trim().is_empty() {
         String::new()
     } else {
@@ -405,7 +406,7 @@ pub fn entries(dir: &std::path::Path) -> usize {
 
 /// A PDF of `pages` empty pages.
 pub fn blank_pdf(pages: usize) -> Vec<u8> {
-    use lopdf::{dictionary, Document, Object};
+    use lopdf::{Document, Object, dictionary};
     let mut doc = Document::with_version("1.7");
     let pages_id = doc.new_object_id();
     let kids: Vec<Object> = (0..pages)
@@ -456,7 +457,7 @@ pub fn catalog_id(doc: &lopdf::Document) -> lopdf::ObjectId {
 /// A one-page PDF with `xml` attached as factur-x.xml, only in the embedded files (and in /AF
 /// when `associated`), as the Java tests build it with PDFBox.
 pub fn pdf_with_attachment(xml: &[u8], associated: bool) -> Vec<u8> {
-    use lopdf::{dictionary, Document, Object, Stream};
+    use lopdf::{Document, Object, Stream, dictionary};
     let mut doc = Document::with_version("1.4");
     let pages_id = doc.new_object_id();
     let page = doc.add_object(dictionary! { "Type" => "Page", "Parent" => pages_id, "MediaBox" => vec![0.into(), 0.into(), 612.into(), 792.into()] });
@@ -481,7 +482,7 @@ pub fn pdf_with_attachment(xml: &[u8], associated: bool) -> Vec<u8> {
 /// `FacturxServiceTest.addPlaceholderSignature`: a copy of `source` named `signed-<name>` with a
 /// signature field under a parent field, its widget on page 1 and a /DocMDP permission.
 pub fn add_placeholder_signature(source: &std::path::Path) -> std::path::PathBuf {
-    use lopdf::{dictionary, Object, StringFormat};
+    use lopdf::{Object, StringFormat, dictionary};
     let signed = source.with_file_name(format!("signed-{}", source.file_name().unwrap().to_string_lossy()));
     edit_pdf(source, &signed, |doc| {
         let value = doc.add_object(dictionary! {

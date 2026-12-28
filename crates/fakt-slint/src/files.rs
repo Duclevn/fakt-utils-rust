@@ -326,7 +326,9 @@ impl App {
             return;
         };
         // An invoice the app made has no file yet: its name comes from the one it was made from.
-        let made = self.with_document(|d| d.made().filter(|_| d.path().is_none()).map(|m| (m.syntax, m.suggested.file_name().map(|n| n.to_string_lossy().into_owned())))).flatten();
+        let made = self
+            .with_document(|d| d.made().filter(|_| d.path().is_none()).map(|m| (m.syntax, m.suggested.file_name().map(|n| n.to_string_lossy().into_owned()))))
+            .flatten();
         let name = made.as_ref().and_then(|m| m.1.clone()).unwrap_or(name);
         let title = match (kind, made) {
             (Kind::Invoice, Some((syntax, _))) => self.language().format("save.converted.format", &[if syntax == Syntax::Cii { "CII" } else { "UBL" }]),
@@ -535,7 +537,14 @@ impl App {
                     // It asks what is to become of the result.
                     self.then();
                 } else if let Some(lost) = lost {
-                    self.tell(words::Ask { title: lost.title, message: lost.text, details: words::all(&lost.values), cancel: self.language().text("close").into(), weight: Weight::Warning, ..words::Ask::default() });
+                    self.tell(words::Ask {
+                        title: lost.title,
+                        message: lost.text,
+                        details: words::all(&lost.values),
+                        cancel: self.language().text("close").into(),
+                        weight: Weight::Warning,
+                        ..words::Ask::default()
+                    });
                 }
             }
             News::NotConverted(task, why) => {
@@ -594,7 +603,12 @@ impl App {
             }
             News::Updates(notice) => {
                 self.ui.set_status(slint::format!("{}.", notice.header));
-                let words = words::Ask { title: notice.header, message: notice.text, cancel: lang.text(if notice.page.is_some() { "not.now" } else { "close" }).into(), ..words::Ask::default() };
+                let words = words::Ask {
+                    title: notice.header,
+                    message: notice.text,
+                    cancel: lang.text(if notice.page.is_some() { "not.now" } else { "close" }).into(),
+                    ..words::Ask::default()
+                };
                 match notice.page {
                     Some(page) => self.ask(Question::Page(page), words::Ask { yes: notice.button, ..words }),
                     None => self.tell(words),

@@ -44,8 +44,7 @@ X-MACGREEK X-MACHEBREW X-MACICELAND X-MACROMAN X-MACROMANIA X-MACTHAI X-MACTURKI
 X-MSWIN-936 X-PCK X-SJIS X-SJIS_0213 X-WINDOWS-50220 X-WINDOWS-50221 X-WINDOWS-874 X-WINDOWS-949 X-WINDOWS-950 X-WINDOWS-ISO2022JP X0201";
 
 /// The names of plain ASCII, where a byte above 7F is an error. Java replaces what other encodings do not have.
-const ASCII: [&str; 11] =
-    ["ANSI_X3.4-1968", "ANSI_X3.4-1986", "ASCII", "CP367", "CSASCII", "IBM-367", "IBM367", "ISO-IR-6", "ISO646-US", "US", "US-ASCII"];
+const ASCII: [&str; 11] = ["ANSI_X3.4-1968", "ANSI_X3.4-1986", "ASCII", "CP367", "CSASCII", "IBM-367", "IBM367", "ISO-IR-6", "ISO646-US", "US", "US-ASCII"];
 /// The names that fit a file with the byte order mark of UTF-16, whatever the order of its bytes.
 const UTF16: [&str; 2] = ["ISO-10646-UCS-2", "UTF-16"];
 const UTF16_LE: [&str; 6] = ["UNICODELITTLE", "UNICODELITTLEUNMARKED", "UTF-16LE", "UTF_16LE", "X-UTF-16LE", "X-UTF-16LE-BOM"];
@@ -250,7 +249,8 @@ pub(super) fn check_parsed(doc: &roxmltree::Document<'_>, text: &str) -> Result<
     let is_one_one = declaration(text).is_ok_and(|d| d.version == "1.1");
     // Few documents have any of these, so that most are not gone through.
     let has_other_names = !is_one_one && !text.is_ascii();
-    let has_empty = text.contains("=\"\"") || text.contains("=''") || text.contains("= ") || text.contains("=\n") || text.contains("=\r") || text.contains("=\t");
+    let has_empty =
+        text.contains("=\"\"") || text.contains("=''") || text.contains("= ") || text.contains("=\n") || text.contains("=\r") || text.contains("=\t");
     let has_instructions = text.match_indices("<?").nth(usize::from(text.starts_with("<?xml"))).is_some();
     let has_xml_prefix = text.contains("xmlns:xml");
     if !(has_other_names || has_empty || has_xml_prefix || has_instructions) {

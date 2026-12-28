@@ -1,9 +1,9 @@
 //! Draws pages with hayro, on one thread, in the order asked.
 
 use crate::{BandId, PageSize, PdfId};
-use hayro::hayro_interpret::util::TransformExt;
 use hayro::hayro_interpret::InterpreterSettings;
 use hayro::hayro_interpret::font::FontQuery;
+use hayro::hayro_interpret::util::TransformExt;
 use hayro::hayro_syntax::Pdf;
 use hayro::kurbo::Affine;
 use hayro::vello_cpu::color::palette::css::WHITE;
@@ -102,7 +102,9 @@ fn work(inbox: &Receiver<Job>, system_font: SystemFont, deliver: impl Fn(Event))
             continue;
         };
         let opened = guarded(|| Pdf::new(bytes).ok()).flatten().filter(|pdf| !pdf.pages().is_empty());
-        let sizes = opened.as_ref().and_then(|pdf| guarded(|| pdf.pages().iter().map(|p| p.render_dimensions()).map(|(width, height)| PageSize { width, height }).collect()));
+        let sizes = opened
+            .as_ref()
+            .and_then(|pdf| guarded(|| pdf.pages().iter().map(|p| p.render_dimensions()).map(|(width, height)| PageSize { width, height }).collect()));
         deliver(Event::Opened { pdf: id, pages: sizes });
         // What drawing keeps for later belongs to this PDF, and goes with it.
         let cache = RenderCache::new();

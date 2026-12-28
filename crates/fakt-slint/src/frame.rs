@@ -5,7 +5,10 @@
 
 use crate::AppWindow;
 use slint::ComponentHandle;
-use slint::winit_030::{WinitWindowAccessor, winit::raw_window_handle::{HasWindowHandle, RawWindowHandle}};
+use slint::winit_030::{
+    WinitWindowAccessor,
+    winit::raw_window_handle::{HasWindowHandle, RawWindowHandle},
+};
 use std::cell::{Cell, RefCell};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_BORDER_COLOR, DwmSetWindowAttribute};
@@ -121,7 +124,10 @@ pub fn fit_screen(ui: &AppWindow) {
     unsafe {
         let mut now = RECT::default();
         let mut screen = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..MONITORINFO::default() };
-        if IsZoomed(window) != 0 || GetWindowRect(window, &mut now) == 0 || GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut screen) == 0 {
+        if IsZoomed(window) != 0
+            || GetWindowRect(window, &mut now) == 0
+            || GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut screen) == 0
+        {
             return;
         }
         let room = screen.rcWork;
@@ -240,7 +246,8 @@ unsafe extern "system" fn on_message(window: HWND, message: u32, w: WPARAM, l: L
                 let is_over = w == HTMAXBUTTON as WPARAM;
                 point_at_enlarge(is_over, is_over && ENLARGE.get().1);
                 if is_over {
-                    let mut track = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE | TME_NONCLIENT, hwndTrack: window, dwHoverTime: 0 };
+                    let mut track =
+                        TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE | TME_NONCLIENT, hwndTrack: window, dwHoverTime: 0 };
                     TrackMouseEvent(&mut track);
                 }
                 DefSubclassProc(window, message, w, l)

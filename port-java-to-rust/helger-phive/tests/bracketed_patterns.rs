@@ -45,7 +45,9 @@ fn ids(body: &str, document: &str) -> Vec<String> {
 }
 
 fn check(id: &str, test: &str) -> String {
-    format!(r#"<xsl:choose><xsl:when test="{test}"/><xsl:otherwise><svrl:failed-assert test="x"><xsl:attribute name="id">{id}</xsl:attribute></svrl:failed-assert></xsl:otherwise></xsl:choose>"#)
+    format!(
+        r#"<xsl:choose><xsl:when test="{test}"/><xsl:otherwise><svrl:failed-assert test="x"><xsl:attribute name="id">{id}</xsl:attribute></svrl:failed-assert></xsl:otherwise></xsl:choose>"#
+    )
 }
 
 #[test]

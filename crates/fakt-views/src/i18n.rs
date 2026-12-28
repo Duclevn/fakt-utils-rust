@@ -14,10 +14,7 @@ pub enum Language {
 
 type Translations = [String; 5];
 /// The texts of the views, and those only the window uses.
-const FILES: [&str; 2] = [
-    include_str!("../messages.tsv"),
-    include_str!("../messages-app.tsv"),
-];
+const FILES: [&str; 2] = [include_str!("../messages.tsv"), include_str!("../messages-app.tsv")];
 static MESSAGES: LazyLock<HashMap<&str, Translations>> = LazyLock::new(|| {
     FILES
         .iter()
@@ -25,16 +22,7 @@ static MESSAGES: LazyLock<HashMap<&str, Translations>> = LazyLock::new(|| {
         .map(|line| {
             let mut columns = line.split('\t');
             let key = columns.next().unwrap();
-            (
-                key,
-                std::array::from_fn(|_| {
-                    columns
-                        .next()
-                        .expect("missing message column")
-                        .replace("\\s", " ")
-                        .replace("\\n", "\n")
-                }),
-            )
+            (key, std::array::from_fn(|_| columns.next().expect("missing message column").replace("\\s", " ").replace("\\n", "\n")))
         })
         .collect()
 });
@@ -140,20 +128,13 @@ mod tests {
         let mut rows = vec![];
         for file in FILES {
             let mut lines = file.lines();
-            assert_eq!(
-                lines.next().unwrap(),
-                format!("key\t{}", Language::ALL.map(Language::code).join("\t"))
-            );
+            assert_eq!(lines.next().unwrap(), format!("key\t{}", Language::ALL.map(Language::code).join("\t")));
             rows.extend(lines);
         }
         assert!(rows.iter().all(|row| row.split('\t').count() == 6));
         assert_eq!(rows.len(), MESSAGES.len());
         let slots = |text: &str| {
-            let mut ids: Vec<_> = text
-                .split('{')
-                .skip(1)
-                .map(|rest| rest.split_once('}').unwrap().0.parse::<usize>().unwrap())
-                .collect();
+            let mut ids: Vec<_> = text.split('{').skip(1).map(|rest| rest.split_once('}').unwrap().0.parse::<usize>().unwrap()).collect();
             ids.sort_unstable();
             ids.dedup();
             ids

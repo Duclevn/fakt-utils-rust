@@ -2,9 +2,9 @@
 //! and `anonymizeToFacturx` of the Java `FacturxService`, with the CII checks of
 //! `FacturxConversionSupport`. The pages are the visualization of the CII.
 
-use crate::visualize::Locale;
 use crate::anonymize::{Anonymized, strip};
 use crate::dom::{Document, Element, Node};
+use crate::visualize::Locale;
 use crate::xml::XmlDocument;
 use crate::{Result, ValidationIssue};
 use regex::Regex;
@@ -23,9 +23,8 @@ static FACTURX_PROFILE: LazyLock<Regex> = LazyLock::new(|| {
     )
     .unwrap()
 });
-static XRECHNUNG: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^urn:cen\.eu:en16931:2017#compliant#urn:(?:xoev-de|xeinkauf\.de):kosit:(?:standard:)?xrechnung_[0-9]+\.[0-9]+$").unwrap()
-});
+static XRECHNUNG: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^urn:cen\.eu:en16931:2017#compliant#urn:(?:xoev-de|xeinkauf\.de):kosit:(?:standard:)?xrechnung_[0-9]+\.[0-9]+$").unwrap());
 static BASIC_OR_EN16931: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^.*:(?:basic|en16931|comfort)$").unwrap());
 
 /// Java's `toLowerCase(Locale.ROOT)` for these identifiers.
@@ -68,8 +67,10 @@ pub fn xrechnung_specification(specification: &str) -> Result<String> {
     if value.is_empty() {
         Err(facturx!(XRECHNUNG_PROFILE, "A ZUGFeRD XRECHNUNG PDF needs an invoice that names its specification (BT-24)."))
     } else {
-        Err(facturx!(XRECHNUNG_PROFILE,
-            "XRechnung takes an invoice that follows EN 16931 without extensions. This one names {} (BT-24). No ZUGFeRD XRECHNUNG PDF was made.", value
+        Err(facturx!(
+            XRECHNUNG_PROFILE,
+            "XRechnung takes an invoice that follows EN 16931 without extensions. This one names {} (BT-24). No ZUGFeRD XRECHNUNG PDF was made.",
+            value
         ))
     }
 }
@@ -119,7 +120,12 @@ fn refuse_lost_ubl_content(ubl: &Document) -> Result<()> {
         }
         elements_named(root, Some(CAC_NS), name, &mut found);
         if !found.is_empty() {
-            return Err(facturx!(CONVERSION_LOSS, "This invoice has {} (cac:{}), which the conversion to CII cannot keep. No Factur-X PDF was made.", what, name));
+            return Err(facturx!(
+                CONVERSION_LOSS,
+                "This invoice has {} (cac:{}), which the conversion to CII cannot keep. No Factur-X PDF was made.",
+                what,
+                name
+            ));
         }
     }
     let mut different = std::collections::HashSet::new();
@@ -139,14 +145,16 @@ fn refuse_lost_ubl_content(ubl: &Document) -> Result<()> {
             break;
         }
         if !under_root {
-            return Err(facturx!(LINE_REFERENCE,
+            return Err(facturx!(
+                LINE_REFERENCE,
                 "This invoice has a line that refers to an earlier invoice (cac:BillingReference), which the conversion to CII cannot keep. No Factur-X PDF was made.",
             ));
         }
         different.insert(crate::convert::loss::text(e));
     }
     if different.len() > 1 {
-        return Err(facturx!(MULTIPLE_REFERENCES,
+        return Err(facturx!(
+            MULTIPLE_REFERENCES,
             "This invoice refers to several earlier invoices (cac:BillingReference), and the conversion to CII keeps only one. No Factur-X PDF was made.",
         ));
     }
@@ -200,8 +208,7 @@ fn cii_for_pdf(xml: &[u8], specification_of: fn(&str) -> Result<String>) -> Resu
     let mut document = Document::from_roxmltree(parsed.doc());
     let root = document.root_mut().expect("a root element");
     let mut ctx = Vec::new();
-    let id_path = if root.local == "GuidelineSpecifiedDocumentContextParameter" || find_path(root, "GuidelineSpecifiedDocumentContextParameter", &mut ctx)
-    {
+    let id_path = if root.local == "GuidelineSpecifiedDocumentContextParameter" || find_path(root, "GuidelineSpecifiedDocumentContextParameter", &mut ctx) {
         let c = at_path(root, &ctx);
         let mut idp = Vec::new();
         find_path(c, "ID", &mut idp).then(|| {

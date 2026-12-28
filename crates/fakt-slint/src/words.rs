@@ -283,7 +283,11 @@ mod tests {
         assert!(told.starts_with("Validation could not run: Line ") && told.contains("US-ASCII"), "{told}");
 
         let tip = validate_tip(Language::En, session.document().unwrap());
-        assert!(tip.starts_with("Validate the current XML with the latest version of the rules for its detected syntax and profile (F5 or ") && tip.contains("+Enter). Choosing "), "{tip}");
+        assert!(
+            tip.starts_with("Validate the current XML with the latest version of the rules for its detected syntax and profile (F5 or ")
+                && tip.contains("+Enter). Choosing "),
+            "{tip}"
+        );
 
         // What Save does to a converted invoice that was saved before is said by the name of its file, whatever
         // makes the user leave it.
@@ -304,12 +308,15 @@ mod tests {
     #[test]
     fn every_text_the_window_asks_for_exists() {
         let known = |key: &str| Language::ALL.iter().all(|lang| lang.find(key).is_some_and(|text| !text.is_empty()));
-        let is_key = |text: &str| text.split('.').count() > 2 && text.split('.').all(|word| !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()));
+        let is_key = |text: &str| {
+            text.split('.').count() > 2 && text.split('.').all(|word| !word.is_empty() && word.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()))
+        };
         let mut seen = 0;
         for file in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap() {
             let source = std::fs::read_to_string(file.unwrap().path()).unwrap().replace("\r\n", "\n");
             let source = source.split("#[cfg(test)]\nmod tests").next().unwrap();
-            let asked = [".text(\"", ".format(\"", ".count(\""].into_iter().flat_map(|call| source.split(call).skip(1)).map(|rest| rest.split('"').next().unwrap());
+            let asked =
+                [".text(\"", ".format(\"", ".count(\""].into_iter().flat_map(|call| source.split(call).skip(1)).map(|rest| rest.split('"').next().unwrap());
             for key in asked.chain(source.split('"').filter(|text| is_key(text))) {
                 assert!(known(key) || known(&format!("{key}.many")), "{key}");
                 seen += 1;

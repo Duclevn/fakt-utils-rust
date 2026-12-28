@@ -191,7 +191,11 @@ pub enum News {
     Analyzed(DocumentId),
     /// It can be opened now with [`Session::show`], in place of what is open.
     Opened(Box<Document>),
-    NotOpened { path: PathBuf, why: Why, is_gone: bool },
+    NotOpened {
+        path: PathBuf,
+        why: Why,
+        is_gone: bool,
+    },
     NothingToSave,
     /// The save goes over the original. The user decides.
     Replaces(Save, Original),
@@ -204,7 +208,10 @@ pub enum News {
     FileSaved(PathBuf),
     FileNotSaved(PathBuf, NotSaved),
     /// There is a new document, and it is shown. The user has to hear of what it lost.
-    Converted { announce: &'static str, lost: Option<Lost> },
+    Converted {
+        announce: &'static str,
+        lost: Option<Lost>,
+    },
     NotConverted(Task, Why),
     /// Files of their own; the documents are as they were.
     PdfMade(PdfCopy),
@@ -582,7 +589,9 @@ impl Session {
         let Some(job) = self.document_mut().filter(|d| d.facts().syntax().is_some()).map(|d| d.snapshot(language)) else { return false };
         let (open, chosen) = (self.open_files(None), chosen.to_path_buf());
         self.start(Task::ConvertingToPdf(xrechnung), move |turn| {
-            Done::PdfMade(job.bytes().and_then(|xml| actions::convert_to_pdf_if(language, &xml, &chosen, xrechnung, &open, &|| turn.may_write()).map_err(Why::from)))
+            Done::PdfMade(
+                job.bytes().and_then(|xml| actions::convert_to_pdf_if(language, &xml, &chosen, xrechnung, &open, &|| turn.may_write()).map_err(Why::from)),
+            )
         })
     }
 
@@ -593,7 +602,9 @@ impl Session {
         let Some(job) = self.document_mut().filter(|d| d.facts().syntax().is_some()).map(|d| d.snapshot(language)) else { return false };
         let (open, chosen) = (self.open_files(None), chosen.to_path_buf());
         self.start(Task::Anonymizing, move |turn| {
-            Done::Anonymized(job.bytes().and_then(|xml| actions::anonymized_copy_if(language, &xml, &chosen, pdf, &open, &|| turn.may_write()).map_err(Why::from)))
+            Done::Anonymized(
+                job.bytes().and_then(|xml| actions::anonymized_copy_if(language, &xml, &chosen, pdf, &open, &|| turn.may_write()).map_err(Why::from)),
+            )
         })
     }
 
@@ -640,7 +651,11 @@ impl Session {
                     }
                     None => {
                         // Other rules apply since it began. The user still waits for the findings.
-                        if self.document().map(Document::ticket).is_some_and(|now| now.in_force != ticket.in_force && Ticket { in_force: now.in_force, ..ticket } == now) {
+                        if self
+                            .document()
+                            .map(Document::ticket)
+                            .is_some_and(|now| now.in_force != ticket.in_force && Ticket { in_force: now.in_force, ..ticket } == now)
+                        {
                             self.validate();
                         }
                         News::Nothing
@@ -659,13 +674,15 @@ impl Session {
             }
             Work::Visual(..) => News::Nothing,
             // They tell of the PDF too.
-            Work::Facts(ticket, facts) => match self.get(ticket.document).filter(|d| d.ticket().is_text_of(&ticket) && d.ticket().container == ticket.container) {
-                Some(document) => {
-                    document.set_facts(facts);
-                    News::Analyzed(ticket.document)
+            Work::Facts(ticket, facts) => {
+                match self.get(ticket.document).filter(|d| d.ticket().is_text_of(&ticket) && d.ticket().container == ticket.container) {
+                    Some(document) => {
+                        document.set_facts(facts);
+                        News::Analyzed(ticket.document)
+                    }
+                    None => News::Nothing,
                 }
-                None => News::Nothing,
-            },
+            }
             Work::Task(number, done) => match self.task.take_if(|r| r.number == number) {
                 Some(running) => self.done(running.task, done),
                 None => News::Nothing,
@@ -732,9 +749,12 @@ impl Session {
             Done::Anonymized(Ok(copy)) => News::Anonymized(copy),
             Done::Created(Ok((created, file))) => News::Created(created, file),
             Done::Updates(Ok(notice)) => News::Updates(notice),
-            Done::Converted(_, Err(why)) | Done::Formatted(_, Err(why)) | Done::PdfMade(Err(why)) | Done::Anonymized(Err(why)) | Done::Created(Err(why)) | Done::Updates(Err(why)) => {
-                News::NotConverted(task, why)
-            }
+            Done::Converted(_, Err(why))
+            | Done::Formatted(_, Err(why))
+            | Done::PdfMade(Err(why))
+            | Done::Anonymized(Err(why))
+            | Done::Created(Err(why))
+            | Done::Updates(Err(why)) => News::NotConverted(task, why),
         }
     }
 }

@@ -105,7 +105,8 @@ impl PageArea {
             self.last += 1;
             let id = PdfId(self.last);
             // Pictures of the PDF before go at once: they may show another amount.
-            self.open = Some(Open { id, key, bytes: bytes.clone(), is_ready: false, is_broken: false, pictures: vec![], drawing: None, failed: HashSet::new() });
+            self.open =
+                Some(Open { id, key, bytes: bytes.clone(), is_ready: false, is_broken: false, pictures: vec![], drawing: None, failed: HashSet::new() });
             self.drawer().open(id, bytes.clone());
         }
         self.lay_out(ui, lang);
@@ -173,10 +174,21 @@ impl PageArea {
         let mut lacking: Vec<usize> = wanted.iter().filter(|w| !has(&open.pictures, w.id) && !open.failed.contains(&w.id)).map(|w| w.id.page).collect();
         lacking.dedup();
         let all = std::mem::take(&mut open.pictures);
-        let other: Vec<(usize, u32)> = lacking.iter().filter_map(|page| Some((*page, fullest(all.iter().map(|p| p.0).filter(|b| b.page == *page && shown.iter().all(|s| (s.page, s.width) != (b.page, b.width))))?))).collect();
+        let other: Vec<(usize, u32)> = lacking
+            .iter()
+            .filter_map(|page| {
+                Some((*page, fullest(all.iter().map(|p| p.0).filter(|b| b.page == *page && shown.iter().all(|s| (s.page, s.width) != (b.page, b.width))))?))
+            })
+            .collect();
         open.pictures = all.into_iter().filter(|(b, _)| is_fresh(*b) || other.contains(&(b.page, b.width))).collect();
 
-        let sheets = shown.iter().map(|s| Sheet { page: s.page as i32 + 1, x: s.x as f32 / scale, y: s.y as f32 / scale, width: s.width as f32 / scale, height: s.height as f32 / scale });
+        let sheets = shown.iter().map(|s| Sheet {
+            page: s.page as i32 + 1,
+            x: s.x as f32 / scale,
+            y: s.y as f32 / scale,
+            width: s.width as f32 / scale,
+            height: s.height as f32 / scale,
+        });
         set(&self.sheets, sheets.collect());
         // Those of another size lie under the fresh ones.
         let (fresh, stale): (Vec<_>, Vec<_>) = open.pictures.iter().partition(|p| is_fresh(p.0));
@@ -186,7 +198,13 @@ impl PageArea {
             // Whole pixels at both ends, so that the bands of one size meet.
             let at = |row: u32| (f64::from(row) * f64::from(sheet.height) / f64::from(band.height)).round() as i32;
             let (y, end) = (sheet.y + at(top), sheet.y + at(top + rows));
-            Some(Tile { picture: picture.clone(), x: sheet.x as f32 / scale, y: y as f32 / scale, width: sheet.width as f32 / scale, height: (end - y) as f32 / scale })
+            Some(Tile {
+                picture: picture.clone(),
+                x: sheet.x as f32 / scale,
+                y: y as f32 / scale,
+                width: sheet.width as f32 / scale,
+                height: (end - y) as f32 / scale,
+            })
         });
         set(&self.tiles, tiles.collect());
 

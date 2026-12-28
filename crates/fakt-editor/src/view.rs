@@ -598,7 +598,10 @@ impl View {
             Some(_) => self.x_of(measure, caret_row, selection.start),
             None => self.x_of(measure, caret_row, self.buffer.caret()),
         };
-        self.wide = rows.iter().map(|r| if r.text.is_ascii() { r.text.len() as f32 * advance } else { r.text.chars().count() as f32 * advance }).fold(caret_x, f32::max);
+        self.wide = rows
+            .iter()
+            .map(|r| if r.text.is_ascii() { r.text.len() as f32 * advance } else { r.text.chars().count() as f32 * advance })
+            .fold(caret_x, f32::max);
         let (composing, input) = match &self.composing {
             Some(c) => {
                 let whole = self.width(measure, &c.text);
@@ -856,7 +859,10 @@ mod tests {
         assert_eq!(seen(&mut v), ["<a>", "<b>", "<y>", "<c/>", "</b>", "<x>", "<z>", "<d/>", "</a>"]);
         let f = v.frame(&Font);
         assert!(f.rows.iter().enumerate().all(|(i, r)| r.view == i));
-        assert_eq!(f.rows.iter().map(|r| r.scope).collect::<Vec<_>>()[..6], [None, Some(Level::Error), Some(Level::Error), Some(Level::Error), Some(Level::Error), Some(Level::Warning)]);
+        assert_eq!(
+            f.rows.iter().map(|r| r.scope).collect::<Vec<_>>()[..6],
+            [None, Some(Level::Error), Some(Level::Error), Some(Level::Error), Some(Level::Error), Some(Level::Warning)]
+        );
         // The caret goes over them, and the pointer to the row above.
         v.buffer.set_caret(5, false);
         key(&mut v, Key::Down, NONE);

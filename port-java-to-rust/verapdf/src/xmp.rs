@@ -247,7 +247,8 @@ fn decode(bytes: &[u8], encoding: &str) -> String {
             }
         }
     }
-    let units = bytes.chunks_exact(width).map(|c| c.iter().enumerate().fold(0u32, |n, (i, b)| n | u32::from(*b) << (8 * if little { i } else { width - 1 - i })));
+    let units =
+        bytes.chunks_exact(width).map(|c| c.iter().enumerate().fold(0u32, |n, (i, b)| n | u32::from(*b) << (8 * if little { i } else { width - 1 - i })));
     let mut text: String = if width == 2 {
         char::decode_utf16(units.map(|u| u as u16)).map(|c| c.unwrap_or('\u{fffd}')).collect()
     } else {
@@ -262,8 +263,8 @@ fn decode(bytes: &[u8], encoding: &str) -> String {
 /// `Latin1Converter`: bytes that are no UTF-8 are taken for windows-1252.
 fn latin1_as_utf8(bytes: &[u8]) -> Vec<u8> {
     const HIGH: [u16; 32] = [
-        0x20AC, 0x20, 0x201A, 0x192, 0x201E, 0x2026, 0x2020, 0x2021, 0x2C6, 0x2030, 0x160, 0x2039, 0x152, 0x20, 0x17D, 0x20, 0x20, 0x2018, 0x2019,
-        0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x2DC, 0x2122, 0x161, 0x203A, 0x153, 0x20, 0x17E, 0x178,
+        0x20AC, 0x20, 0x201A, 0x192, 0x201E, 0x2026, 0x2020, 0x2021, 0x2C6, 0x2030, 0x160, 0x2039, 0x152, 0x20, 0x17D, 0x20, 0x20, 0x2018, 0x2019, 0x201C,
+        0x201D, 0x2022, 0x2013, 0x2014, 0x2DC, 0x2122, 0x161, 0x203A, 0x153, 0x20, 0x17E, 0x178,
     ];
     let one = |out: &mut Vec<u8>, b: u8| {
         let c = if (0x80..0xA0).contains(&b) { char::from_u32(HIGH[usize::from(b - 0x80)].into()).unwrap_or(' ') } else { char::from(b) };

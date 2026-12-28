@@ -15,10 +15,7 @@ fn a_false_guard_differs_from_an_evaluation_failure() {
                 executors: &[Executor::Schematron {
                     resource: "external/schematron/1.3.17/ubl/EN16931-UBL-validation.xslt",
                     levels: &[],
-                    prerequisite: Some(Prerequisite {
-                        xpath: $xpath,
-                        namespaces: &[],
-                    }),
+                    prerequisite: Some(Prerequisite { xpath: $xpath, namespaces: &[] }),
                 }],
             }
         };

@@ -33,8 +33,8 @@ mod type1;
 mod xmp;
 mod xmp_model;
 mod xmp_types;
-mod xpath1;
 mod xobject;
+mod xpath1;
 
 use cos::{Document, Fault};
 use xmp::{Meta, NS_PDFA_ID, NS_PDFUA_ID};

@@ -4,6 +4,7 @@
 //! generated from peppol-id with `tools/Dump.java`.
 
 #[allow(clippy::all)]
+#[rustfmt::skip]
 pub mod codelists;
 pub mod id;
 pub mod smp;

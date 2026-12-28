@@ -5,9 +5,9 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::Result;
 use crate::dom::{Document, Element, Node};
 use crate::xml::XmlDocument;
-use crate::Result;
 
 /// Never converted. Their values, such as a line number, often occur elsewhere too, so the name decides.
 const NEVER_CONVERTED: &[&str] =
@@ -241,11 +241,7 @@ fn take_all(kept: &mut HashMap<String, i64>, values: &[String]) -> bool {
 }
 
 fn shown(text: &str) -> String {
-    if text.chars().count() <= MAX_VALUE {
-        text.to_string()
-    } else {
-        format!("{}…", text.chars().take(MAX_VALUE).collect::<String>())
-    }
+    if text.chars().count() <= MAX_VALUE { text.to_string() } else { format!("{}…", text.chars().take(MAX_VALUE).collect::<String>()) }
 }
 
 /// CII requires a project name (BT-11 has none), and a conversion from UBL repeats the project ID in it.
@@ -338,7 +334,8 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
             };
             for (key, retained) in [("currencyID", currency_codes), ("schemeAgencyID", &agencies)] {
                 if let Some(value) = e.attribute(key)
-                    && !is_blank(value) && !retained.contains(value)
+                    && !is_blank(value)
+                    && !retained.contains(value)
                 {
                     put(format!("{name} {key}: {value}"), format!("{name} {key}: {}", shown(value)), &mut qualifiers);
                 }
@@ -358,9 +355,9 @@ pub fn find(source: &[u8], converted: &[u8]) -> Result<Vec<String>> {
                 let t = text(e);
                 let tax_registration_scheme = name == "TaxScheme/ID" && ctx.grandparent == Some("PartyTaxScheme");
                 let implicit_reference = name == "AdditionalReferencedDocument/TypeCode";
-                if (implicit_reference && !matches!(t.as_str(), "50" | "130" | "916")
-                    || tax_registration_scheme && !matches!(t.as_str(), "VAT" | "FC" | "LOC"))
-                    && !is_blank(&t) && !kept.contains_key(&t)
+                if (implicit_reference && !matches!(t.as_str(), "50" | "130" | "916") || tax_registration_scheme && !matches!(t.as_str(), "VAT" | "FC" | "LOC"))
+                    && !is_blank(&t)
+                    && !kept.contains_key(&t)
                 {
                     put(format!("{name}: {t}"), format!("{name}: {}", shown(&t)), &mut qualifiers);
                 }

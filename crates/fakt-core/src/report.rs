@@ -238,16 +238,7 @@ impl ValidationReport {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn add_full(
-        &mut self,
-        severity: Severity,
-        layer: ValidationLayer,
-        code: &str,
-        message: &str,
-        location: &str,
-        artefact: &str,
-        details: IssueDetails,
-    ) {
+    pub fn add_full(&mut self, severity: Severity, layer: ValidationLayer, code: &str, message: &str, location: &str, artefact: &str, details: IssueDetails) {
         self.issues.push(ValidationIssue {
             severity,
             layer,

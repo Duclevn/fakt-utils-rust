@@ -9,13 +9,16 @@ use std::time::{Duration, SystemTime};
 use fakt_core::peppol::{BillingCapability, BusinessEntity, BusinessName, EndpointMetadataStatus, Environment, NetworkClient, ParticipantId, Service, Status};
 use fakt_core::peppol_network::*;
 use helger_peppol::id::{self, Identifier};
-use helger_peppol::smp::client::{Endpoint, HttpFailure, HttpResponse, LocalDateTime, Process, ServiceInformation, SignedServiceMetadata, SmpHttp, XmlDateTime};
+use helger_peppol::smp::client::{
+    Endpoint, HttpFailure, HttpResponse, LocalDateTime, Process, ServiceInformation, SignedServiceMetadata, SmpHttp, XmlDateTime,
+};
 use helger_peppol::smp::naptr::{LookupResult, LookupStatus, NaptrQuery, NaptrRecord, NetworkMode};
 use helger_peppol::smp::pkix::RevocationFetcher;
 use helger_peppol::smp::x509;
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../port-java-to-rust/helger-peppol/tests/fixtures/smp");
-const BILLING: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
+const BILLING: &str =
+    "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
 const FACTURX: &str = "urn:peppol:doctype:pdf+xml##urn:cen.eu:en16931:2017#conformant#urn:peppol:france:billing:Factur-X:1.0::D22B";
 const MLR: &str = "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:2017:poacc:mlr:3.0::3.0";
 
@@ -83,12 +86,18 @@ fn billing_metadata_failure_is_retained_for_unknown_capability() {
 fn identifies_only_invoice_profiles_as_billing_documents() {
     assert!(is_billing_invoice(&document_type(BILLING)));
     assert!(is_billing_invoice(&document_type(FACTURX)));
-    assert!(!is_billing_invoice(&document_type("urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:2017:poacc:mlr:3.0::3.0")));
+    assert!(!is_billing_invoice(&document_type(
+        "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:2017:poacc:mlr:3.0::3.0"
+    )));
 }
 
 #[test]
 fn a_pint_receiver_has_an_active_billing_endpoint() {
-    let pint = id::create_document_type("peppol-doctype-wildcard", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1@jp-1::2.1").unwrap();
+    let pint = id::create_document_type(
+        "peppol-doctype-wildcard",
+        "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:peppol:pint:billing-1@jp-1::2.1",
+    )
+    .unwrap();
     let metadata = metadata_with_endpoint(&pint, "cenbii-procid-ubl", "urn:peppol:bis:billing", "peppol-transport-as4-v2_0");
     let result = collect(std::slice::from_ref(&pint), |_| Ok(Some(metadata.clone())));
     assert!(is_billing_invoice(&pint));
@@ -130,7 +139,13 @@ fn fetches_metadata_with_at_most_three_concurrent_requests() {
 #[test]
 fn caps_metadata_requests_and_prioritizes_billing_document_types() {
     let billing = document_type(BILLING);
-    let mut types: Vec<Identifier> = (0..MAX_METADATA_DOCUMENT_TYPES).map(|i| document_type(&format!("urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:2017:poacc:mlr:3.0::{i}"))).collect();
+    let mut types: Vec<Identifier> = (0..MAX_METADATA_DOCUMENT_TYPES)
+        .map(|i| {
+            document_type(&format!(
+                "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:2017:poacc:mlr:3.0::{i}"
+            ))
+        })
+        .collect();
     types.push(billing.clone());
     let fetched = Mutex::new(Vec::new());
     let result = collect_document_metadata_parallel(
@@ -180,7 +195,8 @@ fn isolates_socket_timeout_to_its_document_and_continues_the_batch() {
 fn smp_ca(production: bool) -> (Vec<u8>, Vec<String>) {
     let pem = if production { "smp-prod.pem" } else { "smp-test.pem" };
     let text = String::from_utf8(std::fs::read(format!("{FIXTURES}/../../../truststore/{pem}")).unwrap()).unwrap();
-    let der = x509::pem_certificates(&text).into_iter().find(|d| x509::Certificate::parse(d).unwrap().subject_name().contains("SERVICE METADATA PUBLISHER")).unwrap();
+    let der =
+        x509::pem_certificates(&text).into_iter().find(|d| x509::Certificate::parse(d).unwrap().subject_name().contains("SERVICE METADATA PUBLISHER")).unwrap();
     let java = String::from_utf8(fixture("cert-checks.txt")).unwrap();
     let line = java.lines().find(|l| l.starts_with(&format!("cert|{pem}|")) && l.contains("|CN=PEPPOL SERVICE METADATA")).unwrap();
     (der, line.split('|').skip(2).map(str::to_string).collect())
@@ -327,7 +343,13 @@ struct Revocation;
 
 impl RevocationFetcher for Revocation {
     fn get(&self, url: &str) -> Result<Vec<u8>, String> {
-        if url.ends_with("/ca.crl") { Ok(fixture("ca.crl")) } else if url.contains("/ocsp-good/") { Ok(fixture("ocsp-good.der")) } else { Err("offline".into()) }
+        if url.ends_with("/ca.crl") {
+            Ok(fixture("ca.crl"))
+        } else if url.contains("/ocsp-good/") {
+            Ok(fixture("ocsp-good.der"))
+        } else {
+            Err("offline".into())
+        }
     }
     fn post(&self, _: &str, _: &str, _: &[u8]) -> Result<Vec<u8>, String> {
         Err("offline".into())
@@ -354,7 +376,14 @@ fn client(dns: LookupResult, smp: HashMap<String, Vec<u8>>, card: Vec<(String, u
 }
 
 fn smp_record(url: &str) -> LookupResult {
-    LookupResult::success(vec![NaptrRecord { order: 100, preference: 10, flags: "U".into(), service: "Meta:SMP".into(), regexp: format!("!^.*$!{url}!"), replacement: String::new() }])
+    LookupResult::success(vec![NaptrRecord {
+        order: 100,
+        preference: 10,
+        flags: "U".into(),
+        service: "Meta:SMP".into(),
+        regexp: format!("!^.*$!{url}!"),
+        replacement: String::new(),
+    }])
 }
 
 #[test]
@@ -472,7 +501,14 @@ fn looks_up_live_participants() {
         let participant = ParticipantId::new(scheme, value).unwrap();
         for environment in [Environment::Production, Environment::Test] {
             match client.lookup(&participant, environment) {
-                Ok(r) => println!("{id} {environment:?}: registered={} {:?} {} smp={} types={}", r.registered, r.billing_capability, r.message, r.discovery_details.smp_url, r.discovery_details.document_types.len()),
+                Ok(r) => println!(
+                    "{id} {environment:?}: registered={} {:?} {} smp={} types={}",
+                    r.registered,
+                    r.billing_capability,
+                    r.message,
+                    r.discovery_details.smp_url,
+                    r.discovery_details.document_types.len()
+                ),
                 Err(e) => println!("{id} {environment:?}: failed: {e}"),
             }
         }

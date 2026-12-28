@@ -2,8 +2,8 @@
 
 use crate::why::Why;
 use fakt_core::pdf::{LoadedPdf, read_source};
-use fakt_core::xml::{self, ByteOrderMark, EncodeError, MAX_XML_BYTES};
 pub use fakt_core::target::{OnDisk, Staged, Target, same_file};
+use fakt_core::xml::{self, ByteOrderMark, EncodeError, MAX_XML_BYTES};
 use fakt_core::{FaktError, pdf_save};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -145,7 +145,13 @@ pub enum Embed {
 
 /// Writes `pdf` with `xml` as its invoice to `target`, and gives what was written, as it reads from the disk,
 /// with the validator's report on it. Nothing is written unless that file can be opened again.
-pub fn write_pdf(pdf: &LoadedPdf, xml: &[u8], target: &Target, embed: Embed, allow_invalid: bool) -> Result<(LoadedPdf, fakt_core::report::ValidationReport), NotSaved> {
+pub fn write_pdf(
+    pdf: &LoadedPdf,
+    xml: &[u8],
+    target: &Target,
+    embed: Embed,
+    allow_invalid: bool,
+) -> Result<(LoadedPdf, fakt_core::report::ValidationReport), NotSaved> {
     use pdf_save::SaveOptions;
     // Whatever the validator makes of a broken signature: it is broken once anything changes.
     if embed == Embed::Keep && pdf_save::is_signed(&pdf.bytes)? {

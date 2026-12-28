@@ -2,14 +2,15 @@
 //! core: the Directory's answers come from fakes and from a loopback HTTP server.
 
 use std::io::{Read, Write};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
 use fakt_core::peppol::{BusinessName, Environment};
 use fakt_core::peppol_directory::*;
 
-const BILLING_INVOICE: &str = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
+const BILLING_INVOICE: &str =
+    "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2::Invoice##urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0::2.1";
 const MLR: &str = "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2::ApplicationResponse##urn:fdc:peppol.eu:poacc:trns:mlr:3::2.1";
 
 fn now() -> SystemTime {
@@ -19,7 +20,8 @@ fn now() -> SystemTime {
 
 fn sample() -> String {
     let (mlr, billing) = (MLR, BILLING_INVOICE);
-    format!(r#"<?xml version="1.0" encoding="UTF-8"?>
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
 <resultlist version="1.0" total-result-count="23" used-result-count="2" result-page-index="0"
     result-page-count="20" first-result-index="0" last-result-index="1" query-terms="q=acme"
     creation-dt="2026-12-03T02:00:41.6Z">
@@ -45,7 +47,8 @@ fn sample() -> String {
     <entity deleted="true"><name>Old name</name><countryCode>FR</countryCode></entity>
   </match>
 </resultlist>
-"#)
+"#
+    )
 }
 
 struct Fake<F: Fn() -> Result<Option<DirectoryResponse>, String> + Send + Sync>(F);
@@ -113,8 +116,9 @@ fn an_empty_answer_is_found_without_matches() {
 
 #[test]
 fn another_participant_scheme_keeps_its_prefix() {
-    let result = ok(&page("<match><participantID scheme=\"other-scheme\">abc</participantID><entity><name>X</name><countryCode>AT</countryCode></entity></match>", 1))
-        .search(&q("x"), Environment::Test);
+    let result =
+        ok(&page("<match><participantID scheme=\"other-scheme\">abc</participantID><entity><name>X</name><countryCode>AT</countryCode></entity></match>", 1))
+            .search(&q("x"), Environment::Test);
     assert_eq!("other-scheme::abc", result.matches[0].participant_id);
 }
 
@@ -215,7 +219,8 @@ fn a_network_failure_is_a_failed_result() {
 #[test]
 fn an_oversized_body_is_refused() {
     let body = vec![b' '; MAX_RESPONSE_BYTES + 1];
-    let result = service(move || Ok(Some(DirectoryResponse { status_code: 200, body: Some(body.clone()), retry_after_seconds: -1 }))).search(&q("x"), Environment::Production);
+    let result = service(move || Ok(Some(DirectoryResponse { status_code: 200, body: Some(body.clone()), retry_after_seconds: -1 })))
+        .search(&q("x"), Environment::Production);
     assert_eq!(DirectoryStatus::Failed, result.status);
 }
 
@@ -258,7 +263,14 @@ fn the_library_query_carries_the_text_and_filters() {
 
 #[test]
 fn recognizes_participant_identifier_input() {
-    for id in ["0225:123456789", " 0208:0123456789 ", "iso6523-actorid-upis::0088:5790000000001", "ISO6523-ACTORID-UPIS::9925:BE0123456789", "0225 : 123456789", "9999:anything"] {
+    for id in [
+        "0225:123456789",
+        " 0208:0123456789 ",
+        "iso6523-actorid-upis::0088:5790000000001",
+        "ISO6523-ACTORID-UPIS::9925:BE0123456789",
+        "0225 : 123456789",
+        "9999:anything",
+    ] {
         assert!(looks_like_participant_id(id), "{id}");
     }
     for text in ["acme", "BE0123456789", "0225", "225:123", "0225:", ":123", "acme 0225:123", "0225:123 456", "busdox::x", ""] {

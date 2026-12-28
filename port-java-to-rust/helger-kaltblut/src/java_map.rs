@@ -58,8 +58,7 @@ pub fn hashmap_order(batches: &[Vec<String>]) -> Vec<String> {
         }
     }
     let mask = cap.saturating_sub(1);
-    let mut indexed: Vec<(u32, usize, String)> =
-        keys.into_iter().enumerate().map(|(i, k)| (spread(java_string_hash(&k)) & mask, i, k)).collect();
+    let mut indexed: Vec<(u32, usize, String)> = keys.into_iter().enumerate().map(|(i, k)| (spread(java_string_hash(&k)) & mask, i, k)).collect();
     indexed.sort_by_key(|(b, i, _)| (*b, *i));
     indexed.into_iter().map(|(_, _, k)| k).collect()
 }

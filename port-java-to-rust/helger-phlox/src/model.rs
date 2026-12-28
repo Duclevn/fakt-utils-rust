@@ -268,12 +268,7 @@ impl Obj {
 
 /// `PhloxReaderHelper.setAndAddRepeated`: the first value goes to the setter, the others become
 /// additional terms.
-pub fn set_and_add_repeated<V: Into<Value>>(
-    values: impl IntoIterator<Item = Option<V>>,
-    term: &str,
-    mut setter: impl FnMut(V),
-    terms: &mut Vec<Value>,
-) {
+pub fn set_and_add_repeated<V: Into<Value>>(values: impl IntoIterator<Item = Option<V>>, term: &str, mut setter: impl FnMut(V), terms: &mut Vec<Value>) {
     let mut first = true;
     for v in values.into_iter().flatten() {
         if first {
@@ -300,8 +295,7 @@ impl Obj {
 
     /// `isEmpty ()` of a delivery (`PhloxDeliveryInformation`, `PhloxLineDelivery`).
     pub fn delivery_is_empty(&self) -> bool {
-        self.none_of(&["partyName", "locationIdentifier", "actualDeliveryDate"])
-            && self.obj("postalAddress").is_none_or(Obj::address_is_empty)
+        self.none_of(&["partyName", "locationIdentifier", "actualDeliveryDate"]) && self.obj("postalAddress").is_none_or(Obj::address_is_empty)
     }
 
     /// `PhloxInvoicingPeriod.isEmpty ()`.

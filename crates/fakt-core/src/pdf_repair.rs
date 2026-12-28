@@ -72,9 +72,11 @@ fn font_ref(doc: &Document, resources: Option<&Dictionary>, name: &[u8]) -> Resu
 }
 
 fn is_simple(doc: &Document, font: FontKey) -> bool {
-    doc.get_dictionary(font).ok().and_then(|d| d.get(b"Subtype").ok()).and_then(|s| s.as_name().ok()).is_some_and(|s| {
-        matches!(s, b"Type1" | b"MMType1" | b"TrueType" | b"Type3")
-    })
+    doc.get_dictionary(font)
+        .ok()
+        .and_then(|d| d.get(b"Subtype").ok())
+        .and_then(|s| s.as_name().ok())
+        .is_some_and(|s| matches!(s, b"Type1" | b"MMType1" | b"TrueType" | b"Type3"))
 }
 
 struct Scan<'a> {
@@ -509,12 +511,7 @@ fn replacement(doc: &mut Document, font: FontKey, used: Option<&HashSet<u8>>, co
     }
     let descriptor_name =
         descriptor.as_ref().and_then(|fd| fd.get(b"FontName").ok()).and_then(|n| n.as_name().ok()).map(|n| String::from_utf8_lossy(n).into_owned());
-    let family = [Some(base.as_str()), descriptor_name.as_deref()]
-        .into_iter()
-        .flatten()
-        .map(normalize_font_name)
-        .find(|n| SUPPORTED.contains(n))?
-        .to_string();
+    let family = [Some(base.as_str()), descriptor_name.as_deref()].into_iter().flatten().map(normalize_font_name).find(|n| SUPPORTED.contains(n))?.to_string();
     let hints = descriptor_name.as_deref().map(|n| (n, flags & 1 != 0, flags & 2 != 0, flags & 64 != 0));
     let ttf = load_ttf(&family, if descriptor.is_some() { Some(hints.unwrap_or(("", flags & 1 != 0, flags & 2 != 0, flags & 64 != 0))) } else { None })?;
     let encoding = font_encoding(doc, &original)?;
@@ -621,10 +618,8 @@ fn repair_resources(
             }
         });
     }
-    let forms: Vec<ObjectId> = get(doc, &resources, b"XObject")
-        .and_then(|o| dict(doc, o))
-        .map(|d| d.iter().filter_map(|(_, v)| v.as_reference().ok()).collect())
-        .unwrap_or_default();
+    let forms: Vec<ObjectId> =
+        get(doc, &resources, b"XObject").and_then(|o| dict(doc, o)).map(|d| d.iter().filter_map(|(_, v)| v.as_reference().ok()).collect()).unwrap_or_default();
     for id in forms {
         let is_form = doc
             .get_object(id)

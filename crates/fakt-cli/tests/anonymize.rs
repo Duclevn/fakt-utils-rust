@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 fn run(args: &[&Path]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_fakt-utils")).arg("anonymize").args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_fakt-utils-cli")).arg("anonymize").args(args).output().unwrap()
 }
 
 #[test]

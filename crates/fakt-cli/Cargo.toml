@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "fakt-utils"
+name = "fakt-utils-cli"
 path = "src/main.rs"
 
 [dependencies]

@@ -1,9 +1,9 @@
 # Command line
 
-From R2.5.1 Alpha 2 on, the installed app is a command line too. Add a command and no window opens:
+The installed app is a command line too. Add a command and no window opens:
 
 ```shell
-fakt-utils-editor validate invoice.xml
+fakt-utils validate invoice.xml
 ```
 
 | Command | What it does |
@@ -15,17 +15,19 @@ fakt-utils-editor validate invoice.xml
 | `anonymize <invoice.pdf\|invoice.xml> <copy.xml\|copy.pdf>` | Writes an anonymized copy and names what is left to check by hand. |
 | `help`, `--version` | |
 
-`fakt-utils-editor invoice.xml` without a command opens the invoice in the window.
+`fakt-utils invoice.xml` without a command opens the invoice in the window.
 
 ## Where it is
 
-- **Linux**, installed from the `.deb`: `fakt-utils-editor`
-- **macOS**: `/Applications/Fakt-utils.app/Contents/MacOS/fakt-utils-editor`
-- **Windows**, in PowerShell: `& "$env:LOCALAPPDATA\Fakt-utils\fakt-utils-editor" validate invoice.xml`
+- **Windows**: `fakt-utils`, in a terminal opened after the installation. Setup adds the app's folder to your `Path`, unless you
+  clear **Command fakt-utils in the terminal**. Then it is `& "$env:LOCALAPPDATA\Fakt-utils\fakt-utils"` in PowerShell.
+- **Linux**, installed from the `.deb`: `fakt-utils`
+- **macOS**: `/Applications/Fakt-utils.app/Contents/MacOS/fakt-utils`
 
-Setup does not change the `PATH` of Windows. To use the short name, add `%LOCALAPPDATA%\Fakt-utils` to it under **Edit
-environment variables for your account**. Leave out the ending `.exe`: PowerShell and the command prompt do not wait
-for `fakt-utils-editor.exe`, while the short name starts `fakt-utils-editor.com`, which waits and passes on the exit code.
+On Windows, leave out the ending `.exe`: PowerShell and the command prompt do not wait for `fakt-utils.exe`, while the
+short name starts `fakt-utils.com`, which waits and passes on the exit code.
+
+In R2.5.1 Alpha 2 the command was `fakt-utils-editor`, and setup did not add it to the `Path`.
 
 ## Results
 

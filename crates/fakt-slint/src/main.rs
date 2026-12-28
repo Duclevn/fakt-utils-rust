@@ -86,7 +86,7 @@ fn main() -> Result<ExitCode, slint::PlatformError> {
     smoothing::follow_system();
     // The name of the packaged .desktop file: that is how a Linux desktop finds the app's icon and name.
     #[cfg(target_os = "linux")]
-    let _ = slint::set_xdg_app_id("fakt-utils-editor");
+    let _ = slint::set_xdg_app_id("fakt-utils");
     let app = app::App::start()?;
     #[cfg(feature = "drive")]
     drive::start(&app);

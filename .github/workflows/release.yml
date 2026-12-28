@@ -85,13 +85,16 @@ jobs:
           $setup = Get-Item downloads/*-setup.exe
           $done = Start-Process $setup.FullName /S -Wait -PassThru
           if ($done.ExitCode) { throw "Setup ended with $($done.ExitCode)" }
-          $app = "$env:LOCALAPPDATA\Fakt-utils\fakt-utils-editor.exe"
+          $app = "$env:LOCALAPPDATA\Fakt-utils\fakt-utils.exe"
           if ((Get-Item $app).VersionInfo.ProductVersion -ne '${{ steps.version.outputs.version }}') { throw 'Wrong version' }
-          $command = $app -replace '\.exe$'
-          if ("$(& $command --version)" -notlike '*R${{ steps.version.outputs.version }}') { throw 'Wrong version of the command line' }
-          $report = & $command validate "$env:RUNNER_TEMP\Example.xml" | ConvertFrom-Json
+          # A new terminal takes the Path from the registry.
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User')
+          $env:Path += ";$path"
+          if ((Get-Command fakt-utils).Source -ne ($app -replace 'exe$', 'com')) { throw "The Path does not lead to the app: $path" }
+          if ("$(fakt-utils --version)" -notlike '*R${{ steps.version.outputs.version }}') { throw 'Wrong version of the command line' }
+          $report = fakt-utils validate "$env:RUNNER_TEMP\Example.xml" | ConvertFrom-Json
           if ($LASTEXITCODE -or !$report.ruleSet.id) { throw 'The command line did not validate' }
-          & $command validte
+          fakt-utils validte
           if ($LASTEXITCODE -ne 2) { throw "A wrong command ended with $LASTEXITCODE" }
           $global:LASTEXITCODE = 0
           $run = Start-Process $app "`"$env:RUNNER_TEMP\Example.xml`"" -PassThru
@@ -107,6 +110,7 @@ jobs:
           $run.Kill()
           $done = Start-Process "$env:LOCALAPPDATA\Fakt-utils\uninstall.exe" "/S _?=$env:LOCALAPPDATA\Fakt-utils" -Wait -PassThru
           if ($done.ExitCode -or (Test-Path $app)) { throw 'Uninstall failed' }
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -like '*Fakt-utils*') { throw 'Uninstall left the Path' }
       - name: Install and start it on macOS
         if: runner.os == 'macOS'
         run: |
@@ -117,7 +121,7 @@ jobs:
           codesign --verify --strict --verbose=2 /Applications/Fakt-utils.app
           plutil -lint /Applications/Fakt-utils.app/Contents/Info.plist
           plutil -p /Applications/Fakt-utils.app/Contents/Info.plist
-          bash -eo pipefail "$RUNNER_TEMP/command.sh" /Applications/Fakt-utils.app/Contents/MacOS/fakt-utils-editor '${{ steps.version.outputs.version }}'
+          bash -eo pipefail "$RUNNER_TEMP/command.sh" /Applications/Fakt-utils.app/Contents/MacOS/fakt-utils '${{ steps.version.outputs.version }}'
           open /Applications/Fakt-utils.app --args "$RUNNER_TEMP/Example.xml"
           sleep 20
           pid=$(pgrep -f Fakt-utils.app/Contents/MacOS)
@@ -131,10 +135,10 @@ jobs:
           dpkg-deb --info downloads/*.deb
           dpkg-deb --contents downloads/*.deb
           sudo apt-get install -yq ./downloads/*.deb >/dev/null
-          ldd /usr/bin/fakt-utils-editor
-          bash -eo pipefail "$RUNNER_TEMP/command.sh" fakt-utils-editor '${{ steps.version.outputs.version }}'
+          ldd /usr/bin/fakt-utils
+          bash -eo pipefail "$RUNNER_TEMP/command.sh" fakt-utils '${{ steps.version.outputs.version }}'
           cat > "$RUNNER_TEMP/try.sh" <<'EOF'
-          fakt-utils-editor "$RUNNER_TEMP/Example.xml" & pid=$!
+          fakt-utils "$RUNNER_TEMP/Example.xml" & pid=$!
           sleep 15
           import -window root pictures/linux.png
           kill "$pid"

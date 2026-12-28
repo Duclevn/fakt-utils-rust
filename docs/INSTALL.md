@@ -26,7 +26,7 @@ On Debian 12, Ubuntu 22.04 or newer:
 sudo apt install ./Rust-fakt-utils-<version>-linux-x64.deb
 ```
 
-For other distributions, unpack `Rust-fakt-utils-<version>-linux-x64.tar.gz` from the releases page and run `bin/fakt-utils-editor`.
+For other distributions, unpack `Rust-fakt-utils-<version>-linux-x64.tar.gz` from the releases page and run `bin/fakt-utils`.
 
 ## What to know
 

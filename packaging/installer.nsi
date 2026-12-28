@@ -17,9 +17,14 @@ AllowSkipFiles off
 !define ARP "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fakt-utils"
 !define MENUS "$SMPROGRAMS"
 !define DESKS "$DESKTOP"
+!define PINS "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"
+; The key of the current user that has the Path.
+!define ENVKEY "Environment"
 !endif
 !define TAURIKEY "Software\Duc Le\Fakt-utils"
 !define TAURI "fakt-utils-desktop.exe"
+; The program up to R2.5.1-Alpha2.
+!define FORMERLY "fakt-utils-editor.exe"
 !define LNK "Fakt-utils.lnk"
 ; Where a link of another program, such as the Java app, has the name already.
 !define OTHERLNK "Fakt-utils (Rust).lnk"
@@ -44,6 +49,11 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_COMPONENTSPAGE_NODESC
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
+!define MUI_WELCOMEFINISHPAGE_BITMAP "assets\setup-side.bmp"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "Open Fakt-utils"
+!define MUI_FINISHPAGE_RUN_FUNCTION OpenApp
+!insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
@@ -84,6 +94,7 @@ Var Desk
   ${If} $Target != ""
   ${AndIf} $Target != "$INSTDIR\${APP}"
   ${AndIf} $Target != "$INSTDIR\${TAURI}"
+  ${AndIf} $Target != "$INSTDIR\${FORMERLY}"
     ${If} ${FileExists} "$Target"
       StrCpy ${link} "${folder}\${OTHERLNK}"
       !insertmacro ReadTarget "${link}"
@@ -105,7 +116,8 @@ Var Desk
   SetShellVarContext current
   SetRegView 64
   StrCpy $INSTDIR "${DIR}"
-  IfFileExists "$INSTDIR\Fakt-utils.exe" conflict
+  ; The Java app's program has the name of this one. What tells it is the folder beside it.
+  IfFileExists "$INSTDIR\javafx\*.*" conflict
   IfFileExists "$INSTDIR\Peppol-utils.exe" conflict
   ; Inno's data files distinguish it from NSIS, even with 8.3 aliases enabled.
   IfFileExists "$INSTDIR\unins*.dat" conflict
@@ -156,10 +168,19 @@ Section "Fakt-utils" Main
     DeleteRegKey /ifempty HKCU "Software\Duc Le"
   ${EndIf}
   !insertmacro RemoveRetired
+  ; A taskbar button of the program's former name would lead nowhere now.
+  !insertmacro ReadTarget "${PINS}\${LNK}"
+  ${If} $Target == "$INSTDIR\${FORMERLY}"
+    CreateShortcut "${PINS}\${LNK}" "$INSTDIR\${APP}" "" "$INSTDIR\Fakt-utils.ico"
+  ${EndIf}
   Goto done
 failed:
   Abort "Could not install Fakt-utils."
 done:
+SectionEnd
+
+; The folder goes into the Path. The app works without it, so a fault stops nothing.
+Section "Command fakt-utils in the terminal" Command
 SectionEnd
 
 Section /o "Desktop shortcut" Desktop
@@ -171,6 +192,17 @@ Section /o "Desktop shortcut" Desktop
 SectionEnd
 
 Section -Finish
+  ${If} ${SectionIsSelected} ${Command}
+    nsExec::Exec '"$INSTDIR\fakt-utils.com" --add-to-path "${ENVKEY}"'
+    WriteRegDWORD HKCU "${ARP}" "Command" 1
+  ${Else}
+    nsExec::Exec '"$INSTDIR\fakt-utils.com" --remove-from-path "${ENVKEY}"'
+    WriteRegDWORD HKCU "${ARP}" "Command" 0
+  ${EndIf}
+  Pop $0
+  ${If} $0 != 0
+    DetailPrint "The Path could not be changed. The terminal finds fakt-utils only with its folder."
+  ${EndIf}
   ${IfNot} ${SectionIsSelected} ${Desktop}
   ${AndIf} $Previous != ""
     !insertmacro ReadTarget "$Desk"
@@ -206,12 +238,20 @@ Function .onInit
       IfFileExists "$INSTDIR\${TAURI}" 0 conflict
       IfFileExists "$INSTDIR\${APP}" conflict
     ${ElseIf} $Previous != "${APP}"
+    ${AndIf} $Previous != "${FORMERLY}"
       Goto conflict
     ${Else}
       ReadRegStr $0 HKCU "${ARP}" "Publisher"
       StrCmp $0 "Fakt-utils" 0 conflict
     ${EndIf}
     !insertmacro CheckClosed
+  ${EndIf}
+  ; Who did not want the command does not get it with the next version.
+  ClearErrors
+  ReadRegDWORD $0 HKCU "${ARP}" "Command"
+  ${IfNot} ${Errors}
+  ${AndIf} $0 = 0
+    !insertmacro UnselectSection ${Command}
   ${EndIf}
   !insertmacro ChooseLink "${MENUS}" $Menu
   !insertmacro ChooseLink "${DESKS}" $Desk
@@ -222,6 +262,12 @@ Function .onInit
 conflict:
   MessageBox MB_OK|MB_ICONSTOP "Another version of Fakt-utils is installed in $INSTDIR, and setup cannot replace it. Uninstall Fakt-utils in Windows Settings > Apps, then run setup again." /SD IDOK
   Abort
+FunctionEnd
+
+; Not in the app's own folder: a program that runs in it keeps it from being removed.
+Function OpenApp
+  SetOutPath "$PROFILE"
+  Exec '"$INSTDIR\${APP}"'
 FunctionEnd
 
 Function un.onInit
@@ -244,6 +290,8 @@ Section "Uninstall"
   !insertmacro DeleteLink "${MENUS}\${OTHERLNK}"
   !insertmacro DeleteLink "${DESKS}\${LNK}"
   !insertmacro DeleteLink "${DESKS}\${OTHERLNK}"
+  nsExec::Exec '"$INSTDIR\fakt-utils.com" --remove-from-path "${ENVKEY}"'
+  Pop $0
   ClearErrors
   !insertmacro RemoveFiles
   !insertmacro RemoveRetired

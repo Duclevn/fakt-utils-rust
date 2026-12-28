@@ -15,7 +15,7 @@ tools check that on a corpus of invoices.
    xargs -a files.txt -d '\n' java -cp "batch:classes:javadeps/*" com.facturxutils.cli.Batch java-json
    ```
 
-3. Compare: `tools/java-oracle/compare.py target/release/fakt-utils java-json files.txt`.
+3. Compare: `tools/java-oracle/compare.py target/release/fakt-utils-cli java-json files.txt`.
 
 Last run (2026-12-21, phive-rules 5.1.3), on 977 whole invoices (EN 16931 test files, Mustang,
 XRechnung and ZUGFeRD samples) and 1201 UBL/CII fragments: `validate` and `inspect` gave

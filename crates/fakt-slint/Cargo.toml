@@ -8,10 +8,10 @@ license.workspace = true
 publish = false
 
 [[bin]]
-name = "fakt-utils-editor"
+name = "fakt-utils"
 path = "src/main.rs"
 
-# Windows only: see the file. Packaged as fakt-utils-editor.com.
+# Windows only: see the file. Packaged as fakt-utils.com.
 [[bin]]
 name = "fakt-utils-console"
 path = "src/bin/console.rs"
@@ -45,7 +45,7 @@ i-slint-renderer-software = { version = "=1.19.1", default-features = false }
 windows = { version = "0.62", features = ["Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_SystemServices", "Win32_UI_Shell"] }
 windows-core = "0.62"
 # The app's bar in the place of the window's title.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_Environment", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 slint-build = "=1.19.1"

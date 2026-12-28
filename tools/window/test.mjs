@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const data = path.join(repo, 'crates/fakt-core/tests/data');
-const program = process.env.FAKT_UTILS_WINDOW || path.join(repo, 'target/debug/fakt-utils-editor' + (process.platform === 'win32' ? '.exe' : ''));
+const program = process.env.FAKT_UTILS_WINDOW || path.join(repo, 'target/debug/fakt-utils' + (process.platform === 'win32' ? '.exe' : ''));
 const PATIENCE = 90_000;
 
 let folder, app, answers, waiting;

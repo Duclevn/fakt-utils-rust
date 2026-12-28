@@ -29,8 +29,8 @@ The installers are not signed yet, so Windows and macOS warn before the first st
 | Path | What it holds |
 | --- | --- |
 | `crates/fakt-core` | The app's own logic, ported from `facturx-core`. Depends only on Rust crates and on `port-java-to-rust`. |
-| `crates/fakt-cli` | The command line (`inspect`, `extract`, `validate`, `save`, `anonymize`). The desktop app has it built in; `fakt-utils` is the same without a window, for tests and servers. |
-| `crates/fakt-slint` | The desktop app (`fakt-utils-editor`), drawn with Slint: the window and the glue, nothing else. |
+| `crates/fakt-cli` | The command line (`inspect`, `extract`, `validate`, `save`, `anonymize`). The desktop app has it built in; `fakt-utils-cli` is the same without a window, for tests and servers. |
+| `crates/fakt-slint` | The desktop app (`fakt-utils`), drawn with Slint: the window and the glue, nothing else. |
 | `crates/fakt-app` | What that app does without a window: which documents are open, which text a result belongs to, work in the background, findings, reading and writing files. |
 | `crates/fakt-pages` | The pages of a PDF without a window: where they lie, which parts are wanted, and the thread that draws them. |
 | `crates/fakt-editor` | Its text editor without a window: text, undo, folds, search, keys, what is on screen. |
@@ -61,7 +61,7 @@ tells how its installers are made:
 
 ```
 cargo build --release -p fakt-slint
-target/release/fakt-utils-editor [invoice.pdf|invoice.xml]
+target/release/fakt-utils [invoice.pdf|invoice.xml]
 ```
 
 With a command, such as `validate invoice.xml`, it opens no window and is the [command line](docs/CLI.md).

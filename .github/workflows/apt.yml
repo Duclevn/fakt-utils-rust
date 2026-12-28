@@ -79,7 +79,7 @@ jobs:
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends fakt-utils
               apt-cache policy fakt-utils
               test "$(dpkg-query -W -f "\${Version}" fakt-utils)" = "$NEWEST"
-              if ldd /usr/bin/fakt-utils-editor | grep "not found"; then exit 1; fi
+              if ldd /usr/bin/fakt-utils | grep "not found"; then exit 1; fi
             '
             echo '::endgroup::'
           done

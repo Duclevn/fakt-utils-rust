@@ -4,7 +4,7 @@ import { basename, join, resolve } from 'node:path';
 import { here, notices, out, root } from './notices.mjs';
 
 if (process.platform !== 'darwin') throw Error('Build on macOS');
-const app = 'fakt-utils-editor';
+const app = 'fakt-utils';
 const workspace = resolve(process.argv[2] ?? root);
 const binary = join(workspace, 'target/release', app);
 if (existsSync(binary + '.d') && readFileSync(binary + '.d', 'utf8').includes('fakt-slint/src/drive.rs')) {

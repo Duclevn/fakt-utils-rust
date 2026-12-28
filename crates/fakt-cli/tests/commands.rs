@@ -3,7 +3,7 @@
 use std::process::{Command, Output};
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_fakt-utils")).args(args).output().unwrap()
+    Command::new(env!("CARGO_BIN_EXE_fakt-utils-cli")).args(args).output().unwrap()
 }
 
 #[test]
@@ -12,7 +12,7 @@ fn a_result_goes_to_the_output_and_a_failure_to_the_error_output() {
     for (args, says) in [
         (&["validate", invoice][..], "\"ruleSet\":{\"id\":"),
         (&["inspect", invoice], "\"type\":\"XML\""),
-        (&["--help"], "  fakt-utils validate <invoice"),
+        (&["--help"], "  fakt-utils-cli validate <invoice"),
         (&[], "Usage:"),
         (&["--version"], fakt_core::DISPLAY_VERSION),
     ] {

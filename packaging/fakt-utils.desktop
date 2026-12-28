@@ -2,7 +2,7 @@
 Type=Application
 Name=Fakt-utils
 Comment=Open, check and edit electronic invoices
-Exec=fakt-utils-editor %f
-Icon=fakt-utils-editor
+Exec=fakt-utils %f
+Icon=fakt-utils
 Terminal=false
 Categories=Office;Finance;

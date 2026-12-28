@@ -6,9 +6,9 @@ import { here, notices, out, root } from './notices.mjs';
 const workspace = resolve(process.argv[2] ?? root);
 const release = join(workspace, 'target/release');
 const assets = join(here, 'assets');
-const app = 'fakt-utils-editor.exe';
+const app = 'fakt-utils.exe';
 // Runs commands from a shell: see crates/fakt-slint/src/bin/console.rs.
-const command = 'fakt-utils-editor.com';
+const command = 'fakt-utils.com';
 const exe = readFileSync(join(release, app));
 const pe = exe.readUInt32LE(0x3c);
 if (exe.readUInt16LE(0) !== 0x5a4d || exe.readUInt32LE(pe) !== 0x4550 ||
@@ -35,7 +35,7 @@ const files = [
     file,
     source,
 ];
-const retired = [];
+const retired = ['fakt-utils-editor.exe', 'fakt-utils-editor.com'];
 
 const include = ['!define APP "' + app + '"', '!macro InstallFiles'];
 let size = 0;

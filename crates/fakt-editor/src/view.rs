@@ -494,10 +494,6 @@ impl View {
         }
     }
 
-    pub fn is_dragging(&self) -> bool {
-        self.dragging
-    }
-
     pub fn release(&mut self) {
         self.dragging = false;
     }

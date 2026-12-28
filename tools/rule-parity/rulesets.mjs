@@ -18,10 +18,11 @@ import {spawnSync} from 'node:child_process';
 import {parseArgs} from 'node:util';
 import {cargo, parse} from '../upstream/upstream.mjs';
 import {mutants} from './mutants.mjs';
+import { javaCli } from '../java-app.mjs';
 
 const {values, positionals} = parseArgs({allowPositionals: true, options: {per: {type: 'string', default: '40'}, broken: {type: 'string', default: '40'}, seed: {type: 'string', default: '1'}, cores: {type: 'string', default: '2'}, only: {type: 'string', default: ''}}});
 const work = 'target/rulesets/', folder = work + 'documents/';
-const cli = process.env.PARITY_CLI || 'C:/AI/Fakt-utils-release/facturx-cli/target/fakt-utils-cli-2.5.1.jar';
+const cli = javaCli();
 const java = process.env.JAVA_HOME ? process.env.JAVA_HOME + '/bin/java' : 'java';
 os.setPriority(os.constants.priority.PRIORITY_LOW);
 

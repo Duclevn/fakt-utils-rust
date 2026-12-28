@@ -313,7 +313,12 @@ mod tests {
         };
         let mut seen = 0;
         for file in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src")).unwrap() {
-            let source = std::fs::read_to_string(file.unwrap().path()).unwrap().replace("\r\n", "\n");
+            // `src/bin` has no window.
+            let file = file.unwrap().path();
+            if file.is_dir() {
+                continue;
+            }
+            let source = std::fs::read_to_string(file).unwrap().replace("\r\n", "\n");
             let source = source.split("#[cfg(test)]\nmod tests").next().unwrap();
             let asked =
                 [".text(\"", ".format(\"", ".count(\""].into_iter().flat_map(|call| source.split(call).skip(1)).map(|rest| rest.split('"').next().unwrap());

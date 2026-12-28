@@ -113,13 +113,6 @@ pub fn convert_ubl_to_cii_content(source: &Path, ubl: &[u8]) -> Result<UblToCiiR
     Ok(UblToCiiResult { xml, suggested_output_path: suggested })
 }
 
-/// `FacturxConversionSupport.convertUblToCii`: converts and writes the CII next to the source.
-pub fn convert_ubl_to_cii(source: &Path, ubl: &[u8]) -> Result<PathBuf> {
-    let result = convert_ubl_to_cii_content(source, ubl)?;
-    crate::atomic::write_new(&result.suggested_output_path, &result.xml).map_err(|e| facturx!(SAVE_CII, "Could not save converted CII: {}", e))?;
-    Ok(result.suggested_output_path)
-}
-
 /// en16931-ubl2cii leaves a zero invoice total VAT amount (BT-110) out; the Java app puts the
 /// source's back, in the invoice currency.
 fn restore_zero_tax_total(ubl: &Element, cii: &mut Element) {

@@ -1,23 +1,20 @@
 # Checks that need the internet
 
-The Rust port is built in a sandbox that cannot reach the Peppol network, the Peppol Directory or
-GitHub. Everything below was written against the Java app's code and its tests with fake servers,
-but never run against the real services. Run these checks on a machine with internet access, and
-compare with the Java app (Fakt-utils 2.4.7) on the same machine.
+The normal tests use fake servers and need no network. The checks below ask the real services, and are run by hand
+before a release that changes this part. They show that the real services are understood. Whether each field equals what the
+Java app shows has not been compared over the real network.
 
-Status column: **todo** = not ported yet, **fakes only** = ported and tested with fake servers,
-not yet run live.
-
-| # | Feature | Java source | Rust | Status |
+| # | Feature | Java source | Rust | Last run live |
 |---|---------|-------------|------|--------|
-| 1 | Peppol participant lookup (SML DNS + SMP) | `HelgerPeppolNetworkClient`, `TcpFirstNaptrUrlProvider` | `fakt-core/src/peppol_network.rs`, `helger-peppol/src/smp/{naptr,client}.rs` | fakes only |
-| 2 | SMP signature and certificate checks | `SMPClientReadOnly` with `setVerifySignature(true)`, Peppol trust stores 2025 | `helger-peppol/src/smp/{dsig,x509,pkix}.rs` | fakes only |
-| 3 | Certificate revocation (CRL, then OCSP) | library default of the SMP client | `helger-peppol/src/smp/pkix.rs` | fakes only |
-| 4 | Peppol business card | `PeppolBusinessCardReader` | `fakt-core/src/peppol_network.rs` | fakes only |
-| 5 | Peppol Directory search | `HelgerPeppolDirectoryClient`, `PeppolDirectoryService` | `fakt-core/src/peppol_directory.rs` | fakes only |
-| 6 | Update check (newest release on GitHub) | desktop `worker/UpdateCheck`, `UpdateNotice` | `fakt-core/src/update_check.rs`, desktop About > Check for updates | fakes only |
+| 1 | Peppol participant lookup (SML DNS + SMP) | `HelgerPeppolNetworkClient`, `TcpFirstNaptrUrlProvider` | `fakt-core/src/peppol_network.rs`, `helger-peppol/src/smp/{naptr,client}.rs` | 28 Dec 2026 |
+| 2 | SMP signature and certificate checks | `SMPClientReadOnly` with `setVerifySignature(true)`, Peppol trust stores 2025 | `helger-peppol/src/smp/{dsig,x509,pkix}.rs` | 28 Dec 2026 |
+| 3 | Certificate revocation (CRL, then OCSP) | library default of the SMP client | `helger-peppol/src/smp/pkix.rs` | 28 Dec 2026 |
+| 4 | Peppol business card | `PeppolBusinessCardReader` | `fakt-core/src/peppol_network.rs` | 28 Dec 2026 |
+| 5 | Peppol Directory search | `HelgerPeppolDirectoryClient`, `PeppolDirectoryService` | `fakt-core/src/peppol_directory.rs` | 28 Dec 2026 |
+| 6 | Update check (newest release on GitHub) | desktop `worker/UpdateCheck`, `UpdateNotice` | `fakt-core/src/update_check.rs`, desktop About > Check for updates | 26 Dec 2026 |
 
-This file is updated as each row is ported.
+On 28 December 2026 the participants that the Directory listed were found in Production and Test, each with the certificate
+its SMP signed with, an active billing endpoint and a business card.
 
 What the fakes already prove: the XML signatures of 17 signed SMP answers (inclusive, exclusive and
 1.1 canonicalization, RSA, RSA-PSS and ECDSA, changed content and values) get the same verdict as
@@ -27,14 +24,7 @@ names of participants match `PeppolNaptrURLProvider`. What only the live network
 SML answers, the real SMPs' TLS, signatures and certificates, real CRL and OCSP responders, and the
 Windows name servers.
 
-In the build sandbox itself, the DNS server answers every SML name with NXDOMAIN and the Directory
-host is blocked: there both the Java app and the Rust app report `0208:0105477107` as not
-registered in Production and Test, the same answer.
-
 ## Running the Rust checks on a machine with internet
-
-`docs/LOCAL-AGENT-PROMPT.md` is a ready prompt for an agent on such a machine: it runs the whole
-test suite, these live checks, the Java comparison and a smoke test of the R2.4.7 installers.
 
 ```
 cargo test -p fakt-core --test peppol_network looks_up_live_participants -- --nocapture   # with FAKT_PEPPOL_LIVE=true
@@ -43,8 +33,7 @@ cargo test -p fakt-core --test peppol_directory searches_the_live_directory     
 
 The update check has no live test: run the desktop app and choose About > Check for updates. It lists the tags of the
 repository, `https://github.com/Duclevn/fakt-utils-rust`, and takes those of a release: `R2.4.8`, or
-`R2.4.9-Alpha1` for who has a test version. In the sandbox github.com is blocked, so
-the app says "GitHub could not be reached. Check the internet connection and try again." The offline Peppol parts (endpoints in an invoice,
+`R2.4.9-Alpha1` for who has a test version. The offline Peppol parts (endpoints in an invoice,
 document type, process, compatibility, document type names) need no network and already match the
 Java app on 2178 files.
 

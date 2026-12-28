@@ -29,14 +29,14 @@ The installers are not signed yet, so Windows and macOS warn before the first st
 | Path | What it holds |
 | --- | --- |
 | `crates/fakt-core` | The app's own logic, ported from `facturx-core`. Depends only on Rust crates and on `port-java-to-rust`. |
-| `crates/fakt-cli` | The `fakt-utils` command line (`inspect`, `extract`, `validate`, `save`, `anonymize`). |
+| `crates/fakt-cli` | The command line (`inspect`, `extract`, `validate`, `save`, `anonymize`). The desktop app has it built in; `fakt-utils` is the same without a window, for tests and servers. |
 | `crates/fakt-slint` | The desktop app (`fakt-utils-editor`), drawn with Slint: the window and the glue, nothing else. |
 | `crates/fakt-app` | What that app does without a window: which documents are open, which text a result belongs to, work in the background, findings, reading and writing files. |
 | `crates/fakt-pages` | The pages of a PDF without a window: where they lie, which parts are wanted, and the thread that draws them. |
 | `crates/fakt-editor` | Its text editor without a window: text, undo, folds, search, keys, what is on screen. |
 | `crates/fakt-views` | The texts of the app in five languages, and what its lists, cards and forms say. |
 | `packaging/` | The Windows installer, the macOS disk image, the Debian package and the Linux archive. |
-| `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. `UPSTREAM.toml` records which upstream version each crate matches, `classes.tsv` which Rust file has what a Java class does. |
+| `port-java-to-rust/` | Ports of Philip Helger's Java libraries, one crate each. Only the two EN 16931 converters are in `crates/fakt-core/src/convert`, for they work on its XML tree. `UPSTREAM.toml` records which upstream version each crate matches, `classes.tsv` which Rust file has what a Java class does. |
 | `tools/upstream` | Follows new releases of the Java libraries: see [docs/UPSTREAM.md](docs/UPSTREAM.md). |
 | `xtask` | Packs the rule sets for `tools/upstream`. |
 
@@ -63,6 +63,8 @@ tells how its installers are made:
 cargo build --release -p fakt-slint
 target/release/fakt-utils-editor [invoice.pdf|invoice.xml]
 ```
+
+With a command, such as `validate invoice.xml`, it opens no window and is the [command line](docs/CLI.md).
 
 It draws with the processor, without the graphics driver.
 

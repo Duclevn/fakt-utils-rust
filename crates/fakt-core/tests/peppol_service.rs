@@ -622,7 +622,7 @@ fn reports_checking_and_unknown_invoice_support_without_false_negatives() {
     let failed = result(Status::LookupFailed, &[]);
     assert_eq!(InvoiceSupport::Checking, invoice_support("", &[], true));
     assert_eq!(InvoiceSupport::Unknown, invoice_support("", &[], false));
-    assert_eq!(InvoiceSupport::Unknown, invoice_support("busdox-docid-qns::invoice", &[failed.clone()], false));
+    assert_eq!(InvoiceSupport::Unknown, invoice_support("busdox-docid-qns::invoice", std::slice::from_ref(&failed), false));
     assert_eq!(InvoiceSupport::Unknown, invoice_support("busdox-docid-qns::invoice", &[result(Status::Registered, &[]), failed], false));
 }
 

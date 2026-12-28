@@ -58,7 +58,7 @@ impl<'a, 'i> J<'a, 'i> {
 
     /// A single-valued child property: the last matching child.
     pub fn c(self, ns: &str, local: &str) -> Self {
-        J(self.0.and_then(|e| e.children().filter(|c| Self::matches(c, ns, local)).last()))
+        J(self.0.and_then(|e| e.children().rfind(|c| Self::matches(c, ns, local))))
     }
 
     /// A list property.
@@ -182,9 +182,9 @@ pub fn parse_time(s: &str) -> Option<(String, bool)> {
     if sv > 0 || nanos > 0 {
         out.push_str(&format!(":{sv:02}"));
         if nanos > 0 {
-            if nanos % 1_000_000 == 0 {
+            if nanos.is_multiple_of(1_000_000) {
                 out.push_str(&format!(".{:03}", nanos / 1_000_000));
-            } else if nanos % 1000 == 0 {
+            } else if nanos.is_multiple_of(1000) {
                 out.push_str(&format!(".{:06}", nanos / 1000));
             } else {
                 out.push_str(&format!(".{nanos:09}"));

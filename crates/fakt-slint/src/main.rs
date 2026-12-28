@@ -1,18 +1,21 @@
 //! Fakt-utils: opens an invoice as PDF or XML, shows, edits and validates it, and saves it.
 //!
 //! This crate only draws and passes on what the user does. The editor is `fakt-editor`, the documents,
-//! files and validation are `fakt-app`, and the pages of a PDF `fakt-pages`.
+//! files and validation are `fakt-app`, and the pages of a PDF `fakt-pages`. With a command such as `validate` it
+//! opens no window and is the command line, `fakt-cli`.
 
 // No console window beside the app; a test program needs one's output.
 #![cfg_attr(all(windows, not(feature = "drive")), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
+use std::process::ExitCode;
 
 mod about;
 mod app;
 mod christmas;
 mod clipboard;
 mod codelists;
+mod command;
 mod convert;
 #[cfg(feature = "drive")]
 mod drive;
@@ -51,7 +54,28 @@ fn invoice_of(arguments: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
     named.find(|a| a.is_file()).or(first)
 }
 
-fn main() -> Result<(), slint::PlatformError> {
+/// The text of a command goes to the console the app was started from, if any: Windows gives a program with a window none.
+/// What the caller sent to a file or another program stays there, although joining a console replaces all three handles.
+fn join_console() {
+    #[cfg(windows)]
+    // SAFETY: only passes on this process's own standard handles. Without a console the call fails, and nothing changes.
+    unsafe {
+        use windows_sys::Win32::Storage::FileSystem::{FILE_TYPE_UNKNOWN, GetFileType};
+        use windows_sys::Win32::System::Console::*;
+        let given = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE].map(|which| (which, GetStdHandle(which)));
+        let given = given.map(|(which, handle)| (which, handle, GetFileType(handle) != FILE_TYPE_UNKNOWN));
+        AttachConsole(ATTACH_PARENT_PROCESS);
+        for (which, handle, _) in given.into_iter().filter(|g| g.2) {
+            SetStdHandle(which, handle);
+        }
+    }
+}
+
+fn main() -> Result<ExitCode, slint::PlatformError> {
+    if command::is_command(std::env::args_os().nth(1).as_deref()) {
+        join_console();
+        return Ok(fakt_cli::run_command_line());
+    }
     faults::watch();
     fakt_app::memory::prepare();
     // The software renderer keeps memory low and does not depend on a graphics driver. SLINT_BACKEND
@@ -69,5 +93,5 @@ fn main() -> Result<(), slint::PlatformError> {
     if let Some(file) = invoice_of(std::env::args_os().skip(1).map(PathBuf::from)) {
         app.open(file);
     }
-    app.run()
+    app.run().map(|()| ExitCode::SUCCESS)
 }

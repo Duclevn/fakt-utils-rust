@@ -3,8 +3,11 @@ name = "fakt-editor"
 description = "The XML editor of fakt-utils without its drawing: text, colours, folds, undo, find, keys and layout."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-rust-version = "1.88"
 
 [dependencies]
 unicode-segmentation = "1.12"
+
+[lints]
+workspace = true

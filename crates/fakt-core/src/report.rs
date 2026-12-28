@@ -222,6 +222,8 @@ pub const BASE_RULES_ONLY_CODE: &str = "EN16931-RULES-ONLY";
 #[derive(Debug, Clone, Default)]
 pub struct ValidationReport {
     issues: Vec<ValidationIssue>,
+    /// The rules that were run: see [`crate::registry::RuleSetVersions::add_to`].
+    pub(crate) rule_set: Option<crate::registry::RuleSetVersions>,
 }
 
 impl ValidationReport {
@@ -253,6 +255,7 @@ impl ValidationReport {
 
     pub fn add_all(&mut self, other: ValidationReport) {
         self.issues.extend(other.issues);
+        self.rule_set = self.rule_set.take().or(other.rule_set);
     }
 
     pub fn issues(&self) -> &[ValidationIssue] {

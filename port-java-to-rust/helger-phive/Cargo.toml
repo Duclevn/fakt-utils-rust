@@ -3,11 +3,16 @@ name = "helger-phive"
 description = "Port of phive and ph-schematron: runs XSD and Schematron rule sets and reports findings."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+java-compat.workspace = true
 fakt-xpath.workspace = true
 roxmltree.workspace = true
 thiserror.workspace = true
 fakt-xsd.workspace = true
 helger-phive-rules.workspace = true
+
+[lints]
+workspace = true

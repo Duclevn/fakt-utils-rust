@@ -1,8 +1,8 @@
 //! Clipboard text, rule set choices and 1-based element positions for raw reports.
 use crate::Language;
-use fakt_core::{Severity, ValidationIssue, ValidationLayer, ValidationProfile, ValidationReport, registry::RuleSetVersions, report::BASE_RULES_ONLY_CODE};
+use fakt_core::{Severity, ValidationIssue, ValidationLayer, ValidationReport, registry::RuleSetVersions, report::BASE_RULES_ONLY_CODE};
 use regex::Regex;
-use std::{path::Path, sync::LazyLock};
+use std::sync::LazyLock;
 const NL: &str = if cfg!(windows) { "\r\n" } else { "\n" };
 
 pub fn role_label(role: &str) -> String {
@@ -100,29 +100,6 @@ pub fn rule_options(lang: Language, rules: &RuleSetVersions) -> Vec<RuleOption> 
             RuleOption { version: v.clone(), label: format!("{}{suffix}", rules.name_of(v)) }
         })
         .collect()
-}
-
-/// The unmodified PDF is checked as a container. Its edited XML retains
-/// the PDF's hybrid identity for rule selection but has its own system ID.
-pub fn validate_invoice(doc: &fakt_core::document::FacturxDocument, edited: Option<&[u8]>, profile: ValidationProfile, version: &str) -> ValidationReport {
-    let path = &doc.source_path;
-    match (doc.source_type, edited) {
-        (fakt_core::document::InvoiceSourceType::Pdf, None) => fakt_core::pdf::validate_pdf(path, profile, version, None, None),
-        (fakt_core::document::InvoiceSourceType::Pdf, Some(xml)) => {
-            fakt_core::validate::validate_xml_with_facturx_format(xml, "edited.xml", Some(path), profile, version)
-        }
-        (fakt_core::document::InvoiceSourceType::Xml, _) => {
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
-            fakt_core::validate_xml(edited.unwrap_or(&doc.original_xml), &name, profile, version)
-        }
-    }
-}
-
-/// The confirmation before a save always uses the default XML rules.
-pub fn check_save(path: &Path, xml: &[u8]) -> ValidationReport {
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let id = if name.to_ascii_lowercase().ends_with(".pdf") { "edited.xml" } else { &name };
-    fakt_core::validate_xml(xml, id, ValidationProfile::Default, "")
 }
 
 pub fn locate_in(xml: &str, location: &str) -> Option<(usize, usize)> {

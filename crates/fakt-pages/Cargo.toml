@@ -3,10 +3,13 @@ name = "fakt-pages"
 description = "Shows the pages of a PDF: where each lies in the view, and its picture, drawn in the background."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-rust-version = "1.92"
 
 [dependencies]
 # Pure Rust and without unsafe code of its own. Its two default features bring the standard fonts and the
 # character maps that PDFs may use without carrying them.
 hayro = "0.10"
+
+[lints]
+workspace = true

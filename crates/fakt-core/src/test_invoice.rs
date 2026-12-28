@@ -405,10 +405,6 @@ pub struct Line {
     pub vat_rate: Decimal,
 }
 
-fn java_strip(s: &str) -> &str {
-    s.trim_matches(java_compat::is_whitespace)
-}
-
 fn is_xml_text(s: &str) -> bool {
     s.chars().all(|c| {
         let c = c as u32;
@@ -426,7 +422,7 @@ fn require_positive(value: &Decimal, decimals: i64, max: &Decimal, message: &str
 impl Line {
     /// Checks a line as the Java record's constructor does; the description is stripped.
     pub fn new(description: &str, quantity: Decimal, net_price: Decimal, vat_rate: Decimal) -> Result<Line> {
-        let description = java_strip(description).to_string();
+        let description = java_compat::strip(description).to_string();
         let len = description.encode_utf16().count();
         if description.is_empty() || len > MAX_DESCRIPTION || !is_xml_text(&description) {
             return Err(facturx!(TEST_DESCRIPTION, "Description: 1 to {} characters", MAX_DESCRIPTION));
@@ -533,7 +529,7 @@ impl Totals {
                 }
             }
         }
-        taxable.sort_by(|a, b| b.0.cmp(&a.0));
+        taxable.sort_by_key(|(rate, _)| std::cmp::Reverse(*rate));
         let mut vat = Vec::new();
         let mut tax = zero;
         for (rate, base) in taxable {

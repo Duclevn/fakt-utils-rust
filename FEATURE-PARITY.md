@@ -1,75 +1,95 @@
-# Đối chiếu bốn tính năng với Java v2.4.9
+# Four features compared with Java
 
-Ngày 24/12/2026 trên nhánh `slint-views`. Em dùng JDK 25 chạy trực tiếp [FeatureProbe.java](tools/feature-parity/FeatureProbe.java) với `C:\AI\Fakt-utils-release\facturx-cli\target\fakt-utils-cli-2.4.9.jar`, SHA-256 `a902b51c993e6311d91a0c1a31a7970732757e2f97214836b27c200fe333eae6`. HEAD của cây Java là `d310e65ba977e7f18c661b307ba96bad9d04410c`. Em chỉ đọc cây đó. Tất cả tệp ghi đè đều là bản thử trong kho Rust. Các con số sau tính theo lượt, có đầu vào trùng nhau. Chúng không đo tỷ lệ lỗi ngoài thực tế.
+First done on 24 December 2026 against Java 2.4.9. Done again on 28 December 2026 against Java 2.5.1, with the same result in every part.
 
-| Nhóm | Kết quả sau sửa |
+[FeatureProbe.java](tools/feature-parity/FeatureProbe.java) runs the command line JAR of the Java app on JDK 25; the Rust tests and
+[audit.mjs](tools/feature-parity/audit.mjs) run this repository on the same files. The figures count runs, and some inputs appear more
+than once. They do not estimate how often errors occur in practice.
+
+| Feature | Result |
 |---|---|
-| Xác thực PDF | 109/109 khớp kết luận và tập mã đã so. 19 được chấp nhận, 90 bị bác. |
-| Ghi PDF | Cùng ghi 20, cùng từ chối 7. Hai bộ xác thực chấp nhận cả 40 PDF tạo được. |
-| Chuyển đổi | 527 UBL → CII và 495 CII → UBL trùng từng byte XML. Cùng từ chối 22 UBL và 29 CII. Rust báo thêm mất dữ liệu ở 45 lượt. |
-| Ẩn danh | Trong 62 lượt, Java còn dấu nhận dạng đã cài ở 15 lượt. Rust ban đầu còn 13. Rust nay xuất cả 62 bản. 58 bản không còn các dấu đó, 4 bản còn và nói rõ phải xem chỗ nào. |
+| Validating PDFs | 109 of 109 agree in the verdict and in the set of codes compared. 19 are accepted, 90 refused. |
+| Writing PDFs | Both write the same 20 and refuse the same 7. Both validators accept all 40 PDFs made. |
+| Converting | 527 UBL → CII and 495 CII → UBL are the same XML byte for byte. Both refuse the same 22 UBL and 29 CII. Rust reports further losses of data in 45 runs. |
+| Anonymizing | 62 copies. Java leaves planted personal data in 15, Rust in 4, and names the places to check in those 4. |
 
-## 1. PDF/A và hóa đơn lai
+## 1. PDF/A and hybrid invoices
 
-[Danh sách từng ca và kỳ vọng Java](tools/feature-parity/pdf.tsv) ghi tên tệp, có qua hay không và tập `tầng:mức:mã`. Tính mọi mức của Kaltblut, kể cả INFO, và mọi phát hiện ngoài INFO của các tầng khác. Không so số lần lặp, thứ tự, tọa độ đối tượng hay câu chữ. Ví dụ Java báo 100 lỗi khi mất ToUnicode, Rust gộp theo phông và mã. Trong tập này có 63 mã VERAPDF và 9 mã BR-HYBRID. veraPDF nằm sẵn trong JAR và được Kaltblut gọi. Chưa có kết luận độc lập từ một bộ máy thứ ba.
+[pdf.tsv](tools/feature-parity/pdf.tsv) lists each case with Java's verdict and the set of `layer:severity:code`. All severities of Kaltblut
+count, INFO included, and everything but INFO of the other layers. Repetitions, order, positions and wording are not compared: where Java
+reports a missing ToUnicode 100 times, Rust groups it by font and code. The set has 63 VERAPDF and 9 BR-HYBRID codes. No third validator
+was asked.
 
-Em tạo Factur-X từ [CII mẫu](tools/feature-parity/base.xml) và ZUGFeRD XRECHNUNG từ UBL Đức. [Bộ thử Rust](crates/fakt-core/tests/feature_parity.rs) và [vera_corpus](crates/fakt-core/examples/vera_corpus.rs) thay từng thành phần của Factur-X. Hai bên đọc cùng tệp. Có XMP sai cú pháp, sai tên, phiên bản, cấp tuân thủ, thiếu XML, XML rỗng hoặc hỏng, thiếu EF, UF, Names, AF, AF lặp, sáu biến thể AFRelationship, mất phông, mất hồ sơ màu, chữ ký giả lập, annotation, action, form, ảnh, dữ liệu sau EOF. PDFBox tạo hai tệp mã hóa.
+The cases start from a Factur-X made from [a CII sample](tools/feature-parity/base.xml) and a ZUGFeRD XRECHNUNG made from a German UBL.
+[feature_parity.rs](crates/fakt-core/tests/feature_parity.rs) and [vera_corpus.rs](crates/fakt-core/examples/vera_corpus.rs) change one part
+at a time: XMP that is broken or has another name, version or level; XML that is missing, empty or broken; missing EF, UF, Names or AF, AF
+twice, six kinds of AFRelationship; missing fonts or colour profile; an imitated signature, annotations, actions, forms, images, and bytes
+after the end. PDFBox made two encrypted files.
 
-- **Rust từng cho qua tệp mã hóa có mật khẩu mở trống.** lopdf tự mở rồi bỏ khóa Encrypt. [Bộ kiểm tra PDF/A](port-java-to-rust/verapdf/src/model.rs) nay xét cả trạng thái mã hóa ban đầu và báo `VERAPDF-6.1.3-2`. Tệp phải nhập mật khẩu dừng với `PDF-XML`, hết lỗi thừa `KALTBLUT-ERROR`.
-- **Rust từng cho qua khi xóa ToUnicode.** [Bộ kiểm tra PDF/A](port-java-to-rust/verapdf/README.md) kiểm tra mã ký tự thực sự được vẽ với Identity-H/V. Thiếu ánh xạ hoặc chỉ ánh xạ một phần báo `6.2.11.7.2-1`, ánh xạ về U+0000 báo thêm `6.2.11.7.2-2`. PDF/A-3B thiếu bảng vẫn qua như Java. Xóa CIDToGIDMap của CIDFontType2 kích hoạt bốn mã trong bảng. Kiểm tra này suy ra các hệ quả khi thiếu bảng, chưa đo bề rộng từng glyph trong mọi phông.
-- Java vẫn cho qua `rel-Invalid` với cảnh báo BR-HYBRID-11. Đổi cấp XMP từ EN 16931 sang BASIC trong `level` cũng qua. Thiếu Names vẫn còn đường AF. Anh không nên lấy việc qua các ca này làm bằng chứng mọi trường đã nhất quán.
+- **Rust once accepted a file encrypted with an empty password**, for lopdf opens it and drops the Encrypt key. The PDF/A check now looks at
+  the file as it was and reports `VERAPDF-6.1.3-2`. A file that needs a password ends with `PDF-XML`.
+- **Rust once accepted a font without ToUnicode.** The character codes really drawn are checked now.
+- Java accepts `rel-Invalid` with the warning BR-HYBRID-11, and an XMP level changed from EN 16931 to BASIC. That a file passes does not
+  prove that all its fields agree with each other.
 
-**Từ 25/12/2026** phần PDF/A là bản chuyển đầy đủ của veraPDF trong crate [verapdf](port-java-to-rust/verapdf/README.md), thay cho phần viết một nửa trước đó. Số liệu so nằm trong [RULE-PARITY.md](RULE-PARITY.md). Chưa kiểm chữ ký thật, chuỗi tin cậy hoặc tính toàn vẹn mật mã của chữ ký trong PDF.
+Since 25 December 2026 the PDF/A part is a full port of veraPDF, [verapdf](port-java-to-rust/verapdf/README.md); [RULE-PARITY.md](RULE-PARITY.md)
+has its figures. Real signatures, their chain of trust and their cryptographic integrity are not checked.
 
-## 2. Ghi, tạo và sửa vỏ PDF
+## 2. Writing, making and repairing PDFs
 
-[Bảng kết quả ghi](tools/feature-parity/writes.tsv) dùng lưu nghiêm ngặt, tạo Factur-X từ UBL và CII, ZUGFeRD XRECHNUNG, PDF ẩn danh và bản riêng bỏ chữ ký giả lập. Có cả sửa tệp mất XMP, mất XML, thiếu AF, thiếu EF và thiếu OutputIntents. Mỗi bên xác thực cả đầu ra của mình và bên kia. Em so XML chính trích ra từng byte, kiểm tra riêng XML đã sửa với đầu vào, so XMP, các chuỗi Info, tên tệp và AFRelationship ở cây tên. Em loại thời điểm, UUID và khác biệt nhãn phần mềm tạo tệp giữa Mustang và fakt-utils. Chưa so mọi tệp phụ, mọi khóa PDF, bố cục, ảnh trang hoặc tệp PDF từng byte.
+[writes.tsv](tools/feature-parity/writes.tsv) covers the strict save, Factur-X from UBL and CII, ZUGFeRD XRECHNUNG, anonymized PDFs and the
+unsigned copy of an imitated signed file, also of files without XMP, XML, AF, EF or OutputIntents. Each side validates its own output and the
+other's. Compared are the embedded XML byte for byte, the XMP, the Info strings, and names and AFRelationship in the name tree, except for
+times, UUIDs and the name of the program that made the file. Other attachments, all PDF keys, the layout and the bytes of the file are not
+compared.
 
-**Lỗi mất bảo vệ đã sửa.** Rust từng thay tệp mã hóa mở được bằng mật khẩu trống bằng PDF không mã hóa. [Hàm ghi chung](crates/fakt-core/src/pdf_save.rs) nay từ chối. Bảy lượt từ chối gồm XML không hợp lệ, hai ca phông, hai ca mã hóa và hai ca chữ ký. Bản đầu vào của thao tác ghi đè bị từ chối vẫn nguyên từng byte.
+- **Fixed:** Rust once wrote an unencrypted PDF over one encrypted with an empty password. It refuses now. The seven refusals are invalid XML,
+  two font cases, two encrypted files and two signatures, and the input stays as it was byte for byte.
+- **The same in Java and Rust:** when the XML in `good.pdf` changes from `INV-2026-0042` to `EDIT-542`, the title in Info and XMP keeps the old
+  number, and so do the pages. To change or hide what the pages show, make the PDF anew.
 
-**Giới hạn chung của Java và Rust.** Khi lưu `good.pdf`, XML đổi từ `INV-2026-0042` thành `EDIT-542` nhưng Info/Title và tiêu đề XMP vẫn mang số cũ. Cả hai bộ xác thực đều cho qua. Lưu XML giữ trang PDF gốc. Nếu anh cần thay thông tin hiển thị hoặc ẩn danh thì phải tạo lại PDF. Em không tự sửa tiêu đề của tài liệu gốc vì làm vậy vẫn để nội dung trang cũ.
+## 3. Converting, and what gets lost
 
-## 3. Chuyển đổi và mất dữ liệu
+The inputs are 264 UBL and CII files of the rule tests, 34 samples by country and format, [an invoice with all business
+terms](crates/fakt-core/tests/data/complete-ubl-invoice.xml) and variants of it: cards, transfers, debits, several references, two currencies,
+charges, attachments, Unicode, long numbers. What Java made of 268 of them went back in as input. On top, each leaf and attribute of the broad
+sample was changed on its own, 271 times in UBL and 249 times in CII. For refusals the decision is compared, not the message.
 
-Em dùng 264 đầu vào UBL/CII mà Java nhận dạng từ bộ thử luật, 34 mẫu theo quốc gia và định dạng gồm cả hóa đơn điều chỉnh, [mẫu đầy đủ các trường nghiệp vụ của dự án](crates/fakt-core/tests/data/complete-ubl-invoice.xml) và các biến thể. Có thẻ, chuyển khoản, trích nợ, nhiều tham chiếu, mã phân loại, hai đồng tiền, thuế, phụ phí, giảm giá, hàng hóa, tài liệu đính kèm, Unicode và số dài. Đầu ra Java của 268 ca thành công được đưa ngược lại làm đầu vào chung. Em còn thay riêng từng giá trị lá và thuộc tính trên mẫu rộng và bản CII do Java sinh, 271 lượt UBL và 249 lượt CII. Một số biến thể cố tình sai nghiệp vụ. Từ chối được so theo quyết định, chưa so thông báo.
+- [terms.tsv](tools/feature-parity/terms.tsv), made by [terms.ps1](tools/feature-parity/terms.ps1), shows that all 164 terms from BT-1 to BT-165
+  (there is no BT-4 in the mapping) have a value in both syntaxes. Codes beyond them, the additions of 2026 among them, are not counted.
+- **Fixed:** 43 runs differed because numbers were kept in an i128. A price such as `100.0200000000000000000000000000000001` became an empty
+  value and its element was lost. Numbers have any length now; see [the CII](tools/feature-parity/precise-cii.xml) and [the
+  UBL](tools/feature-parity/precise-ubl.xml) that Java makes.
+- **Java loses some data without saying so**, such as `schemeAgencyID="AGENCY998"`, a currency that differs from the document's, unknown tax
+  codes (made FC) and some type codes of references. [markers.mjs](tools/feature-parity/markers.mjs) follows 370 unique values: Java keeps 315,
+  reports 14 as lost and says nothing of 41. [loss.rs](crates/fakt-core/src/convert/loss.rs) keeps Java's list and adds these 41.
+  [extra.tsv](tools/feature-parity/extra.tsv) lists the 45 runs with further notes. No value is guessed in place of a lost one.
 
-[Bảng 164 trường](tools/feature-parity/terms.tsv) cho biết mã BT, mẫu và giá trị đầu tiên trong UBL rồi CII. [Cách thống kê](tools/feature-parity/terms.ps1) dùng 125 đường dẫn từ [bảng của ứng dụng](crates/fakt-views/en16931-bt-paths.json) và bổ sung các nhánh còn lại, gồm cả thuộc tính, cấp dòng, cấp hóa đơn và điều kiện phân biệt phụ phí với giảm giá. Trong phạm vi BT-1 đến BT-165, bỏ số 4 không có trong bộ ánh xạ, cả 164 đều có dữ liệu ở hai cú pháp qua bốn mẫu `full`, `transfer`, `debit`, `vatdate`. BT-8 dùng 35 trong UBL và 29 trong CII. Bảng cho biết có dữ liệu, riêng việc đối chiếu XML so cả những lần xuất hiện sau. Những mã ngoài phạm vi này, kể cả các bổ sung năm 2026, chưa được kiểm kê đầy đủ.
+Two fields that change places, or the same code in another place, could go unnoticed by the marker test. The comparison byte by byte would
+show them only where Java is right.
 
-**Trước sửa có 43 lượt lệch**, gồm 22 lượt đầu và 21 lượt chiều ngược. Kiểu thập phân dựa trên i128 không chứa được hệ số dài. Đọc lỗi thành giá trị trống làm rơi cả trường, chẳng hạn đơn giá `100.0200000000000000000000000000000001`. Một số ca bị từ chối. [Đầu đọc JAXB](crates/fakt-core/src/convert/jaxb_in.rs) và hai bộ chuyển nay dùng [thập phân độ chính xác tùy ý](crates/fakt-xpath/src/decimal.rs), giữ số chữ số sau dấu thập phân khi Java giữ, bỏ số 0 cuối khi Java bỏ. Có [kỳ vọng CII](tools/feature-parity/precise-cii.xml) và [kỳ vọng UBL](tools/feature-parity/precise-ubl.xml) lấy từ JAR.
+## 4. Anonymizing
 
-[Phép dò dấu riêng](tools/feature-parity/markers.mjs) theo dõi 370 chuỗi duy nhất trong các ca thay một giá trị. Java giữ 315 chuỗi trong XML, báo mất 14 và không báo 41 chuỗi biến mất. Rust đã cảnh báo đủ 41 ca này. Dữ liệu đánh dấu cố ý gồm cả mã không hợp lệ. Phép dò kiểm tra có mặt ở đâu đó, chưa khẳng định đúng vị trí hoặc đúng số lần.
+[redaction.tsv](tools/feature-parity/redaction.tsv) lists 34 samples, 6 broad invoices in both syntaxes and 22 cases made to leak.
 
-Sau sửa số học, 1.020 XML đầu tiên trùng từng byte, danh sách mất dữ liệu cũng trùng nguyên thứ tự. Hai lượt bổ sung cho BT-8 đưa tổng lên 1.022. Ngoài so byte, bài thử đọc tên mở rộng, độ sâu, thứ tự, giá trị lá và thuộc tính. **Java vẫn có mất mát im lặng.** Ví dụ `schemeAgencyID="AGENCY998"` biến mất, giá trị tiền tệ ở cấp khoản tiền có thể khác đồng tiền chung, mã thuế lạ bị quy về FC và một số TypeCode của tài liệu tham chiếu bị bỏ. [Bộ báo mất dữ liệu](crates/fakt-core/src/convert/loss.rs) giữ danh sách Java rồi nối các cảnh báo bổ sung. [45 lượt khác Java có chủ đích](tools/feature-parity/extra.tsv) gồm 35 lượt về tiền tệ, 1 về cơ quan cấp mã, 5 về loại tài liệu và 4 về mã thuế. Không tự đoán giá trị thay thế. Không có nghĩa chuyển ngược sẽ phục hồi bản gốc.
+- **Java leaves planted data in 15 copies**: comments and processing instructions, a company's name within a longer description, foreign
+  extensions, and addresses, contacts, attributes, the URI of attachments or names of external files.
+- [anonymize.rs](crates/fakt-core/src/anonymize.rs) replaces these as well. Afterwards it looks for known values within longer texts, whatever
+  their case and spacing. Where some are left, or an element of an unknown namespace is, it makes the copy all the same and names the lines to
+  check, without repeating the value. This is on purpose: anonymizing is a best effort, and the user reviews the copy. Java refuses when a
+  party's name stands alone elsewhere, and says nothing when it is within a sentence.
+- 41 copies equal Java's byte for byte, 2 but for comments, 15 hide more. The 4 that keep planted data equal Java's and come with the note.
 
-Ví dụ ở `full`, UBL có hai tham chiếu hóa đơn trước. Java và Rust giữ `PREC-2`, báo mất `PREC-1`, ngày `2025-11-01` và mạng thẻ `card-net`. Khi đưa CII này trở lại UBL, hai bên báo mất `seller-id-2` và `sepa-creditor`.
+**Review a copy before sharing it.** Names of goods, free descriptions, product codes, dates, amounts, countries and their combination can still
+tell who is meant. Not every spelling, abbreviation, encoded value, picture or hidden layer is found, and an anonymized invoice need not be
+valid under every profile.
 
-Chưa kiểm kê độc lập từng BT của mọi phiên bản EN 16931, mọi tổ hợp lặp hoặc phần mở rộng quốc gia. Việc so giá trị và đếm số lần xuất hiện có thể bỏ sót hai trường tráo vai, mã trùng ở vị trí khác hay mất thuộc tính ngoài nhóm đã kiểm tra. Độ chính xác tùy ý ở đây áp dụng cho chuyển đổi, chưa kiểm toán các phép tính khác trong ứng dụng.
+## Running it again
 
-## 4. Ẩn danh
+From the root of the repository, with JDK 25, Node and the Java app built beside it (or `PARITY_CLI` set to its command line JAR):
 
-[Bảng từng ca](tools/feature-parity/redaction.tsv) ghi tên, cách đầu ra Rust so với Java và cờ Java còn dấu nhận dạng của phép dò. Có 34 mẫu tạo sẵn, 6 hóa đơn nhiều trường ở hai cú pháp và 22 ca tập trung vào rò rỉ. Một số đoạn chèn cố tình nằm ngoài lược đồ. Cột cuối chỉ xét các chuỗi trong `PERSONAL`.
-
-- **15 bản Java còn dấu nhận dạng.** Hai ca còn bình luận và chỉ thị xử lý XML, hai ca có tên công ty trong mô tả dài hơn, hai ca giữ dữ liệu riêng ở phần mở rộng. Chín ca còn trường địa chỉ, liên hệ, thuộc tính, URI tệp đính kèm hoặc tên tệp ngoài. Ví dụ nội dung nhị phân đã được thay nhưng thuộc tính `uri` vẫn trỏ về địa chỉ cũ. Rust trước sửa cũng lọt 13 ca, trừ hai ca bình luận và chỉ thị.
-- [Bộ ẩn danh Rust](crates/fakt-core/src/anonymize.rs) lọc thuộc tính mô tả, thay thêm thông tin liên hệ, địa chỉ, tên tệp, định danh hàng riêng của người mua và người bán, mã dòng dạng tự do. Sau khi ghép lại văn bản, Rust dò cả giá trị nằm trong chuỗi dài hơn, bỏ qua hoa thường và gộp khoảng trắng. Nếu còn thông tin đã biết hoặc có phần tử thuộc không gian tên ngoài nhóm hỗ trợ, Rust vẫn tạo bản sao và ghi số dòng, tên phần tử cần xem lại, không lặp lại giá trị (theo quyết định ngày 24/12/2026: ẩn danh ở mức tương đối, người dùng tự xem và sửa). Ghi chú có ở năm ngôn ngữ và trong `fakt-utils anonymize`. Java từ chối khi tên một bên đứng riêng ở chỗ khác, và không nói gì khi tên nằm trong câu dài hơn hoặc trong phần mở rộng. Rust có thể nhắc thừa khi giá trị ngắn trùng từ thông thường.
-- Sau sửa, 41 bản trùng byte, 2 bản trùng giá trị sau khi bỏ bình luận và chỉ thị, 15 bản khác do che thêm dữ liệu. 4 bản trùng byte với Java nhưng còn dấu đã cài (tên công ty trong mô tả, phần mở rộng lạ), kèm ghi chú (`same, told`). Không còn dấu đã cài trong 58 bản kia. Em kiểm tra cả tài khoản, BIC, mã ủy nhiệm, thẻ, số hóa đơn, tên riêng, địa chỉ, điện thoại, email, mã số thuế, tên và nội dung đính kèm. Cả hai bên đều thay nội dung mẫu đính kèm. Em thử riêng trường hợp số hóa đơn lặp ở mã dòng.
-- Trên cùng CII mẫu, em kiểm tra XML nhúng, XMP, Info và chữ trên trang do PDFBox trích từ hai bản PDF ẩn danh. Tác giả thành `Anonymized Party`, số hóa đơn hiển thị thành `ANONYMIZED-DOC-ID`. Đây là PDF dựng lại từ XML đã che. Không có bằng chứng quy trình lưu XML vào PDF gốc xóa thông tin cũ.
-
-**Anh vẫn cần xem lại trước khi chia sẻ.** Tên hàng, mô tả tự do, mã sản phẩm chuẩn, mã dòng số ngắn, thuộc tính phân loại giữ lại, ngày, số tiền, quốc gia và tổ hợp các giá trị có thể nhận diện người hoặc giao dịch. Chưa chứng minh nhận diện mọi biến thể Unicode, tên viết tắt, thông tin bị chia giữa nhiều trường, dữ liệu mã hóa tùy ý, nội dung trong ảnh, lớp ẩn, mọi luồng PDF hoặc lịch sử sửa tệp. Chưa chứng minh mọi bản đã che vẫn hợp lệ theo mọi hồ sơ.
-
-## Kiểm thử và chạy lại
-
-**540 bài qua**, gồm 521 bài workspace ngoài Slint và 19 bài Slint, không tính các lần chạy con của cùng một bài. Slint ban đầu trượt bài so danh sách thư viện. Commit trước `34d02ed` đã đổi cách tính thập phân. Em cập nhật [libraries.tsv](crates/fakt-slint/libraries.tsv) theo cây phụ thuộc thực tế, bỏ `rust_decimal`, thêm `num-bigint` và `num-integer`. Không đổi Cargo.toml, Cargo.lock hoặc cài thêm gì. Cả 7 bài đánh dấu bỏ qua ở lệnh thông thường, gồm bài xuất đầu vào XML, đều được chạy riêng qua công cụ đối chiếu. [Đối chiếu luật](RULE-PARITY.md) vẫn qua 262 lượt XML và 22 lượt SBDH theo kỳ vọng đã lưu. Em không chạy lại toàn bộ khâu kiểm kê JAR, registry và tệp luật của báo cáo trước.
-
-Từ gốc kho Rust với JDK 25, Node và bộ nhớ đệm Cargo hiện có. [Công cụ đối chiếu](tools/feature-parity/audit.mjs) chạy tuần tự từng lệnh, không ghi vào cây Java. JVM chạy dịch vụ có giới hạn heap 820 MiB. Dữ liệu tạm ở `target/feature`, các tệp xuất từ bộ luật ở `target/rule-parity`. Bộ thử Cargo thông thường dùng hai PDF và hai XML kỳ vọng đã lưu từ Java. Các bài có `#[ignore]` được công cụ gọi riêng với dữ liệu mới.
-
-```powershell
-$bin = 'C:\Users\ducle\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin'
-$env:Path = "$bin;$env:JAVA_HOME\bin;$env:Path"
-$env:RUST_TEST_THREADS = '1'
-$env:RAYON_NUM_THREADS = '1'
-node tools/feature-parity/audit.mjs
-cargo --offline test -j 1 --workspace --exclude fakt-slint --no-fail-fast
-cargo --offline test -j 1 -p fakt-slint
+```shell
+node tools/feature-parity/audit.mjs            # or one part of it: pdf, convert, redact
 ```
 
-Để kiểm lại [bảng trường](tools/feature-parity/terms.tsv), chạy các lệnh trong [terms.ps1](tools/feature-parity/terms.ps1) từ gốc kho sau khi chạy công cụ Node. Kết quả ở `target/feature/terms.tsv`. Trên máy này PowerShell chặn chạy trực tiếp tệp .ps1 nên em đã chạy phần lệnh trong phiên PowerShell hiện tại, không đổi chính sách hệ thống.
+It works in `target/feature` and `target/rule-parity`, and changes nothing in the Java app's folder.

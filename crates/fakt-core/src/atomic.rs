@@ -1,14 +1,33 @@
 //! `AtomicFileSupport` of the Java core: complete files only, never a half-written one.
 
+use crate::access;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-fn temporary_sibling(parent: &Path, prefix: &str, suffix: &str) -> std::io::Result<(PathBuf, std::fs::File)> {
+/// A new empty file beside `file`, which it is to replace, to become or to be a copy of. Nobody may read it who may not
+/// read `file`.
+pub fn temporary_beside(file: &Path, prefix: &str, suffix: &str) -> std::io::Result<(PathBuf, std::fs::File)> {
+    let file = std::path::absolute(file)?;
+    let parent = file.parent().unwrap_or(Path::new("."));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    if let Ok(file) = std::fs::metadata(&file) {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        options.mode(file.permissions().mode() & 0o777 | 0o600);
+    }
     for attempt in 0u32..1000 {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
         let path = parent.join(format!("{prefix}{}{nanos}{attempt}{suffix}", std::process::id()));
-        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(f) => return Ok((path, f)),
+        match options.open(&path) {
+            Ok(f) => {
+                // Not every drive knows access lists, and a file on one that does not has none to keep.
+                #[cfg(windows)]
+                if file.exists() {
+                    let _ = access::copy(&file, &path);
+                }
+                return Ok((path, f));
+            }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(e),
         }
@@ -46,8 +65,7 @@ fn claim(temp: &Path, target: &Path) -> std::io::Result<()> {
 /// `writeNew`: publishes a complete new file at `target`; an existing file is never replaced.
 pub fn write_new(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let target = std::path::absolute(target)?;
-    let parent = target.parent().unwrap_or(Path::new("."));
-    let (staged, mut file) = temporary_sibling(parent, ".facturx-conversion-", ".tmp")?;
+    let (staged, mut file) = temporary_beside(&target, ".facturx-conversion-", ".tmp")?;
     let result = (|| {
         file.write_all(bytes)?;
         file.sync_all()?;
@@ -62,8 +80,7 @@ pub fn write_new(target: &Path, bytes: &[u8]) -> std::io::Result<()> {
 /// `target` without replacing an existing file. Nothing is left behind when either step fails.
 pub fn write_new_with(target: &Path, write: impl FnOnce(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
     let target = std::path::absolute(target)?;
-    let parent = target.parent().unwrap_or(Path::new("."));
-    let (staged, file) = temporary_sibling(parent, ".facturx-conversion-", ".tmp")?;
+    let (staged, file) = temporary_beside(&target, ".facturx-conversion-", ".tmp")?;
     drop(file);
     let result = write(&staged).and_then(|()| publish_new(&staged, &target));
     let _ = std::fs::remove_file(&staged);
@@ -99,14 +116,21 @@ pub fn replace_with(temp: &Path, target: &Path, backup_copier: impl FnOnce(&Path
     let mut backup_complete = false;
     let result = (|| -> std::io::Result<()> {
         if target.exists() {
-            let (b, f) = temporary_sibling(target.parent().unwrap_or(Path::new(".")), ".facturx-replace-backup-", ".bak")?;
+            let (b, f) = temporary_beside(&target, ".facturx-replace-backup-", ".bak")?;
             drop(f);
             backup = Some(b.clone());
             backup_copier(&target, &b)?;
             backup_complete = true;
             // The file keeps who may read it.
-            #[cfg(unix)]
-            std::fs::set_permissions(temp, std::fs::metadata(&target)?.permissions())?;
+            let kept = access::copy(&target, temp);
+            // Windows has one move that keeps this and more. It cannot follow a link, and some drives do not know it.
+            #[cfg(windows)]
+            if !std::fs::symlink_metadata(&target)?.is_symlink() && access::replace(temp, &target).is_ok() {
+                return Ok(());
+            }
+            if cfg!(unix) {
+                kept?;
+            }
         }
         std::fs::rename(temp, &target)
     })();
@@ -140,6 +164,41 @@ pub fn replace_with(temp: &Path, target: &Path, backup_copier: impl FnOnce(&Path
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What an access list, a second stream and an attribute stand for: all that belongs to the file and not to its text.
+    #[cfg(windows)]
+    #[test]
+    fn a_replaced_file_keeps_who_may_read_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("invoice ü.xml");
+        std::fs::write(&target, "old").unwrap();
+        let icacls = |file: &Path, arguments: &[&str]| {
+            let done = std::process::Command::new("icacls").arg(file).args(arguments).output().unwrap();
+            assert!(done.status.success(), "{done:?}");
+            String::from_utf8_lossy(&done.stdout).split_once(".xml").unwrap().1.split_whitespace().collect::<Vec<_>>().join(" ")
+        };
+        let everybody_in_the_folder = icacls(&target, &[]);
+        // The owner alone, and nothing from the folder.
+        icacls(&target, &["/inheritance:r", "/grant:r", "*S-1-3-4:F"]);
+        std::fs::write(format!("{}:note", target.display()), "stream").unwrap();
+        let mine = icacls(&target, &[]);
+        assert_ne!(mine, everybody_in_the_folder);
+
+        let (staged, mut file) = temporary_beside(&target, ".new-", ".xml").unwrap();
+        assert_eq!(icacls(&staged, &[]), mine, "nobody else reads the new one while it is written");
+        file.write_all(b"new").unwrap();
+        drop(file);
+        replace(&staged, &target).unwrap();
+        assert_eq!((std::fs::read(&target).unwrap(), icacls(&target, &[])), (b"new".to_vec(), mine.clone()));
+        assert_eq!(std::fs::read(format!("{}:note", target.display())).unwrap(), b"stream");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+
+        // A file made elsewhere gets them as well, also by the plain move.
+        std::fs::write(&staged, "newer").unwrap();
+        access::copy(&target, &staged).unwrap();
+        std::fs::rename(&staged, &target).unwrap();
+        assert_eq!(icacls(&target, &[]), mine);
+    }
 
     #[test]
     fn a_claimed_name_gets_the_file_only_while_it_is_free() {

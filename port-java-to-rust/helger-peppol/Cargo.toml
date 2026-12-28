@@ -3,6 +3,7 @@ name = "helger-peppol"
 description = "Port of Helger's Peppol identifiers, SMP client and Directory search client."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
@@ -16,3 +17,6 @@ java-compat.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
+
+[lints]
+workspace = true

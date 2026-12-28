@@ -202,7 +202,7 @@ fn run(
                         level: custom.unwrap_or(flag_level),
                         field: Some(beautify_location(&f.location)),
                         node: None,
-                        text: java_trim(&f.text).to_string(),
+                        text: java_compat::trim(&f.text).to_string(),
                         // An error with custom details is rebuilt without its test.
                         test: if custom.is_some() { None } else { Some(f.test.split_ascii_whitespace().collect::<Vec<_>>().join(" ")) },
                         id: f.id,
@@ -279,10 +279,6 @@ fn evaluate<'d>(doc: &'d roxmltree::Document<'d>, p: &helger_phive_rules::Prereq
 
 fn prerequisite_holds(doc: &roxmltree::Document<'_>, p: &helger_phive_rules::Prerequisite) -> Result<bool, crate::SchematronError> {
     evaluate(doc, p).and_then(|seq| fakt_xpath::ebv(&seq)).map_err(|source| crate::SchematronError::XPath { expr: p.xpath.into(), source })
-}
-
-fn java_trim(s: &str) -> &str {
-    s.trim_matches(|c: char| c <= ' ')
 }
 
 /// The prefixes phive's `SchematronNamespaceBeautifier` holds once every phive-rules rule set is

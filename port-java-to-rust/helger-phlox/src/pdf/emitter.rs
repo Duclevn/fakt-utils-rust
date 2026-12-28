@@ -308,7 +308,7 @@ impl<'a> Emitter<'a> {
         markup.replace('$', &format!("${{color:#{}}}", self.text_color))
     }
 
-    fn last<'v>(lines: &'v mut Vec<String>) -> &'v mut String {
+    fn last(lines: &mut [String]) -> &mut String {
         lines.last_mut().unwrap()
     }
 

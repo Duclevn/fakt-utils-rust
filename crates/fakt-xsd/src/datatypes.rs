@@ -213,7 +213,7 @@ impl Builtin {
             GMonthDay => dates::is_month_day(v),
             GDay => dates::is_day_of_month(v),
             Base64Binary => base64_ok(v),
-            HexBinary => v.len() % 2 == 0 && v.chars().all(|c| c.is_ascii_hexdigit()),
+            HexBinary => v.len().is_multiple_of(2) && v.chars().all(|c| c.is_ascii_hexdigit()),
         }
     }
 
@@ -284,7 +284,7 @@ fn double_ok(v: &str) -> bool {
 
 fn base64_ok(v: &str) -> bool {
     let s: String = v.chars().filter(|c| *c != ' ').collect();
-    if s.len() % 4 != 0 {
+    if !s.len().is_multiple_of(4) {
         return false;
     }
     let data = s.trim_end_matches('=');

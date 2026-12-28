@@ -1,7 +1,6 @@
 //! Christmas appearance policy and deterministic motion. No clocks, drawing or platform calls.
 //! Use a monotonic timestamp and notify the simulation on visibility/focus changes,
 //! including the transition that stops the timer.
-use crate::{Language, core_messages::text};
 use std::time::Duration;
 
 pub const SNOW_INTERVAL: Duration = Duration::from_nanos(33_333_334);
@@ -59,13 +58,6 @@ impl Settings {
             Motion::Running
         }
     }
-}
-
-pub fn theme_label(lang: Language) -> &'static str {
-    text(lang, "christmas")
-}
-pub fn switch_label(lang: Language) -> &'static str {
-    text(lang, "falling.snow")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

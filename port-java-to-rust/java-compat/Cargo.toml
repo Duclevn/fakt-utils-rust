@@ -3,6 +3,7 @@ name = "java-compat"
 description = "Java value types (BigDecimal, LocalDate) and XML parsing as the JDK does them, shared by the ports."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
@@ -15,3 +16,6 @@ libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Time"] }
+
+[lints]
+workspace = true

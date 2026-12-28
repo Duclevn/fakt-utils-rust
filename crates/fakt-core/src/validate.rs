@@ -28,19 +28,8 @@ pub fn validate_xml(xml_bytes: &[u8], system_id: &str, profile: ValidationProfil
     report
 }
 
-/// [`validate_xml`] that can be given up: `None` soon after `stop` says so. It is asked often, from the
-/// thread that validates.
-pub fn validate_xml_until(
-    xml_bytes: &[u8],
-    system_id: &str,
-    profile: ValidationProfile,
-    rule_set_version: &str,
-    stop: &dyn Fn() -> bool,
-) -> Option<ValidationReport> {
-    validate_xml_of_until(xml_bytes, system_id, &HybridIdentity::default(), profile, rule_set_version, stop)
-}
-
-/// [`validate_xml_until`] for the XML of a hybrid PDF, whose identity picks the rules.
+/// [`validate_xml`] for the XML of a hybrid PDF, whose identity picks the rules. It can be given up: `None` soon after
+/// `stop` says so. It is asked often, from the thread that validates.
 pub fn validate_xml_of_until(
     xml_bytes: &[u8],
     system_id: &str,
@@ -453,6 +442,24 @@ fn parse_namespace_step(s: &str) -> Option<(&str, &str, usize)> {
     Some((local, ns, consumed))
 }
 
+/// `validateXmlWithFacturxFormat`: XML validated as the invoice of `source_pdf`, when it is a PDF
+/// (its hybrid identity picks the rules), and the "no findings" line when nothing was found.
+pub fn validate_xml_with_facturx_format(
+    xml_bytes: &[u8],
+    system_id: &str,
+    source_pdf: Option<&std::path::Path>,
+    profile: ValidationProfile,
+    rule_set_version: &str,
+) -> ValidationReport {
+    let hybrid = match source_pdf {
+        Some(p) if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) => crate::pdf::detect_hybrid_identity(p),
+        _ => HybridIdentity::default(),
+    };
+    let mut report = validate_xml_with(xml_bytes, system_id, profile, &hybrid, rule_set_version);
+    report.add_ok_if_empty();
+    report
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -478,22 +485,4 @@ mod tests {
         assert_eq!(paths[3], format!("{x}[2]"));
         assert_eq!(paths[6], format!("{x}[2]/ubl:y[2]"));
     }
-}
-
-/// `validateXmlWithFacturxFormat`: XML validated as the invoice of `source_pdf`, when it is a PDF
-/// (its hybrid identity picks the rules), and the "no findings" line when nothing was found.
-pub fn validate_xml_with_facturx_format(
-    xml_bytes: &[u8],
-    system_id: &str,
-    source_pdf: Option<&std::path::Path>,
-    profile: ValidationProfile,
-    rule_set_version: &str,
-) -> ValidationReport {
-    let hybrid = match source_pdf {
-        Some(p) if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("pdf")) => crate::pdf::detect_hybrid_identity(p),
-        _ => HybridIdentity::default(),
-    };
-    let mut report = validate_xml_with(xml_bytes, system_id, profile, &hybrid, rule_set_version);
-    report.add_ok_if_empty();
-    report
 }

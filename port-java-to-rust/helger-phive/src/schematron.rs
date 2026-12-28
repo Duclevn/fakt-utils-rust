@@ -508,13 +508,7 @@ impl CompiledSchematron {
 /// Builds the location path the ISO skeleton writes (`schematron-get-full-path`).
 pub fn full_path(n: XNode<'_>) -> String {
     let mut segs = Vec::new();
-    let mut el = if n.is_attribute() {
-        Some(n.node)
-    } else if n.node.is_element() {
-        Some(n.node)
-    } else {
-        n.node.parent_element()
-    };
+    let mut el = if n.is_attribute() || n.node.is_element() { Some(n.node) } else { n.node.parent_element() };
     while let Some(e) = el {
         if !e.is_element() {
             break;
@@ -839,7 +833,7 @@ impl<'d> Host<'d> for RunHost<'_, 'd> {
             return Some(Ok(out));
         }
         let f = self.program.functions.get(&(ns.to_string(), local.to_string(), args.len()))?;
-        Some((|| {
+        Some({
             let saved = std::mem::take(&mut ev.vars);
             let mut result = (|| {
                 for ((name, t), v) in f.params.iter().zip(args) {
@@ -858,7 +852,7 @@ impl<'d> Host<'d> for RunHost<'_, 'd> {
                 result = convert_to_type(v.clone(), t);
             }
             result
-        })())
+        })
     }
 }
 

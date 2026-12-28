@@ -312,9 +312,4 @@ impl Obj {
     pub fn supporting_document_is_empty(&self) -> bool {
         self.none_of(&["reference", "documentTypeCode", "description", "externalLocation", "attachment"])
     }
-
-    /// `PhloxContact.isEmpty ()`.
-    pub fn contact_is_empty(&self) -> bool {
-        self.none_of(&["name", "telephone", "email"])
-    }
 }

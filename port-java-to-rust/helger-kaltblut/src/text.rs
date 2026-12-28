@@ -7,13 +7,9 @@ use std::collections::HashMap;
 use lopdf::content::Content;
 use lopdf::{Dictionary, Document, Object, ObjectId};
 
-use crate::pdf::*;
+use java_compat::is_whitespace;
 
-/// Java's `Character.isWhitespace`.
-pub fn java_whitespace(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\u{B}' | '\u{C}' | '\r' | '\u{1C}'..='\u{1F}')
-        || (c.is_whitespace() && !matches!(c, '\u{A0}' | '\u{2007}' | '\u{202F}') && c != '\u{85}')
-}
+use crate::pdf::*;
 
 /// The numbers (from 1) of the pages without extractable text.
 pub fn pages_without_text(doc: &Document) -> Vec<usize> {
@@ -129,16 +125,16 @@ impl FontInfo {
             let Some(map) = &self.to_unicode else { return false };
             return bytes.chunks(2).any(|c| {
                 let code = if c.len() == 2 { u32::from(c[0]) << 8 | u32::from(c[1]) } else { u32::from(c[0]) };
-                map.get(&code).is_some_and(|s| s.chars().any(|ch| !java_whitespace(ch)))
+                map.get(&code).is_some_and(|s| s.chars().any(|ch| !is_whitespace(ch)))
             });
         }
         bytes.iter().any(|&b| {
             if let Some(s) = self.to_unicode.as_ref().and_then(|m| m.get(&u32::from(b))) {
-                return s.chars().any(|ch| !java_whitespace(ch));
+                return s.chars().any(|ch| !is_whitespace(ch));
             }
             match self.differences.get(&b) {
                 Some(name) => !matches!(name.as_str(), "space" | "nbspace" | "nonbreakingspace" | ".notdef"),
-                None => !java_whitespace(b as char),
+                None => !is_whitespace(b as char),
             }
         })
     }
@@ -176,7 +172,7 @@ fn has_text(doc: &Document, content: &[u8], resources: &[&Dictionary], fonts: &m
                     None => found = found || strings.iter().any(|s| info.shows_text(s)),
                     Some(text) if marks.is_first && strings.iter().any(|s| info.shows_anything(s)) => {
                         marks.is_first = false;
-                        found |= text.chars().any(|c| !java_whitespace(c) && c != '\u{ad}');
+                        found |= text.chars().any(|c| !is_whitespace(c) && c != '\u{ad}');
                     }
                     _ => {}
                 }

@@ -156,17 +156,6 @@ pub fn create_participant_with_default_scheme(value: &str) -> Option<Identifier>
     }
 }
 
-/// `isProcessIdentifierValueValid`.
-pub fn is_process_value_valid(value: &str) -> bool {
-    let len = java_len(value);
-    len > 0 && len <= MAX_PROCESS_VALUE_LENGTH && is_latin1(value) && !value.chars().any(java_whitespace)
-}
-
-fn java_whitespace(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}')
-        || (c.is_whitespace() && !matches!(c, '\u{00A0}' | '\u{2007}' | '\u{202F}' | '\u{0085}'))
-}
-
 /// A participant identifier scheme of the Peppol code list.
 #[derive(Debug, Clone, Copy)]
 pub struct ParticipantScheme {

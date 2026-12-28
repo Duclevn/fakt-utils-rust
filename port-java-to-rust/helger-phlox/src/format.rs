@@ -161,7 +161,7 @@ fn number(d: &Decimal, min: u32, locale: Locale) -> (bool, String) {
     let mut grouped = String::new();
     let digits: Vec<char> = int.chars().collect();
     for (i, c) in digits.iter().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             grouped.push(group);
         }
         grouped.push(*c);
@@ -221,7 +221,7 @@ fn is_upper_letter(c: char) -> bool {
 
 /// `Character.isDigit`.
 pub fn is_decimal_digit(c: char) -> bool {
-    c.to_digit(10).is_some() || (c.is_numeric() && !c.is_ascii() && unicode_nd(c))
+    c.is_ascii_digit() || (c.is_numeric() && !c.is_ascii() && unicode_nd(c))
 }
 
 fn unicode_nd(c: char) -> bool {

@@ -32,7 +32,8 @@ For other distributions, unpack `Rust-fakt-utils-<version>-linux-x64.tar.gz` fro
 
 - **About** > **Check for updates** tells you of newer test versions. It does not download or install them.
 - **Print** opens the PDF in your PDF viewer, where you print it.
-- No installer has the command line, and there is none for Macs with an Intel processor or for Linux on ARM64.
+- The installed app is a command line too: see [Command line](CLI.md).
+- There is no installer for Macs with an Intel processor or for Linux on ARM64.
 
 ## Verify a download
 

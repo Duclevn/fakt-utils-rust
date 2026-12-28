@@ -186,7 +186,7 @@ pub type MetadataResult = Result<Option<SignedServiceMetadata>, String>;
 /// `selectMetadataDocumentTypes`: Billing first, then by identifier text, at most 64.
 fn select_metadata_document_types(document_types: &[Identifier]) -> Vec<Identifier> {
     let mut sorted: Vec<Identifier> = document_types.to_vec();
-    sorted.sort_by(|a, b| (!is_billing_invoice(a), text_of(a)).cmp(&(!is_billing_invoice(b), text_of(b))));
+    sorted.sort_by_key(|a| (!is_billing_invoice(a), text_of(a)));
     sorted.truncate(MAX_METADATA_DOCUMENT_TYPES);
     sorted
 }

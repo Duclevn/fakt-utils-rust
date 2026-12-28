@@ -750,7 +750,7 @@ fn set_value(e: &mut Element, value: &str) {
 /// `isInvoiceType`: `Some(true)` for an invoice, `Some(false)` for a credit note.
 fn is_invoice_type(cii: X, errors: &mut Errors) -> Option<bool> {
     let type_code = cii.c("ExchangedDocument").c("TypeCode").tok();
-    let real = type_code.as_deref().map(codes::java_trim);
+    let real = type_code.as_deref().map(java_compat::trim);
     if codes::is_invoice_type_code(real) {
         return Some(true);
     }

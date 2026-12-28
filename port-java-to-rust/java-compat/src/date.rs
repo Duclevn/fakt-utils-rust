@@ -28,13 +28,7 @@ impl Date {
 
     /// Days since 1970-01-01.
     pub fn epoch_day(&self) -> i64 {
-        let y = self.year as i64 - if self.month <= 2 { 1 } else { 0 };
-        let era = if y >= 0 { y } else { y - 399 } / 400;
-        let yoe = y - era * 400;
-        let m = self.month as i64;
-        let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + self.day as i64 - 1;
-        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-        era * 146097 + doe - 719468
+        days_from_civil(self.year.into(), self.month.into(), self.day.into())
     }
 
     pub fn from_epoch_day(z: i64) -> Date {
@@ -56,8 +50,31 @@ impl Date {
 
     /// Today in UTC.
     pub fn today_utc() -> Date {
-        let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-        Date::from_epoch_day((secs / 86400) as i64)
+        Date::from_epoch_day(unix_seconds(std::time::SystemTime::now()).div_euclid(86_400))
+    }
+
+    /// Today in the system's default time zone.
+    pub fn today() -> Date {
+        let now = std::time::SystemTime::now();
+        Date::from_epoch_day((unix_seconds(now) + local_offset_seconds(now)).div_euclid(86_400))
+    }
+}
+
+/// Days since 1970-01-01 of a proleptic Gregorian date (Howard Hinnant's algorithm).
+pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+/// Seconds since 1970, less than none before.
+pub fn unix_seconds(at: std::time::SystemTime) -> i64 {
+    match at.duration_since(std::time::UNIX_EPOCH) {
+        Ok(d) => d.as_secs() as i64,
+        Err(e) => -(e.duration().as_secs() as i64),
     }
 }
 
@@ -83,27 +100,10 @@ impl fmt::Display for Date {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn adds_days_across_months_and_years() {
-        assert_eq!(Date::new(2026, 12, 8).unwrap().plus_days(30).to_string(), "2027-01-07");
-        assert_eq!(Date::new(2028, 2, 28).unwrap().plus_days(1).to_string(), "2028-02-29");
-        assert_eq!(Date::parse("1970-01-01").unwrap().epoch_day(), 0);
-        assert!(Date::parse("2026-02-30").is_none());
-    }
-}
-
 /// The offset from UTC of the system's default time zone at `at`, in seconds, as
 /// `ZoneId.systemDefault ()` gives it (`TZ`, else the system setting).
 pub fn local_offset_seconds(at: std::time::SystemTime) -> i64 {
-    let secs = match at.duration_since(std::time::UNIX_EPOCH) {
-        Ok(d) => d.as_secs() as i64,
-        Err(e) => -(e.duration().as_secs() as i64),
-    };
-    platform_offset(secs)
+    platform_offset(unix_seconds(at))
 }
 
 /// `ZoneRules.getOffset (LocalDateTime)` of the system's default time zone, for a wall-clock time in seconds since
@@ -157,4 +157,21 @@ fn platform_offset(secs: i64) -> i64 {
 #[cfg(not(any(unix, windows)))]
 fn platform_offset(_secs: i64) -> i64 {
     0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn adds_days_across_months_and_years() {
+        assert_eq!(Date::new(2026, 12, 8).unwrap().plus_days(30).to_string(), "2027-01-07");
+        assert_eq!(Date::new(2028, 2, 28).unwrap().plus_days(1).to_string(), "2028-02-29");
+        assert_eq!(Date::parse("1970-01-01").unwrap().epoch_day(), 0);
+        assert!(Date::parse("2026-02-30").is_none());
+        for day in [-719_528, -1, 0, 20_808, 2_932_896] {
+            assert_eq!(Date::from_epoch_day(day).epoch_day(), day);
+        }
+        assert_eq!(Date::from_epoch_day(20_808).to_string(), "2026-12-21");
+    }
 }

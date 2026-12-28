@@ -1,0 +1,5 @@
+# The compiler that releases are built and checked with. Raise it on purpose, not with whatever is new that day.
+[toolchain]
+channel = "1.98.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

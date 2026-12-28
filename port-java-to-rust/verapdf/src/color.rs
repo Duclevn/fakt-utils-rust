@@ -621,11 +621,11 @@ pub fn form_blending(form: &Form, cx: &Rc<Ctx>) -> Option<SpaceRef> {
     }
     let own = space(&group.key("CS"), None, false, cx)?;
     let around = cx.blending.borrow().clone();
-    let covered = around.is_some_and(|a| match (&own.kind, &a.kind) {
-        (Kind::Rgb, Kind::CalRgb | Kind::Lab | Kind::Icc(3, _)) => true,
-        (Kind::Cmyk, Kind::Icc(4, _)) => true,
-        (Kind::Gray, Kind::CalGray | Kind::Icc(1, _)) => true,
-        _ => false,
+    let covered = around.is_some_and(|a| {
+        matches!(
+            (&own.kind, &a.kind),
+            (Kind::Rgb, Kind::CalRgb | Kind::Lab | Kind::Icc(3, _)) | (Kind::Cmyk, Kind::Icc(4, _)) | (Kind::Gray, Kind::CalGray | Kind::Icc(1, _))
+        )
     });
     (!covered).then_some(own)
 }

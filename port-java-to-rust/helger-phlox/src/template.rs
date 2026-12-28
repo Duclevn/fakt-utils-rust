@@ -658,10 +658,6 @@ fn encode_section_name(name: &str) -> String {
     if parent { format!("{PARENT_PREFIX}{encoded}") } else { encoded }
 }
 
-fn java_trim(s: &str) -> &str {
-    s.trim_matches(|c: char| c <= ' ')
-}
-
 /// `_encodePresenceChecks`: `{{?name}}` becomes a section on a presence flag, and the names of
 /// sections are encoded so that JMustache does not split them at dots.
 fn encode_presence_checks(source: &str) -> String {
@@ -676,7 +672,7 @@ fn encode_presence_checks(source: &str) -> String {
                 break;
             };
             let end = i + 2 + rel;
-            let inside = java_trim(&bytes[i + 2..end]);
+            let inside = java_compat::trim(&bytes[i + 2..end]);
             if inside.starts_with('!') {
                 out.push_str(&bytes[i..end + 2]);
                 i = end + 2;
@@ -685,7 +681,7 @@ fn encode_presence_checks(source: &str) -> String {
             if let Some(op) = inside.chars().next()
                 && matches!(op, '?' | '#' | '^' | '/')
             {
-                let name = java_trim(&inside[1..]);
+                let name = java_compat::trim(&inside[1..]);
                 match op {
                     '?' => {
                         let encoded = format!("{PRESENCE_PREFIX}{}", name.replace('.', &DOT_PLACEHOLDER.to_string()));

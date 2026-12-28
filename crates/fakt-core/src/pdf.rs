@@ -136,7 +136,7 @@ pub(crate) fn xmp_conformance_level(xmp: &str) -> String {
             let tail = &rest[ws..];
             let n = run(tail);
             if n > 0 {
-                return java_trim(&tail[..n]);
+                return java_compat::trim(&tail[..n]).to_string();
             }
             if ws > 0 {
                 return String::new();
@@ -149,17 +149,13 @@ pub(crate) fn xmp_conformance_level(xmp: &str) -> String {
             if let Some(v) = t.strip_prefix(['\'', '"']) {
                 let n = run(v);
                 if n > 0 {
-                    return java_trim(&v[..n]);
+                    return java_compat::trim(&v[..n]).to_string();
                 }
             }
         }
         from += i + KEY.len();
     }
     String::new()
-}
-
-fn java_trim(s: &str) -> String {
-    s.trim_matches(|c: char| c <= ' ').to_string()
 }
 
 fn first_non_blank(values: &[Option<String>]) -> String {

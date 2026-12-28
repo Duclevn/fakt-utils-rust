@@ -86,14 +86,7 @@ const FACTORIES: [Factory; 15] = [
 ];
 
 fn starts_with(s: &[char], at: usize, lit: &str) -> bool {
-    let mut i = at;
-    for c in lit.chars() {
-        if i >= s.len() || s[i] != c {
-            return false;
-        }
-        i += 1;
-    }
-    true
+    lit.chars().enumerate().all(|(i, c)| s.get(at + i) == Some(&c))
 }
 
 /// Reads `-?\d+(\.\d*)?` at `i`; returns the end.
@@ -161,7 +154,7 @@ impl Factory {
                     return None;
                 }
                 let mut e = q + 2;
-                let mut offset = 0.1f32 * -1.0;
+                let mut offset = -0.1f32;
                 let mut weight = 1f32;
                 // (\{(num)?:(num)?\})?
                 if e < s.len() && s[e] == '{' {

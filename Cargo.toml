@@ -13,7 +13,6 @@ members = [
     "port-java-to-rust/helger-ddd",
     "port-java-to-rust/helger-phive",
     "port-java-to-rust/helger-phive-rules",
-    "port-java-to-rust/helger-en16931-convert",
     "port-java-to-rust/helger-peppol",
     "port-java-to-rust/helger-kaltblut",
     "port-java-to-rust/helger-phlox",
@@ -36,7 +35,6 @@ default-members = [
     "port-java-to-rust/helger-ddd",
     "port-java-to-rust/helger-phive",
     "port-java-to-rust/helger-phive-rules",
-    "port-java-to-rust/helger-en16931-convert",
     "port-java-to-rust/helger-peppol",
     "port-java-to-rust/helger-kaltblut",
     "port-java-to-rust/helger-phlox",
@@ -50,11 +48,13 @@ default-members = [
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-rust-version = "1.85"
+# What Slint needs. Releases are built with the version in rust-toolchain.toml.
+rust-version = "1.95"
 
 [workspace.dependencies]
 lopdf = { version = "0.48", default-features = false }
 fakt-core = { path = "crates/fakt-core" }
+fakt-cli = { path = "crates/fakt-cli" }
 fakt-xpath = { path = "crates/fakt-xpath" }
 fakt-xsd = { path = "crates/fakt-xsd" }
 fakt-editor = { path = "crates/fakt-editor" }
@@ -64,7 +64,6 @@ fakt-views = { path = "crates/fakt-views" }
 helger-ddd = { path = "port-java-to-rust/helger-ddd" }
 helger-phive = { path = "port-java-to-rust/helger-phive" }
 helger-phive-rules = { path = "port-java-to-rust/helger-phive-rules" }
-helger-en16931-convert = { path = "port-java-to-rust/helger-en16931-convert" }
 helger-peppol = { path = "port-java-to-rust/helger-peppol" }
 helger-kaltblut = { path = "port-java-to-rust/helger-kaltblut" }
 helger-phlox = { path = "port-java-to-rust/helger-phlox" }
@@ -84,19 +83,33 @@ ureq = { version = "3", default-features = false, features = ["rustls-no-provide
 webpki-roots = "1"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 
-# Small, fast release binaries.
 # Slint's software renderer with ClearType added; see vendor/README.md.
 [patch.crates-io]
 i-slint-renderer-software = { path = "vendor/i-slint-renderer-software" }
 
+# Ports keep the shape of the Java code they follow, so that the next Java version can be compared with them line by line.
+# Everything else that clippy finds is put right: `check.yml` takes no warning.
+[workspace.lints.clippy]
+chunks_exact_to_as_chunks = "allow"
+collapsible_if = "allow"
+collapsible_match = "allow"
+inherent_to_string = "allow"
+large_enum_variant = "allow"
+needless_range_loop = "allow"
+new_ret_no_self = "allow"
+only_used_in_recursion = "allow"
+precedence = "allow"
+should_implement_trait = "allow"
+# `[0..3]` is a list with one range here, and never meant as three numbers.
+single_range_in_vec_init = "allow"
+too_many_arguments = "allow"
+type_complexity = "allow"
+wrong_self_convention = "allow"
+
+# Small, fast release binaries.
 [profile.release]
 opt-level = 3
 lto = "fat"
 codegen-units = 1
 # A fault in a library ends the work it was doing, and not the app with the text in it: see fakt-app's `guarded`.
 strip = true
-
-# Smallest possible binary when size matters more than validation speed.
-[profile.release-small]
-inherits = "release"
-opt-level = "z"

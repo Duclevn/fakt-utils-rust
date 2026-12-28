@@ -136,11 +136,11 @@ fn has_valid_check_digits(country: Country, s: &str) -> bool {
                 let t = digit(s, i) * (1 + i as u64 % 2);
                 sum += t / 10 + t % 10;
             }
-            s.len() == 8 && (sum + digit(s, 7)) % 10 == 0
+            s.len() == 8 && (sum + digit(s, 7)).is_multiple_of(10)
         }
         Country::Italy | Country::Spain => luhn(s),
         Country::Poland => weighted(s, &[6, 5, 7, 2, 3, 4, 5, 6, 7]) % 11 == digit(s, 9),
-        Country::UnitedKingdom => (weighted(s, &[8, 7, 6, 5, 4, 3, 2]) + s[7..].parse::<u64>().unwrap()) % 97 == 0,
+        Country::UnitedKingdom => (weighted(s, &[8, 7, 6, 5, 4, 3, 2]) + s[7..].parse::<u64>().unwrap()).is_multiple_of(97),
         Country::Germany => {
             let mut product = 10;
             for i in 0..8 {

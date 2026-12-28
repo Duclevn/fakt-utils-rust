@@ -365,7 +365,7 @@ impl Font {
                 return 0.0;
             };
             let widths = self.dict.key("Widths");
-            if widths.len() > 0 && (first as i32..=last as i32).contains(&code) {
+            if !widths.is_empty() && (first as i32..=last as i32).contains(&code) {
                 return widths.at(code.wrapping_sub(first as i32) as usize).real().unwrap_or(0.0);
             }
         }
@@ -473,8 +473,7 @@ impl Font {
             return ucs.unicode(code, cx);
         }
         self.file.as_ref()?;
-        let found = ucs.file(cx)?.borrow().unicode(self.cid(code));
-        found
+        ucs.file(cx)?.borrow().unicode(self.cid(code))
     }
 
     /// The name of a glyph as a rule sees it.

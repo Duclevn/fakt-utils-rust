@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, SystemTime};
 
-use fakt_core::peppol::{BusinessName, Environment};
+use fakt_core::peppol::{BillingCapability, BusinessName, Environment, NetworkClient, ParticipantId};
 use fakt_core::peppol_directory::*;
 
 const BILLING_INVOICE: &str =
@@ -309,6 +309,21 @@ fn searches_the_live_directory() {
         assert_eq!(DirectoryStatus::Found, result.status, "{}", result.message);
         assert!(!result.matches.is_empty(), "{environment:?}");
         assert!(result.matches.iter().all(|m| m.lists_billing_invoice), "{environment:?}");
+        // Whoever is listed is registered too, but for some that left lately.
+        let client = fakt_core::peppol_network::HelgerNetworkClient::default();
+        let found = result.matches.iter().take(3).map(|m| {
+            let (scheme, value) = m.participant_id.split_once(':').unwrap();
+            client.lookup(&ParticipantId::new(scheme, value).unwrap(), environment)
+        });
+        let found: Vec<_> = found.collect();
+        println!(
+            "{environment:?}: {:?}",
+            found
+                .iter()
+                .map(|r| r.as_ref().map(|r| (&r.message, r.discovery_details.smp_signing_certificates.len(), r.discovery_details.business_entities.len())))
+                .collect::<Vec<_>>()
+        );
+        assert!(found.iter().flatten().any(|r| r.billing_capability == BillingCapability::Supported), "{environment:?}");
     }
 }
 

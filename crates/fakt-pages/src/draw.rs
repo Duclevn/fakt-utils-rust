@@ -202,7 +202,8 @@ mod tests {
         let left = Arc::downgrade(&bytes);
         d.open(PdfId(1), bytes);
         d.draw(PdfId(1), BandId { page: 0, band: 0, width: 20, height: 10 });
-        (next(&r), next(&r));
+        next(&r);
+        next(&r);
         assert!(left.strong_count() > 0);
         d.close();
         let end = std::time::Instant::now() + Duration::from_secs(10);

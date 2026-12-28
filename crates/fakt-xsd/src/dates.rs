@@ -32,7 +32,8 @@ fn is_zone(text: &str) -> bool {
 fn take_year_month(text: &str) -> Option<(i64, i64, &str)> {
     let end = 1 + text.get(1..)?.find('-')?;
     let (month, rest) = two(&text[end + 1..])?;
-    Some((year(&text[..end])?, month, rest)).filter(|_| (1..=12).contains(&month))
+    let year = year(&text[..end])?;
+    (1..=12).contains(&month).then_some((year, month, rest))
 }
 
 fn is_day(year: i64, month: i64, day: i64) -> bool {

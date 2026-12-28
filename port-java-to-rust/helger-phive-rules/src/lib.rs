@@ -169,16 +169,17 @@ pub fn file(path: &str) -> Option<Arc<str>> {
 }
 
 /// Decoded files are kept while the process runs; a frame is decoded only as far as the files
-/// asked for so far.
+/// asked for so far. Each file and each
+/// frame is put in whole, so what a fault elsewhere left locked is still right.
 fn read_entry(f: &FileEntry) -> Arc<str> {
     static CACHE: OnceLock<Mutex<HashMap<&'static str, Arc<str>>>> = OnceLock::new();
     static FRAMES: OnceLock<Mutex<HashMap<u16, Vec<u8>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(Default::default);
-    if let Some(t) = cache.lock().unwrap().get(f.path) {
+    if let Some(t) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(f.path) {
         return t.clone();
     }
     let end = (f.offset + f.len) as usize;
-    let mut frames = FRAMES.get_or_init(Default::default).lock().unwrap();
+    let mut frames = FRAMES.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
     let buf = frames.entry(f.frame).or_default();
     if buf.len() < end {
         let mut dec = ruzstd::decoding::StreamingDecoder::new(generated::FRAMES[f.frame as usize]).expect("embedded rule frame");
@@ -188,7 +189,7 @@ fn read_entry(f: &FileEntry) -> Arc<str> {
     }
     let bytes = &buf[f.offset as usize..end];
     let text: Arc<str> = Arc::from(String::from_utf8_lossy(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes)).into_owned());
-    cache.lock().unwrap().insert(f.path, text.clone());
+    cache.lock().unwrap_or_else(|e| e.into_inner()).insert(f.path, text.clone());
     text
 }
 

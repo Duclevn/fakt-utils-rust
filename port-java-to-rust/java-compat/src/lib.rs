@@ -30,7 +30,28 @@ fn case_as_java_ignores_it() {
     assert!(!equals_ignore_case("BASIC", "BASI") && !equals_ignore_case("BASI", "BASIC") && !equals_ignore_case("stra\u{df}e", "STRASSE"));
 }
 
-/// Java Character.isWhitespace, used by String.strip().
+/// `String.trim ()`: what is at most a space goes, a no-break space stays.
+pub fn trim(s: &str) -> &str {
+    s.trim_matches(|c| c <= ' ')
+}
+
+/// `String.strip ()`.
+pub fn strip(s: &str) -> &str {
+    s.trim_matches(is_whitespace)
+}
+
+/// `String.isBlank ()`.
+pub fn is_blank(s: &str) -> bool {
+    s.chars().all(is_whitespace)
+}
+
+#[test]
+fn trim_and_strip_differ_as_in_java() {
+    assert_eq!((trim("\u{1}\u{a0}a\u{2003} "), strip("\u{1}\u{a0}a\u{2003} ")), ("\u{a0}a\u{2003}", "\u{1}\u{a0}a"));
+    assert!(is_blank("\t\u{b}\u{1c}\u{1680}\u{2028}\u{3000}") && !is_blank("\u{85}") && !is_blank("\u{2007}") && !is_blank("\u{202f}"));
+}
+
+/// `Character.isWhitespace`.
 pub fn is_whitespace(c: char) -> bool {
     matches!(c, '\u{1c}'..='\u{1f}') || (c.is_whitespace() && !matches!(c, '\u{85}' | '\u{a0}' | '\u{2007}' | '\u{202f}'))
 }

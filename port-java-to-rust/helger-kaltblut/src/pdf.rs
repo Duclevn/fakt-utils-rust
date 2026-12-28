@@ -155,7 +155,7 @@ pub fn name_tree_node<'a>(doc: &'a Document, node: &'a Dictionary) -> (Vec<(Stri
 }
 
 /// The /Names/EmbeddedFiles tree's root of the catalog.
-pub fn embedded_files_root<'a>(doc: &'a Document) -> Option<&'a Dictionary> {
+pub fn embedded_files_root(doc: &Document) -> Option<&Dictionary> {
     let cat = doc.catalog().ok()?;
     let names = dict_get(doc, cat, b"Names").and_then(|o| as_dict(doc, o))?;
     dict_get(doc, names, b"EmbeddedFiles").and_then(|o| as_dict(doc, o))

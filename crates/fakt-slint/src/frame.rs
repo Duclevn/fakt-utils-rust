@@ -74,7 +74,7 @@ fn set_icons(window: HWND) {
         let dpi = GetDpiForWindow(window);
         let small = GetSystemMetricsForDpi(SM_CXSMICON, dpi);
         for (which, width) in [(ICON_SMALL, small), (ICON_BIG, (ON_TASKBAR * dpi / 96) as i32)] {
-            let icon = LoadImageW(GetModuleHandleW(std::ptr::null()), 1 as *const u16, IMAGE_ICON, width, width, LR_DEFAULTCOLOR);
+            let icon = LoadImageW(GetModuleHandleW(std::ptr::null()), std::ptr::without_provenance(1), IMAGE_ICON, width, width, LR_DEFAULTCOLOR);
             if !icon.is_null() {
                 let before = SendMessageW(window, WM_SETICON, which as WPARAM, icon as LPARAM);
                 DestroyIcon(before as HICON);

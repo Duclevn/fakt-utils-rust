@@ -783,7 +783,7 @@ fn axis_nodes(n: XNode<'_>, axis: Axis) -> Vec<XNode<'_>> {
         Axis::FollowingSibling => node.next_siblings().skip(1).map(XNode::new).collect(),
         Axis::PrecedingSibling => node.prev_siblings().skip(1).map(XNode::new).collect(),
         Axis::Following => {
-            let last = node.descendants().last().map(|d| d.id().get() as usize).unwrap_or(node.id().get() as usize);
+            let last = node.descendants().next_back().map(|d| d.id().get() as usize).unwrap_or(node.id().get() as usize);
             node.document().root().descendants().filter(|d| d.id().get() as usize > last).map(XNode::new).collect()
         }
         Axis::Preceding => {

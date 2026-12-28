@@ -1,8 +1,0 @@
-[package]
-name = "helger-en16931-convert"
-description = "Port of Helger's en16931-cii2ubl and en16931-ubl2cii converters."
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[dependencies]

@@ -3,16 +3,18 @@ name = "fakt-app"
 description = "What the fakt-utils editor does without its windows: documents, saving, findings and validation in the background."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
-rust-version = "1.88"
 
 [dependencies]
 fakt-core.workspace = true
 fakt-editor.workspace = true
 fakt-views.workspace = true
 roxmltree.workspace = true
-same-file = "1"
 tempfile = "3"
 
 [dev-dependencies]
 lopdf.workspace = true
+
+[lints]
+workspace = true

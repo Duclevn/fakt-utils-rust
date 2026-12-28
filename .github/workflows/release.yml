@@ -36,7 +36,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable && cargo --version
+      # The version of rust-toolchain.toml.
+      - run: rustup toolchain install && cargo --version
       - name: Match the tag to the version
         id: version
         run: |
@@ -52,7 +53,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq xvfb imagemagick >/dev/null
       - run: cargo fetch --locked
-      - run: cargo build --release --locked -p fakt-slint --bin fakt-utils-editor
+      - run: cargo build --release --locked -p fakt-slint
       - name: Package
         run: node "packaging/${{ matrix.script }}"
       - name: Take the files
@@ -68,6 +69,14 @@ jobs:
           ls -l
           cat *.sha256
           cp ../crates/fakt-core/tests/data/complete-ubl-invoice.xml "$RUNNER_TEMP/Example.xml"
+          # The installed app has to run commands too, and to fail with their exit code.
+          cat > "$RUNNER_TEMP/command.sh" <<'EOF'
+          app=$1
+          "$app" --version | grep -F "R$2"
+          "$app" validate "$RUNNER_TEMP/Example.xml" | grep -F '"ruleSet":{"id":'
+          code=0; "$app" validte 2> "$RUNNER_TEMP/error.json" || code=$?
+          [[ $code == 2 ]] && grep -F 'Unknown command: validte' "$RUNNER_TEMP/error.json"
+          EOF
 
       - name: Install and start it on Windows
         if: runner.os == 'Windows'
@@ -78,6 +87,13 @@ jobs:
           if ($done.ExitCode) { throw "Setup ended with $($done.ExitCode)" }
           $app = "$env:LOCALAPPDATA\Fakt-utils\fakt-utils-editor.exe"
           if ((Get-Item $app).VersionInfo.ProductVersion -ne '${{ steps.version.outputs.version }}') { throw 'Wrong version' }
+          $command = $app -replace '\.exe$'
+          if ("$(& $command --version)" -notlike '*R${{ steps.version.outputs.version }}') { throw 'Wrong version of the command line' }
+          $report = & $command validate "$env:RUNNER_TEMP\Example.xml" | ConvertFrom-Json
+          if ($LASTEXITCODE -or !$report.ruleSet.id) { throw 'The command line did not validate' }
+          & $command validte
+          if ($LASTEXITCODE -ne 2) { throw "A wrong command ended with $LASTEXITCODE" }
+          $global:LASTEXITCODE = 0
           $run = Start-Process $app "`"$env:RUNNER_TEMP\Example.xml`"" -PassThru
           Start-Sleep 15
           $run.Refresh()
@@ -101,6 +117,7 @@ jobs:
           codesign --verify --strict --verbose=2 /Applications/Fakt-utils.app
           plutil -lint /Applications/Fakt-utils.app/Contents/Info.plist
           plutil -p /Applications/Fakt-utils.app/Contents/Info.plist
+          bash -eo pipefail "$RUNNER_TEMP/command.sh" /Applications/Fakt-utils.app/Contents/MacOS/fakt-utils-editor '${{ steps.version.outputs.version }}'
           open /Applications/Fakt-utils.app --args "$RUNNER_TEMP/Example.xml"
           sleep 20
           pid=$(pgrep -f Fakt-utils.app/Contents/MacOS)
@@ -115,6 +132,7 @@ jobs:
           dpkg-deb --contents downloads/*.deb
           sudo apt-get install -yq ./downloads/*.deb >/dev/null
           ldd /usr/bin/fakt-utils-editor
+          bash -eo pipefail "$RUNNER_TEMP/command.sh" fakt-utils-editor '${{ steps.version.outputs.version }}'
           cat > "$RUNNER_TEMP/try.sh" <<'EOF'
           fakt-utils-editor "$RUNNER_TEMP/Example.xml" & pid=$!
           sleep 15
@@ -123,7 +141,7 @@ jobs:
           EOF
           xvfb-run -s '-screen 0 1400x900x24' bash -e "$RUNNER_TEMP/try.sh"
       - name: Tests
-        if: github.ref_type != 'tag' && runner.os != 'Windows'
+        if: github.ref_type != 'tag'
         run: cargo test --workspace --locked --no-fail-fast
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

@@ -1,11 +1,11 @@
 //! Offline presentation of Peppol lookups and Directory searches.
-//! Only `lookup` and `directory_search` contact remote services.
+//! Only `lookup` contacts remote services.
 use crate::{Language, overview::country_display};
 use fakt_core::{
     analyze::XmlInvoiceAnalysis,
     document::{FacturxDocument, InvoiceSourceType},
     peppol::{self, Compatibility, DiscoveryDetails, EndpointDetails, EndpointMetadataStatus, Environment, LookupResult, SmpCertificate},
-    peppol_directory::{DirectoryQuery, DirectorySearchResult, DirectoryService, DirectoryStatus},
+    peppol_directory::{DirectorySearchResult, DirectoryStatus},
 };
 use std::time::SystemTime;
 
@@ -564,11 +564,6 @@ pub fn directory_view(lang: Language, result: DirectorySearchResult) -> Director
         retry_after_seconds: result.retry_after_seconds.try_into().ok(),
         matches,
     }
-}
-
-/// Blocking. Building a query or showing the overview never initiates a search.
-pub fn directory_search(lang: Language, query: &DirectoryQuery, environment: Environment) -> DirectoryView {
-    directory_view(lang, DirectoryService::default().search(query, environment))
 }
 
 #[cfg(test)]

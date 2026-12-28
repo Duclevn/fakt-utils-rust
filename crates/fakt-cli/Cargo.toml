@@ -1,9 +1,9 @@
 [package]
 name = "fakt-cli"
 description = "The fakt-utils command line."
-# The product version: the Java app's number, shown with an R in front (R2.4.9).
-version = "2.5.1-Alpha1"
+version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [[bin]]
@@ -16,3 +16,6 @@ java-compat.workspace = true
 
 [dev-dependencies]
 tempfile = "3"
+
+[lints]
+workspace = true

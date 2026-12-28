@@ -354,7 +354,7 @@ fn refuses_ubl_whose_content_the_cii_would_lose() {
         // EXTENDED-CTC-FR names the parent line this way.
         let reference = "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>TEST-1</cbc:ID></cac:InvoiceDocumentReference><cac:BillingReferenceLine><cbc:ID>1</cbc:ID></cac:BillingReferenceLine></cac:BillingReference>";
         assert_refused(&format!("{}{reference}{}", &ubl[..end], &ubl[end..]), "cac:BillingReferenceLine");
-        let without_line = regex::Regex::new("<cac:BillingReferenceLine>.*</cac:BillingReferenceLine>").unwrap().replace(reference, "");
+        let without_line = [&reference[..reference.find("<cac:BillingReferenceLine>").unwrap()], "</cac:BillingReference>"].concat();
         assert_refused(&format!("{}{without_line}{}", &ubl[..end], &ubl[end..]), "a line that refers to an earlier invoice");
         if credit {
             // One preceding invoice is kept, two are not.

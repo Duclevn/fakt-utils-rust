@@ -5,8 +5,8 @@
 //! version order, the first whose validity has started. A release registered ahead of its start
 //! date stays selectable but is not the default until that day.
 
-use chrono::{Datelike, Local, NaiveDate};
 use helger_phive_rules::{self as rules, VesDef};
+use java_compat::Date;
 
 use crate::Severity;
 use crate::report::{ValidationLayer, ValidationReport};
@@ -28,37 +28,25 @@ pub fn reference_date() -> (u16, u8, u8) {
 }
 
 fn today() -> (u16, u8, u8) {
-    let d = Local::now();
-    (d.year() as u16, d.month() as u8, d.day() as u8)
+    of_date(Date::today())
 }
 
 fn today_utc() -> (u16, u8, u8) {
-    let d = chrono::Utc::now();
-    (d.year() as u16, d.month() as u8, d.day() as u8)
+    of_date(Date::today_utc())
+}
+
+fn of_date(d: Date) -> (u16, u8, u8) {
+    (d.year as u16, d.month as u8, d.day as u8)
 }
 
 fn parse_date(s: &str) -> Option<(u16, u8, u8)> {
-    let d = s.parse::<NaiveDate>().ok()?;
-    (d.to_string() == s).then_some((d.year().try_into().ok()?, d.month() as u8, d.day() as u8))
+    // `Date` takes a sign among the four digits of the year.
+    Date::parse(s).filter(|d| d.to_string() == s).map(of_date)
 }
 
 /// The calendar year (UTC) of seconds since 1970.
 pub fn civil_year_of(unix_seconds: i64) -> i64 {
-    i64::from(civil_from_days(unix_seconds.div_euclid(86_400)).0)
-}
-
-/// Days since 1970-01-01 to a calendar date (Howard Hinnant's algorithm).
-fn civil_from_days(z: i64) -> (u16, u8, u8) {
-    let z = z + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let y = yoe + era * 400 + i64::from(m <= 2);
-    (y as u16, m as u8, d as u8)
+    Date::from_epoch_day(unix_seconds.div_euclid(86_400)).year.into()
 }
 
 /// Another value whenever a rule set starts to apply: what was validated before may be judged otherwise from then on.
@@ -153,8 +141,8 @@ fn zugferd_to_facturx_version(v: &str) -> Option<&'static str> {
     MAP.iter().find(|(z, _)| rules::Version::parse(z) == wanted).map(|(_, f)| *f)
 }
 
-/// The rule set a validation ran and its registered versions, as the RULE-SET-VERSIONS finding
-/// states them.
+/// The rule set a validation ran and its registered versions. A report keeps them, and states them in its
+/// RULE-SET-VERSIONS finding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuleSetVersions {
     /// `group:artifact`.
@@ -236,37 +224,12 @@ impl RuleSetVersions {
         }
         m.push('.');
         report.add_with_artefact(Severity::Info, ValidationLayer::Phive, RULE_SET_VERSIONS_CODE, &m, system_id, &self.used_vesid());
+        report.rule_set.get_or_insert_with(|| self.clone());
     }
 
-    /// The rule set and versions a report states, if any.
+    /// The rule set and versions of a report, if any.
     pub fn of(report: &ValidationReport) -> Option<RuleSetVersions> {
-        let issue = report.issues().iter().find(|i| i.severity == Severity::Info && i.code == RULE_SET_VERSIONS_CODE)?;
-        let id = issue.artefact.trim();
-        let message = &issue.message;
-        let (rule_set, used) = id.rsplit_once(':')?;
-        if !rule_set.contains(':') || used.is_empty() {
-            return None;
-        }
-        let lead = message.find(VERSIONS_LEAD)?;
-        let list = message.trim();
-        let list = &list[lead + VERSIONS_LEAD.len()..];
-        let list = list.strip_suffix('.').unwrap_or(list);
-        let (mut versions, mut names) = (Vec::new(), Vec::new());
-        for entry in list.split("; ") {
-            let (v, n) = entry.split_once(" = ").unwrap_or((entry, ""));
-            if !v.trim().is_empty() {
-                versions.push(v.trim().to_string());
-                names.push(n.trim().to_string());
-            }
-        }
-        if !versions.iter().any(|v| v == used) {
-            return None;
-        }
-        let default = message.find(DEFAULT_LEAD).filter(|&d| d < lead).map(|d| {
-            let v = message[d + DEFAULT_LEAD.len()..lead].trim();
-            v.strip_suffix('.').unwrap_or(v).to_string()
-        });
-        Some(RuleSetVersions::new(rule_set, used, versions, names, default.as_deref()))
+        report.rule_set.clone()
     }
 }
 
@@ -276,8 +239,6 @@ mod tests {
 
     #[test]
     fn dates() {
-        assert_eq!(civil_from_days(0), (1970, 1, 1));
-        assert_eq!(civil_from_days(20_808), (2026, 12, 21));
         assert_eq!(parse_date("2027-02-29"), None);
         assert_eq!(parse_date("2028-02-29"), Some((2028, 2, 29)));
         assert_eq!(parse_date("2027-1-4"), None);

@@ -3,6 +3,7 @@ name = "helger-kaltblut"
 description = "Port of Helger's Kaltblut hybrid Factur-X / ZUGFeRD PDF rules."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
@@ -10,3 +11,6 @@ java-compat.workspace = true
 lopdf.workspace = true
 roxmltree.workspace = true
 verapdf.workspace = true
+
+[lints]
+workspace = true

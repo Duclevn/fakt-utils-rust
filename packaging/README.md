@@ -3,7 +3,7 @@
 Use Node.js 20+ with Cargo and rustc on PATH. No npm dependencies. Run from the repository root on the target OS. Both builders consume an existing native release build, take the product version from `fakt-core`, and write under `packaging/out/`. Build the app with its default features, without `drive`.
 
 ```sh
-cargo build --release --locked -p fakt-slint --bin fakt-utils-editor
+cargo build --release --locked -p fakt-slint
 ```
 
 ## Windows x64
@@ -14,6 +14,7 @@ node packaging/build-windows.mjs
 
 This needs [NSIS](https://nsis.sourceforge.io) 3. It takes `makensis` from `MAKENSIS`, `PATH`, `Program Files (x86)\NSIS` or `%LOCALAPPDATA%\tauri\NSIS`, whichever is there first, and produces `Rust-fakt-utils-R<version>-windows-x64-setup.exe`. It never launches setup. To check a build from another worktree, pass its root, e.g. `node packaging/build-windows.mjs C:\AI\fakt-utils-rust`. The script reads both the payload and Cargo metadata there. The program must not need the Visual C++ runtime, which setup does not bring: `.cargo/config.toml` links it in, and the script refuses one that does. A console executable, including a `drive` build, produces a non-installable `CHECK-ONLY.exe` which aborts at startup.
 
+- `fakt-utils-editor.com` is the build's `fakt-utils-console.exe`: it runs [commands](../docs/CLI.md) from a shell, which does not wait for a program with a window. Do not name it `fakt-utils.exe`: setup takes a file of that name for the Java app's and stops.
 - The installer uses the current user's `%LOCALAPPDATA%\Fakt-utils`, HKCU and Start menu. The desktop shortcut starts unchecked and follows the existing shortcut on upgrade. Close the app first. Reinstalling replaces the files in place, with no version comparison.
 - The former Tauri version's default installation shares this folder and HKCU uninstall entry. Setup verifies the publisher, executable, uninstall command and stored location, replaces the uninstaller and shortcuts, and removes the old `fakt-utils-desktop.exe` and Tauri installation values. It leaves user settings and WebView2 alone. A custom Tauri location stops setup. Remove a custom Tauri installation separately before switching.
 - Java v2.4.9 uses Inno Setup, a separate app ID, Program Files and all-users shortcuts. It stays installed. A shortcut never stops setup: one named `Fakt-utils` that leads to another program is left alone, and this app's is then `Fakt-utils (Rust)`; one that leads nowhere may be replaced (OneDrive brings those of another computer's desktop). Setup ignores `/D=`, checks for Java files and never runs another uninstaller. Neither package registers file associations.
@@ -33,7 +34,7 @@ Check the output on Linux with `dpkg-deb --info`, `dpkg-deb --contents` and `tar
 ## macOS (Apple Silicon)
 
 ```sh
-MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --release --locked -p fakt-slint --bin fakt-utils-editor
+MACOSX_DEPLOYMENT_TARGET=12.0 cargo build --release --locked -p fakt-slint
 node packaging/build-macos.mjs
 ```
 

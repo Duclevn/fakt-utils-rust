@@ -1,6 +1,5 @@
 //! A session that is open while other rules come into force. The day is of the whole process, so this file has one test.
 
-#[allow(dead_code)]
 #[path = "../../fakt-core/tests/common/mod.rs"]
 mod common;
 

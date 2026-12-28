@@ -2,18 +2,17 @@
 name = "fakt-core"
 description = "Core logic of fakt-utils: open, summarize, validate, convert and save e-invoices."
 # The product version: the Java app's number, shown with an R in front (R2.4.9).
-version = "2.5.1-Alpha1"
+version = "2.5.1-Alpha2"
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
 aho-corasick = "1"
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
 thiserror.workspace = true
 helger-ddd.workspace = true
 helger-phive.workspace = true
 helger-phive-rules.workspace = true
-helger-en16931-convert.workspace = true
 helger-peppol.workspace = true
 helger-kaltblut.workspace = true
 helger-phlox.workspace = true
@@ -30,3 +29,9 @@ rustls.workspace = true
 webpki-roots.workspace = true
 fakt-xpath.workspace = true
 fakt-xsd.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem"] }
+
+[lints]
+workspace = true

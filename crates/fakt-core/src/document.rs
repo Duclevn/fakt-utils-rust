@@ -187,10 +187,9 @@ pub fn save_xml_without_validation(output: &Path, xml: &[u8]) -> Result<std::pat
     require_xml_within_limit(xml).map_err(|e| facturx!(SAVE_XML, "Could not save XML file: {}", e))?;
     let parent = target.parent().map(Path::to_path_buf).unwrap_or_else(|| std::path::PathBuf::from("."));
     std::fs::create_dir_all(&parent).map_err(wrap)?;
-    let temp = parent.join(format!(".facturx-save-{}-{}.xml", std::process::id(), unique_suffix()));
+    let (temp, mut f) = crate::atomic::temporary_beside(&target, ".facturx-save-", ".xml").map_err(wrap)?;
     let staged = (|| -> std::io::Result<()> {
         use std::io::Write;
-        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(&temp)?;
         f.write_all(xml)?;
         f.sync_all()?;
         if f.metadata()?.len() != xml.len() as u64 {
@@ -198,15 +197,12 @@ pub fn save_xml_without_validation(output: &Path, xml: &[u8]) -> Result<std::pat
         }
         Ok(())
     })();
+    drop(f);
     if let Err(e) = staged.and_then(|_| crate::atomic::replace(&temp, &target)) {
         let _ = std::fs::remove_file(&temp);
         return Err(wrap(e));
     }
     Ok(target)
-}
-
-fn unique_suffix() -> u128 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
 }
 
 /// `FacturxService.saveInvoice` with the strict options: the edited XML into the document's own

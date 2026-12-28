@@ -1,6 +1,5 @@
 //! The session as a window uses it, on real files.
 
-#[allow(dead_code)]
 #[path = "../../fakt-core/tests/common/mod.rs"]
 mod common;
 

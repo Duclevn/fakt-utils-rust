@@ -101,19 +101,6 @@ impl Decimal {
         s
     }
 
-    /// `stripTrailingZeros()`, kept at a scale of at least 0.
-    pub fn strip_trailing_zeros(&self) -> Decimal {
-        let mut d = *self;
-        while d.scale > 0 && d.unscaled % 10 == 0 {
-            d.unscaled /= 10;
-            d.scale -= 1;
-        }
-        if d.unscaled == 0 {
-            d.scale = 0;
-        }
-        d
-    }
-
     /// `toPlainString()`.
     pub fn to_plain_string(&self) -> String {
         let neg = self.unscaled < 0;

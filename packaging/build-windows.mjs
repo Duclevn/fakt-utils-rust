@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, delimiter, join, resolve } from 'node:path';
 import { here, notices, out, root } from './notices.mjs';
 
@@ -7,6 +7,8 @@ const workspace = resolve(process.argv[2] ?? root);
 const release = join(workspace, 'target/release');
 const assets = join(here, 'assets');
 const app = 'fakt-utils-editor.exe';
+// Runs commands from a shell: see crates/fakt-slint/src/bin/console.rs.
+const command = 'fakt-utils-editor.com';
 const exe = readFileSync(join(release, app));
 const pe = exe.readUInt32LE(0x3c);
 if (exe.readUInt16LE(0) !== 0x5a4d || exe.readUInt32LE(pe) !== 0x4550 ||
@@ -21,10 +23,12 @@ if (checkOnly) console.warn('Console/test payload. Compiling a non-installable c
 const { version, file, source } = notices('x86_64-pc-windows-msvc', workspace);
 // Snapshot the exact bytes inspected above, even if a concurrent build finishes.
 writeFileSync(join(out, app), exe);
+copyFileSync(join(release, 'fakt-utils-console.exe'), join(out, command));
 // The complete Windows payload. Add e.g. join(release, 'pdfium.dll') here.
 // Retain removed names in retired so upgrades can clean them up.
 const files = [
     join(out, app),
+    join(out, command),
     join(assets, 'Fakt-utils.ico'),
     join(assets, 'LICENSE'),
     join(assets, 'NOTICE'),

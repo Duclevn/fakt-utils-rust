@@ -9,8 +9,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {cargo as findCargo} from '../upstream/upstream.mjs';
+import { javaApp } from '../java-app.mjs';
 
-const java = process.env.PARITY_JAVA || 'C:/AI/Fakt-utils-release';
+const java = javaApp;
 const cargo = findCargo();
 const target = java + '/facturx-desktop/target/', work = 'target/line-parity/', files = work + 'files/', opened = work + 'java/';
 const jars = [[target, /^original-fakt-utils-[\d.]+\.jar$/], [java + '/facturx-cli/target/', /^fakt-utils-cli-[\d.]+\.jar$/], [target, /^fakt-utils-[\d.]+\.jar$/]]

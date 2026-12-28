@@ -421,7 +421,7 @@ fn parse_match(m: roxmltree::Node) -> Option<DirectoryMatch> {
         let registered = children(e, "regDate").next().and_then(|r| date(&text_content(r)));
         entities.push(BusinessEntity { names, country_code: country, registration_date: registered });
     }
-    Some(DirectoryMatch { participant_id, document_types, document_type_count: document_type_count.max(0), lists_billing_invoice: billing, entities })
+    Some(DirectoryMatch { participant_id, document_types, document_type_count, lists_billing_invoice: billing, entities })
 }
 
 /// The live lookup's rule (`HelgerPeppolNetworkClient.isBillingInvoice`) on a valid identifier.
@@ -468,7 +468,7 @@ pub fn clip(text: &str, limit: usize) -> String {
         if len >= limit {
             break;
         }
-        if c.is_whitespace() || c.is_control() || is_java_whitespace(c) {
+        if c.is_whitespace() || c.is_control() || java_compat::is_whitespace(c) {
             space = len > 0;
             continue;
         }
@@ -484,11 +484,6 @@ pub fn clip(text: &str, limit: usize) -> String {
         len += c.len_utf16();
     }
     out
-}
-
-/// `Character.isWhitespace` beyond Rust's: the separators except no-break spaces.
-fn is_java_whitespace(c: char) -> bool {
-    matches!(c, '\u{1C}'..='\u{1F}')
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -510,11 +505,6 @@ pub fn search_url(environment: Environment, query: &DirectoryQuery) -> String {
 /// The Directory over HTTPS: no redirects, no retries, no keep-alive; the whole exchange, the
 /// body included, ends after [`REQUEST_TIMEOUT`].
 pub struct HttpDirectoryClient;
-
-#[allow(dead_code)]
-pub(crate) fn https_agent(timeout: Duration) -> ureq::Agent {
-    agent(timeout, true)
-}
 
 /// The TLS setup every HTTPS client of the core uses: rustls on ring.
 pub fn tls_config() -> ureq::tls::TlsConfig {
@@ -593,26 +583,11 @@ pub fn retry_after_seconds(header: Option<&str>, now: SystemTime) -> i64 {
     (until - now_s).clamp(0, MAX_RETRY_AFTER_SECONDS)
 }
 
-fn unix(t: SystemTime) -> i64 {
-    match t.duration_since(SystemTime::UNIX_EPOCH) {
-        Ok(d) => d.as_secs() as i64,
-        Err(e) => -(e.duration().as_secs() as i64),
-    }
-}
+use java_compat::date::unix_seconds as unix;
 
 const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LONG_DAYS: [&str; 7] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
-}
 
 fn valid_day(y: i64, m: i64, d: i64) -> bool {
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
@@ -638,7 +613,7 @@ fn instant(y: i64, mon: i64, d: i64, t: i64, weekday_name: Option<&str>, long: b
     if !valid_day(y, mon, d) {
         return None;
     }
-    let days = days_from_civil(y, mon, d);
+    let days = java_compat::date::days_from_civil(y, mon, d);
     if let Some(w) = weekday_name {
         let names = if long { LONG_DAYS } else { DAYS };
         if !names[weekday(days)].eq_ignore_ascii_case(w) {

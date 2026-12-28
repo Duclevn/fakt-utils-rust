@@ -212,10 +212,6 @@ impl Stack {
         self.keep_inside();
     }
 
-    pub fn view_height(&self) -> f32 {
-        self.view.1 as f32
-    }
-
     /// To a share of the way, from 0 to 1, as a scroll bar says it.
     pub fn scroll_to(&mut self, down: f32) {
         self.scroll_by(0., (f64::from(down) * self.most().1 - self.y) as f32);

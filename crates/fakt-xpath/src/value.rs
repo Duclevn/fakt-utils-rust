@@ -126,7 +126,7 @@ impl<'d> XNode<'d> {
 /// The computer's offset from UTC, in minutes: XPath's implicit timezone, as Saxon takes it for Java.
 pub fn implicit_timezone() -> i16 {
     static OFFSET: std::sync::OnceLock<i16> = std::sync::OnceLock::new();
-    *OFFSET.get_or_init(|| (chrono::Local::now().offset().local_minus_utc() / 60) as i16)
+    *OFFSET.get_or_init(|| (java_compat::date::local_offset_seconds(std::time::SystemTime::now()) / 60) as i16)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -170,13 +170,7 @@ impl Date {
 
     fn days(&self) -> i64 {
         // Days since 1970-01-01 (proleptic Gregorian).
-        let y = self.year as i64 - if self.month <= 2 { 1 } else { 0 };
-        let era = if y >= 0 { y } else { y - 399 } / 400;
-        let yoe = y - era * 400;
-        let m = self.month as i64;
-        let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + self.day as i64 - 1;
-        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-        era * 146097 + doe - 719468
+        java_compat::date::days_from_civil(self.year.into(), self.month.into(), self.day.into())
     }
 
     /// Minutes since the epoch at the start of the day, in UTC. A date without a timezone is in the
@@ -305,10 +299,6 @@ impl Atomic {
 
     pub fn is_numeric(&self) -> bool {
         matches!(self, Atomic::Int(_) | Atomic::Dec(_) | Atomic::Dbl(_))
-    }
-
-    pub fn is_stringlike(&self) -> bool {
-        matches!(self, Atomic::Str(_) | Atomic::Untyped(_))
     }
 
     pub fn to_xs_string(&self) -> String {

@@ -9,15 +9,16 @@ import {createHash} from 'node:crypto';
 import {zstdDecompressSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 import {cargo as findCargo, parse} from '../upstream/upstream.mjs';
+import { javaApp, javaCli } from '../java-app.mjs';
 
-const java = process.env.PARITY_JAVA || 'C:/AI/Fakt-utils-release';
+const java = javaApp;
 // Java tells on stderr that it saw this, among the answers.
 delete process.env.JAVA_TOOL_OPTIONS;
 const repo = process.env.PARITY_M2 || os.homedir().replaceAll('\\','/') + '/.m2/repository';
 const root = 'tools/rule-parity/', work = 'target/rule-parity/';
 const cargoExe = findCargo(), bin = path.dirname(cargoExe);
 // `tools/upstream/upstream.mjs verify` gives the jars it built.
-const cli = process.env.PARITY_CLI || java + '/facturx-cli/target/fakt-utils-cli-2.5.1.jar';
+const cli = javaCli();
 const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.5.1.jar';
 const rules = 'port-java-to-rust/helger-phive-rules/';
 const read = p => fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'').replaceAll('\r\n','\n');

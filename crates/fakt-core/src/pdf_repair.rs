@@ -155,13 +155,14 @@ impl Scan<'_> {
                         .and_then(|o| dict(doc, o));
                     match state {
                         None => complete = false,
-                        Some(gs) => match gs.get(b"Font") {
-                            Ok(setting) => match resolve(doc, setting).as_array().ok().and_then(|a| a.first()) {
-                                Some(Object::Reference(id)) if dict(doc, &Object::Reference(*id)).is_some() => font = Some(*id),
-                                _ => complete = false,
-                            },
-                            Err(_) => {}
-                        },
+                        Some(gs) => {
+                            if let Ok(setting) = gs.get(b"Font") {
+                                match resolve(doc, setting).as_array().ok().and_then(|a| a.first()) {
+                                    Some(Object::Reference(id)) if dict(doc, &Object::Reference(*id)).is_some() => font = Some(*id),
+                                    _ => complete = false,
+                                }
+                            }
+                        }
                     }
                 }
                 "Do" => {

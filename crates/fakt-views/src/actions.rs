@@ -4,10 +4,7 @@ use crate::Language;
 use fakt_core::anonymize::{Anonymized, Review};
 use fakt_core::target::{Staged, Target};
 use fakt_core::{FaktError, Result};
-use std::{
-    io::Write,
-    path::{Path, PathBuf},
-};
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Syntax {
@@ -203,20 +200,6 @@ pub fn new_file_target(lang: Language, chosen: &Path, extension: &str, open_file
         }
     }
     Ok(target)
-}
-
-fn staged(bytes: &[u8], target: &Path) -> std::io::Result<tempfile::NamedTempFile> {
-    let folder = target.parent().ok_or(std::io::ErrorKind::InvalidInput)?;
-    let mut file = tempfile::Builder::new().prefix(".peppol-utils-output-").suffix(".tmp").tempfile_in(folder)?;
-    file.write_all(bytes)?;
-    Ok(file)
-}
-
-/// Stage beside an already checked target. Dropping the temporary file cleans up on failure.
-pub(crate) fn write_generated_file(bytes: &[u8], target: &Path) -> std::io::Result<PathBuf> {
-    let path = std::path::absolute(target)?;
-    staged(bytes, &path)?.persist(&path).map_err(|e| e.error)?;
-    Ok(path)
 }
 
 /// Where a generated file goes, as it was when the user chose it. Making the file takes time, and what
@@ -438,6 +421,7 @@ pub fn anonymized_copy_if(
 mod tests {
     use super::*;
     use Language::En;
+    use std::io::Write;
 
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|x| x.to_string()).collect()
@@ -581,9 +565,6 @@ mod tests {
         assert_eq!(new_file_target(En, &dir.join("new"), ".pdf", &[]).unwrap(), dir.join("new.pdf"));
         assert!(new_file_target(En, &dir.join("taken"), ".pdf", &[]).unwrap_err().to_string().contains("taken.pdf exists already"));
         assert!(new_file_target(En, &dir.join("taken.pdf"), ".pdf", &[dir.join("taken.pdf")]).unwrap_err().to_string().contains("open in Fakt-utils"));
-        let written = write_generated_file(b"abc", &dir.join("taken.pdf")).unwrap();
-        assert_eq!(std::fs::read(written).unwrap(), b"abc");
-        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

@@ -70,7 +70,7 @@ fn documents() {
             assert_eq!(java.is_some(), rust.is_some(), "{id}");
         }
         if java != rust && !KNOWN.contains(&id.as_str()) {
-            wrong.push(format!("{id}\t{}\n\tJava {java:?}\tRust {rust:?}", &row[1]));
+            wrong.push(format!("{id}\t{}\n\tJava {java:?}\tRust {rust:?}", row[1]));
         }
     }
     assert!(wrong.is_empty(), "{} differences\n{}", wrong.len(), wrong.join("\n"));

@@ -157,10 +157,6 @@ impl ParticipantId {
     pub fn display_value(&self) -> String {
         format!("{}:{}", self.scheme, self.value)
     }
-
-    pub fn normalized_value(&self) -> String {
-        self.display_value().to_lowercase()
-    }
 }
 
 /// The certificate an SMP signed its answer with.
@@ -332,22 +328,7 @@ pub trait NetworkClient: Send + Sync {
     fn lookup(&self, participant: &ParticipantId, environment: Environment) -> std::result::Result<NetworkResult, String>;
 }
 
-/// Java `String.trim ()`.
-fn trim(s: &str) -> &str {
-    s.trim_matches(|c: char| c <= ' ')
-}
-
-/// Java `String.strip ()`.
-fn strip(s: &str) -> &str {
-    s.trim_matches(|c: char| {
-        matches!(c, '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}')
-            || (c.is_whitespace() && !matches!(c, '\u{00A0}' | '\u{2007}' | '\u{202F}' | '\u{0085}'))
-    })
-}
-
-fn is_blank(s: &str) -> bool {
-    strip(s).is_empty()
-}
+use java_compat::{is_blank, strip, trim};
 
 /// Today's date (UTC) as `yyyy-mm-dd`, for the removal dates of the code list.
 fn today() -> String {

@@ -62,13 +62,6 @@ impl Text {
     }
 }
 
-/// `Character.isWhitespace`.
-fn is_java_whitespace(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}')
-        || (crate::format::is_space_separator(c) && !matches!(c, '\u{00A0}' | '\u{2007}' | '\u{202F}'))
-        || matches!(c, '\u{2028}' | '\u{2029}')
-}
-
 fn blank_pos(text: &[char], leading: bool, first: bool) -> isize {
     let len = text.len() as isize;
     if leading {
@@ -77,7 +70,7 @@ fn blank_pos(text: &[char], leading: bool, first: bool) -> isize {
             if c == '\n' {
                 return ii;
             }
-            if !is_java_whitespace(c) {
+            if !java_compat::is_whitespace(c) {
                 return -1;
             }
         }
@@ -88,7 +81,7 @@ fn blank_pos(text: &[char], leading: bool, first: bool) -> isize {
             if c == '\n' {
                 return ii + 1;
             }
-            if !is_java_whitespace(c) {
+            if !java_compat::is_whitespace(c) {
                 return -1;
             }
             ii -= 1;

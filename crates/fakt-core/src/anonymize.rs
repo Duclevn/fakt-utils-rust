@@ -149,7 +149,7 @@ fn lower(suffix: &str) -> Option<Content> {
 
 /// `normalize-space`.
 fn normalize_space(s: &str) -> String {
-    s.split(|c| matches!(c, ' ' | '\t' | '\r' | '\n')).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
+    s.split([' ', '\t', '\r', '\n']).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" ")
 }
 
 /// The app's override for a VAT identifier (BR-CO-09): its country code stays.
@@ -578,18 +578,7 @@ fn anonymized_document(rules: Rules, doc: &Document) -> (Document, Vec<String>) 
     (Document { children }, replaced)
 }
 
-/// `String.strip ()`.
-pub(crate) fn strip(s: &str) -> &str {
-    s.trim_matches(|c: char| {
-        matches!(c, '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}')
-            || (c.is_whitespace() && !matches!(c, '\u{00A0}' | '\u{2007}' | '\u{202F}' | '\u{0085}'))
-    })
-}
-
-fn java_whitespace(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}')
-        || (c.is_whitespace() && !matches!(c, '\u{00A0}' | '\u{2007}' | '\u{202F}' | '\u{0085}'))
-}
+pub(crate) use java_compat::strip;
 
 /// The nodes of the identity values, in the order of the Java app's XPath expressions.
 fn identity_nodes<'a, 'i>(doc: &'a roxmltree::Document<'i>, syntax: Syntax) -> Vec<roxmltree::Node<'a, 'i>> {
@@ -652,7 +641,7 @@ fn is_replacement(value: &str) -> bool {
     value.to_uppercase().contains(PREFIX)
         || matches!(value, UAE_TAX_NUMBER | UAE_OTHER_TAX_NUMBER | UAE_TAX_ID)
         || UAE_SHARED_ADDRESSES.contains(&value)
-        || value.chars().all(|c| matches!(c, '0' | '+' | '-' | '(' | ')' | '.') || java_whitespace(c))
+        || value.chars().all(|c| matches!(c, '0' | '+' | '-' | '(' | ')' | '.') || java_compat::is_whitespace(c))
 }
 
 /// A value of the original that must not be in the copy, or be told of.

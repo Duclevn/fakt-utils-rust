@@ -141,7 +141,7 @@ fn node_arg<'d>(args: &[Seq<'d>], f: &Focus<'d>) -> Result<Option<XNode<'d>>, XP
 
 /// Calls a function in the `fn:` namespace. Returns `None` when the function is unknown.
 pub fn builtin<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args: Vec<Seq<'d>>) -> Option<Result<Seq<'d>, XPathError>> {
-    Some(builtin_inner(ev, f, name, args).transpose()?)
+    builtin_inner(ev, f, name, args).transpose()
 }
 
 fn builtin_inner<'d>(ev: &mut Evaluator<'d, '_>, f: &Focus<'d>, name: &str, args: Vec<Seq<'d>>) -> Result<Option<Seq<'d>>, XPathError> {

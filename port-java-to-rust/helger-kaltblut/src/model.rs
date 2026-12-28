@@ -91,10 +91,6 @@ impl Flavor {
             Flavor::FacturxPrimary | Flavor::FacturxBrHybrid04 => "factur-x.xml",
         }
     }
-
-    pub fn from_namespace_uri(uri: &str) -> Option<Flavor> {
-        Flavor::ALL.into_iter().find(|f| f.namespace_uri() == uri)
-    }
 }
 
 /// `EZugferdProfile`: the XMP ConformanceLevel.

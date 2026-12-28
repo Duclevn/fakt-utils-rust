@@ -6,6 +6,7 @@ use std::fmt;
 mod message;
 pub use message::{CoreMessage, MessageCode};
 
+pub mod access;
 pub mod analyze;
 pub mod anonymize;
 pub mod atomic;
@@ -80,8 +81,6 @@ pub enum FaktError {
     /// re-embedding (the Java `SignedPdfSaveException`): the app may then offer an unsigned copy.
     #[error("{message}")]
     SignedPdfSave { source_pdf: std::path::PathBuf, report: Box<report::ValidationReport>, message: String },
-    #[error("not implemented yet: {0}")]
-    NotImplemented(&'static str),
     #[error(transparent)]
     Io(#[from] std::io::Error),
 }

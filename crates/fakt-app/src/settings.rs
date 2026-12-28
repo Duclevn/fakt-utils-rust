@@ -10,7 +10,8 @@ const MOST: u64 = 1 << 20;
 /// As many as the Java app keeps.
 pub const RECENT: usize = 3;
 
-/// One of these is read when the app starts, and written at every change.
+/// One of these is read when the app starts. A change goes into the file as it is by then: another window of the app
+/// may have written to it.
 #[derive(Debug, Default)]
 pub struct Settings {
     /// None when it is kept nowhere.
@@ -38,8 +39,12 @@ pub fn folder() -> Option<PathBuf> {
 
 impl Settings {
     pub fn load(folder: Option<&Path>) -> Settings {
-        let mut settings = Settings { file: folder.map(|f| f.join(FILE)), ..Settings::default() };
-        let text = settings.file.as_ref().and_then(|f| read(f).ok()).unwrap_or_default();
+        let file = folder.map(|f| f.join(FILE));
+        let text = file.as_ref().and_then(|f| read(f).ok()).unwrap_or_default();
+        Settings::of(file, &text)
+    }
+    fn of(file: Option<PathBuf>, text: &str) -> Settings {
+        let mut settings = Settings { file, ..Settings::default() };
         for line in text.lines().filter(|l| !l.trim().is_empty()) {
             match line.split_once('=') {
                 Some(("folder", path)) => settings.folder = Some(path.into()),
@@ -70,39 +75,53 @@ impl Settings {
         if self.value(key) == Some(value) {
             return;
         }
-        let line = format!("{key}={value}");
-        match self.other.iter_mut().find(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with('='))) {
-            Some(old) => *old = line,
-            None => self.other.push(line),
-        }
-        self.save();
+        self.change(|s| {
+            let line = format!("{key}={value}");
+            match s.other.iter_mut().find(|l| l.strip_prefix(key).is_some_and(|rest| rest.starts_with('='))) {
+                Some(old) => *old = line,
+                None => s.other.push(line),
+            }
+        });
     }
 
     /// The user opened this file, or saved it.
     pub fn remember(&mut self, file: &Path) {
-        self.recent.retain(|r| !is_same(r, file));
-        self.recent.insert(0, file.to_path_buf());
-        self.recent.truncate(RECENT);
-        self.save();
+        self.change(|s| {
+            s.recent.retain(|r| !is_same(r, file));
+            s.recent.insert(0, file.to_path_buf());
+            s.recent.truncate(RECENT);
+        });
     }
     /// The user opened something from this folder.
     pub fn set_folder(&mut self, folder: &Path) {
         if self.folder.as_deref() != Some(folder) {
-            self.folder = Some(folder.to_path_buf());
-            self.save();
+            self.change(|s| s.folder = Some(folder.to_path_buf()));
         }
     }
     pub fn forget(&mut self, file: &Path) {
-        self.recent.retain(|r| !is_same(r, file));
-        self.save();
+        self.change(|s| s.recent.retain(|r| !is_same(r, file)));
     }
     pub fn forget_all(&mut self) {
-        self.recent.clear();
-        self.save();
+        self.change(|s| s.recent.clear());
     }
 
-    fn save(&self) {
+    /// Changes this one value here and in the file, where the others stay as they are. This window keeps its own
+    /// folder and look, but the recent files are those of all windows.
+    fn change(&mut self, change: impl Fn(&mut Settings)) {
+        change(self);
         let Some(file) = &self.file else { return };
+        match read(file) {
+            Ok(text) => {
+                let mut kept = Settings::of(Some(file.clone()), &text);
+                change(&mut kept);
+                kept.save(file);
+                self.recent = kept.recent;
+            }
+            Err(_) => self.save(file),
+        }
+    }
+
+    fn save(&self, file: &Path) {
         let mut lines: Vec<String> = vec![];
         // A name that is no Unicode, or has a line end in it, cannot be kept in a text file.
         let mut add = |key: &str, path: &Path| lines.extend(path.to_str().filter(|p| !p.contains(['\n', '\r'])).map(|p| format!("{key}={p}")));
@@ -161,6 +180,16 @@ mod tests {
         settings.set_value("theme", "dark");
         assert_eq!(Settings::load(Some(&folder)).value("zoom"), Some("120"));
         assert_eq!(recent(&Settings::load(Some(&folder))), ["d.xml", "é=ß.pdf"]);
+        // Two windows of the app.
+        let (mut one, mut other) = (Settings::load(Some(&folder)), Settings::load(Some(&folder)));
+        one.remember(Path::new("one.xml"));
+        one.set_value("zoom", "90");
+        other.remember(Path::new("other.xml"));
+        other.set_value("theme", "dark blue");
+        assert_eq!((recent(&other), other.value("zoom")), (vec!["other.xml".into(), "one.xml".into(), "d.xml".into()], Some("120")));
+        let both = Settings::load(Some(&folder));
+        assert_eq!((recent(&both), both.value("zoom"), both.value("theme")), (recent(&other), Some("90"), Some("dark blue")));
+        other.set_value("theme", "dark");
         settings.forget_all();
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(text.matches("theme=").count() == 1 && text.contains("theme=dark") && !text.contains("recent"), "{text}");

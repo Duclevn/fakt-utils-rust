@@ -3,7 +3,11 @@ name = "helger-phive-rules"
 description = "Rule sets imported from Helger's phive-rules: XSD and Schematron data plus the VES registry."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
 ruzstd = { version = "0.8", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

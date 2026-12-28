@@ -20,21 +20,7 @@ const NOT_CONTENT: &[&str] = &["UBLVersionID", "ProfileExecutionID", "Additional
 const PLACEHOLDERS: &[&str] = &["SpecifiedProcuringProject/Name: Project reference", "CardAccount/NetworkID: mapped-from-cii"];
 const MAX_VALUE: usize = 60;
 
-/// `Character.isWhitespace`.
-fn java_whitespace(c: char) -> bool {
-    matches!(c, '\t' | '\n' | '\u{000B}' | '\u{000C}' | '\r' | '\u{001C}'..='\u{001F}')
-        || (c.is_whitespace() && !matches!(c, '\u{00A0}' | '\u{2007}' | '\u{202F}' | '\u{0085}'))
-}
-
-/// `String.strip ()`.
-fn strip(s: &str) -> &str {
-    s.trim_matches(java_whitespace)
-}
-
-/// `String.isBlank ()`.
-fn is_blank(s: &str) -> bool {
-    strip(s).is_empty()
-}
+use java_compat::{is_blank, strip};
 
 /// `text.strip ().replaceAll ("\\s+", " ")`.
 fn collapsed(text: &str) -> String {

@@ -297,52 +297,6 @@ pub fn knows(kind: Kind) -> bool {
     kind != Kind::ItemClassification
 }
 
-/// Whether any class has a property of this name (`isKnownName`).
-pub fn is_known_name(name: &str) -> bool {
-    ALL_KINDS.iter().any(|k| table(*k).iter().any(|(n, _)| *n == name))
-}
-
-const ALL_KINDS: &[Kind] = &[
-    Kind::Invoice,
-    Kind::ProcessControl,
-    Kind::PaymentTerms,
-    Kind::EarlyPaymentDiscount,
-    Kind::LatePaymentPenalty,
-    Kind::Seller,
-    Kind::Buyer,
-    Kind::PostalAddress,
-    Kind::Contact,
-    Kind::Payee,
-    Kind::SellerTaxRepresentative,
-    Kind::DeliveryInformation,
-    Kind::InvoicingPeriod,
-    Kind::PaymentInstructions,
-    Kind::CreditTransfer,
-    Kind::PaymentCard,
-    Kind::DirectDebit,
-    Kind::DocumentAllowance,
-    Kind::DocumentCharge,
-    Kind::DocumentTotals,
-    Kind::ThirdPartyCharge,
-    Kind::VatBreakdown,
-    Kind::SupportingDocument,
-    Kind::InvoiceLine,
-    Kind::InvoiceNote,
-    Kind::PrecedingInvoiceRef,
-    Kind::LinePrecedingInvoiceRef,
-    Kind::LineDelivery,
-    Kind::LineAllowance,
-    Kind::LineCharge,
-    Kind::PriceDetails,
-    Kind::LineVat,
-    Kind::Item,
-    Kind::ItemAttribute,
-    Kind::ItemClassification,
-    Kind::Identifier,
-    Kind::AdditionalTerm,
-    Kind::Attachment,
-];
-
 static EMPTY_LIST: Value = Value::List(Vec::new());
 
 fn apply<'a>(o: &'a Obj, g: &G) -> Option<Cow<'a, Value>> {

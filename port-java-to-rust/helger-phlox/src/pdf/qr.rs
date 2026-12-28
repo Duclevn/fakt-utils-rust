@@ -492,7 +492,7 @@ pub fn encode(text: &str) -> Option<(usize, Vec<bool>)> {
             all.v.push(false);
         }
     }
-    while all.v.len() % 8 != 0 {
+    while !all.v.len().is_multiple_of(8) {
         all.v.push(false);
     }
     let pad = ndata - all.size_in_bytes();

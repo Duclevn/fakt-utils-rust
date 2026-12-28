@@ -401,9 +401,6 @@ impl View {
     pub fn can_create(&self) -> bool {
         self.message.is_none()
     }
-    pub fn process_locked(&self) -> bool {
-        self.processes.len() == 1
-    }
 
     /// Keep the previous rows in place during an incomplete edit, as TestInvoicePage does.
     pub fn refresh(&mut self, lang: Language, form: &Form) {
@@ -604,7 +601,7 @@ mod tests {
     fn shows_totals_for_the_french_sample() {
         let v = view(En, &form("FRANCE"));
         assert_eq!(v.format, Format::FacturxEn16931);
-        assert!(v.can_create());
+        assert!(v.message.is_none());
         assert_eq!(v.line_amounts, ["900.00", "124.50"]);
         let names: Vec<&str> = v.totals.iter().map(|r| r.name.as_str()).collect();
         assert_eq!(names[0], "Net");
@@ -685,7 +682,7 @@ mod tests {
                     for credit in [true, false] {
                         f.credit_note = credit;
                         let state = view(lang, &f);
-                        assert!(state.can_create(), "{:?}", state.message);
+                        assert!(state.message.is_none(), "{:?}", state.message);
                         assert_eq!(state.extension, format.container().extension());
                         assert!(state.processes.iter().any(|(p, _)| *p == state.process));
                     }
@@ -708,6 +705,6 @@ mod tests {
         f.change_country(Country::Germany);
         assert_eq!(f.lines[0].rate, "19");
         assert_eq!(f.adjustments[0].rate, "19");
-        assert!(view(En, &f).can_create());
+        assert!(view(En, &f).message.is_none());
     }
 }

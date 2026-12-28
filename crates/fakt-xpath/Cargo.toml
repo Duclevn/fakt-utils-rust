@@ -3,6 +3,7 @@ name = "fakt-xpath"
 description = "A small XPath 2.0 engine over roxmltree, sized for the compiled Schematron rules of EN 16931, Peppol, XRechnung, ZUGFeRD and France CTC."
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
@@ -12,4 +13,7 @@ num-bigint.workspace = true
 num-traits.workspace = true
 regex.workspace = true
 thiserror.workspace = true
-chrono = { version = "0.4", default-features = false, features = ["clock"] }
+java-compat.workspace = true
+
+[lints]
+workspace = true

@@ -497,9 +497,6 @@ impl Buffer {
     pub fn can_undo(&self) -> bool {
         !self.undo.is_empty()
     }
-    pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty()
-    }
 
     pub fn undo(&mut self) -> bool {
         let Some(e) = self.undo.pop() else { return false };
@@ -567,7 +564,7 @@ impl Buffer {
         if at == start {
             return self.prev(at);
         }
-        self.text[start..at].unicode_word_indices().last().map_or(start, |(i, _)| start + i)
+        self.text[start..at].unicode_word_indices().next_back().map_or(start, |(i, _)| start + i)
     }
     pub fn next_word(&self, at: usize) -> usize {
         let end = self.row_range(self.row_at(at)).end;

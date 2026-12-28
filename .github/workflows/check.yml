@@ -39,9 +39,12 @@ jobs:
       # The version of rust-toolchain.toml.
       - run: rustup toolchain install && cargo --version
       - run: cargo fmt --all --check
+      # One test asks Cargo for the crates of all three systems.
+      - run: cargo fetch --locked
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked --no-fail-fast
       - name: Work through the window
+        if: ${{ !cancelled() }}
         run: |
           cargo build --locked -p fakt-slint --features drive
           if [[ $RUNNER_OS == Linux ]]; then

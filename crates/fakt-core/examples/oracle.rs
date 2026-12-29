@@ -70,8 +70,8 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
         "c2u" => fakt_core::convert::convert_cii_to_ubl_content(std::path::Path::new(input), &read()?)
             .map(|r| String::from_utf8_lossy(&r.xml).to_string())
             .map_err(|e| e.to_string()),
-        "vissub" => fakt_core::visualize::substituted_for_oracle(&read()?).map_err(|e| e.to_string()),
-        "visast" => fakt_core::visualize::ast_for_oracle(&read()?).map_err(|e| e.to_string()),
+        "vissub" => fakt_core::visualize::java::substituted_for_oracle(&read()?).map_err(|e| e.to_string()),
+        "visast" => fakt_core::visualize::java::ast_for_oracle(&read()?).map_err(|e| e.to_string()),
         "anon" => fakt_core::anonymize::anonymize_xml(&read()?).map(|x| String::from_utf8_lossy(&x.bytes).to_string()).map_err(|e| e.to_string()),
         "pep" => {
             let xml = read()?;
@@ -155,7 +155,7 @@ fn main() {
                 "tofx" => fakt_core::facturx_pdf::convert_to_facturx,
                 "toxr" => fakt_core::facturx_pdf::convert_to_zugferd_xrechnung,
                 "anonfx" => |xml| Ok(fakt_core::facturx_pdf::anonymize_to_facturx(xml)?.bytes),
-                _ => fakt_core::visualize::visualize_xml_into_pdf,
+                _ => fakt_core::visualize::java::visualize_xml_into_pdf,
             };
             match std::fs::read(p[1]).map_err(|e| e.to_string()).and_then(|x| f(&x).map_err(|e| e.to_string())) {
                 Ok(b) => std::fs::write(p[2], b).unwrap(),

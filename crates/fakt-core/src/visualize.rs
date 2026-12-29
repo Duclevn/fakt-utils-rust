@@ -1,7 +1,6 @@
-//! Visualize from XML (`XmlVisualizationSupport`): an invoice drawn as a PDF with the app's phlox
-//! template and theme.
+//! Visualize from XML (`XmlVisualizationSupport`): an invoice drawn as a PDF with the app's own phlox
+//! layout.
 
-use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use helger_pdflayout::font::LoadedFont;
@@ -15,42 +14,13 @@ use helger_phlox::template::PhloxTemplate;
 
 use crate::xml::XmlDocument;
 
-/// The app's layout (`visualization-template.ptpl`).
-pub const TEMPLATE: &str = include_str!("../data/visualization-template.ptpl");
-/// The app's look (`visualization-theme.json`).
-pub const THEME: &str = include_str!("../data/visualization-theme.json");
+pub mod java;
 
-/// The result of substituting an invoice into the template, as the Java oracle prints it:
-/// `NO-OUTPUT` for a document that is not an invoice, `READ-FAILED: …` where reading throws, and
-/// otherwise the Markdown.
-pub fn substituted_for_oracle(xml: &[u8]) -> crate::Result<String> {
-    let doc = XmlDocument::parse(xml)?;
-    Ok(match read_document(doc.doc()) {
-        ReadResult::NoOutput => "NO-OUTPUT".to_string(),
-        ReadResult::Failed(e) => format!("READ-FAILED: {e}"),
-        ReadResult::Invoice(inv, _) => {
-            let t = PhloxTemplate::new(TEMPLATE, Locale::EnGb).map_err(|e| facturx!(VISUALIZATION, "{}", e))?;
-            t.render_substituted(&inv)
-        }
-    })
-}
+/// The app's layout. Its look is [`render_context`].
+pub const TEMPLATE: &str = include_str!("../data/invoice-layout.ptpl");
 
-/// The post-parsed Markdown tree of the visualization, for the Java oracle.
-pub fn ast_for_oracle(xml: &[u8]) -> crate::Result<String> {
-    let doc = XmlDocument::parse(xml)?;
-    Ok(match read_document(doc.doc()) {
-        ReadResult::NoOutput => "NO-OUTPUT".to_string(),
-        ReadResult::Failed(e) => format!("READ-FAILED: {e}"),
-        ReadResult::Invoice(inv, _) => {
-            let t = PhloxTemplate::new(TEMPLATE, Locale::EnGb).map_err(|e| facturx!(VISUALIZATION, "{}", e))?;
-            let md = t.render_substituted(&inv);
-            match helger_phlox::pdf::dump_ast(&md) {
-                Ok(s) => s,
-                Err(e) => format!("ERROR: {e}"),
-            }
-        }
-    })
-}
+/// What the foot of each page says of the program, in the layout's own words.
+const MADE_WITH: &str = "Visualized with fakt-utils";
 
 /// Source Sans Pro, the fonts of the theme (shipped with Mustang; SIL Open Font License).
 static FONTS: LazyLock<Vec<LoadedFont>> = LazyLock::new(|| {
@@ -69,65 +39,73 @@ const fn hex(v: u32) -> Color {
     Color::rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
-/// `new PdfRenderContext().applyTheme(theme)` for `visualization-theme.json`, with the values
-/// that the theme resolves to.
+/// The look of the layout's blocks: the app's blue, and its amber for two rules only.
 pub fn render_context() -> RenderContext {
-    let accent = hex(0x2f5d8a);
-    let muted = hex(0x5d6878);
-    let faint = hex(0x98a2b3);
-    let wash = hex(0xf3f5f8);
-    let accent_wash = hex(0xeaf1f8);
-    let navy = hex(0x1d3557);
-    let palette = Palette { ink: accent, muted, faint, rule: hex(0xe4e7ec), wash, accent, accent_wash };
+    let blue = hex(0x2f5d8a);
+    let deep = hex(0x1b3a5b);
+    let amber = hex(0xf6c44d);
+    let quiet = hex(0x475569);
+    let faint = hex(0x64748b);
+    let wash = hex(0xedf2f7);
     let family = FontFamily { regular: 0, bold: 1, italic: 2, bold_italic: 3 };
     let mm = |v: f32| v * 72f32 / 25.4f32;
     let st = BlockStyle::default;
-    let mut styles: HashMap<String, BlockStyle> = HashMap::new();
-    let mut put = |name: &str, s: BlockStyle| {
-        styles.insert(name.to_string(), s);
-    };
-    // phlox's defaults (with the theme's palette), merged with the theme's block styles.
-    put("kind", BlockStyle { text: Some(accent), font_size: Some(7.5), bold: true, ..st() });
-    put("label", BlockStyle { text: Some(accent), font_size: Some(6.5), bold: true, ..st() });
-    put("muted", BlockStyle { text: Some(muted), font_size: Some(8.0), ..st() });
-    put("party-name", BlockStyle { text: Some(navy), font_size: Some(9.5), bold: true, ..st() });
-    put("rule", BlockStyle { border_top: Some(accent), border_width: 2.0, ..st() });
-    put("head-logo", BlockStyle { width_percent: Some(25.0), ..st() });
-    put("totals-col", BlockStyle { width_percent: Some(42.0), ..st() });
-    put("totals", BlockStyle { fill: Some(accent_wash), padding: 6.0, ..st() });
-    put("due", BlockStyle { fill: Some(navy), text: Some(Color::WHITE), padding: 6.0, font_size: Some(10.5), bold: true, ..st() });
-    put("pay", BlockStyle { fill: Some(wash), padding: 8.0, font_size: Some(8.0), border_top: Some(accent), border_width: 2.0, keep_together: true, ..st() });
-    put("foot", BlockStyle { text: Some(faint), font_size: Some(6.5), ..st() });
-    put("page-header", BlockStyle { text: Some(faint), font_size: Some(7.5), ..st() });
-    put("page-footer", BlockStyle { text: Some(faint), font_size: Some(7.5), ..st() });
-    put("head-seller", BlockStyle { width_percent: Some(56.0), ..st() });
-    put("seller-name", BlockStyle { text: Some(navy), font_size: Some(14.0), bold: true, ..st() });
-    put("doc-number", BlockStyle { text: Some(navy), font_size: Some(13.0), bold: true, ..st() });
-    put("ids", BlockStyle { text: Some(muted), font_size: Some(7.5), ..st() });
-    put("lines", BlockStyle { font_size: Some(8.5), ..st() });
-    put("ac", BlockStyle { font_size: Some(8.0), ..st() });
-    put("vat", BlockStyle { font_size: Some(8.0), ..st() });
-    put("bottom-left", BlockStyle { width_percent: Some(58.0), ..st() });
-    put("grand", BlockStyle { bold: true, border_top: Some(accent), border_width: 1.0, ..st() });
-    put("terms", BlockStyle { text: Some(muted), font_size: Some(7.5), ..st() });
-    put("notes", BlockStyle { text: Some(muted), font_size: Some(7.5), ..st() });
-    put("spacer", BlockStyle { font_size: Some(5.0), ..st() });
-    put("due-row", BlockStyle { border_bottom: Some(navy), border_width: 1.0, ..st() });
-    put("pay-qr", BlockStyle { width_percent: Some(30.0), ..st() });
-    put("refs", BlockStyle { font_size: Some(8.0), ..st() });
-    put("tight", BlockStyle { padding: 2.0, ..st() });
-    put("line-row", BlockStyle { padding: 3.0, ..st() });
-    put("head", BlockStyle { fill: Some(accent_wash), padding: 7.0, ..st() });
+    let text = |color, size| BlockStyle { text: Some(color), font_size: Some(size), ..st() };
+    let bold = |color, size| BlockStyle { bold: true, ..text(color, size) };
+    // A column of the grid: of 100 %, two gaps are 5.5 %, and the last column has none.
+    let column = |percent| BlockStyle { width_percent: Some(percent), ..st() };
+    let (one, last, two) = (34.25, 31.5, 68.5);
+    let styles = [
+        ("columns", BlockStyle { font_size: Some(8.5), ..st() }),
+        ("head-seller", BlockStyle { padding: 3.0, ..column(two) }),
+        ("head-meta", BlockStyle { fill: Some(wash), padding: 7.0, ..column(last) }),
+        ("party", BlockStyle { padding: 3.0, font_size: Some(8.0), ..column(one) }),
+        ("party-last", BlockStyle { padding: 3.0, ..column(last) }),
+        ("bottom-left", column(two)),
+        ("totals-col", column(last)),
+        ("inset", BlockStyle { padding: 3.0, ..st() }),
+        ("seller-name", bold(deep, 20.0)),
+        ("doc-number", bold(deep, 16.0)),
+        ("amount", bold(deep, 20.0)),
+        ("due-date", bold(blue, 10.0)),
+        ("party-name", bold(deep, 10.0)),
+        ("kind", bold(blue, 6.5)),
+        ("label", bold(blue, 6.5)),
+        ("ac-head", BlockStyle { padding: 3.0, ..bold(blue, 6.5) }),
+        ("muted", text(quiet, 8.0)),
+        ("ids", text(quiet, 7.0)),
+        ("terms", text(quiet, 8.0)),
+        ("notes", text(quiet, 8.0)),
+        ("foot", text(faint, 6.5)),
+        ("page-header", text(faint, 7.5)),
+        ("page-footer", text(faint, 6.5)),
+        ("footer-row", BlockStyle { padding: 3.0, border_bottom: Some(Color::WHITE), border_width: 0.5, ..st() }),
+        ("rule", BlockStyle { border_top: Some(amber), border_width: 2.5, ..st() }),
+        ("facts", BlockStyle { font_size: Some(8.0), ..st() }),
+        ("refs", BlockStyle { font_size: Some(8.0), ..st() }),
+        ("lines", BlockStyle { font_size: Some(8.5), ..st() }),
+        ("vat", BlockStyle { font_size: Some(8.0), ..st() }),
+        ("line-row", BlockStyle { padding: 3.0, ..st() }),
+        ("tight", BlockStyle { padding: 3.0, ..st() }),
+        ("grand", BlockStyle { padding: 3.0, bold: true, border_top: Some(amber), border_width: 1.5, ..st() }),
+        ("due", BlockStyle { fill: Some(blue), padding: 7.0, ..bold(Color::WHITE, 9.0) }),
+        ("due-row", BlockStyle { padding: 3.0, border_bottom: Some(blue), border_width: 0.5, ..st() }),
+        ("pay", BlockStyle { fill: Some(wash), padding: 10.0, font_size: Some(8.0), ..st() }),
+        ("pay-qr", column(30.0)),
+        ("notes-box", BlockStyle { padding: 3.0, keep_together: true, ..st() }),
+        ("spacer", BlockStyle { font_size: Some(3.0), ..st() }),
+        ("gap", BlockStyle { font_size: Some(2.0), ..st() }),
+    ];
     RenderContext {
         // A4
         page_size: Size::new(595.27563, 841.8898),
         margins: Sides { top: mm(10.0), right: mm(15.0), bottom: mm(10.0), left: mm(15.0) },
         family,
         body_font: FontSpec::new(family.regular, 8.5, hex(0x101828)),
-        header_font: FontSpec::new(family.bold, 7.0, muted),
-        table_header_font: FontSpec::new(family.bold, 6.5, accent),
-        palette,
-        block_styles: styles,
+        header_font: FontSpec::new(family.bold, 7.0, quiet),
+        table_header_font: FontSpec::new(family.bold, 6.5, blue),
+        palette: Palette { ink: blue, muted: quiet, faint, rule: hex(0xdfe5ec), wash, accent: blue, accent_wash: wash },
+        block_styles: styles.into_iter().map(|(name, style)| (name.to_string(), style)).collect(),
         show_page_header: true,
         show_page_header_on_first_page: false,
         show_page_footer: true,
@@ -167,6 +145,24 @@ pub fn visualize_xml_into_pdf(xml: &[u8]) -> crate::Result<Vec<u8>> {
 
 /// The same in another language. What the invoice itself says stays as it is.
 pub fn visualize_in(xml: &[u8], locale: Locale) -> crate::Result<Vec<u8>> {
+    draw(xml, locale, TEMPLATE, &render_context(), leave_out_repeated_names)
+}
+
+/// The same pages for an invoice that is sent to somebody: they do not name the program.
+pub fn invoice_pages_in(xml: &[u8], locale: Locale) -> crate::Result<Vec<u8>> {
+    draw(xml, locale, &TEMPLATE.replace(MADE_WITH, ""), &render_context(), leave_out_repeated_names)
+}
+
+/// A trading name that is the party's name says nothing.
+fn leave_out_repeated_names(inv: &mut Obj) {
+    for party in ["seller", "buyer"] {
+        if inv.obj(party).is_some_and(|p| p.str("tradingName").is_some() && p.str("tradingName") == p.str("name")) {
+            inv.obj_mut(party).clear("tradingName");
+        }
+    }
+}
+
+fn draw(xml: &[u8], locale: Locale, template: &str, look: &RenderContext, prepare: fn(&mut Obj)) -> crate::Result<Vec<u8>> {
     let fail = |m: String| facturx!(VISUALIZATION, "Could not visualize XML into PDF: {}", m);
     crate::document::require_xml_within_limit(xml)?;
     let doc = XmlDocument::parse(xml).map_err(|e| fail(e.to_string()))?;
@@ -178,9 +174,10 @@ pub fn visualize_in(xml: &[u8], locale: Locale) -> crate::Result<Vec<u8>> {
             if uae {
                 crate::pint::add_uae_terms(doc.doc(), &mut inv);
             }
-            let t = PhloxTemplate::with_names(TEMPLATE, locale, uae.then_some(&crate::pint::UAE_NAMES)).map_err(fail)?;
+            prepare(&mut inv);
+            let t = PhloxTemplate::with_names(template, locale, uae.then_some(&crate::pint::UAE_NAMES)).map_err(fail)?;
             let md = t.render_substituted(&inv);
-            helger_phlox::pdf::render_pdf(&md, &render_context(), &FONTS, &doc_info(&inv, locale)).map_err(fail)
+            helger_phlox::pdf::render_pdf(&md, look, &FONTS, &doc_info(&inv, locale)).map_err(fail)
         }
     }
 }

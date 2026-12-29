@@ -151,6 +151,7 @@ Java 2.5.1 adds the invoices of the United Arab Emirates, Peppol PINT AE. The re
 | Helger's 79 sample invoices of PINT AE by every version, and their anonymized copies: verdict and all findings | 395 | 0 |
 | Visualize from XML of these and one more, words and pixels | 80 | 0 |
 
+- **Visualize from XML** has had a layout of its own in Rust since 29 December 2026. These comparisons draw with the Java app's layout, which Rust keeps for them.
 - Of the 65 samples of the versions on offer, 64 are clean by their own version. `Volume-discount-credit-note.xml` of 2026.5 violates the schema. The 14 others are of version 2026.3, which neither program offers.
 - Of the 64, 62 stay clean when they are anonymized. The two named `Exports.xml` then violate `ibr-120`, because the replacement of the buyer's Australian business number does not have its check digits. Java does the same.
 - **The authority that registered a party** (`schemeAgencyName`) is replaced in an anonymized copy. Java keeps it. The country of a passport stays, since the rules need it.

@@ -1,6 +1,6 @@
-//! The visualization tests of the Java app's `FacturxServiceTest`.
+//! The visualization tests of the Java app's `FacturxServiceTest`, and those of the app's own layout.
 
-use fakt_core::visualize::visualize_xml_into_pdf;
+use fakt_core::visualize::{self, Locale, visualize_xml_into_pdf};
 use lopdf::{Document, Object};
 
 mod common;
@@ -140,4 +140,59 @@ fn names_the_versions_of_the_java_libraries() {
         let text = String::from_utf8_lossy(info.get(key).unwrap().as_str().unwrap());
         assert!(text.contains(&format!("{library} {version} ")), "{text}");
     }
+}
+
+/// Phlox refuses a layout of the Java app that leaves out a term, so whatever that one names has to be in ours.
+#[test]
+fn the_layout_shows_every_term_that_the_java_app_shows() {
+    let terms = |template: &str| -> std::collections::BTreeSet<String> {
+        let mut found = std::collections::BTreeSet::new();
+        for (i, _) in template.match_indices("BT-").chain(template.match_indices("BG-")) {
+            let number: String = template[i + 3..].chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect();
+            found.insert(format!("{}{}", &template[i..i + 3], number.trim_end_matches('-')));
+        }
+        found
+    };
+    let (java, ours) = (terms(visualize::java::TEMPLATE), terms(visualize::TEMPLATE));
+    assert!(java.len() > 200, "{}", java.len());
+    assert_eq!(java.difference(&ours).collect::<Vec<_>>(), Vec::<&String>::new());
+}
+
+#[test]
+fn the_pages_say_all_that_those_of_the_java_app_say() {
+    let ubl = include_str!("data/complete-ubl-invoice.xml");
+    let cii = include_str!("../../../tools/feature-parity/precise-cii.xml");
+    for xml in [ubl, cii] {
+        let words = |pdf: Vec<u8>| text_of(&pdf).to_lowercase();
+        let ours: String = words(visualize_xml_into_pdf(xml.as_bytes()).unwrap()).split_whitespace().collect();
+        let java = words(visualize::java::visualize_xml_into_pdf(xml.as_bytes()).unwrap());
+        // Headings that the layout does without.
+        let headings = ["category", "reason", "base", "from", "date"];
+        let missing: Vec<&str> = java.split_whitespace().filter(|w| !headings.contains(w) && !ours.contains(*w)).collect();
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+}
+
+#[test]
+fn only_pages_that_are_looked_at_name_the_program() {
+    let xml = valid_invoice_xml("INV-MARK");
+    let named = |pdf: &[u8]| text_of(pdf).matches("Visualized with fakt-utils").count();
+    let seen = visualize_xml_into_pdf(xml.as_bytes()).unwrap();
+    assert_eq!(named(&seen), Document::load_mem(&seen).unwrap().get_pages().len());
+    assert!(text_of(&seen).contains("Page 1 of 1"));
+
+    let sent = visualize::invoice_pages_in(xml.as_bytes(), Locale::De).unwrap();
+    assert_eq!(named(&sent), 0);
+    assert!(text_of(&sent).contains("Page 1 of 1"));
+    assert_eq!(named(&fakt_core::facturx_pdf::convert_to_facturx(xml.as_bytes()).unwrap()), 0);
+}
+
+#[test]
+fn a_trading_name_that_is_the_name_is_shown_once() {
+    let ubl = include_str!("data/complete-ubl-invoice.xml");
+    let shown = |xml: &str| text_of(&visualize_xml_into_pdf(xml.as_bytes()).unwrap());
+    assert!(shown(ubl).contains("seller-trade"));
+    let same = shown(&ubl.replace("seller-trade", "seller-name"));
+    // The name, and the head of the second page.
+    assert_eq!(same.matches("seller-name").count(), shown(ubl).matches("seller-name").count(), "{same}");
 }

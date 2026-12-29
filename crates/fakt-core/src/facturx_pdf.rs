@@ -252,7 +252,7 @@ pub fn convert_to_facturx(xml: &[u8]) -> Result<Vec<u8>> {
 pub fn convert_to_facturx_in(xml: &[u8], locale: Locale) -> Result<Vec<u8>> {
     crate::document::require_xml_within_limit(xml)?;
     let cii = cii_for_facturx(xml)?;
-    crate::pdf_save::create_facturx_from_rendered_pdf(&crate::visualize::visualize_in(&cii, locale)?, &cii)
+    crate::pdf_save::create_facturx_from_rendered_pdf(&crate::visualize::invoice_pages_in(&cii, locale)?, &cii)
 }
 
 /// `FacturxService.convertToZugferdXRechnung`: a ZUGFeRD PDF with the profile XRECHNUNG; the CII
@@ -270,7 +270,7 @@ pub fn convert_to_zugferd_xrechnung_in(xml: &[u8], locale: Locale) -> Result<Vec
     if !failures.is_empty() {
         return Err(facturx!(XRECHNUNG_VALIDATION, "{}", xrechnung_refusal(&failures)));
     }
-    crate::pdf_save::create_facturx_from_rendered_pdf(&crate::visualize::visualize_in(&cii, locale)?, &cii)
+    crate::pdf_save::create_facturx_from_rendered_pdf(&crate::visualize::invoice_pages_in(&cii, locale)?, &cii)
 }
 
 /// `FacturxService.anonymizeToFacturx`: a new Factur-X PDF whose pages are drawn from the anonymized
@@ -286,6 +286,6 @@ pub fn anonymize_to_facturx_in(cii_xml: &[u8], locale: Locale) -> Result<Anonymi
     if !crate::analyze::is_cii_syntax(&anonymized) {
         return Err(facturx!(ANONYMIZE_UBL, "A Factur-X PDF carries CII XML; save the anonymized copy of a UBL invoice as XML."));
     }
-    let pages = crate::visualize::visualize_in(&anonymized, locale)?;
+    let pages = crate::visualize::invoice_pages_in(&anonymized, locale)?;
     Ok(Anonymized { bytes: crate::pdf_save::create_facturx_from_rendered_pdf(&pages, &anonymized)?, review })
 }

@@ -21,7 +21,12 @@ fn main() -> ExitCode {
     }
     let is_command = command::is_command(arguments.first().map(|a| a.as_os_str()));
     let started = std::env::current_exe().and_then(|own| {
-        let mut app = Command::new(own.with_extension("exe"));
+        let app = own.with_extension("exe");
+        // Under the name that Cargo gives it, it would start itself without end.
+        if app == own {
+            return Err(std::io::Error::other("this program has to be named fakt-utils.com"));
+        }
+        let mut app = Command::new(app);
         app.args(&arguments);
         if is_command {
             return app.status().map(|ended| ended.code().unwrap_or(2));

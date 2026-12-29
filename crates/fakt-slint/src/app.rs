@@ -247,6 +247,7 @@ impl App {
         on!(on_minimize, |app| app.ui.window().set_minimized(true));
         on!(on_enlarge, |app| app.ui.window().set_maximized(!app.ui.window().is_maximized()));
         on!(on_leave, |app| app.ui.window().dispatch_event(slint::platform::WindowEvent::CloseRequested));
+        on!(on_point_again, |app| app.point_again());
         on!(on_choose_finding, |app, i| app.if_free(|app| app.choose_finding(i)));
         on!(on_choose_version, |app, i| app.if_free(|app| app.choose_version(i)));
         on!(on_choose_set, |app, i| app.if_free(|app| app.choose_set(i)));
@@ -476,6 +477,21 @@ impl App {
         self.glide.pointer.set(slint::LogicalPosition::new(x, y));
     }
 
+    /// Something came or went under a pointer that rests. Slint looks there only when the pointer moves, and would
+    /// leave it in the shape it had.
+    pub fn point_again(&self) {
+        let ui = self.ui.as_weak();
+        slint::Timer::single_shot(Duration::ZERO, move || {
+            let Some(ui) = ui.upgrade() else { return };
+            let at = ui.global::<Pointer>();
+            let position = slint::LogicalPosition::new(at.get_x(), at.get_y());
+            // Less than nothing where the pointer is not in the window.
+            if position.x >= 0. {
+                ui.window().dispatch_event(slint::platform::WindowEvent::PointerMoved { position });
+            }
+        });
+    }
+
     /// The user goes by the pointer, and has read the tip of what is pressed.
     pub fn pressed(&self) {
         self.finish_glide();
@@ -632,7 +648,12 @@ impl App {
         }
         let state = &mut *self.state.borrow_mut();
         state.painter.check_scale(ui);
-        ui.set_waiting(self.waiting_for(&state.session));
+        let waiting = self.waiting_for(&state.session);
+        let is_over = waiting.is_empty() && !ui.get_waiting().is_empty();
+        ui.set_waiting(waiting);
+        if is_over {
+            self.point_again();
+        }
         ui.set_can_stop(state.session.task().is_some_and(|t| t.can_stop()));
         let validating = state.session.is_validating();
         if state.session.document().is_some_and(|d| d.showing == Showing::Visual) {

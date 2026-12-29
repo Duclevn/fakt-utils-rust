@@ -93,6 +93,17 @@ test('an invoice is opened and validated, and its findings lead into the text', 
   await until((s) => / selected-finding=0 /.test(s), 'no finding chosen');
 });
 
+// Slint looks at what is under the pointer only when it moves.
+test('a pointer that rests is no longer the one of a busy program once the invoice is open', { skip: process.platform !== 'win32' }, async () => {
+  const invoice = copyOf('complete-ubl-invoice.xml');
+  const open = ask('open ' + invoice);
+  const hover = open.then(() => ask('hover 500 400')).then(() => ask('cursor'));
+  assert.equal(await hover, 'cursor: wait');
+  await until((s) => s.includes('document="complete-ubl-invoice.xml"') && idle(s), 'not opened');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(await ask('cursor'), 'cursor: other');
+});
+
 test('an edited invoice is saved elsewhere, and the original stays', async () => {
   const source = copyOf('anonymize-cii.xml');
   const saved = path.join(folder, 'saved.xml');

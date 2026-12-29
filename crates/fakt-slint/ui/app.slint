@@ -96,6 +96,8 @@ export component AppWindow inherits Window {
 
     // What the user waits for; nothing else can be done meanwhile.
     in property <string> waiting;
+    // What lies under the pointer changed, and the pointer did not move.
+    callback point-again;
     in property <bool> can-stop;
 
     // Validation.
@@ -623,6 +625,7 @@ export component AppWindow inherits Window {
         area-width: self.in-card ? work.card-width : root.width;
         area-height: self.in-card ? work.height - work.row-height - 8px : work.height;
         stop => { root.stop(); }
+        told => { root.point-again(); }
     }
     // The pointer is another program's meanwhile.
     if root.drop-shown : DropVeil { message: root.drop-message; kind: root.drop-kind; }

@@ -183,8 +183,10 @@ export component Waiting inherits Rectangle {
     in property <string> text;
     in property <bool> can-stop;
     callback stop;
+    // The pointer is to have another shape now.
+    callback told;
     property <bool> shown;
-    Timer { interval: 350ms; running: !root.shown; triggered => { root.shown = true; } }
+    Timer { interval: 350ms; running: !root.shown; triggered => { root.shown = true; root.told(); } }
     // What the work is about. The rest stays as bright as it was.
     in property <Point> at;
     in property <length> area-width: root.width;

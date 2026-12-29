@@ -536,6 +536,13 @@ fn run(app: &Rc<App>, line: &str) {
             app.point_at(n[0], n[1]);
             ui.window().dispatch_event(WindowEvent::PointerMoved { position: slint::LogicalPosition::new(n[0], n[1]) });
         }
+        // Whether the window shows the pointer of a program that is busy.
+        #[cfg(windows)]
+        "cursor" => {
+            use windows::Win32::UI::WindowsAndMessaging::{GetCursor, IDC_WAIT, LoadCursorW};
+            let is_wait = unsafe { LoadCursorW(None, IDC_WAIT).is_ok_and(|wait| wait == GetCursor()) };
+            return say(&format!("cursor: {}", if is_wait { "wait" } else { "other" }));
+        }
         "tip" => return say(&format!("tip {:?}", ui.get_gutter_tip().as_str())),
         "gutter" => {
             let n = numbers();

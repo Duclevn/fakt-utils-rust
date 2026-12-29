@@ -57,9 +57,10 @@ component Card inherits Rectangle {
 
 component Words inherits Card {
     property <bool> licence-shown;
-    property <length> name-width: max(its-version.preferred-width, its-runtime.preferred-width);
+    property <length> name-width: max(its-version.preferred-width, its-runtime.preferred-width, its-website.preferred-width);
     its-version := Text { visible: false; text: @tr("Version"); accessible-role: none; }
     its-runtime := Text { visible: false; text: @tr("Runtime"); accessible-role: none; }
+    its-website := Text { visible: false; text: @tr("Website"); accessible-role: none; }
     Scroll {
         pad: 15px;
         pad-left: 18px;
@@ -76,6 +77,12 @@ component Words inherits Card {
                 }
                 Fact { name-width: root.name-width; name: @tr("Version"); value: About.version; }
                 Fact { name-width: root.name-width; name: @tr("Runtime"); value: About.runtime; }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 19px;
+                    Text { width: root.name-width; text: @tr("Website"); color: Theme.text-soft; accessible-role: none; }
+                    PageLink { pad-left: 0px; text: "fakt-utils.com"; label: @tr("Website") + " " + self.text; tip: "https://fakt-utils.com/"; clicked => { About.open("https://fakt-utils.com/"); } }
+                }
             }
             Section {
                 title: @tr("What this app does");

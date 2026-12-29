@@ -65,7 +65,7 @@ fn every_offered_document_can_be_made() {
             }
         }
     }
-    assert_eq!(166, count);
+    assert_eq!(214, count);
 }
 
 #[test]
@@ -299,7 +299,7 @@ fn every_offered_document_is_valid() {
                     }
                 }
             }
-            assert_eq!(166, count);
+            assert_eq!(214, count);
         });
     }
     let _ = std::fs::remove_dir_all(&dir);

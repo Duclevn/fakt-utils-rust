@@ -17,9 +17,9 @@ Pass all open paths, including generated tabs and the source, to actions that wr
 
 ## Resources
 
-`Language::{En, Fr, De, Es, Nl}` selects the output language per call. `messages.tsv` contains the relevant keys from the Java 2.5.1 message bundles in that column order. `messages-app.tsv` holds the further keys that the window uses, from the same bundles. Numbered placeholders are inserted once. Java choice patterns use separate zero, one and many rows. A literal `\n` denotes a line break and `\s` preserves a trailing space. Region and month translations use CLDR locale data. The English country table follows Java's `CountryNames`. Published list values, invoice data, validator diagnostics and the Java changelog keep their original text.
+`Language::{En, Fr, De, Es, Nl}` selects the output language per call. `messages.tsv` contains the relevant keys from the Java 2.5.2 message bundles in that column order. `messages-app.tsv` holds the further keys that the window uses, from the same bundles. Numbered placeholders are inserted once. Java choice patterns use separate zero, one and many rows. A literal `\n` denotes a line break and `\s` preserves a trailing space. Region and month translations use CLDR locale data. The English country table follows Java's `CountryNames`. Published list values, invoice data, validator diagnostics and the Java changelog keep their original text.
 
-The five v9.8 eDEC files and the EN 16931 path table are bundled locally as JSON. The About version and update links come from the Rust product, while the history in `changelog.txt` follows Java 2.5.1.
+The five v9.8 eDEC files and the EN 16931 path table are bundled locally as JSON. The About version and update links come from the Rust product, while the history in `changelog.txt` follows Java 2.5.2.
 
 ## Stage 3 integration
 

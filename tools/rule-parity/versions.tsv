@@ -1,7 +1,7 @@
-pom.xml	f250b94a7591e821587960ce4a225f93e9fde58b8cf705b927372c3663f16dc8
-facturx-core/pom.xml	8ee2b282b4920b4f75bb82542d534990f463e3ee4e739e0023185ddbd37d782f
-facturx-cli/pom.xml	83df4ee5429e4c41b985a2c2b9fea3ffd5f8c2353bd73fa62fee4c4f859b4969
-facturx-desktop/pom.xml	6d171b1b006e49445c44b3d39bf3781c260363e4e98d0322b9d9e629593df01b
+pom.xml	45a717fe8aae5303dfb8880fd81bd043e02e35d9fd7278026d3a24fa21bc5471
+facturx-core/pom.xml	98ea89597e86d3be3c224c1be9e5ff83698ba3c379801f55b4aad6515bf263d6
+facturx-cli/pom.xml	5d9681468c1ba46a385013dc3680d9370fa4cb2309318e7239ded74932b46ccf
+facturx-desktop/pom.xml	77c691953417c6e1598b314029b1f2eaac4f87d062f2efb961dd0021ec53d486
 gav	com.helger.cii:ph-cii-d16b:4.1.4
 gav	com.helger.cii:ph-cii-d22b:4.1.4
 gav	com.helger.cii:ph-cii-d25a:4.1.4

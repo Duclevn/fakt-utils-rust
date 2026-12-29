@@ -65,7 +65,7 @@ mod tests {
     fn bundles_the_current_version_first() {
         let r = load();
         assert_eq!(fakt_core::VERSION.split('-').next().unwrap(), r[0].version);
-        assert_eq!(r[0].changes[0].title, "Invoices of the United Arab Emirates");
+        assert_eq!(r[0].changes[0].title, "Self-billing test invoices");
         assert!(r.iter().all(|v| !v.changes.is_empty()));
     }
 }

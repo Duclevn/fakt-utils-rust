@@ -100,6 +100,6 @@ Java's answers (`expected.tsv`) for `tests/smp_cases.rs`. A run takes the time o
 JDK holds OCSP answers against the clock:
 
 ```
-java -cp "fakt-utils-cli-2.5.1.jar;bcpkix.jar;bcprov.jar;bcutil.jar" SmpCases.java \
+java -cp "fakt-utils-cli-2.5.2.jar;bcpkix.jar;bcprov.jar;bcutil.jar" SmpCases.java \
   port-java-to-rust/helger-peppol/tests/fixtures/smp-cases
 ```

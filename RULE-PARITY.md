@@ -156,6 +156,17 @@ Java 2.5.1 adds the invoices of the United Arab Emirates, Peppol PINT AE. The re
 - **The authority that registered a party** (`schemeAgencyName`) is replaced in an anonymized copy. Java keeps it. The country of a passport stays, since the rules need it.
 - **Days before Java was built.** Java's list of versions goes back to the one in force on the day of the build, so for an earlier day it still takes that one. Rust takes the version of that day. This only matters to tests.
 
+## Java 2.5.2 on 29 December 2026
+
+Java 2.5.2 changes no library and no rule. It offers Peppol BIS Self-Billing test invoices for all eight countries, where only Belgium and France had them. The reference is a build of commit `7952d5c` of the Java app's public repository.
+
+| Comparison with Java 2.5.2 | Cases | Different |
+|---|---:|---:|
+| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv)) | 757 | 0 |
+| The XML of the test invoices: every country, format, type and process, each with three sets of lines and discounts (`testinvall` of [Oracle.java](tools/java-oracle/Oracle.java)), byte for byte | 321 | 0 |
+
+The Rust tests also validate 214 test invoices, each on 3 and 4 January 2027, the last day of the present Factur-X rules and the first of the new ones. None has an error or a warning.
+
 ## Differences that are intended or known
 
 In some of the 33,522 cases above, Java's own rule set stops halfway with an error. Rust names the rule that is violated, and both refuse. The tool lists them apart as `java gave up`.

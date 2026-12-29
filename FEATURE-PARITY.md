@@ -1,8 +1,10 @@
 # Four features compared with Java
 
-First done on 24 December 2026 against Java 2.4.9. Done again on 28 December 2026 against Java 2.5.1, with the same result in every part.
+First done on 24 December 2026 against Java 2.4.9. Done again on 29 December 2026 against Java 2.5.2, with the same result
+in every part. The figures are those of the second run. It had more inputs: the rule tests have grown, and the samples have
+self-billing invoices of all eight countries.
 
-[FeatureProbe.java](tools/feature-parity/FeatureProbe.java) runs the command line JAR of the Java app on JDK 25; the Rust tests and
+[FeatureProbe.java](tools/feature-parity/FeatureProbe.java) runs the command line JAR of the Java app, built from its source, on JDK 25; the Rust tests and
 [audit.mjs](tools/feature-parity/audit.mjs) run this repository on the same files. The figures count runs, and some inputs appear more
 than once. They do not estimate how often errors occur in practice.
 
@@ -10,8 +12,8 @@ than once. They do not estimate how often errors occur in practice.
 |---|---|
 | Validating PDFs | 109 of 109 agree in the verdict and in the set of codes compared. 19 are accepted, 90 refused. |
 | Writing PDFs | Both write the same 20 and refuse the same 7. Both validators accept all 40 PDFs made. |
-| Converting | 527 UBL → CII and 495 CII → UBL are the same XML byte for byte. Both refuse the same 22 UBL and 29 CII. Rust reports further losses of data in 45 runs. |
-| Anonymizing | 62 copies. Java leaves planted personal data in 15, Rust in 4, and names the places to check in those 4. |
+| Converting | 804 UBL → CII and 774 CII → UBL are the same XML byte for byte. Both refuse the same 234 UBL and 29 CII. Rust reports further losses of data in 45 runs. |
+| Anonymizing | 74 copies. Java leaves planted personal data in 15, Rust in 4, and names the places to check in those 4. |
 
 ## 1. PDF/A and hybrid invoices
 
@@ -50,9 +52,9 @@ compared.
 
 ## 3. Converting, and what gets lost
 
-The inputs are 264 UBL and CII files of the rule tests, 34 samples by country and format, [an invoice with all business
+The inputs are 729 UBL and CII files of the rule tests, 46 samples by country and format, [an invoice with all business
 terms](crates/fakt-core/tests/data/complete-ubl-invoice.xml) and variants of it: cards, transfers, debits, several references, two currencies,
-charges, attachments, Unicode, long numbers. What Java made of 268 of them went back in as input. On top, each leaf and attribute of the broad
+charges, attachments, Unicode, long numbers. What Java made of 535 of them went back in as input. On top, each leaf and attribute of the broad
 sample was changed on its own, 271 times in UBL and 249 times in CII. For refusals the decision is compared, not the message.
 
 - [terms.tsv](tools/feature-parity/terms.tsv), made by [terms.ps1](tools/feature-parity/terms.ps1), shows that all 164 terms from BT-1 to BT-165
@@ -70,7 +72,7 @@ show them only where Java is right.
 
 ## 4. Anonymizing
 
-[redaction.tsv](tools/feature-parity/redaction.tsv) lists 34 samples, 6 broad invoices in both syntaxes and 22 cases made to leak.
+[redaction.tsv](tools/feature-parity/redaction.tsv) lists 46 samples, 6 broad invoices in both syntaxes and 22 cases made to leak.
 
 - **Java leaves planted data in 15 copies**: comments and processing instructions, a company's name within a longer description, foreign
   extensions, and addresses, contacts, attributes, the URI of attachments or names of external files.
@@ -78,7 +80,7 @@ show them only where Java is right.
   their case and spacing. Where some are left, or an element of an unknown namespace is, it makes the copy all the same and names the lines to
   check, without repeating the value. This is on purpose: anonymizing is a best effort, and the user reviews the copy. Java refuses when a
   party's name stands alone elsewhere, and says nothing when it is within a sentence.
-- 41 copies equal Java's byte for byte, 2 but for comments, 15 hide more. The 4 that keep planted data equal Java's and come with the note.
+- 53 copies equal Java's byte for byte, 2 but for comments, 15 hide more. The 4 that keep planted data equal Java's and come with the note.
 
 **Review a copy before sharing it.** Names of goods, free descriptions, product codes, dates, amounts, countries and their combination can still
 tell who is meant. Not every spelling, abbreviation, encoded value, picture or hidden layer is found, and an anonymized invoice need not be
@@ -86,7 +88,8 @@ valid under every profile.
 
 ## Running it again
 
-From the root of the repository, with JDK 25, Node and the Java app built beside it (or `PARITY_CLI` set to its command line JAR):
+From the root of the repository, with JDK 25, Node and the Java app built beside it (or `PARITY_CLI` set to its command line JAR). Releases
+of the Java app do not have that JAR. `node tools/upstream/upstream.mjs java` builds it as `target/upstream/java/fakt-utils-cli.jar`:
 
 ```shell
 node tools/feature-parity/audit.mjs            # or one part of it: pdf, convert, redact

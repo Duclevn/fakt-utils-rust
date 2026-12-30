@@ -243,10 +243,10 @@ rust = "port-java-to-rust/helger-peppol/src/smp/naptr.rs"
 # Not from Maven.
 
 [java-app]
-version = "2.5.2"
-tag = "v2.5.2"
+version = "2.5.3"
+tag = "v2.5.3"
 # The day on which the coming, current and previous versions of the national rule sets are counted.
-day = "2026-12-29"
+day = "2026-12-30"
 kind = ["code", "data"]
 rust = "crates/fakt-core, crates/fakt-app, crates/fakt-views, crates/fakt-slint"
 

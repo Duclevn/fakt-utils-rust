@@ -1,5 +1,5 @@
 //! Visualize from XML (`XmlVisualizationSupport`): an invoice drawn as a PDF with the app's own phlox
-//! layout.
+//! layout, in the languages of the app.
 
 use std::sync::LazyLock;
 
@@ -14,13 +14,11 @@ use helger_phlox::template::PhloxTemplate;
 
 use crate::xml::XmlDocument;
 
-pub mod java;
+mod labels;
+pub(crate) use labels::Labels;
 
-/// The app's layout. Its look is [`render_context`].
-pub const TEMPLATE: &str = include_str!("../data/invoice-layout.ptpl");
-
-/// What the foot of each page says of the program, in the layout's own words.
-const MADE_WITH: &str = "Visualized with fakt-utils";
+/// The app's layout, a file of the Java app. It has no words of its own ([`Labels`]); its look is [`render_context`].
+pub const TEMPLATE: &str = include_str!("../data/visualization-template.ptpl");
 
 /// Source Sans Pro, the fonts of the theme (shipped with Mustang; SIL Open Font License).
 static FONTS: LazyLock<Vec<LoadedFont>> = LazyLock::new(|| {
@@ -39,7 +37,8 @@ const fn hex(v: u32) -> Color {
     Color::rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
 }
 
-/// The look of the layout's blocks: the app's blue, and its amber for two rules only.
+/// The look of the layout's blocks: the app's blue, and its amber for two rules only. These are the values that Java
+/// reads from `visualization-theme.json`.
 pub fn render_context() -> RenderContext {
     let blue = hex(0x2f5d8a);
     let deep = hex(0x1b3a5b);
@@ -145,15 +144,20 @@ pub fn visualize_xml_into_pdf(xml: &[u8]) -> crate::Result<Vec<u8>> {
 
 /// The same in another language. What the invoice itself says stays as it is.
 pub fn visualize_in(xml: &[u8], locale: Locale) -> crate::Result<Vec<u8>> {
-    draw(xml, locale, TEMPLATE, &render_context(), leave_out_repeated_names)
+    draw(xml, locale, true)
 }
 
 /// The same pages for an invoice that is sent to somebody: they do not name the program.
 pub fn invoice_pages_in(xml: &[u8], locale: Locale) -> crate::Result<Vec<u8>> {
-    draw(xml, locale, &TEMPLATE.replace(MADE_WITH, ""), &render_context(), leave_out_repeated_names)
+    draw(xml, locale, false)
 }
 
-/// A trading name that is the party's name says nothing.
+/// The name of a business term such as `BT-1`.
+pub fn term_name(id: &str, locale: Locale) -> Option<String> {
+    Some(helger_phlox::format::label(id, locale)).filter(|name| name != id)
+}
+
+/// A trading name (BT-28, BT-45) that is the party's name (BT-27, BT-44) says nothing.
 fn leave_out_repeated_names(inv: &mut Obj) {
     for party in ["seller", "buyer"] {
         if inv.obj(party).is_some_and(|p| p.str("tradingName").is_some() && p.str("tradingName") == p.str("name")) {
@@ -162,7 +166,8 @@ fn leave_out_repeated_names(inv: &mut Obj) {
     }
 }
 
-fn draw(xml: &[u8], locale: Locale, template: &str, look: &RenderContext, prepare: fn(&mut Obj)) -> crate::Result<Vec<u8>> {
+/// Reads an invoice and substitutes it into the template.
+fn substitute(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<(Obj, String)> {
     let fail = |m: String| facturx!(VISUALIZATION, "Could not visualize XML into PDF: {}", m);
     crate::document::require_xml_within_limit(xml)?;
     let doc = XmlDocument::parse(xml).map_err(|e| fail(e.to_string()))?;
@@ -171,13 +176,30 @@ fn draw(xml: &[u8], locale: Locale, template: &str, look: &RenderContext, prepar
         ReadResult::Failed(e) => Err(fail(e.to_string())),
         ReadResult::Invoice(mut inv, _) => {
             let uae = crate::pint::is_united_arab_emirates(&crate::pint::specification(doc.doc()));
+            let labels = Labels::new(locale, names_program, uae);
+            leave_out_repeated_names(&mut inv);
             if uae {
-                crate::pint::add_uae_terms(doc.doc(), &mut inv);
+                crate::pint::add_uae_terms(doc.doc(), &mut inv, &labels);
             }
-            prepare(&mut inv);
-            let t = PhloxTemplate::with_names(template, locale, uae.then_some(&crate::pint::UAE_NAMES)).map_err(fail)?;
-            let md = t.render_substituted(&inv);
-            helger_phlox::pdf::render_pdf(&md, look, &FONTS, &doc_info(&inv, locale)).map_err(fail)
+            let markdown = PhloxTemplate::with_names(TEMPLATE, locale, Some(&labels)).map_err(fail)?.render_substituted(&inv);
+            Ok((inv, markdown))
         }
     }
+}
+
+fn draw(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<Vec<u8>> {
+    let (inv, markdown) = substitute(xml, locale, names_program)?;
+    helger_phlox::pdf::render_pdf(&markdown, &render_context(), &FONTS, &doc_info(&inv, locale))
+        .map_err(|m| facturx!(VISUALIZATION, "Could not visualize XML into PDF: {}", m))
+}
+
+/// The Markdown of an invoice, as the Java oracle prints it.
+pub fn markdown_for_oracle(xml: &[u8], locale: Locale) -> crate::Result<String> {
+    Ok(substitute(xml, locale, true)?.1)
+}
+
+/// The tree of that Markdown, as the Java oracle prints it.
+pub fn ast_for_oracle(xml: &[u8], locale: Locale) -> crate::Result<String> {
+    let markdown = markdown_for_oracle(xml, locale)?;
+    helger_phlox::pdf::dump_ast(&markdown).map_err(|e| facturx!(VISUALIZATION, "{}", e))
 }

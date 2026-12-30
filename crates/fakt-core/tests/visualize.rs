@@ -1,4 +1,4 @@
-//! The visualization tests of the Java app's `FacturxServiceTest`, and those of the app's own layout.
+//! The visualization tests of the Java app's `FacturxServiceTest`.
 
 use fakt_core::visualize::{self, Locale, visualize_xml_into_pdf};
 use lopdf::{Document, Object};
@@ -142,37 +142,6 @@ fn names_the_versions_of_the_java_libraries() {
     }
 }
 
-/// Phlox refuses a layout of the Java app that leaves out a term, so whatever that one names has to be in ours.
-#[test]
-fn the_layout_shows_every_term_that_the_java_app_shows() {
-    let terms = |template: &str| -> std::collections::BTreeSet<String> {
-        let mut found = std::collections::BTreeSet::new();
-        for (i, _) in template.match_indices("BT-").chain(template.match_indices("BG-")) {
-            let number: String = template[i + 3..].chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect();
-            found.insert(format!("{}{}", &template[i..i + 3], number.trim_end_matches('-')));
-        }
-        found
-    };
-    let (java, ours) = (terms(visualize::java::TEMPLATE), terms(visualize::TEMPLATE));
-    assert!(java.len() > 200, "{}", java.len());
-    assert_eq!(java.difference(&ours).collect::<Vec<_>>(), Vec::<&String>::new());
-}
-
-#[test]
-fn the_pages_say_all_that_those_of_the_java_app_say() {
-    let ubl = include_str!("data/complete-ubl-invoice.xml");
-    let cii = include_str!("../../../tools/feature-parity/precise-cii.xml");
-    for xml in [ubl, cii] {
-        let words = |pdf: Vec<u8>| text_of(&pdf).to_lowercase();
-        let ours: String = words(visualize_xml_into_pdf(xml.as_bytes()).unwrap()).split_whitespace().collect();
-        let java = words(visualize::java::visualize_xml_into_pdf(xml.as_bytes()).unwrap());
-        // Headings that the layout does without.
-        let headings = ["category", "reason", "base", "from", "date"];
-        let missing: Vec<&str> = java.split_whitespace().filter(|w| !headings.contains(w) && !ours.contains(*w)).collect();
-        assert!(missing.is_empty(), "{missing:?}");
-    }
-}
-
 #[test]
 fn only_pages_that_are_looked_at_name_the_program() {
     let xml = valid_invoice_xml("INV-MARK");
@@ -181,18 +150,62 @@ fn only_pages_that_are_looked_at_name_the_program() {
     assert_eq!(named(&seen), Document::load_mem(&seen).unwrap().get_pages().len());
     assert!(text_of(&seen).contains("Page 1 of 1"));
 
-    let sent = visualize::invoice_pages_in(xml.as_bytes(), Locale::De).unwrap();
+    let sent = visualize::invoice_pages_in(xml.as_bytes(), Locale::EnGb).unwrap();
     assert_eq!(named(&sent), 0);
     assert!(text_of(&sent).contains("Page 1 of 1"));
     assert_eq!(named(&fakt_core::facturx_pdf::convert_to_facturx(xml.as_bytes()).unwrap()), 0);
+}
+
+/// The font has one glyph for a space and a no-break space.
+fn words_of(pdf: &[u8]) -> String {
+    text_of(pdf).replace(['\u{a0}', '\u{202f}'], " ")
+}
+
+#[test]
+fn the_pages_are_drawn_in_the_language_asked_for() {
+    let xml = valid_invoice_xml("INV-LANG");
+    // Title, amount due, page number and the footer's note.
+    let expected = [
+        (Locale::De, ["HANDELSRECHNUNG", "FÄLLIGER BETRAG", "Seite 1 von 1", "Visualisiert mit fakt-utils"]),
+        (Locale::Fr, ["FACTURE COMMERCIALE", "MONTANT À PAYER", "Page 1 sur 1", "Visualisé avec fakt-utils"]),
+        (Locale::Es, ["FACTURA COMERCIAL", "IMPORTE A PAGAR", "Página 1 de 1", "Visualizado con fakt-utils"]),
+        (Locale::Nl, ["HANDELSFACTUUR", "TE BETALEN", "Pagina 1 van 1", "Weergegeven met fakt-utils"]),
+    ];
+    for (locale, texts) in expected {
+        let seen = words_of(&visualize::visualize_in(xml.as_bytes(), locale).unwrap());
+        for text in texts {
+            assert!(seen.contains(text), "{text} in {seen}");
+        }
+        for word in ["Issued", "BILL TO", "Description", "Total excl.", "Amount due", "Germany"] {
+            assert!(!seen.contains(word) || (word, locale) == ("Description", Locale::Fr), "{word} in {seen}");
+        }
+        let pdf = fakt_core::facturx_pdf::convert_to_facturx_in(xml.as_bytes(), locale).unwrap();
+        let copy = fakt_core::facturx_pdf::anonymize_to_facturx_in(xml.as_bytes(), locale).unwrap();
+        for sent in [pdf, copy.bytes] {
+            let text = words_of(&sent);
+            assert!(text.contains(texts[2]) && !text.contains("fakt-utils"), "{text}");
+        }
+    }
+}
+
+#[test]
+fn quantities_have_the_decimal_sign_and_the_unit_of_the_language() {
+    let xml = include_bytes!("data/complete-ubl-invoice.xml");
+    for (locale, quantity) in [(Locale::EnGb, "7.5 day"), (Locale::De, "7,5 Tag"), (Locale::Fr, "7,5 jour"), (Locale::Es, "7,5 día"), (Locale::Nl, "7,5 dag")]
+    {
+        let text = words_of(&visualize::visualize_in(xml, locale).unwrap());
+        assert!(text.contains(quantity), "{quantity} in {text}");
+    }
 }
 
 #[test]
 fn a_trading_name_that_is_the_name_is_shown_once() {
     let ubl = include_str!("data/complete-ubl-invoice.xml");
     let shown = |xml: &str| text_of(&visualize_xml_into_pdf(xml.as_bytes()).unwrap());
-    assert!(shown(ubl).contains("seller-trade"));
-    let same = shown(&ubl.replace("seller-trade", "seller-name"));
-    // The name, and the head of the second page.
-    assert_eq!(same.matches("seller-name").count(), shown(ubl).matches("seller-name").count(), "{same}");
+    let same = shown(&ubl.replace("seller-trade", "seller-name").replace("buyer-trade", "buyer-name"));
+    for party in ["seller", "buyer"] {
+        assert!(shown(ubl).contains(&format!("{party}-trade")));
+        let name = format!("{party}-name");
+        assert_eq!(same.matches(&name).count(), shown(ubl).matches(&name).count(), "{same}");
+    }
 }

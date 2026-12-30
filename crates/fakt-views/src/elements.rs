@@ -1,4 +1,5 @@
 //! EN 16931 terms and the validation table's Element column.
+use crate::Language;
 use fakt_core::ValidationIssue;
 use regex::Regex;
 use std::{collections::HashMap, sync::LazyLock};
@@ -13,6 +14,7 @@ pub enum Syntax {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Term {
     pub id: String,
+    /// In English, as the messages of rules have it.
     pub name: String,
     lower: String,
     cii: String,
@@ -30,8 +32,10 @@ impl Term {
         };
         (!path.is_empty()).then_some(path.as_str())
     }
-    pub fn label(&self) -> String {
-        if self.name.trim().is_empty() { self.id.clone() } else { format!("{} {}", self.id, self.name) }
+    /// "BT-34 Seller electronic address", with the name that the invoice pages of the language have.
+    pub fn label(&self, lang: Language) -> String {
+        let local = if lang == Language::En { None } else { fakt_core::visualize::term_name(&self.id, lang.of_pages()) };
+        format!("{} {}", self.id, local.as_deref().unwrap_or(&self.name).trim()).trim().to_string()
     }
 }
 
@@ -211,18 +215,24 @@ impl Target {
 }
 
 /// For an absent element use its ghost's term label instead, even without an XPath.
-pub fn column(issue: &ValidationIssue) -> String {
-    column_for(issue, named(&issue.code, &issue.message))
+pub fn column(lang: Language, issue: &ValidationIssue) -> String {
+    column_for(lang, issue, named(&issue.code, &issue.message))
 }
 
-pub(crate) fn column_for(issue: &ValidationIssue, named_term: Option<&Term>) -> String {
+/// A column's text in another language; `None` where it names no term.
+pub fn column_in(from: Language, to: Language, column: &str) -> Option<String> {
+    let term = term(column.split(' ').next()?)?;
+    Some(term.label(to) + column.strip_prefix(&term.label(from))?)
+}
+
+pub(crate) fn column_for(lang: Language, issue: &ValidationIssue, named_term: Option<&Term>) -> String {
     let Some(target) = Target::of(issue) else {
         return "—".into();
     };
     let Some(term) = named_term.or(target.term) else {
         return target.breadcrumb;
     };
-    let mut label = term.label();
+    let mut label = term.label(lang);
     if let Some(attr) = target.attribute {
         label.push_str(" · @");
         label.push_str(&attr);
@@ -276,7 +286,8 @@ mod tests {
         let cii = "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:Name";
         let ubl = "/:Invoice[1]/*:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName";
         for path in [cii, ubl, &ubl.replace(":Invoice[1]", "CreditNote")] {
-            assert_eq!(at_path(path).unwrap().label(), "BT-27 Seller name");
+            assert_eq!(at_path(path).unwrap().label(Language::En), "BT-27 Seller name");
+            assert_eq!(at_path(path).unwrap().label(Language::De), "BT-27 Name Verkäufer");
         }
         assert_eq!(at_path("/CreditNote/cbc:CreditNoteTypeCode"), term("BT-3"));
         assert_eq!(at_path("/Invoice//ID"), None);
@@ -287,7 +298,12 @@ mod tests {
     fn column_prefers_rule_and_attribute_then_falls_back_to_crumbs() {
         let mut i =
             ValidationIssue::new(Severity::Error, ValidationLayer::Phive, "X", "", "/Invoice/cac:AccountingSupplierParty/cac:Party/cbc:EndpointID/@schemeID");
+        let column = |i: &ValidationIssue| column(Language::En, i);
         assert_eq!(column(&i), "BT-34 Seller electronic address · @schemeID");
+        let french = column_in(Language::En, Language::Fr, &column(&i)).unwrap();
+        assert_eq!(french, "BT-34 Adresse électronique du vendeur · @schemeID");
+        assert_eq!(column_in(Language::Fr, Language::En, &french).unwrap(), column(&i));
+        assert_eq!(column_in(Language::En, Language::Fr, "cac:Party › Name"), None);
         i.location = "/Invoice/cac:Party/*:Name".into();
         i.details.test = "contains(@schemeID,@schemeID)".into();
         assert_eq!(column(&i), "cac:Party › Name › @schemeID");

@@ -10,9 +10,9 @@ use fakt_core::peppol::{
     BusinessEntity, Compatibility, Environment, InvoiceSupport, LookupResult, Party, ProcessEndpointSupport, SmpCertificate, Status, compatibility,
 };
 use fakt_core::peppol_directory::{DirectoryMatch, DirectoryQuery, DirectoryStatus, MAX_RESULTS, looks_like_participant_id};
-use fakt_views::Language;
 use fakt_views::code_lists::{countries_by_name, country_label, country_name};
 use fakt_views::peppol_view::{self, DocumentView, EndpointView, Lifecycle, LookupView, iso_date_text, iso_date_time_text, period_text, time_text};
+use fakt_views::{Language, core_sentences};
 use slint::{ComponentHandle, SharedString};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -645,7 +645,7 @@ fn overview_lines(lang: Language, v: &LookupView) -> Vec<LookupLine> {
     let r = &v.result;
     let mut state = registration(lang, r.status).to_string();
     if r.status == Status::LookupFailed && !r.message.trim().is_empty() {
-        state = format!("{state} — {}", r.message);
+        state = format!("{state} — {}", core_sentences::text(lang, &r.message));
     }
     let mut lines = vec![fact(lang.text("registration"), state)];
     if let Some(c) = &v.compatibility {
@@ -664,7 +664,7 @@ fn overview_lines(lang: Language, v: &LookupView) -> Vec<LookupLine> {
     }
     lines.push(fact(lang.text("checked"), &v.checked_at));
     if !r.message.trim().is_empty() {
-        lines.push(fact(lang.text("result"), &r.message));
+        lines.push(fact(lang.text("result"), core_sentences::text(lang, &r.message)));
     }
     let found = if r.discovery_details.available() { "sml.smp.metadata.returned" } else { "no.sml.smp.metadata.was.returned" };
     lines.push(fact(lang.text("discovery"), lang.text(found)));

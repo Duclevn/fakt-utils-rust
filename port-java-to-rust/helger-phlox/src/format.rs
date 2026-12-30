@@ -268,11 +268,11 @@ pub fn percent(rate: &Decimal, locale: Locale) -> String {
 }
 
 /// `IPhloxLabelResolver`: names that come before phlox's own, which stay where there is `None`.
-pub struct Names {
+pub trait Names {
     /// By the key of a label or the id of a term.
-    pub label: fn(&str) -> Option<&'static str>,
+    fn label(&self, key: &str) -> Option<String>;
     /// By the code list and the code.
-    pub code: fn(&str, &str) -> Option<&'static str>,
+    fn code(&self, list: &str, code: &str) -> Option<String>;
 }
 
 /// The labels of `phlox-labels_en.properties` and its translations; the key itself where there is none.

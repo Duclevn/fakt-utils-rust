@@ -28,7 +28,7 @@ pub fn message(lang: Language, issue: &ValidationIssue) -> std::borrow::Cow<'_, 
         let specification = &issue.message[issue.message.find("urn:").unwrap_or(0)..];
         return lang.format("base.rules.only", &[specification]).into();
     }
-    (&issue.message).into()
+    crate::core_sentences::text(lang, &issue.message)
 }
 
 pub fn format_issue(lang: Language, issue: &ValidationIssue) -> String {
@@ -176,6 +176,8 @@ mod tests {
         }
         issue.code = "BR-01".into();
         assert_eq!(message(Language::De, &issue), issue.message);
+        issue.message = "No phive rule set is registered for VESID a:b:1.".into();
+        assert_eq!(message(Language::De, &issue), "Für die VESID a:b:1 ist kein phive-Regelwerk registriert.");
     }
 
     #[test]

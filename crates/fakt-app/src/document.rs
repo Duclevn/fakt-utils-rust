@@ -206,11 +206,9 @@ impl Document {
     pub(crate) fn set_words(&mut self, language: Language) {
         let is_of_text = |c: &&mut About<Arc<Findings>>| c.ticket.revision == self.view.buffer.revision();
         if let Some(c) = self.checked.as_mut().filter(is_of_text).filter(|c| c.what.language != language) {
-            let ghosts = c.what.ghosts_in(language, self.view.buffer.text());
             let findings = Arc::make_mut(&mut c.what);
-            (findings.ghosts, findings.language) = (ghosts.clone(), language);
-            findings.translate(language);
-            self.view.set_ghosts(ghosts);
+            findings.translate(language, self.view.buffer.text());
+            self.view.set_ghosts(findings.ghosts.clone());
         }
     }
 

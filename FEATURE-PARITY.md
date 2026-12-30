@@ -1,8 +1,8 @@
 # Four features compared with Java
 
-First done on 24 December 2026 against Java 2.4.9. Done again on 29 December 2026 against Java 2.5.2, with the same result
-in every part. The figures are those of the second run. It had more inputs: the rule tests have grown, and the samples have
-self-billing invoices of all eight countries.
+First done on 24 December 2026 against Java 2.4.9. Done again on 29 December 2026 against Java 2.5.2 and on 30 December 2026
+against Java 2.5.3, with the same result in every part. The figures are those of the runs with 2.5.2 and 2.5.3. These had
+more inputs: the rule tests have grown, and the samples have self-billing invoices of all eight countries.
 
 [FeatureProbe.java](tools/feature-parity/FeatureProbe.java) runs the command line JAR of the Java app, built from its source, on JDK 25; the Rust tests and
 [audit.mjs](tools/feature-parity/audit.mjs) run this repository on the same files. The figures count runs, and some inputs appear more

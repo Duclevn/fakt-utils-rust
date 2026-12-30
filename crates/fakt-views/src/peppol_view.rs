@@ -1,6 +1,6 @@
 //! Offline presentation of Peppol lookups and Directory searches.
 //! Only `lookup` contacts remote services.
-use crate::{Language, overview::country_display};
+use crate::{Language, core_sentences, overview::country_display};
 use fakt_core::{
     analyze::XmlInvoiceAnalysis,
     document::{FacturxDocument, InvoiceSourceType},
@@ -323,58 +323,6 @@ pub struct LookupView {
     pub checked_time: String,
 }
 
-/// Translate known core sentences as Java's CompatibilityReasons does. Preserve
-/// the entire diagnostic when even one sentence is unfamiliar.
-pub fn compatibility_reason(lang: Language, reason: &str) -> String {
-    const KEYS: &[&str] = &[
-        "compatibility.lookup.in.progress",
-        "compatibility.unavailable",
-        "compatibility.not.published",
-        "compatibility.inconclusive",
-        "compatibility.business.process",
-        "compatibility.no.definition",
-        "compatibility.deprecated",
-        "compatibility.wildcard",
-        "compatibility.removed",
-        "compatibility.abstract",
-        "compatibility.registration.removed",
-        "compatibility.cannot.verify",
-        "compatibility.not.allowed",
-        "compatibility.metadata.unavailable",
-        "compatibility.unresolved",
-        "compatibility.no.allowed.set",
-        "compatibility.active.processes",
-        "compatibility.no.endpoint.for.process",
-        "compatibility.no.active.endpoint",
-        "compatibility.supported",
-    ];
-    if lang == Language::En {
-        return reason.into();
-    }
-    let mut rest = reason;
-    let mut translated = Vec::new();
-    while !rest.is_empty() {
-        let found = KEYS.iter().find_map(|key| {
-            let template = Language::En.text(key);
-            let Some((prefix, suffix)) = template.split_once("{0}") else {
-                return rest.strip_prefix(template).map(|tail| (lang.text(key).to_owned(), tail));
-            };
-            let body = rest.strip_prefix(prefix)?;
-            let (end, _) = body.match_indices(suffix).find(|(at, _)| {
-                let after = &body[at + suffix.len()..];
-                *at > 0 && (suffix != "." || after.is_empty() || after.starts_with(' '))
-            })?;
-            Some((lang.format(key, &[&body[..end]]), &body[end + suffix.len()..]))
-        });
-        let Some((sentence, tail)) = found else {
-            return reason.into();
-        };
-        translated.push(sentence);
-        rest = tail.trim_start_matches(' ');
-    }
-    translated.join(" ")
-}
-
 pub fn public_key(lang: Language, c: &SmpCertificate) -> String {
     if c.public_key_algorithm.trim().is_empty() {
         lang.text("not.available").into()
@@ -444,7 +392,7 @@ pub fn lookup_view(lang: Language, result: LookupResult, compatibility: Option<C
     let signing_certificate_hint = signing_certificate_hint(lang, &details.smp_signing_certificates, &iso_date_text);
     LookupView {
         result,
-        process_reason: compatibility.as_ref().map(|c| compatibility_reason(lang, &c.process_endpoint_reason)),
+        process_reason: compatibility.as_ref().map(|c| core_sentences::text(lang, &c.process_endpoint_reason).into_owned()),
         compatibility,
         documents,
         access_point,
@@ -762,17 +710,6 @@ mod tests {
         assert_eq!("", signing_certificate_hint(En, &[], &date));
     }
 
-    #[test]
-    fn compatibility_translates_whole_reasons_and_preserves_identifiers() {
-        let raw = "The invoice's business process (BT-23) S1 is not a Peppol transport process. Active allowed AS4 v2 processes: urn:example:1.2.";
-        for lang in Language::ALL {
-            let text = compatibility_reason(lang, raw);
-            assert!(text.contains("S1") && text.contains("urn:example:1.2"), "{text}");
-            assert_eq!(text == raw, lang == En);
-            let unknown = format!("{raw} New diagnostic.");
-            assert_eq!(compatibility_reason(lang, &unknown), unknown);
-        }
-    }
     #[test]
     fn directory_keeps_paging_and_retry_information() {
         let limited = DirectorySearchResult::rate_limited(Environment::Test, at(CHECKED), 42);

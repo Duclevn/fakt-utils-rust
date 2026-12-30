@@ -33,6 +33,7 @@ pub mod change_log;
 pub mod christmas;
 pub mod code_lists;
 pub mod core_messages;
+pub mod core_sentences;
 pub mod desktop;
 pub mod elements;
 pub mod findings;

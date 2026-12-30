@@ -84,9 +84,9 @@ impl<'a> Source<'a> {
     }
 
     /// The Element column, including missing terms even on findings without an XPath.
-    pub fn column(&self, issue: &ValidationIssue) -> String {
+    pub fn column(&self, lang: Language, issue: &ValidationIssue) -> String {
         let named = elements::named(&issue.code, &issue.message);
-        named.and_then(|term| self.place(term, &issue.location)).map_or_else(|| elements::column_for(issue, named), |m| m.term.label())
+        named.and_then(|term| self.place(term, &issue.location)).map_or_else(|| elements::column_for(lang, issue, named), |m| m.term.label(lang))
     }
 
     /// One ghost per (line, tag), preserving first occurrence of each rule and set.
@@ -121,7 +121,7 @@ impl<'a> Source<'a> {
         places
             .into_iter()
             .map(|p| Ghost {
-                reason: core_messages::format(lang, "xml.missing", &[&p.missing.term.label(), &p.rules.join(", "), &p.sets.join(", ")]),
+                reason: core_messages::format(lang, "xml.missing", &[&p.missing.term.label(lang), &p.rules.join(", "), &p.sets.join(", ")]),
                 missing: p.missing,
                 warning: p.warning,
             })
@@ -383,7 +383,7 @@ mod tests {
         assert_eq!(ghost.reason, "Missing: BT-34 Seller electronic address · BT-34, R020 · FR CTC, Invoice profile rules");
         assert_eq!(ghost.missing.line_before, 4);
         assert_eq!(ghost.missing.tag, "<cbc:EndpointID>");
-        assert_eq!(source.column(&a), "BT-34 Seller electronic address");
+        assert_eq!(source.column(Language::En, &a), "BT-34 Seller electronic address");
     }
 
     #[test]

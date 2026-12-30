@@ -1,4 +1,4 @@
-//! Reads `command<TAB>input<TAB>output` lines and writes what the core returns, in the format of
+//! Reads `command<TAB>input<TAB>output[<TAB>language]` lines and writes what the core returns, in the format of
 //! `tools/java-oracle/Oracle.java`, so the two can be compared file by file.
 
 use std::io::BufRead;
@@ -56,7 +56,13 @@ fn test_inv_all(dir: &str) -> Result<String, String> {
     Ok(log)
 }
 
-fn run(cmd: &str, input: &str) -> Result<String, String> {
+/// The language of the pages, the fourth column of a line; English without it.
+fn language(tag: Option<&&str>) -> fakt_core::visualize::Locale {
+    use fakt_core::visualize::Locale;
+    [Locale::Fr, Locale::De, Locale::Es, Locale::Nl].into_iter().find(|l| Some(&l.tag()) == tag).unwrap_or_default()
+}
+
+fn run(cmd: &str, input: &str, language: fakt_core::visualize::Locale) -> Result<String, String> {
     if cmd == "testinvall" {
         return test_inv_all(input);
     }
@@ -70,8 +76,8 @@ fn run(cmd: &str, input: &str) -> Result<String, String> {
         "c2u" => fakt_core::convert::convert_cii_to_ubl_content(std::path::Path::new(input), &read()?)
             .map(|r| String::from_utf8_lossy(&r.xml).to_string())
             .map_err(|e| e.to_string()),
-        "vissub" => fakt_core::visualize::java::substituted_for_oracle(&read()?).map_err(|e| e.to_string()),
-        "visast" => fakt_core::visualize::java::ast_for_oracle(&read()?).map_err(|e| e.to_string()),
+        "vissub" => fakt_core::visualize::markdown_for_oracle(&read()?, language).map_err(|e| e.to_string()),
+        "visast" => fakt_core::visualize::ast_for_oracle(&read()?, language).map_err(|e| e.to_string()),
         "anon" => fakt_core::anonymize::anonymize_xml(&read()?).map(|x| String::from_utf8_lossy(&x.bytes).to_string()).map_err(|e| e.to_string()),
         "pep" => {
             let xml = read()?;
@@ -151,19 +157,19 @@ fn main() {
         let line = line.unwrap();
         let p: Vec<&str> = line.split('\t').collect();
         if matches!(p[0], "vispdf" | "tofx" | "toxr" | "anonfx") {
-            let f: fn(&[u8]) -> fakt_core::Result<Vec<u8>> = match p[0] {
-                "tofx" => fakt_core::facturx_pdf::convert_to_facturx,
-                "toxr" => fakt_core::facturx_pdf::convert_to_zugferd_xrechnung,
-                "anonfx" => |xml| Ok(fakt_core::facturx_pdf::anonymize_to_facturx(xml)?.bytes),
-                _ => fakt_core::visualize::java::visualize_xml_into_pdf,
+            let f: fn(&[u8], fakt_core::visualize::Locale) -> fakt_core::Result<Vec<u8>> = match p[0] {
+                "tofx" => fakt_core::facturx_pdf::convert_to_facturx_in,
+                "toxr" => fakt_core::facturx_pdf::convert_to_zugferd_xrechnung_in,
+                "anonfx" => |xml, locale| Ok(fakt_core::facturx_pdf::anonymize_to_facturx_in(xml, locale)?.bytes),
+                _ => fakt_core::visualize::visualize_in,
             };
-            match std::fs::read(p[1]).map_err(|e| e.to_string()).and_then(|x| f(&x).map_err(|e| e.to_string())) {
+            match std::fs::read(p[1]).map_err(|e| e.to_string()).and_then(|x| f(&x, language(p.get(3))).map_err(|e| e.to_string())) {
                 Ok(b) => std::fs::write(p[2], b).unwrap(),
                 Err(e) => std::fs::write(p[2], format!("ERROR: {e}")).unwrap(),
             }
             continue;
         }
-        let out = match run(p[0], p[1]) {
+        let out = match run(p[0], p[1], language(p.get(3))) {
             Ok(s) => s,
             Err(e) => format!("ERROR: FacturxException: {e}"),
         };

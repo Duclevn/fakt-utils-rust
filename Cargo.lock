@@ -1305,7 +1305,7 @@ dependencies = [
 
 [[package]]
 name = "fakt-core"
-version = "2.5.2-Alpha2"
+version = "2.5.3-Beta1"
 dependencies = [
  "aho-corasick",
  "fakt-xpath",

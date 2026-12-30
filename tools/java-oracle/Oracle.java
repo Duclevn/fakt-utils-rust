@@ -12,6 +12,11 @@ import java.util.*;
 public final class Oracle {
     static final FacturxService S = new FacturxService();
 
+    /** The language of the pages, the fourth column of a line; English without it. */
+    static Locale language(String[] p) {
+        return p.length > 3 ? Locale.forLanguageTag(p[3]) : Locale.ENGLISH;
+    }
+
     public static void main(String[] a) throws Exception {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
         String line;
@@ -21,11 +26,12 @@ public final class Oracle {
             if (p[0].equals("vispdf") || p[0].equals("tofx") || p[0].equals("toxr") || p[0].equals("anonfx")) {
                 try {
                     byte[] src = Files.readAllBytes(Path.of(p[1]));
+                    FacturxService pages = new FacturxService(language(p));
                     byte[] pdf = switch (p[0]) {
-                        case "tofx" -> S.convertToFacturx(src, null);
-                        case "toxr" -> S.convertToZugferdXRechnung(src, null);
-                        case "anonfx" -> S.anonymizeToFacturx(src);
-                        default -> S.visualizeXmlIntoPdf(src);
+                        case "tofx" -> pages.convertToFacturx(src, null);
+                        case "toxr" -> pages.convertToZugferdXRechnung(src, null);
+                        case "anonfx" -> pages.anonymizeToFacturx(src);
+                        default -> pages.visualizeXmlIntoPdf(src);
                     };
                     Files.write(Path.of(p[2]), pdf);
                 } catch (Throwable t) {
@@ -62,8 +68,8 @@ public final class Oracle {
                 b.append(dt).append('\n').append(P.determineProcessIdentifier(in)).append('\n').append(PeppolDocumentTypeFormatter.format(dt));
                 return b.toString();
             }
-            case "vissub": return visSub(in);
-            case "visast": return visAst(in);
+            case "vissub": return visSub(in, language(p));
+            case "visast": return visAst(in, language(p));
             case "anon": return new String(S.anonymizeXml(in), StandardCharsets.UTF_8);
             case "u2closs": { byte[] c = S.convertUblToCiiContent(Path.of(p[1]), in).xml(); return String.join("\n", S.contentLostByConversion(in, c)); }
             case "c2uloss": { byte[] c = S.convertCiiToUblContent(Path.of(p[1]), in).xml(); return String.join("\n", S.contentLostByConversion(in, c)); }
@@ -71,7 +77,9 @@ public final class Oracle {
         }
     }
 
-    static String visSub(byte[] xml) throws Exception {
+    /** The invoice and the context that XmlVisualizationSupport.render draws it with. */
+    static String visRead(byte[] xml, Locale language,
+        java.util.function.BiFunction<com.helger.phlox.api.model.PhloxInvoice, com.helger.phlox.pdf.PdfRenderContext, String> then) throws Exception {
         org.w3c.dom.Document document = XmlSupport.parse(xml);
         String root = document.getDocumentElement().getLocalName();
         if (!"CrossIndustryInvoice".equals(root) && !"Invoice".equals(root) && !"CreditNote".equals(root))
@@ -81,14 +89,22 @@ public final class Oracle {
         try (var input = XmlVisualizationSupport.class.getResourceAsStream("visualization-theme.json")) {
             theme = com.helger.phlox.theme.PhloxThemeReader.read(input, null);
         }
-        var ctx = new com.helger.phlox.pdf.PdfRenderContext().applyTheme(theme);
+        boolean uae = "urn:peppol:pint:billing-1@ae-1".equals(specification(document)) || "urn:peppol:pint:selfbilling-1@ae-1".equals(specification(document));
+        Class<?> type = Class.forName("com.facturxutils.core.internal.VisualizationLabels");
+        var make = type.getDeclaredConstructor(Locale.class, boolean.class, boolean.class);
+        make.setAccessible(true);
+        Object labels = make.newInstance(language, true, uae);
+        var locale = type.getDeclaredMethod("locale");
+        locale.setAccessible(true);
+        var ctx = new com.helger.phlox.pdf.PdfRenderContext().applyTheme(theme).setLocale((Locale) locale.invoke(labels))
+            .setLabelResolver((com.helger.phlox.api.i18n.IPhloxLabelResolver) labels);
         var errors = new com.helger.diagnostics.error.list.ErrorList();
         var m = XmlVisualizationSupport.class.getDeclaredMethod("read", org.w3c.dom.Document.class, String.class,
             com.helger.diagnostics.error.list.ErrorList.class);
         m.setAccessible(true);
-        Object invoice;
+        com.helger.phlox.api.model.PhloxInvoice invoice;
         try {
-            invoice = m.invoke(null, document, root, errors);
+            invoice = (com.helger.phlox.api.model.PhloxInvoice) m.invoke(null, document, root, errors);
         } catch (java.lang.reflect.InvocationTargetException e) {
             return "READ-FAILED: " + e.getCause();
         }
@@ -96,10 +112,27 @@ public final class Oracle {
         for (var e : errors) if (e.isError()) err.append(e.getAsString(java.util.Locale.ROOT)).append("\n");
         if (invoice == null) return "NULL\n" + err;
         if (err.length() > 0) return "ERRORS\n" + err;
-        return ((com.helger.phlox.template.PhloxTemplate) ctx.getTemplate())
-            .renderSubstituted((com.helger.phlox.api.model.PhloxInvoice) invoice, ctx);
+        var names = XmlVisualizationSupport.class.getDeclaredMethod("leaveOutRepeatedNames", com.helger.phlox.api.model.PhloxInvoice.class);
+        names.setAccessible(true);
+        names.invoke(null, invoice);
+        if (uae) {
+            var terms = Class.forName("com.facturxutils.core.internal.PintAeVisualization")
+                .getDeclaredMethod("addTerms", org.w3c.dom.Document.class, com.helger.phlox.api.model.PhloxInvoice.class, type);
+            terms.setAccessible(true);
+            terms.invoke(null, document, invoice, labels);
+        }
+        return then.apply(invoice, ctx);
     }
 
+    static String specification(org.w3c.dom.Document document) {
+        for (var n = document.getDocumentElement().getFirstChild(); n != null; n = n.getNextSibling())
+            if ("CustomizationID".equals(n.getLocalName())) return n.getTextContent().strip();
+        return "";
+    }
+
+    static String visSub(byte[] xml, Locale language) throws Exception {
+        return visRead(xml, language, (invoice, ctx) -> ((com.helger.phlox.template.PhloxTemplate) ctx.getTemplate()).renderSubstituted(invoice, ctx));
+    }
 
     static String esc(String s) { return s == null ? "" : s.replace("\n", "\\n").replace("\uFDD0", "\u00a7"); }
 
@@ -128,36 +161,13 @@ public final class Oracle {
         for (var c = n.getFirstChild(); c != null; c = c.getNext()) dumpNode(ast, c, depth + 1, sb);
     }
 
-    static String visAst(byte[] xml) throws Exception {
-        org.w3c.dom.Document document = XmlSupport.parse(xml);
-        String root = document.getDocumentElement().getLocalName();
-        if (!"CrossIndustryInvoice".equals(root) && !"Invoice".equals(root) && !"CreditNote".equals(root))
-            return "NO-OUTPUT";
-        com.helger.phlox.api.watermark.PhloxProgramWatermark.setInstance(null);
-        com.helger.phlox.theme.PhloxTheme theme;
-        try (var input = XmlVisualizationSupport.class.getResourceAsStream("visualization-theme.json")) {
-            theme = com.helger.phlox.theme.PhloxThemeReader.read(input, null);
-        }
-        var ctx = new com.helger.phlox.pdf.PdfRenderContext().applyTheme(theme);
-        var errors = new com.helger.diagnostics.error.list.ErrorList();
-        var m = XmlVisualizationSupport.class.getDeclaredMethod("read", org.w3c.dom.Document.class, String.class,
-            com.helger.diagnostics.error.list.ErrorList.class);
-        m.setAccessible(true);
-        Object invoice;
-        try {
-            invoice = m.invoke(null, document, root, errors);
-        } catch (java.lang.reflect.InvocationTargetException e) {
-            return "READ-FAILED: " + e.getCause();
-        }
-        StringBuilder err = new StringBuilder();
-        for (var e : errors) if (e.isError()) err.append(e.getAsString(java.util.Locale.ROOT)).append("\n");
-        if (invoice == null) return "NULL\n" + err;
-        if (err.length() > 0) return "ERRORS\n" + err;
-        var ast = ((com.helger.phlox.template.PhloxTemplate) ctx.getTemplate())
-            .renderAst((com.helger.phlox.api.model.PhloxInvoice) invoice, ctx);
-        StringBuilder sb = new StringBuilder();
-        dumpNode(ast, ast.getRoot(), 0, sb);
-        return sb.toString();
+    static String visAst(byte[] xml, Locale language) throws Exception {
+        return visRead(xml, language, (invoice, ctx) -> {
+            var ast = ((com.helger.phlox.template.PhloxTemplate) ctx.getTemplate()).renderAst(invoice, ctx);
+            StringBuilder sb = new StringBuilder();
+            dumpNode(ast, ast.getRoot(), 0, sb);
+            return sb.toString();
+        });
     }
 
     static String testInvAll(Path dir) throws Exception {

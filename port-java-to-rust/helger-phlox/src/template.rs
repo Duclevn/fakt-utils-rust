@@ -22,21 +22,21 @@ fn sentinel(body: &str) -> String {
 }
 
 /// A template, preprocessed and compiled.
-pub struct PhloxTemplate {
+pub struct PhloxTemplate<'n> {
     template: Template,
     locale: Locale,
-    names: Option<&'static Names>,
+    names: Option<&'n dyn Names>,
 }
 
-impl PhloxTemplate {
+impl<'n> PhloxTemplate<'n> {
     /// `localize`: strips comments, bakes `{{label:...}}`, encodes presence checks and compiles.
-    pub fn new(source: &str, locale: Locale) -> Result<PhloxTemplate, String> {
+    pub fn new(source: &str, locale: Locale) -> Result<PhloxTemplate<'n>, String> {
         PhloxTemplate::with_names(source, locale, None)
     }
 
-    /// With names that come before phlox's own when an invoice is substituted (`setLabelResolver`).
-    pub fn with_names(source: &str, locale: Locale, names: Option<&'static Names>) -> Result<PhloxTemplate, String> {
-        let baked = preprocess(source, locale);
+    /// With names that come before phlox's own (`setLabelResolver`).
+    pub fn with_names(source: &str, locale: Locale, names: Option<&'n dyn Names>) -> Result<PhloxTemplate<'n>, String> {
+        let baked = preprocess(source, locale, names);
         let template = Template::compile(&baked).map_err(|e| e.to_string())?;
         Ok(PhloxTemplate { template, locale, names })
     }
@@ -60,16 +60,20 @@ pub enum Data<'a> {
 struct Env<'a> {
     invoice: &'a Obj,
     locale: Locale,
-    names: Option<&'static Names>,
+    names: Option<&'a dyn Names>,
+}
+
+fn label(key: &str, locale: Locale, names: Option<&dyn Names>) -> String {
+    names.and_then(|n| n.label(key)).unwrap_or_else(|| format::label(key, locale))
 }
 
 impl<'a> Env<'a> {
     fn label(&self, key: &str) -> String {
-        self.names.and_then(|n| (n.label)(key)).map_or_else(|| format::label(key, self.locale), str::to_string)
+        label(key, self.locale, self.names)
     }
 
     fn code_label(&self, list: &str, code: &str) -> String {
-        self.names.and_then(|n| (n.code)(list, code)).map_or_else(|| format::code_label(list, code, self.locale), str::to_string)
+        self.names.and_then(|n| n.code(list, code)).unwrap_or_else(|| format::code_label(list, code, self.locale))
     }
 
     fn is_root(&self, ctx: &Data<'a>) -> bool {
@@ -610,7 +614,7 @@ fn is_java_regex_space(c: char) -> bool {
 }
 
 /// `_bakeLabels`: `{{label:KEY}}` becomes the label text.
-fn bake_labels(source: &str, locale: Locale) -> String {
+fn bake_labels(source: &str, locale: Locale, names: Option<&dyn Names>) -> String {
     let chars: Vec<char> = source.chars().collect();
     let mut out = String::with_capacity(source.len());
     let mut i = 0;
@@ -633,7 +637,7 @@ fn bake_labels(source: &str, locale: Locale) -> String {
                     }
                     if chars[r..].starts_with(&['}', '}']) {
                         let key: String = chars[key_start..q].iter().collect();
-                        out.push_str(&format::label(&key, locale));
+                        out.push_str(&label(&key, locale, names));
                         i = r + 2;
                         continue 'outer;
                     }
@@ -713,8 +717,8 @@ fn encode_presence_checks(source: &str) -> String {
 }
 
 /// `PhloxInvoiceMustacheContext.preprocess`.
-pub fn preprocess(source: &str, locale: Locale) -> String {
-    encode_presence_checks(&bake_labels(&strip_comments(source), locale))
+pub fn preprocess(source: &str, locale: Locale, names: Option<&dyn Names>) -> String {
+    encode_presence_checks(&bake_labels(&strip_comments(source), locale, names))
 }
 
 // ---------------------------------------------------------------------------------------------

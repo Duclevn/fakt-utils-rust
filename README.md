@@ -47,11 +47,10 @@ ZUGFeRD, XRechnung). Their JSON is byte-identical to the Java CLI's on 2178 XML 
 213 sample PDFs, and `save` gives the same result as the Java app on all 213 PDFs. A validation takes about 50 ms, against about 2 s for the Java
 app.
 
-Visualizing an invoice as a PDF has a layout of its own
-([invoice-layout.ptpl](crates/fakt-core/data/invoice-layout.ptpl)), which shows every term that the Java app's shows.
-With the Java app's layout, the port of phlox and ph-pdf-layout gives the same text, positions and page images as the
-Java app on all 2178 + 725 test files. Converting to a Factur-X or ZUGFeRD XRECHNUNG PDF, and anonymizing into a
-Factur-X PDF, give the same attached XML and metadata as the Java app on 2903 files.
+Visualizing an invoice as a PDF uses the template, the theme and the labels of the Java app, in five languages. The port of
+phlox and ph-pdf-layout puts the same words at the same places as Java 2.5.3 does. Converting to a Factur-X or ZUGFeRD
+XRECHNUNG PDF gives the same attached XML, metadata and pages. [RULE-PARITY.md](RULE-PARITY.md#java-253-on-30-december-2026)
+has the figures.
 
 `fakt-utils anonymize <invoice.pdf|invoice.xml> <copy.xml|copy.pdf>`, which the Java command line does not have,
 writes an anonymized copy and names the places in it that are left to check by hand.

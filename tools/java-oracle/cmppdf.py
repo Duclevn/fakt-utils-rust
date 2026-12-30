@@ -12,6 +12,8 @@ def words(p):
         return ('ERR', open(p, 'rb').read().decode('utf-8', 'replace')[:200])
     out = subprocess.run(['pdftotext', '-bbox', p, '-'], capture_output=True).stdout.decode('utf-8', 'replace')
     pages = out.split('<page ')[1:]
+    # The pdftotext that comes with Git for Windows knows no -bbox and would make every page look the same.
+    assert W.search(out), 'pdftotext -bbox found no words in ' + p
     return [[(float(a), float(b), float(c), float(d), t) for a, b, c, d, t in W.findall(pg)] for pg in pages]
 same = diff = 0
 bad = []

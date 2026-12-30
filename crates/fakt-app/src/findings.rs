@@ -2,12 +2,12 @@
 //! serious first. A large invoice can have ten thousand findings, so texts they share are kept once.
 
 use fakt_core::Severity;
-use fakt_core::report::{BASE_RULES_ONLY_CODE, RULES_NOT_RUN_CODE, ValidationIssue, ValidationLayer, ValidationReport};
+use fakt_core::report::{RULES_NOT_RUN_CODE, ValidationIssue, ValidationLayer, ValidationReport};
 use fakt_editor::view::Ghost;
 use fakt_editor::{Level, Mark};
 use fakt_views::findings::{self, Groups, ValidationSet};
 use fakt_views::validation::message;
-use fakt_views::{Language, ghosts};
+use fakt_views::{Language, elements, ghosts};
 use roxmltree::{Document, Node, NodeId};
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
@@ -101,7 +101,7 @@ impl Findings {
                     },
                     range,
                     message: texts.keep(&clean_message(&issue.code, &message(lang, issue))),
-                    element: texts.keep(&source.column(issue)),
+                    element: texts.keep(&source.column(lang, issue)),
                     missing: missing.map(|m| texts.keep(&m.tag)),
                 });
             }
@@ -123,19 +123,19 @@ impl Findings {
         there.filter_map(|(id, f)| Some(Mark { range: f.range.clone()?, level: f.level, id })).collect()
     }
 
-    /// Says what the app itself wrote in another language.
-    pub fn translate(&mut self, lang: Language) {
+    /// Says what the app itself wrote, and the names of the elements, in another language. `text` is the one that
+    /// was validated.
+    pub fn translate(&mut self, lang: Language, text: &str) {
+        let mut texts = Texts::default();
         for finding in &mut self.items {
             let issue = &self.report.issues()[finding.issue];
-            if issue.code == BASE_RULES_ONLY_CODE {
-                finding.message = clean_message(&issue.code, &message(lang, issue)).into();
+            finding.message = texts.keep(&clean_message(&issue.code, &message(lang, issue)));
+            if let Some(element) = elements::column_in(self.language, lang, &finding.element) {
+                finding.element = texts.keep(&element);
             }
         }
-    }
-
-    /// [`Findings::ghosts`] in another language. `text` is the one that was validated.
-    pub fn ghosts_in(&self, lang: Language, text: &str) -> Vec<Ghost> {
-        what_is_missing(&ghosts::Source::new(text), &Groups::new(&self.report), &self.report, lang)
+        self.ghosts = what_is_missing(&ghosts::Source::new(text), &Groups::new(&self.report), &self.report, lang);
+        self.language = lang;
     }
 }
 
@@ -445,8 +445,12 @@ mod tests {
         assert_eq!(f.sets.iter().map(|s| (s.items.clone(), s.group.errors, s.group.warnings)).collect::<Vec<_>>(), [(0..2, 1, 1), (2..3, 1, 0), (3..4, 0, 1)]);
         assert_eq!(f.marks().iter().map(|m| m.id).collect::<Vec<_>>(), [1, 2]);
         assert_eq!((f.ghosts.len(), f.ghosts[0].line, &*f.ghosts[0].tag), (1, 4, "<cbc:InvoiceTypeCode>"));
-        let french = f.ghosts_in(Language::Fr, text);
-        assert!(french[0].reason != f.ghosts[0].reason && french[0].line == 4);
+        let mut french = f.clone();
+        french.translate(Language::Fr, text);
+        assert!(french.ghosts[0].reason != f.ghosts[0].reason && french.ghosts[0].line == 4);
+        assert_eq!([&*f.items[0].element, &*french.items[0].element], ["BT-3 Invoice type code", "BT-3 Code de type de facture"]);
+        french.translate(Language::En, text);
+        assert_eq!([&f.items[0].element, &f.ghosts[0].reason.as_str().into()], [&french.items[0].element, &french.ghosts[0].reason.as_str().into()]);
     }
 
     /// A line is one of the file, however it is shown. Java's editor writes XML anew, with the root element

@@ -38,20 +38,25 @@ with the same message). Validating the saved PDFs gives the same findings; in 21
 ## Visualize to PDF
 
 `Oracle.java` (commands `vispdf` and `visast`) and `cargo run --release -p fakt-core --example oracle`
-write one PDF, or one dump of the phlox template's tree, per invoice. The Rust side draws them with the Java app's
-layout (`fakt_core::visualize::java`), not with the one that the program uses. `cmppdf.py LIST JAVADIR RUSTDIR`
+write one PDF, or one dump of the phlox template's tree, per invoice. A fourth column of the list names the language of
+the pages (`en`, `fr`, `de`, `es`, `nl`); without it they are English. `cmppdf.py LIST JAVADIR RUSTDIR`
 compares the words of each page (text and position, 0.02 pt tolerance, with `pdftotext -bbox`);
 `pixcmp.py JAVADIR RUSTDIR DPI` renders both with `pdftoppm` and compares the pixels.
 
 Last run (2026-12-21): 2178 files (1881 PDFs, 297 refusals with the same message) and the 725 newer
 2026 samples (720 PDFs): words and page images identical for every PDF (72 dpi; a 150 dpi sample too).
 
+Run of 2026-12-30 with Java 2.5.3, in five languages: see [RULE-PARITY.md](../../RULE-PARITY.md#java-253-on-30-december-2026).
+`pdftotext` and `pdftoppm` have to be those of Poppler. The `pdftotext` of Git for Windows is another program and has no `-bbox`.
+
 ## Factur-X and ZUGFeRD XRECHNUNG PDFs
 
 Oracle commands `tofx` (`convertToFacturx`), `toxr` (`convertToZugferdXRechnung`) and `anonfx`
 (`anonymizeToFacturx`) write the PDF or the error. `cmpfx.py DIR` compares `DIR/java` with
 `DIR/rust`: the attached XML byte for byte, the XMP and document information (dates, ids and the
-producer name masked). The pages have another layout than Java's and are not compared; `vispdf` does that.
+producer name masked), and the words of each page.
+
+Rust's anonymizer has replaced more than Java's since 2026-12-24, so the attached XML of `anonfx` differs.
 
 Last run (2026-12-21) on 2903 files each: all identical (tofx 690 PDFs, anonfx 742, toxr 205; the
 rest refused with the same message). Known differences: the PDFs name `fakt-utils <version>` as
@@ -101,6 +106,6 @@ Java's answers (`expected.tsv`) for `tests/smp_cases.rs`. A run takes the time o
 JDK holds OCSP answers against the clock:
 
 ```
-java -cp "fakt-utils-cli-2.5.2.jar;bcpkix.jar;bcprov.jar;bcutil.jar" SmpCases.java \
+java -cp "fakt-utils-cli-2.5.3.jar;bcpkix.jar;bcprov.jar;bcutil.jar" SmpCases.java \
   port-java-to-rust/helger-peppol/tests/fixtures/smp-cases
 ```

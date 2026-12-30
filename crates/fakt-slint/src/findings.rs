@@ -489,7 +489,7 @@ fn finding_view(lang: Language, d: &Document, i: usize) -> Option<FindingView> {
 
     let named = elements::named(&issue.code, &issue.message);
     let target = Target::of(issue);
-    let term = named.or(target.as_ref().and_then(|t| t.term)).map(|t| t.label()).unwrap_or_default();
+    let term = named.or(target.as_ref().and_then(|t| t.term)).map(|t| t.label(lang)).unwrap_or_default();
     let missing = f.missing.as_ref().and_then(|_| Source::new(d.view.buffer.text()).find(issue));
     let crumbs = missing.map(|m| m.short_path().replace(" / ", " › ")).or_else(|| target.map(|t| t.breadcrumb)).unwrap_or_default();
     let crumbs = if term.is_empty() && crumbs.is_empty() { lang.text("no.element.reported").into() } else { crumbs };

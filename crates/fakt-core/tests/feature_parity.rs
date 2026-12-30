@@ -1,4 +1,4 @@
-//! Java 2.5.2 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
+//! Java 2.5.3 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
 use fakt_core::{Severity, ValidationProfile, date::Date, pdf, test_invoice::*};
 use helger_kaltblut::pdf::{embedded_files_root, name_tree_node};
 use lopdf::Document;

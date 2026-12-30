@@ -151,7 +151,6 @@ Java 2.5.1 adds the invoices of the United Arab Emirates, Peppol PINT AE. The re
 | Helger's 79 sample invoices of PINT AE by every version, and their anonymized copies: verdict and all findings | 395 | 0 |
 | Visualize from XML of these and one more, words and pixels | 80 | 0 |
 
-- **Visualize from XML** has had a layout of its own in Rust since 29 December 2026. These comparisons draw with the Java app's layout, which Rust keeps for them.
 - Of the 65 samples of the versions on offer, 64 are clean by their own version. `Volume-discount-credit-note.xml` of 2026.5 violates the schema. The 14 others are of version 2026.3, which neither program offers.
 - Of the 64, 62 stay clean when they are anonymized. The two named `Exports.xml` then violate `ibr-120`, because the replacement of the buyer's Australian business number does not have its check digits. Java does the same.
 - **The authority that registered a party** (`schemeAgencyName`) is replaced in an anonymized copy. Java keeps it. The country of a passport stays, since the rules need it.
@@ -168,6 +167,21 @@ Java 2.5.2 changes no library and no rule. It offers Peppol BIS Self-Billing tes
 
 The Rust tests also validate 214 test invoices, each on 3 and 4 January 2027, the last day of the present Factur-X rules and the first of the new ones. None has an error or a warning.
 
+## Java 2.5.3 on 30 December 2026
+
+Java 2.5.3 changes no library and no rule. It draws the invoice pages with a new template, the one that Rust had since R2.5.2 Alpha 2, and in the language of the app. Rust now has Java's template, theme and labels byte for byte. The reference is a build of the tag `v2.5.3`, commit `aab9d49`.
+
+| Comparison with Java 2.5.3 | Cases | Different |
+|---|---:|---:|
+| Visualize from XML of 1,074 invoices in five languages, each word and its position | 5,370 | 15 |
+| The same, page images: 530 of them, the languages in turn | 530 | 0 |
+| Factur-X and ZUGFeRD XRECHNUNG PDFs of 185 invoices in five languages: attached XML, metadata, words; both refuse 1,040 | 1,850 | 0 |
+| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv)) | 757 | 0 |
+
+- **The 1,074 invoices** are 210 test files of phlox 0.7.0, 104 of PINT AE, 571 collected and generated ones, 8 of this repository's own, and 181 made to hold every code that has a name in phlox: units, currencies, countries, kinds of document, reasons, means of payment and others. Fr, es and nl take their code names from another source than de, so all five languages are compared.
+- The 15 are 3 invoices in each language. Two are not well-formed: both programs refuse them, and their XML parsers put the reason in other words. The third has very small quantities, see below. Both refuse 9 more with the same message.
+- **Anonymized Factur-X PDFs** are not in the table. Rust replaces more than Java, such as comments and article numbers, as [FEATURE-PARITY.md](FEATURE-PARITY.md) tells.
+
 ## Differences that are intended or known
 
 In some of the 33,522 cases above, Java's own rule set stops halfway with an error. Rust names the rule that is violated, and both refuse. The tool lists them apart as `java gave up`.
@@ -177,6 +191,7 @@ Where Java is wrong by the standard, Rust is not made to be wrong too. Of the fo
 - **Negative zero.** `-0.00` equals `0`: [positive zero and negative zero compare equal](https://www.w3.org/TR/xpath-functions-31/#func-numeric-equal). Saxon does not hold to that when it compares an element with a number. So Java refuses invoices whose sums are right, with `BR-CO-10` or `BR-CO-11` in old CII rule sets. Helger's own `CII-BR-CO-10-RoundingIssue.xml` is refused by EN 16931 CII 1.3 and accepted by 1.3.4, although both have the same rule. A receiver that uses such an old rule set with Saxon may refuse the invoice.
 - **Dates in the French rules 1.4.0.04.** Once Saxon has read a variable more than 40 times it may compute it early. A date that is not one then ends the rule set with `Transformation error`, depending on what was validated before. Rust always names the rule, such as `BR-FR-03`. Both refuse. The tool asks a fresh Java again before it counts a difference.
 - **`Transformation warning`** in the old XRechnung UBL rules 2.x: Java adds this warning, without an explanation, where the condition of a rule cannot be computed, for example for a payment code that is not a number. Neither applies the rule, and Rust says nothing.
+- **Very small quantities on the invoice pages.** Java writes `0.0000001` as `1E-7` and `0.00000000` as `0E-8`, since the library phlox uses Java's `BigDecimal.toString`. Rust writes the digits of the invoice.
 - **An empty date in a conversion.** JAXB in Java drops the rest of the group that holds the empty date. Rust drops only the date.
 - **Encrypted PDFs.** Rust reports only `VERAPDF-6.1.3-2`. Java decrypts and reports more errors, or reports `VERAPDF-FLAVOUR`. Both refuse.
 - **XMP with an element named `xml:…`** is refused by Rust.

@@ -5,7 +5,7 @@ e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC, ebInter
 
 Website: [fakt-utils.com](https://fakt-utils.com)
 
-The Rust app carries the Java app's version number with an R in front: **R2.5.4 Beta 1** follows Java 2.5.4.
+The Rust app carries the Java app's version number with an R in front: **R2.5.5 Beta 1** follows Java 2.5.5.
 
 > [!WARNING]
 > This is a beta version, meant for testing. For real invoices use the
@@ -13,11 +13,11 @@ The Rust app carries the Java app's version number with an R in front: **R2.5.4 
 
 ## Download
 
-| System | R2.5.4 Beta 1 |
+| System | R2.5.5 Beta 1 |
 | --- | --- |
-| **Windows** x64 | [Rust-fakt-utils-R2.5.4-Beta1-windows-x64-setup.exe](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.5.4-Beta1/Rust-fakt-utils-R2.5.4-Beta1-windows-x64-setup.exe) |
-| **macOS** 12 or newer, Apple Silicon | [Rust-fakt-utils-R2.5.4-Beta1-macos-arm64.dmg](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.5.4-Beta1/Rust-fakt-utils-R2.5.4-Beta1-macos-arm64.dmg) |
-| **Linux** x64, Debian or Ubuntu | [Rust-fakt-utils-R2.5.4-Beta1-linux-x64.deb](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.5.4-Beta1/Rust-fakt-utils-R2.5.4-Beta1-linux-x64.deb) |
+| **Windows** x64 | [Rust-fakt-utils-R2.5.5-Beta1-windows-x64-setup.exe](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.5.5-Beta1/Rust-fakt-utils-R2.5.5-Beta1-windows-x64-setup.exe) |
+| **macOS** 12 or newer, Apple Silicon | [Rust-fakt-utils-R2.5.5-Beta1-macos-arm64.dmg](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.5.5-Beta1/Rust-fakt-utils-R2.5.5-Beta1-macos-arm64.dmg) |
+| **Linux** x64, Debian or Ubuntu | [Rust-fakt-utils-R2.5.5-Beta1-linux-x64.deb](https://github.com/Duclevn/fakt-utils-rust/releases/download/R2.5.5-Beta1/Rust-fakt-utils-R2.5.5-Beta1-linux-x64.deb) |
 
 The installers are not signed yet, so Windows and macOS warn before the first start: see
 [how to install](docs/INSTALL.md). Other files and versions are on the

@@ -1,4 +1,4 @@
-//! Java 2.5.4 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
+//! Java 2.5.5 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
 use fakt_core::{Severity, ValidationProfile, date::Date, pdf, test_invoice::*};
 use helger_kaltblut::pdf::{embedded_files_root, name_tree_node};
 use lopdf::Document;
@@ -275,7 +275,7 @@ fn export_business() {
     fs::create_dir_all(&dir).unwrap();
     let date = Date::new(2026, 12, 8);
     for &country in Country::ALL {
-        for &format in country.formats().iter().filter(|f| f.container() != Container::EbInterface) {
+        for &format in country.formats().iter().filter(|f| !matches!(f.container(), Container::EbInterface | Container::FatturaPa | Container::Ksef)) {
             for credit in [false, true] {
                 let invoice = TestInvoice::new(
                     country,

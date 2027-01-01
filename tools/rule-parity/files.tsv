@@ -1,7 +1,15 @@
 scope	path	Maven jar	Maven SHA256	CLI	desktop	Rust raw	Rust text
 used	ddd/syntaxes.xml	ddd-1.0.0.jar	698c2cec22fa008f97484d5ed1d0a2bdbcd35094ea6b101bc1591f1e3e227d03	=	=	= after LF	=
 used	ddd/value-providers.xml	ddd-1.0.0.jar	c1463ff3d32c1cc708a6a3d0f1e530533f3e9f4c603f0fc7e6c6d26b408aca61	=	=	= after LF	=
+outside VES	external/schemas/1.0.0/ElementarneTypyDanych_v9-0E.xsd	phive-rules-ksef-6.0.0.jar	21671938c2b1d2b1a38ecf92d70e7f3e154ecaeb247155a8ad57f6b615b4445a	=	-	-	-
+outside VES	external/schemas/1.0.0/KodyKrajow_v9-0E.xsd	phive-rules-ksef-6.0.0.jar	9d25b8ac0c2e1af2bc1e3ab6d7a1e03f1d7e7fd8d6a3db0e2ecc00ae61e7cf8f	=	-	-	-
+outside VES	external/schemas/1.0.0/StrukturyDanych_v9-0E.xsd	phive-rules-ksef-6.0.0.jar	61c9dce50f438ea497f92f964c0b709a4a70665a861156af6b0529d5f81af9eb	=	-	-	-
+outside VES	external/schemas/1.0.0/schema.xsd	phive-rules-ksef-6.0.0.jar	70e73235d3ed20d49e6bf3ae7fd6535f2c9082a51c1df76ab69a1f36686640fe	=	-	-	-
 outside VES	external/schemas/1.0/eIzvjestavanjeSchema.xsd	phive-rules-eracun-5.1.4.jar	4263f71479d62fd0a1bbd774e47bff80c2967f8fb78607d7c635bf83b0dde3ee	=	-	-	-
+used	external/schemas/2.0.0/ElementarneTypyDanych_v10-0E.xsd	phive-rules-ksef-6.0.0.jar	649372da471baff3202325da06a94afcdddc974c8fd87e4f4c908cb20ab2af99	=	=	=	=
+used	external/schemas/2.0.0/KodyKrajow_v10-0E.xsd	phive-rules-ksef-6.0.0.jar	48be2a9f181d7ff80f185c62491ba12604c5cacbbe21af8e2aaaf2c585bbd214	=	=	=	=
+used	external/schemas/2.0.0/StrukturyDanych_v10-0E.xsd	phive-rules-ksef-6.0.0.jar	b7dbdb05a3bececb3056036511156de79d1a70203707ef4efda8a80751c6cef0	=	=	=	=
+used	external/schemas/2.0.0/schema.xsd	phive-rules-ksef-6.0.0.jar	810a7b18ef0ca502140ae29d5b33eafec15f2d59ec43baa037b327fc6af0ffee	=	=	=	=
 used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum.xsd	phive-rules-zugferd-5.1.4.jar	fb67303c270114d4bea9c68f911a6d9c25de612abc6fbac82411f84e20ce2b78	=	-	=	=
 used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	22e103619ecd48656acd75438e16cbf60b14dd16e9d043a649d5f0d0a6c76733	=	-	=	=
 used	external/schemas/2.0.1/basicwl_minimum/zugferd2p0_basicwl_minimum_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	1e9e4977c8bfc95ccab258f2f891b84e3782a5b1e5672504a8004992e6c52220	=	-	=	=
@@ -174,6 +182,10 @@ used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM.xsd	phive-rules-zugferd-5.1.4
 used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	c65c4929cb6f51d59aec498851a9026f0a915555555b1c3e5eafd99f191be5f5	=	=	=	=
 used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	phive-rules-zugferd-5.1.4.jar	72cf84cd89b781aee5deb2dfa28729adfd8f9296c027e24ff55ae08a4180440e	=	=	=	=
 used	external/schemas/2.6/minimum/FACTUR-X_MINIMUM_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	phive-rules-zugferd-5.1.4.jar	786a0464b95bd2869eead66373647b43e4f9f3ecf051c3b22f27b77c53c6b8fe	=	=	=	=
+used	external/schemas/3.0.0/ElementarneTypyDanych_v10-0E.xsd	phive-rules-ksef-6.0.0.jar	649372da471baff3202325da06a94afcdddc974c8fd87e4f4c908cb20ab2af99	=	=	=	=
+used	external/schemas/3.0.0/KodyKrajow_v10-0E.xsd	phive-rules-ksef-6.0.0.jar	48be2a9f181d7ff80f185c62491ba12604c5cacbbe21af8e2aaaf2c585bbd214	=	=	=	=
+used	external/schemas/3.0.0/StrukturyDanych_v10-0E.xsd	phive-rules-ksef-6.0.0.jar	b7dbdb05a3bececb3056036511156de79d1a70203707ef4efda8a80751c6cef0	=	=	=	=
+used	external/schemas/3.0.0/schemat.xsd	phive-rules-ksef-6.0.0.jar	8c12bd3f5e02169ef13ec7a1f6d75f20e96d5d66811dac2c2e6288ab7c70c6b2	=	=	=	=
 used	external/schemas/d16b/data/standard/CrossIndustryInvoice_100pD16B.xsd	ph-cii-d16b-4.1.4.jar	b9798aafcba039d0630f0015ffae5092a1758bf924d19d97b6bf0bf9d95f22a0	=	=	=	=
 used	external/schemas/d16b/data/standard/CrossIndustryInvoice_QualifiedDataType_100pD16B.xsd	ph-cii-d16b-4.1.4.jar	a39e0662c31fbdca22237118d6b6bbfa16f69efbd1ee5b23787366349c5b924d	=	=	=	=
 used	external/schemas/d16b/data/standard/CrossIndustryInvoice_ReusableAggregateBusinessInformationEntity_100pD16B.xsd	ph-cii-d16b-4.1.4.jar	cc682d67791ffe16c45320619ff089a1c8f3ad22691fc426e4056f2e67909fe0	=	=	=	=
@@ -192,6 +204,9 @@ used	external/schemas/ebinterface/ebinterface-5.0.xsd	ph-ebinterface-8.1.1.jar	9
 used	external/schemas/ebinterface/ebinterface-6.0.xsd	ph-ebinterface-8.1.1.jar	e6a0fdefc38206c8cb47b7d734996cce0aaeee3b4e628dacae6532a80257d293	=	=	=	=
 used	external/schemas/ebinterface/ebinterface-6.1.xsd	ph-ebinterface-8.1.1.jar	8c736ca0953c5b0128210bc75dfa1b8b96e9743e856b5d339eaf825c137fab7c	=	=	=	=
 used	external/schemas/ebinterface/ext43/ebInterfaceExtension_SV.xsd	ph-ebinterface-8.1.1.jar	eb7ad75f8a6297280a6c5cabcdbbeba58551e7086371b2468682b91499b42bfc	=	=	=	=
+used	external/schemas/fatturapa/Schema_VFPA12_V1.2.3.xsd	ph-fatturapa-3.1.2.jar	855022fb4727bfb66691ffb348aa48fa38e8af029d440b3911ea7e3d736a258a	=	=	=	0858a9d637d8659ba9a51a7488c11b805df9fd03fdfd1030090b64adf6ceffb6
+used	external/schemas/fatturapa/Schema_VFPA12_v1.2.4.xsd	ph-fatturapa-3.1.2.jar	a6002a00257d0831c3327ed07bb4cac2abd71a86f22799e62b3fc9b581d701e7	=	=	=	ef9d15714bd6e74384b85621383826be146212ac4b233ab49990f04b612000b4
+used	external/schemas/fatturapa/Schema_del_file_xml_FatturaPA_v1.2.2.xsd	ph-fatturapa-3.1.2.jar	f40dda07ffc5790b02bda5fdad39705226c0a2b5bc6d42a60abd65e8e381ea5d	=	=	=	4e35dadde3ff4b275917dbdb77385a0af1076a49039d169a8301cc81a4ae08c7
 outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/EDIFICAS-EU_AccountingAccountType_D11A.xsd	phive-rules-france-5.1.4.jar	b361d255f47705f6b9f561fc907428858e14653473fc9e75b0f75b2b9e8e48b5	=	=	-	-
 outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/EDIFICAS-EU_AccountingAmountType_D11A.xsd	phive-rules-france-5.1.4.jar	92d067ba81b986972258e468ffbe7b22d2a1e4e6199d7f537e179204ff7bdbc5	=	=	-	-
 outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/ISO_ISO3AlphaCurrencyCode_2012-08-31.xsd	phive-rules-france-5.1.4.jar	aa9cbc3e4ba0def75255b66a260fc442fccea054d308e8fbb8ca70ae715e21e2	=	=	-	-

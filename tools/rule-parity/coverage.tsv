@@ -1,8 +1,8 @@
 VESID	desktop	selected	static IDs	Java error IDs	Java warning IDs	Rust observed same level	error IDs	warning IDs
-at.ebinterface:invoice:4.3	true	0	0	0	0	0	-	-
-at.ebinterface:invoice:5	true	0	0	0	0	0	-	-
-at.ebinterface:invoice:6	true	0	0	0	0	0	-	-
-at.ebinterface:invoice:6.1	true	0	0	0	0	0	-	-
+at.ebinterface:invoice:4.3	true	9	0	0	0	0	-	-
+at.ebinterface:invoice:5	true	4	0	0	0	0	-	-
+at.ebinterface:invoice:6	true	4	0	0	0	0	-	-
+at.ebinterface:invoice:6.1	true	65	0	0	0	0	-	-
 de.xrechnung.extension:cii:2.2	true	0	796	0	0	0	-	-
 de.xrechnung.extension:cii:2.3.1	true	0	800	0	0	0	-	-
 de.xrechnung.extension:cii:3	true	0	822	0	0	0	-	-
@@ -358,6 +358,9 @@ hr.gov.porezna.eracun:ubl-creditnote:1.0.3	true	5	1041	9	2	11	BR-CL-16,BR-CL-23,
 hr.gov.porezna.eracun:ubl-creditnote:1.0.4	true	12	1041	8	2	10	BR-CL-16,BR-CL-23,BR-CO-16,HR-BR-2,HR-BR-34,HR-BR-37,HR-BR-53,HR-BR-9	UBL-CR-006,UBL-CR-200
 hr.gov.porezna.eracun:ubl-invoice:1.0.3	true	5	1041	10	2	12	BR-CL-16,BR-CL-23,BR-CO-16,HR-BR-2,HR-BR-25,HR-BR-34,HR-BR-37,HR-BR-53,HR-BR-54,HR-BR-9	UBL-CR-006,UBL-CR-200
 hr.gov.porezna.eracun:ubl-invoice:1.0.4	true	12	1041	9	2	11	BR-CL-16,BR-CL-23,BR-CO-16,HR-BR-2,HR-BR-25,HR-BR-34,HR-BR-37,HR-BR-53,HR-BR-9	UBL-CR-006,UBL-CR-200
+it.fatturapa:invoice:1.2.2	true	2	0	0	0	0	-	-
+it.fatturapa:invoice:1.2.3	true	60	0	0	0	0	-	-
+it.fatturapa:invoice:1.2.4	true	4	0	0	0	0	-	-
 org.peppol.bis3.sbdh-envelope:creditnote-self-billing:2026.11	true	0	1171	0	0	0	-	-
 org.peppol.bis3.sbdh-envelope:creditnote-self-billing:2026.5	true	0	1045	0	0	0	-	-
 org.peppol.bis3.sbdh-envelope:creditnote:2026.11	true	0	1280	0	0	0	-	-
@@ -389,6 +392,8 @@ org.simplerinvoicing:invoice:2.0.3-14	true	6	1022	8	0	8	BR-CL-16,BR-CL-23,BR-CO-
 org.simplerinvoicing:nlcius-cii:1.0.3-12	true	3	814	3	1	4	BR-NL-1,BR-NL-10,BR-NL-4	empty-element-check
 org.simplerinvoicing:nlcius-cii:1.0.3-13	true	7	840	3	1	4	BR-NL-1,BR-NL-10,BR-NL-4	empty-element-check
 org.simplerinvoicing:nlcius-cii:1.0.3-14	true	6	849	3	1	4	BR-NL-1,BR-NL-10,BR-NL-4	empty-element-check
+pl.ksef:ksef:2	true	2	0	0	0	0	-	-
+pl.ksef:ksef:3	true	28	0	0	0	0	-	-
 ro.gov.mfinante.cius-ro:ubl-creditnote:1.0.8	true	3	1090	8	0	8	BR-CL-16,BR-CL-23,BR-CO-16,BR-RO-030,BR-RO-082,BR-RO-092,BR-RO-110,BR-RO-111	-
 ro.gov.mfinante.cius-ro:ubl-creditnote:1.0.9	true	11	1098	9	0	9	BR-CL-16,BR-CL-23,BR-CO-16,BR-RO-001,BR-RO-030,BR-RO-082,BR-RO-092,BR-RO-110,BR-RO-111	-
 ro.gov.mfinante.cius-ro:ubl-invoice:1.0.8	true	3	1090	8	0	8	BR-CL-16,BR-CL-23,BR-CO-16,BR-RO-030,BR-RO-082,BR-RO-092,BR-RO-110,BR-RO-111	-

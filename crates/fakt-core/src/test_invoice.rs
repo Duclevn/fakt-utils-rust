@@ -10,10 +10,14 @@ use crate::validate::ValidationProfile;
 use crate::{FaktError, Result};
 
 mod ebinterface;
+mod fatturapa;
+mod ksef;
+mod xml;
 
 pub const MAX_LINES: usize = 5;
 pub const MAX_ADJUSTMENTS: usize = 5;
 const MAX_DESCRIPTION: usize = 100;
+const MAX_FATTURAPA_NUMBER: usize = 20;
 const PAYMENT_DAYS: i64 = 30;
 
 fn dec(s: &str) -> Decimal {
@@ -34,6 +38,8 @@ pub enum Container {
     Ubl,
     Cii,
     EbInterface,
+    FatturaPa,
+    Ksef,
     /// A PDF that carries the CII XML.
     Pdf,
 }
@@ -68,6 +74,8 @@ enum_with_names!(Format {
     ZugferdEn16931 = "ZUGFERD_EN16931",
     ZugferdXrechnung = "ZUGFERD_XRECHNUNG",
     EbInterface = "EBINTERFACE",
+    FatturaPa = "FATTURAPA",
+    Ksef = "KSEF",
 });
 
 impl Format {
@@ -83,6 +91,8 @@ impl Format {
             Format::ZugferdEn16931 => "ZUGFeRD EN 16931 (PDF)",
             Format::ZugferdXrechnung => "ZUGFeRD XRECHNUNG (PDF)",
             Format::EbInterface => "ebInterface 6.1 (XML)",
+            Format::FatturaPa => "FatturaPA 1.2 (XML)",
+            Format::Ksef => "KSeF FA(3) (XML)",
         }
     }
 
@@ -91,11 +101,13 @@ impl Format {
             Format::PeppolBis | Format::PeppolSelfBilling | Format::XrechnungUbl => Container::Ubl,
             Format::ExtendedCtcFr | Format::XrechnungCii => Container::Cii,
             Format::EbInterface => Container::EbInterface,
+            Format::FatturaPa => Container::FatturaPa,
+            Format::Ksef => Container::Ksef,
             _ => Container::Pdf,
         }
     }
 
-    /// The specification identifier (BT-24). That of ebInterface is the namespace of the version.
+    /// The specification identifier (BT-24). That of a format that is not EN 16931 is its namespace.
     pub fn specification(self) -> &'static str {
         match self {
             Format::PeppolBis => "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
@@ -105,16 +117,22 @@ impl Format {
             Format::ExtendedCtcFr => "urn:cen.eu:en16931:2017#conformant#urn.cpro.gouv.fr:1p0:extended-ctc-fr",
             Format::XrechnungUbl | Format::XrechnungCii | Format::ZugferdXrechnung => "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
             Format::EbInterface => "http://www.ebinterface.at/schema/6p1/",
+            Format::FatturaPa => "http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2",
+            Format::Ksef => "http://crd.gov.pl/wzor/2025/06/25/13775/",
         }
     }
 
-    /// The type code (BT-3), a word in ebInterface.
+    /// The type code (BT-3), a word in ebInterface. Poland corrects an invoice (KOR) instead of crediting it.
     pub fn type_code(self, credit_note: bool) -> &'static str {
         match (self, credit_note) {
             (Format::PeppolSelfBilling, false) => "389",
             (Format::PeppolSelfBilling, true) => "261",
             (Format::EbInterface, false) => "Invoice",
             (Format::EbInterface, true) => "CreditMemo",
+            (Format::FatturaPa, false) => "TD01",
+            (Format::FatturaPa, true) => "TD04",
+            (Format::Ksef, false) => "VAT",
+            (Format::Ksef, true) => "KOR",
             (_, false) => "380",
             (_, true) => "381",
         }
@@ -145,7 +163,7 @@ enum_with_names!(Process {
 });
 
 impl Process {
-    /// The business process identifier (BT-23); ebInterface states none.
+    /// The business process identifier (BT-23); ebInterface, FatturaPA and KSeF state none.
     pub fn value(self) -> &'static str {
         match self {
             Process::Billing => "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
@@ -301,8 +319,8 @@ impl Country {
                 currency: "EUR",
                 vat_rates: "22 10 5 4 0",
                 lower_rate: "4",
-                note: "A Peppol invoice. FatturaPA, the format of domestic invoices in Italy, is not available here.",
-                formats: &[PeppolBis, PeppolSelfBilling],
+                note: "",
+                formats: &[FatturaPa, PeppolBis, PeppolSelfBilling],
                 seller: company(
                     "Test Seller S.r.l.",
                     "Via dell'Esempio 10",
@@ -323,8 +341,8 @@ impl Country {
                 currency: "PLN",
                 vat_rates: "23 8 5 0",
                 lower_rate: "5",
-                note: "A Peppol invoice. KSeF FA(3), the format of domestic invoices in Poland, is not available here.",
-                formats: &[PeppolBis, PeppolSelfBilling],
+                note: "",
+                formats: &[Ksef, PeppolBis, PeppolSelfBilling],
                 seller: company(
                     "Test Seller Sp. z o.o.",
                     "ul. Przykładowa 10",
@@ -572,12 +590,24 @@ pub struct TestInvoice {
 }
 
 /// The characters and length the French rules allow in an invoice number (BR-FR-01, BR-FR-02).
-pub fn is_valid_number(number: &str) -> bool {
+fn is_number(number: &str) -> bool {
     (1..=35).contains(&number.len()) && number.bytes().all(|b| b.is_ascii_alphanumeric() || b"-+_/".contains(&b))
 }
 
-pub fn is_valid_date(date: Option<Date>) -> bool {
-    date.is_some_and(|d| (2000..=2099).contains(&d.year))
+/// FatturaPA allows 20 characters, of which the SdI wants one to be a digit (00425).
+pub fn is_valid_number(format: Format, number: &str) -> bool {
+    let fits = format != Format::FatturaPa || number.len() <= MAX_FATTURAPA_NUMBER && number.bytes().any(|b| b.is_ascii_digit());
+    is_number(number) && fits
+}
+
+/// The first and last year of a date. The schema of KSeF takes due dates from July 2016 to the first day of 2050.
+pub fn years(format: Format) -> (i32, i32) {
+    if format == Format::Ksef { (2017, 2048) } else { (2000, 2099) }
+}
+
+pub fn is_valid_date(format: Format, date: Option<Date>) -> bool {
+    let (first, last) = years(format);
+    date.is_some_and(|d| (first..=last).contains(&d.year))
 }
 
 /// The processes (BT-23) the rules of `format` accept; the first is the usual one.
@@ -598,9 +628,14 @@ pub fn processes(country: Country, format: Format, credit_note: bool) -> Vec<Pro
                 vec![S1, B1, M1, S2, B2, M2]
             }
         }
-        Format::EbInterface => vec![Process::None],
+        Format::EbInterface | Format::FatturaPa | Format::Ksef => vec![Process::None],
         _ => vec![Billing],
     }
+}
+
+/// Whether FatturaPA takes the text: nothing beyond ISO 8859-1.
+pub fn is_latin(text: &str) -> bool {
+    text.chars().all(|c| c <= '\u{FF}')
 }
 
 fn require_rate(country: Country, rate: &Decimal) -> Result<()> {
@@ -631,10 +666,24 @@ impl TestInvoice {
         if !processes(country, format, credit_note).contains(&process) {
             return Err(facturx!(TEST_PROCESS, "The process {} is not valid for this document.", process.value()));
         }
-        let require_number =
-            |field: &str, v: &str| if is_valid_number(v) { Ok(()) } else { Err(facturx!(TEST_NUMBER, "{}: 1 to 35 letters, digits or - + _ /", field)) };
-        let require_date =
-            |field: &str, d: Option<Date>| if is_valid_date(d) { Ok(()) } else { Err(facturx!(TEST_DATE, "{}: a date from 2000 to 2099", field)) };
+        let require_number = |field: &str, v: &str| {
+            if !is_number(v) {
+                return Err(facturx!(TEST_NUMBER, "{}: 1 to 35 letters, digits or - + _ /", field));
+            }
+            if !is_valid_number(format, v) {
+                return Err(facturx!(TEST_NUMBER, "{}: FatturaPA takes at most 20 characters, one of them a digit", field));
+            }
+            Ok(())
+        };
+        let require_date = |field: &str, d: Option<Date>| {
+            if is_valid_date(format, d) {
+                return Ok(());
+            }
+            if format == Format::Ksef {
+                return Err(facturx!(TEST_DATE, "{}: a date from 2017 to 2048", field));
+            }
+            Err(facturx!(TEST_DATE, "{}: a date from 2000 to 2099", field))
+        };
         require_number("Invoice number", number)?;
         require_date("Issue date", issue_date)?;
         let (preceding_number, preceding_date) = if credit_note {
@@ -649,6 +698,9 @@ impl TestInvoice {
         }
         for line in &lines {
             require_rate(country, &line.vat_rate)?;
+            if format == Format::FatturaPa && !is_latin(&line.description) {
+                return Err(facturx!(TEST_LATIN_DESCRIPTION, "Description: FatturaPA takes the letters of Western Europe only, and no € sign"));
+            }
         }
         for a in &adjustments {
             if a.line >= lines.len() as i32 {
@@ -686,13 +738,16 @@ impl TestInvoice {
         Totals::of(&self.lines, &self.adjustments, self.process.already_paid())
     }
 
-    /// The invoice as ebInterface when that is its format, and otherwise as UBL 2.1, of which the other formats are
-    /// made (`FacturxService.createTestInvoice`).
+    /// The invoice in its own format when that is ebInterface, FatturaPA or KSeF FA(3), and otherwise as UBL 2.1, of
+    /// which the other formats are made (`FacturxService.createTestInvoice`).
     pub fn to_xml(&self) -> Vec<u8> {
-        if self.format.container() == Container::EbInterface {
-            return ebinterface::write(self).into_bytes();
-        }
-        Writer { invoice: self, currency: self.country.currency() }.write().into_bytes()
+        let xml = match self.format.container() {
+            Container::EbInterface => ebinterface::write(self),
+            Container::FatturaPa => fatturapa::write(self),
+            Container::Ksef => ksef::write(self),
+            Container::Ubl | Container::Cii | Container::Pdf => Writer { invoice: self, currency: self.country.currency() }.write(),
+        };
+        xml.into_bytes()
     }
 }
 

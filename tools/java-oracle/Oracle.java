@@ -84,10 +84,20 @@ public final class Oracle {
         String root = document.getDocumentElement().getLocalName();
         boolean ubl = ("urn:oasis:names:specification:ubl:schema:xsd:" + root + "-2").equals(document.getDocumentElement().getNamespaceURI())
             && ("Invoice".equals(root) || "CreditNote".equals(root));
-        // ebInterface is drawn by the app's own reader, since Java 2.5.5.
-        Object national = nationalPage(document, language);
-        if (national == null && !"CrossIndustryInvoice".equals(root) && !ubl)
+        // ebInterface, FatturaPA and KSeF are drawn by the app's own readers, since Java 2.5.5. A file can hold several invoices.
+        java.util.List<?> national = nationalPages(document, language);
+        if (national != null) {
+            var drawn = new ArrayList<String>();
+            for (Object page : national) drawn.add(visPage(document, root, page, language, then));
+            return String.join("\n=====\n", drawn);
+        }
+        if (!"CrossIndustryInvoice".equals(root) && !ubl)
             return "NO-OUTPUT";
+        return visPage(document, root, null, language, then);
+    }
+
+    static String visPage(org.w3c.dom.Document document, String root, Object national, Locale language,
+        java.util.function.BiFunction<com.helger.phlox.api.model.PhloxInvoice, com.helger.phlox.pdf.PdfRenderContext, String> then) throws Exception {
         com.helger.phlox.api.watermark.PhloxProgramWatermark.setInstance(null);
         com.helger.phlox.theme.PhloxTheme theme;
         try (var input = XmlVisualizationSupport.class.getResourceAsStream("visualization-theme.json")) {
@@ -135,8 +145,8 @@ public final class Oracle {
         return then.apply(invoice, ctx);
     }
 
-    /** The NationalPage of a document in a version that the app knows, or null. */
-    static Object nationalPage(org.w3c.dom.Document document, Locale language) throws Exception {
+    /** The NationalPages of a document in a version that the app knows, or null. */
+    static java.util.List<?> nationalPages(org.w3c.dom.Document document, Locale language) throws Exception {
         Class<?> formats;
         try {
             formats = Class.forName("com.facturxutils.core.NationalFormat");
@@ -153,7 +163,7 @@ public final class Oracle {
         if (((String) vesId.invoke(format, root)).isEmpty()) return null;
         var pages = formats.getDeclaredMethod("pages", org.w3c.dom.Element.class, Locale.class);
         pages.setAccessible(true);
-        return ((java.util.List<?>) pages.invoke(format, root, language)).getFirst();
+        return (java.util.List<?>) pages.invoke(format, root, language);
     }
 
     static Object call(Object record, String component) throws Exception {

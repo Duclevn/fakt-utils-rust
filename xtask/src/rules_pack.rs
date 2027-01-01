@@ -337,7 +337,8 @@ impl SchemaTree {
 
     /// The schema documents `main` needs: those its imports and includes name, followed
     /// transitively. An import without a usable location takes the one document of that namespace
-    /// in the shared schema jars (`schemas/`), as phive's schema providers do.
+    /// in the shared schema jars (`schemas/`), as phive's schema providers do, or those beside `main`, which KSeF
+    /// hands over as a list.
     fn closure(&self, main: &str) -> Res<Vec<String>> {
         let mut seen: Vec<String> = Vec::new();
         let mut todo = vec![main.to_string()];
@@ -361,9 +362,12 @@ impl SchemaTree {
                     todo.push(l);
                 } else if kind == "import" {
                     let ns = c.attribute("namespace").unwrap_or_default();
-                    let shared: Vec<&String> = self.by_namespace.get(ns).into_iter().flatten().filter(|f| f.starts_with("schemas/")).collect();
-                    match shared.as_slice() {
-                        [one] => todo.push((*one).clone()),
+                    let documents = self.by_namespace.get(ns).map_or(&[][..], Vec::as_slice);
+                    let shared: Vec<&String> = documents.iter().filter(|f| f.starts_with("schemas/")).collect();
+                    let beside: Vec<&String> = documents.iter().filter(|f| Path::new(f).parent() == Some(&dir)).collect();
+                    match (shared.as_slice(), beside.as_slice()) {
+                        ([one], _) => todo.push((*one).clone()),
+                        ([], [_, ..]) => todo.extend(beside.into_iter().cloned()),
                         _ => return Err(format!("{p}: cannot resolve the import of namespace {ns}")),
                     }
                 } else {

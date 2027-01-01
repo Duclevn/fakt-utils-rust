@@ -65,10 +65,31 @@ property = "phive.rules.foundations.version"
 kind = ["data"]
 rust = "port-java-to-rust/helger-phive-rules"
 
+[phive-rules-fatturapa]
+maven = ["com.helger.phive.rules:phive-rules-fatturapa"]
+version = "6.0.0"
+via = "phive-rules-ebinterface"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules"
+
+[phive-rules-ksef]
+maven = ["com.helger.phive.rules:phive-rules-ksef"]
+version = "6.0.0"
+via = "phive-rules-ebinterface"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules"
+
 [ph-ebinterface]
 maven = ["com.helger:ph-ebinterface"]
 version = "8.1.1"
 via = "phive-rules-ebinterface"
+kind = ["data"]
+rust = "port-java-to-rust/helger-phive-rules"
+
+[ph-fatturapa]
+maven = ["com.helger:ph-fatturapa"]
+version = "3.1.2"
+via = "phive-rules-fatturapa"
 kind = ["data"]
 rust = "port-java-to-rust/helger-phive-rules"
 
@@ -258,8 +279,8 @@ rust = "port-java-to-rust/helger-peppol/src/smp/naptr.rs"
 # Not from Maven.
 
 [java-app]
-version = "2.5.4"
-tag = "v2.5.4"
+version = "2.5.5"
+tag = "v2.5.5"
 # The day on which the coming, current and previous versions of the national rule sets are counted.
 day = "2027-01-01"
 kind = ["code", "data"]

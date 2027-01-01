@@ -1,5 +1,6 @@
 //! The visualization tests of the Java app's `FacturxServiceTest`.
 
+use fakt_core::test_invoice::{Country, Process, TestInvoice};
 use fakt_core::visualize::{self, Locale, visualize_xml_into_pdf};
 use lopdf::{Document, Object};
 
@@ -210,15 +211,13 @@ fn a_trading_name_that_is_the_name_is_shown_once() {
     }
 }
 
-// ebInterface, as `NationalPagesTest` of the Java core.
+// ebInterface, FatturaPA and KSeF, as `NationalPagesTest` of the Java core.
 
 const LANGUAGES: [Locale; 5] = [Locale::EnGb, Locale::De, Locale::Fr, Locale::Es, Locale::Nl];
 
-fn austrian_invoice(credit_note: bool) -> String {
-    use fakt_core::test_invoice::{Country, Format, Process, TestInvoice};
+fn national_invoice(country: Country, credit_note: bool) -> String {
     let day = fakt_core::date::Date::new(2026, 12, 20);
-    let (country, format) = (Country::Austria, Format::EbInterface);
-    let made = TestInvoice::new(country, format, Process::None, credit_note, "T-1", day, "T-0", day, country.sample_lines(), vec![]);
+    let made = TestInvoice::new(country, country.formats()[0], Process::None, credit_note, "T-1", day, "T-0", day, country.sample_lines(), vec![]);
     String::from_utf8(made.unwrap().to_xml()).unwrap()
 }
 
@@ -234,57 +233,125 @@ fn says(xml: &str, locale: Locale, expected: &[&str]) {
     }
 }
 
-/// The fixture holds every field of the schema once: each value must be on the pages, in every language.
+/// The fixtures hold every field of the schema once: each value must be on the pages, in every language.
 #[test]
-fn leaves_no_value_of_an_ebinterface_invoice_out() {
-    let xml = include_str!("data/ebinterface-complete.xml");
-    let doc = roxmltree::Document::parse(xml).unwrap();
-    let mut values = Vec::new();
-    for element in doc.descendants().filter(|n| n.is_element()) {
-        values.extend(element.attributes().map(|a| (a.name(), a.value())));
-        // The page writes the name of a country beside its code in its own language.
-        if !element.children().any(|n| n.is_element()) && element.tag_name().name() != "Country" {
-            values.push((element.tag_name().name(), element.text().unwrap_or_default().trim()));
+fn leaves_no_value_of_a_national_invoice_out() {
+    let (mut checked, mut missing) = (0, Vec::new());
+    for xml in [include_str!("data/ebinterface-complete.xml"), include_str!("data/fatturapa-complete.xml"), include_str!("data/ksef-complete.xml")] {
+        let doc = roxmltree::Document::parse(xml).unwrap();
+        let mut values = Vec::new();
+        for element in doc.descendants().filter(|n| n.is_element()) {
+            values.extend(element.attributes().map(|a| (a.name(), a.value())));
+            // The page writes the name of a country beside its code in its own language.
+            if !element.children().any(|n| n.is_element()) && element.tag_name().name() != "Country" {
+                values.push((element.tag_name().name(), element.text().unwrap_or_default().trim()));
+            }
+        }
+        for locale in LANGUAGES {
+            let in_english = locale == Locale::EnGb;
+            // Amounts are compared in English only, without the separators of thousands.
+            let compared = regex::Regex::new(if in_english { r"^(v\d{3}x|\d+\.\d+|\d{4})$" } else { r"^v\d{3}x$" }).unwrap();
+            let pages = flat_pages(xml, locale);
+            let pages = if in_english { pages.replace(',', "") } else { pages };
+            for (name, value) in values.iter().filter(|(_, v)| compared.is_match(v)) {
+                checked += 1;
+                if !pages.contains(value) {
+                    missing.push(format!("{locale:?} {name} {value}"));
+                }
+            }
         }
     }
-    let mut checked = 0;
-    for locale in LANGUAGES {
-        let in_english = locale == Locale::EnGb;
-        // Amounts are compared in English only, without the separators of thousands.
-        let compared = regex::Regex::new(if in_english { r"^(v\d{3}x|\d+\.\d+|\d{4})$" } else { r"^v\d{3}x$" }).unwrap();
-        let pages = flat_pages(xml, locale);
-        let pages = if in_english { pages.replace(',', "") } else { pages };
-        for (name, value) in values.iter().filter(|(_, v)| compared.is_match(v)) {
-            checked += 1;
-            assert!(pages.contains(value), "{locale:?} {name} {value}");
-        }
+    assert!(missing.is_empty(), "{missing:#?}");
+    assert!(checked > 3000, "{checked}");
+}
+
+#[test]
+fn draws_a_national_invoice_in_the_language_of_the_pages() {
+    let austria = national_invoice(Country::Austria, false);
+    says(&austria, Locale::EnGb, &["INVOICE", "BILL TO", "€ 1,216.95", "Supplier number", "Visualized with"]);
+    says(&austria, Locale::De, &["RECHNUNG", "1.216,95 €", "Lieferantennummer", "20.12.2026"]);
+    says(&austria, Locale::Fr, &["FACTURE", "N° fournisseur"]);
+    says(&austria, Locale::Es, &["FACTURA", "N.º de proveedor"]);
+    says(&austria, Locale::Nl, &["FACTUUR", "Leveranciersnummer"]);
+    let italy = national_invoice(Country::Italy, false);
+    says(&italy, Locale::EnGb, &["INVOICE (TD01)", "€ 1,227.48", "Bank transfer (MP05)", "Fiscal code"]);
+    says(&italy, Locale::De, &["RECHNUNG (TD01)", "Überweisung (MP05)", "Steuernummer"]);
+    says(&italy, Locale::Fr, &["FACTURE (TD01)", "Virement (MP05)"]);
+    says(&italy, Locale::Es, &["FACTURA (TD01)", "Transferencia (MP05)"]);
+    says(&italy, Locale::Nl, &["FACTUUR (TD01)", "Overschrijving (MP05)"]);
+    let poland = national_invoice(Country::Poland, false);
+    says(&poland, Locale::EnGb, &["INVOICE (VAT)", "PLN 1,237.73", "Standard rate (23% or 22%)"]);
+    says(&poland, Locale::De, &["RECHNUNG (VAT)", "Regelsatz (23 % oder 22 %)"]);
+    says(&poland, Locale::Fr, &["FACTURE (VAT)", "Virement (6)"]);
+    says(&poland, Locale::Es, &["FACTURA (VAT)", "Transferencia (6)"]);
+    says(&poland, Locale::Nl, &["FACTUUR (VAT)", "Overschrijving (6)"]);
+}
+
+#[test]
+fn draws_national_credit_notes() {
+    says(&national_invoice(Country::Austria, true), Locale::EnGb, &["CREDIT NOTE", "Related document T-0"]);
+    says(&national_invoice(Country::Italy, true), Locale::EnGb, &["CREDIT NOTE (TD04)", "Related invoice T-0"]);
+    says(&national_invoice(Country::Poland, true), Locale::EnGb, &["CORRECTION INVOICE (KOR)", "Corrected invoice T-0", "-PLN 1,237.73"]);
+}
+
+/// The invoices of one FatturaPA file follow each other, each with its own pages and number.
+#[test]
+fn draws_every_invoice_of_a_file() {
+    let (invoice, end) = (national_invoice(Country::Italy, false), "</p:FatturaElettronica>");
+    let body = &invoice[invoice.find("<FatturaElettronicaBody>").unwrap()..invoice.find(end).unwrap()];
+    let second = body.replace("<Numero>T-1<", "<Numero>T-2<");
+    let pages = flat_pages(&invoice.replace(end, &format!("{second}{end}")), Locale::EnGb);
+    assert_eq!(pages.matches("Page1of1").count(), 2, "{pages}");
+    // The seller and the buyer are stated once for all of them.
+    for words in ["T-1·Page1of1", "T-2·Page1of1"] {
+        assert!(pages.contains(words), "{words} in {pages}");
     }
-    assert!(checked > 1000, "{checked}");
+    assert!(["TestSellerS.r.l.", "TestBuyerS.r.l."].iter().all(|name| pages.matches(name).count() >= 2), "{pages}");
 }
 
 #[test]
-fn draws_an_ebinterface_invoice_in_the_language_of_the_pages() {
-    let invoice = austrian_invoice(false);
-    says(&invoice, Locale::EnGb, &["INVOICE", "BILL TO", "€ 1,216.95", "Supplier number", "Visualized with"]);
-    says(&invoice, Locale::De, &["RECHNUNG", "1.216,95 €", "Lieferantennummer", "20.12.2026"]);
-    says(&invoice, Locale::Fr, &["FACTURE", "N° fournisseur"]);
-    says(&invoice, Locale::Es, &["FACTURA", "N.º de proveedor"]);
-    says(&invoice, Locale::Nl, &["FACTUUR", "Leveranciersnummer"]);
-    says(&austrian_invoice(true), Locale::EnGb, &["CREDIT NOTE", "Related document T-0"]);
+fn the_amount_due_of_a_polish_invoice_follows_the_payment() {
+    let payment = regex::Regex::new("(?s)<Platnosc>.*</Platnosc>").unwrap();
+    let with = |new: &str| payment.replace(&national_invoice(Country::Poland, false), new).into_owned();
+    let paid = with("<Platnosc><Zaplacono>1</Zaplacono><DataZaplaty>2026-12-20</DataZaplaty></Platnosc>");
+    says(&paid, Locale::EnGb, &["Paid −PLN 1,237.73", "Amount due PLN 0.00"]);
+    let partly = with(
+        "<Platnosc><ZnacznikZaplatyCzesciowej>1</ZnacznikZaplatyCzesciowej><ZaplataCzesciowa>\
+         <KwotaZaplatyCzesciowej>237.73</KwotaZaplatyCzesciowej><DataZaplatyCzesciowej>2026-12-20</DataZaplatyCzesciowej>\
+         </ZaplataCzesciowa></Platnosc>",
+    );
+    says(&partly, Locale::EnGb, &["Paid −PLN 237.73", "Amount due PLN 1,000.00"]);
+    assert_eq!(fakt_core::analyze::analyze_xml(partly.as_bytes()).unwrap().summary.due_payable, "1000.00");
 }
 
+/// Signatures and values that are no numbers or dates do no harm.
 #[test]
-fn draws_an_ebinterface_invoice_that_is_not_valid() {
-    let invoice = austrian_invoice(false);
-    says(&invoice.replace(">2026-12-20<", ">20 foo<"), Locale::EnGb, &["T-1", "20 foo"]);
-    says(&regex::Regex::new(r">[\d.]+<").unwrap().replace_all(&invoice, "><"), Locale::EnGb, &["T-1"]);
-    says(&invoice.replace("Consulting day", "&lt;b> **x** {{BT-1}}"), Locale::EnGb, &["T-1", "<b>"]);
+fn draws_national_invoices_that_are_not_valid() {
+    let number = regex::Regex::new(r">[\d.]+<").unwrap();
+    for country in [Country::Austria, Country::Italy, Country::Poland] {
+        let invoice = national_invoice(country, false);
+        says(&invoice.replace(">2026-12-20<", ">20 foo<"), Locale::EnGb, &["T-1", "20 foo"]);
+        says(&number.replace_all(&invoice, "><"), Locale::EnGb, &["T-1"]);
+        says(&invoice.replace("Consulting day", "&lt;b> **x** {{BT-1}}"), Locale::EnGb, &["T-1", "<b>"]);
+        let end = &invoice[invoice.rfind("</").unwrap()..];
+        let signature = r#"<s:Signature xmlns:s="http://www.w3.org/2000/09/xmldsig#"><s:SignatureValue>abcdef</s:SignatureValue></s:Signature>"#;
+        assert!(!flat_pages(&invoice.replace(end, &format!("{signature}{end}")), Locale::EnGb).contains("abcdef"));
+        let root = invoice.find("?>").unwrap() + 2;
+        let open = root + invoice[root..].find('>').unwrap() + 1;
+        flat_pages(&format!("{}{end}", &invoice[..open]), Locale::EnGb);
+    }
 }
 
+/// Versions without a rule set here are not understood well enough to draw them.
 #[test]
-fn draws_only_the_ebinterface_versions_it_has_rules_for() {
-    for version in ["4p0", "6p2"] {
-        let xml = austrian_invoice(false).replace("schema/6p1/", &format!("schema/{version}/"));
+fn draws_only_the_national_versions_it_has_rules_for() {
+    let austria = national_invoice(Country::Austria, false);
+    let poland = national_invoice(Country::Poland, false);
+    for xml in [
+        austria.replace("schema/6p1/", "schema/4p0/"),
+        austria.replace("schema/6p1/", "schema/6p2/"),
+        poland.replace("http://crd.gov.pl/wzor/2025/06/25/13775/", "http://crd.gov.pl/wzor/2021/11/29/11089/"),
+    ] {
         let error = visualize_xml_into_pdf(xml.as_bytes()).unwrap_err();
         assert!(error.to_string().contains("no output"), "{error}");
     }

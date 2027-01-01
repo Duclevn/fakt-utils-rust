@@ -200,21 +200,27 @@ Java 2.5.4 adds ebInterface, the Austrian invoice format: the schemas of 4.3, 5.
 - **Words of schema errors.** The first run of the JSON comparison found errors that Rust wrote in other words: kinds of integer, the bounds of numbers, blank values, values with an element in them, and missing attributes that have a namespace. The verdicts were the same. They are Java's words now, in UBL and CII too.
 - **Very small quantities** are no difference any more. Java writes `0.0000001` in full, as Rust did.
 
-## Java 2.5.5 in development on 1 January 2027
+## Java 2.5.5 on 1 January 2027
 
-Two things of the coming Java 2.5.5 are in Rust already: Visualize from XML for ebInterface, and the name of the rule set in every ebInterface result. Its new formats, FatturaPA and KSeF, are not. The reference is a build of commit `55b3110`.
+Java 2.5.5 adds FatturaPA, the Italian invoice format, and KSeF, the Polish one: five schemas, and the checks that the Sistema di Interscambio and KSeF make in the file itself. It draws ebInterface, FatturaPA and KSeF invoices, and names the rule set in every result. No other rule set changes. The reference is a build of the tag `v2.5.5`, commit `55b3110`.
 
-| Comparison with Java `55b3110` | Cases | Different |
+| Comparison with Java 2.5.5 | Cases | Different |
 |---|---:|---:|
-| Visualize from XML of ebInterface invoices, whole and damaged at random, in five languages: the text of the page; both refuse 10 | 8,070 | 0 |
-| The same: the tree of the page; both refuse 1 | 861 | 0 |
-| The same, 12 whole invoices in five languages: every word and its position, and the page images | 60 | 0 |
-| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv), recorded again with this build) | 864 | 0 |
-| The JSON of `validate`, 1,200 damaged ebInterface invoices and 1,000 damaged CII and UBL ones, byte for byte | 2,200 | 2 |
+| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv)) | 971 | 0 |
+| The steps of all 401 rule sets and the files they use ([registry.tsv](tools/rule-parity/registry.tsv)) | 962 | 0 |
+| The XML of the test invoices, byte for byte | 339 | 0 |
+| The errors of the JDK's schema validator, for most of them word for word ([schemas.tsv](tools/rule-parity/schemas.tsv)) | 755 | 0 |
+| FatturaPA and KSeF invoices with a few changed values, most of them still right by the schema: the JSON of `validate` and of `inspect`, byte for byte | 6,000 | 0 |
+| The same invoices, one language each: the text of the page from Visualize from XML; both refuse 37 | 3,000 | 0 |
+| FatturaPA and KSeF invoices damaged at random: the JSON of `validate` and of `inspect`, byte for byte | 3,056 | 0 |
+| The same: the text of the page, the whole ones in five languages | 1,640 | 0 |
+| 20 whole FatturaPA and KSeF invoices in five languages, six of them files with several invoices: every word and its position, and the page images | 100 | 0 |
+| ebInterface invoices, whole and damaged at random, in five languages: the text of the page; both refuse 10 | 8,070 | 0 |
+| CII and UBL invoices damaged at random: the JSON of `validate`, byte for byte | 1,000 | 1 |
 
-- **The record of the verdicts** changed in 82 lines. Each now names its ebInterface rule set, and nothing else changed. The other records are still those of Java 2.5.4, so `audit.mjs` against 2.5.4 reports these lines.
-- **The 2** are UBL invoices where Java's rule set stops halfway with an error. Rust names the rule, and both refuse.
-- **Order and number of schema errors.** The first run found errors of the schema in another order, and values with an element in them that had too many. The verdicts were the same. Rust now reports attributes in the order of their names and children before their parent, and judges such a value by the text that the JDK takes for it.
+- **The 1** is a UBL invoice where Java's rule set stops halfway with an error. Both refuse it.
+- **Words and order of schema errors.** The first runs found errors of the schema in another order or in other words: the pattern of a value before its type, the nearest bound, the name of a type without a name, blanks around a value, and a wrong `xsi:nil`. The verdicts were the same. Rust now checks a value in the order of the JDK, in every format.
+- **The record of the verdicts** has 107 more cases, for each FatturaPA and KSeF check at least one. In 82 older lines only the name of the ebInterface rule set is new.
 
 ## Differences that are intended or known
 

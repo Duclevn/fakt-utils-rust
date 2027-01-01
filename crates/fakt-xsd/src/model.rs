@@ -175,6 +175,12 @@ fn xs_children<'a, 'i>(n: roxmltree::Node<'a, 'i>) -> impl Iterator<Item = roxml
     n.children().filter(|c| c.is_element() && c.tag_name().namespace() == Some(XS) && c.tag_name().name() != "annotation")
 }
 
+/// The name that errors give a type without one: the names around it, from the inside out (`genAnonTypeName` of Xerces).
+fn anonymous_name(n: roxmltree::Node<'_, '_>) -> QName {
+    let names = n.ancestors().skip(1).filter(|a| !xs(*a, "schema")).filter_map(|a| a.attribute("name"));
+    qn("", &format!("#AnonType_{}", names.collect::<String>()))
+}
+
 impl SchemaSet {
     /// Builds a set from schema documents given as (name, text). Imports are matched by namespace
     /// among the documents given; includes by file name.
@@ -319,7 +325,7 @@ impl SchemaSet {
                 builtin,
                 Some(Base64Binary | HexBinary | Boolean | Date | Time | DateTime | Duration | GYear | GYearMonth | GMonth | GMonthDay | GDay)
             );
-            if has_bounds && !builtin.is_some_and(Builtin::is_numeric) || f.enumeration.is_some() && is_by_value {
+            if has_bounds && !builtin.is_some_and(|b| b.is_numeric() || b.is_instant()) || f.enumeration.is_some() && is_by_value {
                 let name = st.name.as_ref().map_or("?", |n| &*n.1).to_string();
                 return Err(SchemaError::Invalid { name, msg: "a facet that is not supported for this type".into() });
             }
@@ -541,6 +547,7 @@ impl SchemaSet {
     }
 
     fn complex_type(&mut self, n: roxmltree::Node<'_, '_>, ctx: &Ctx<'_>, name: Option<QName>) -> Result<ComplexType, SchemaError> {
+        let name = name.or_else(|| Some(anonymous_name(n)));
         let mixed = n.attribute("mixed") == Some("true");
         let mut t = ComplexType {
             name,
@@ -566,7 +573,7 @@ impl SchemaSet {
                         // Facets of a restriction of simple content become an anonymous simple type.
                         let has_facets = xs_children(d).any(|f| crate::datatypes::FACET_NAMES.contains(&f.tag_name().name()) || xs(f, "simpleType"));
                         if t.derivation == Derivation::Restriction && has_facets {
-                            let st = self.simple_type_restriction(d, ctx, None, None)?;
+                            let st = self.simple_type_restriction(d, ctx, Some(anonymous_name(c)))?;
                             t.content = Content::Simple(Some(TypeRef::Id(self.push(TypeDef::Simple(st)))));
                         } else {
                             t.content = Content::Simple(None); // taken from the base when resolved
@@ -599,9 +606,10 @@ impl SchemaSet {
     }
 
     fn simple_type(&mut self, n: roxmltree::Node<'_, '_>, ctx: &Ctx<'_>, name: Option<QName>) -> Result<SimpleType, SchemaError> {
+        let name = name.or_else(|| Some(anonymous_name(n)));
         let d = xs_children(n).next().ok_or_else(|| self.err(ctx, "empty simple type"))?;
         match d.tag_name().name() {
-            "restriction" => self.simple_type_restriction(d, ctx, name, None),
+            "restriction" => self.simple_type_restriction(d, ctx, name),
             "list" => {
                 let mut item = self.type_attr(d, "itemType", ctx)?;
                 if let Some(st) = xs_children(d).find(|c| xs(*c, "simpleType")) {
@@ -632,7 +640,7 @@ impl SchemaSet {
         }
     }
 
-    fn simple_type_restriction(&mut self, d: roxmltree::Node<'_, '_>, ctx: &Ctx<'_>, name: Option<QName>, _: Option<()>) -> Result<SimpleType, SchemaError> {
+    fn simple_type_restriction(&mut self, d: roxmltree::Node<'_, '_>, ctx: &Ctx<'_>, name: Option<QName>) -> Result<SimpleType, SchemaError> {
         let mut base = self.type_attr(d, "base", ctx)?;
         if let Some(st) = xs_children(d).find(|c| xs(*c, "simpleType")) {
             let t = self.simple_type(st, ctx, None)?;

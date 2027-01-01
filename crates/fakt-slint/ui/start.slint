@@ -180,7 +180,7 @@ export component StartScreen inherits Rectangle {
                                 ground-hover: Theme.first-hover;
                                 ground-armed: Theme.first-armed;
                                 label: @tr("Open invoice");
-                                tip: @tr("Open a Factur-X PDF or a CII, UBL or ebInterface XML file. You can also drop it into the window.");
+                                tip: @tr("Open a Factur-X PDF or a CII, UBL, ebInterface, FatturaPA or KSeF XML file. You can also drop it into the window.");
                                 clicked => { root.run(Action.open); }
                                 min-width: inside.preferred-width;
                                 inside := HorizontalLayout {

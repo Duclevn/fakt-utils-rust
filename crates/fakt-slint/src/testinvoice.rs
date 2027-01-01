@@ -69,7 +69,7 @@ impl App {
         global.set_process(place(&v.processes, |p| p.0 == v.process));
         global.set_number_hint(v.number_hint.into());
         global.set_number_wrong(i.number);
-        global.set_date_hint(v.date_hint.into());
+        global.set_date_hint(v.date_hint.as_str().into());
         global.set_date_wrong(i.issue_date);
         global.set_preceding_number_wrong(i.preceding_number);
         global.set_preceding_date_wrong(i.preceding_date);

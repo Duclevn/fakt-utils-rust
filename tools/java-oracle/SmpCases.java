@@ -73,7 +73,7 @@ import org.xbill.DNS.Name;
  * it say; signed SMP answers likewise; dates and NAPTR rules. Writes the files and, as {@code expected.tsv}, what
  * Java makes of each.
  *
- * <pre>java -cp "fakt-utils-cli-2.5.4.jar;bcpkix.jar;bcprov.jar;bcutil.jar" SmpCases.java
+ * <pre>java -cp "fakt-utils-cli-2.5.5.jar;bcpkix.jar;bcprov.jar;bcutil.jar" SmpCases.java
  *   port-java-to-rust/helger-peppol/tests/fixtures/smp-cases</pre>
  */
 public class SmpCases {

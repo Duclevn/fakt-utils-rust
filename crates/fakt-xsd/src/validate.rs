@@ -6,7 +6,7 @@ use std::rc::Rc;
 use roxmltree::Node;
 
 use crate::XSI;
-use crate::datatypes::{self, Builtin, WhiteSpace};
+use crate::datatypes::{self, Builtin, Facets, WhiteSpace};
 use crate::model::*;
 
 /// One validation error, at the line and column where the element or attribute starts.
@@ -199,23 +199,22 @@ impl<'s, 'd> Validator<'s, 'd> {
             }
         }
         for a in attributes(n).iter().filter(|a| a.namespace() == Some(XSI)) {
-            let valid = match a.name() {
-                "nil" => Builtin::Boolean.lexical_ok(a.value().trim_ascii()),
-                "schemaLocation" => a.value().split_ascii_whitespace().all(|v| Builtin::AnyUri.lexical_ok(v)),
-                "noNamespaceSchemaLocation" => Builtin::AnyUri.lexical_ok(&datatypes::normalize(a.value(), WhiteSpace::Collapse)),
+            let whole = a.value().trim_matches([' ', '\t', '\n', '\r']);
+            let (values, builtin, type_name) = match a.name() {
+                "nil" => (vec![whole], Builtin::Boolean, "boolean"),
+                "schemaLocation" => (whole.split_ascii_whitespace().collect(), Builtin::AnyUri, "#AnonType_schemaLocation"),
+                "noNamespaceSchemaLocation" => (vec![whole], Builtin::AnyUri, "anyURI"),
                 // Of the type above, and of the others with the rest of the attributes.
-                _ => true,
+                _ => continue,
             };
-            if !valid {
-                self.error(
-                    n,
-                    format!(
-                        "cvc-attribute.3: The value '{}' of attribute '{}' on element '{}' is not valid with respect to its type.",
-                        a.value(),
-                        attr_display(a, n),
-                        display(n)
-                    ),
+            if let Some(wrong) = values.into_iter().find(|v| !builtin.lexical_ok(v)) {
+                self.error(n, format!("cvc-datatype-valid.1.2.1: '{wrong}' is not a valid value for '{}'.", builtin.name()));
+                let (value, name) = (a.value(), attr_display(a, n));
+                let m = format!(
+                    "cvc-attribute.3: The value '{value}' of attribute '{name}' on element '{}' is not valid with respect to its type, '{type_name}'.",
+                    display(n)
                 );
+                self.error(n, m);
             }
         }
         // What an empty element stands for.
@@ -804,157 +803,148 @@ impl<'s, 'd> Validator<'s, 'd> {
         None
     }
 
-    /// Checks a value against a simple type: the base first, then this type's own facets.
-    fn check_simple(&self, raw: &str, r: &TypeRef) -> Result<(), String> {
-        self.check_step(raw, r, r, raw.trim_matches([' ', '\t', '\n', '\r']))
+    /// The type `r` and those that it restricts, up to the one that is not a restriction.
+    fn restrictions(&self, r: &TypeRef) -> Result<Vec<&SimpleType>, String> {
+        let mut steps: Vec<&SimpleType> = Vec::new();
+        let mut next = Some(r.clone());
+        while let Some(r) = next.filter(|_| steps.len() < 64) {
+            next = match self.set.lookup(&r) {
+                Some((_, TypeDef::Simple(st))) => {
+                    steps.push(st);
+                    st.base.clone().filter(|_| st.variety.is_none())
+                }
+                Some((_, TypeDef::Complex(_))) => match self.effective(&r).2 {
+                    Content::Simple(Some(s)) => Some(s),
+                    _ => None,
+                },
+                None => return Err(format!("src-resolve: Cannot resolve type {r:?}.")),
+            };
+        }
+        Ok(steps)
     }
 
-    /// [`Self::check_simple`] for `r`, the type `of` or one that it restricts. The errors name `of`, and the value as it
-    /// is `shown`.
-    fn check_step(&self, raw: &str, r: &TypeRef, of: &TypeRef, shown: &str) -> Result<(), String> {
-        let Some((_, def)) = self.set.lookup(r) else { return Err(format!("src-resolve: Cannot resolve type {r:?}.")) };
-        let st = match def {
-            TypeDef::Simple(st) => st,
-            TypeDef::Complex(_) => {
-                return match self.effective(r).2 {
-                    Content::Simple(Some(s)) => self.check_step(raw, &s, if r == of { &s } else { of }, shown),
-                    _ => Ok(()),
-                };
+    /// Checks a value against a simple type, in the order of the JDK's `XSSimpleTypeDecl`: the patterns of all
+    /// restrictions, what the type can read, and then each other facet, which a restriction takes the place of.
+    fn check_simple(&self, raw: &str, r: &TypeRef) -> Result<(), String> {
+        let steps = self.restrictions(r)?;
+        let Some(first) = steps.first() else { return Ok(()) };
+        let tn = first.name.as_ref().map_or_else(|| "?".to_string(), |q| q.1.to_string());
+        let v = datatypes::normalize(raw, self.white_space(r));
+        for (alts, re) in steps.iter().rev().flat_map(|st| &st.facets.patterns) {
+            if !re.is_match(&v) {
+                return Err(format!("cvc-pattern-valid: Value '{raw}' is not facet-valid with respect to pattern '{}' for type '{tn}'.", alts.join("|")));
             }
-        };
-        let ws = self.white_space(r);
-        let v = datatypes::normalize(raw, ws);
-        match &st.variety {
+        }
+        let variety = steps.iter().find_map(|st| st.variety.as_ref());
+        let mut builtin = None;
+        match variety {
             Some(Variety::Atomic(b)) => {
-                if !b.lexical_ok(&v) {
-                    let tn = self.type_name(of);
-                    // The kinds of integer are one type to Xerces, with bounds.
-                    return Err(match b.beyond(&v) {
-                        Some((facet, bound)) => bound_error(facet, &v, bound, &tn),
-                        None if b.is_integer() => format!("cvc-datatype-valid.1.2.1: '{shown}' is not a valid value for 'integer'."),
-                        None if b.white_space() == WhiteSpace::Collapse => {
-                            format!("cvc-datatype-valid.1.2.1: '{shown}' is not a valid value for '{}'.", b.name())
+                builtin = Some(*b);
+                // The kinds of integer are one type to Xerces, with bounds.
+                if !b.lexical_ok(&v) && !b.beyond(&v) {
+                    let shown = raw.trim_matches([' ', '\t', '\n', '\r']);
+                    return Err(match b {
+                        Builtin::Language => {
+                            format!(
+                                "cvc-pattern-valid: Value '{raw}' is not facet-valid with respect to pattern '([a-zA-Z]{{1,8}})(-[a-zA-Z0-9]{{1,8}})*' for type '{tn}'."
+                            )
                         }
-                        None => format!("cvc-datatype-valid.1.2.1: '{v}' is not a valid value for '{}'.", b.name()),
+                        b if b.is_integer() => format!("cvc-datatype-valid.1.2.1: '{shown}' is not a valid value for 'integer'."),
+                        b if b.white_space() == WhiteSpace::Collapse => format!("cvc-datatype-valid.1.2.1: '{shown}' is not a valid value for '{}'.", b.name()),
+                        b => format!("cvc-datatype-valid.1.2.1: '{v}' is not a valid value for '{}'.", b.name()),
                     });
                 }
             }
-            Some(Variety::List(item)) => {
-                if let Some(item) = item {
-                    for tok in v.split(' ').filter(|t| !t.is_empty()) {
-                        self.check_simple(tok, item)?;
-                    }
+            Some(Variety::List(Some(item))) => {
+                for token in v.split(' ').filter(|t| !t.is_empty()) {
+                    self.check_simple(token, item)?;
                 }
             }
             Some(Variety::Union(members)) => {
                 if !members.iter().any(|m| self.check_simple(&v, m).is_ok()) {
-                    return Err(format!("cvc-datatype-valid.1.2.3: '{v}' is not a valid value of union type '{}'.", self.type_name(r)));
+                    return Err(format!("cvc-datatype-valid.1.2.3: '{v}' is not a valid value of union type '{tn}'."));
                 }
             }
-            None => {
-                if let Some(b) = &st.base {
-                    self.check_step(&v, b, of, shown)?;
-                }
-            }
+            Some(Variety::List(None)) | None => {}
         }
-        self.check_facets(&v, st, r, of)
+        self.check_facets(&v, &steps, variety, builtin, &tn)
     }
 
-    fn check_facets(&self, v: &str, st: &SimpleType, r: &TypeRef, of: &TypeRef) -> Result<(), String> {
-        let f = &st.facets;
-        let tn = self.type_name(of);
-        let prim = self.primitive(r);
-        let number = |v: &str| prim.map_or_else(|| v.to_string(), |p| datatypes::canonical(p, v));
-        if let Some(en) = &f.enumeration {
-            let ok = if prim.is_some_and(Builtin::is_numeric) {
-                en.iter().any(|e| datatypes::compare_numbers(e, v) == Some(std::cmp::Ordering::Equal))
-            } else {
-                en.iter().any(|e| e == v)
-            };
-            if !ok {
-                return Err(format!(
-                    "cvc-enumeration-valid: Value '{v}' is not facet-valid with respect to enumeration '[{}]'. It must be a value from the enumeration.",
-                    en.iter().map(|e| number(e)).collect::<Vec<_>>().join(", ")
-                ));
-            }
+    fn check_facets(&self, v: &str, steps: &[&SimpleType], variety: Option<&Variety>, builtin: Option<Builtin>, tn: &str) -> Result<(), String> {
+        fn nearest<'a, T>(steps: &[&'a SimpleType], facet: impl Fn(&'a Facets) -> Option<T>) -> Option<T> {
+            steps.iter().find_map(|st| facet(&st.facets))
         }
-        for (alts, re) in &f.patterns {
-            if !re.is_match(v) {
-                return Err(format!("cvc-pattern-valid: Value '{v}' is not facet-valid with respect to pattern '{}' for type '{tn}'.", alts.join("|")));
-            }
-        }
-        let len = match prim {
+        let length = match builtin {
             Some(b) if b.length_in_octets() => datatypes::octet_length(b, v),
             Some(Builtin::NmTokens | Builtin::IdRefs) => v.split(' ').count(),
+            _ if matches!(variety, Some(Variety::List(_))) => v.split(' ').filter(|t| !t.is_empty()).count(),
             // As Java's strings are counted.
             _ => v.encode_utf16().count(),
         };
+        let facets =
+            [("maxLength", nearest(steps, |f| f.max_length)), ("minLength", nearest(steps, |f| f.min_length)), ("length", nearest(steps, |f| f.length))];
         // A name is as long as its prefix, which means nothing, so that every length is right.
-        let counts = prim != Some(Builtin::QName);
-        if let Some(l) = f.length {
-            if counts && len != l {
-                return Err(format!("cvc-length-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to length '{l}' for type '{tn}'."));
-            }
-        }
-        if let Some(l) = f.min_length {
-            if counts && len < l {
+        for (facet, limit) in facets.into_iter().filter(|_| builtin != Some(Builtin::QName)) {
+            let Some(limit) = limit else { continue };
+            let wrong = match facet {
+                "maxLength" => length > limit,
+                "minLength" => length < limit,
+                _ => length != limit,
+            };
+            if wrong {
                 return Err(format!(
-                    "cvc-minLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to minLength '{l}' for type '{tn}'."
+                    "cvc-{facet}-valid: Value '{v}' with length = '{length}' is not facet-valid with respect to {facet} '{limit}' for type '{tn}'."
                 ));
             }
         }
-        if let Some(l) = f.max_length {
-            if counts && len > l {
-                return Err(format!(
-                    "cvc-maxLength-valid: Value '{v}' with length = '{len}' is not facet-valid with respect to maxLength '{l}' for type '{tn}'."
-                ));
-            }
-        }
-        let cmp = |bound: &str| -> Option<std::cmp::Ordering> { datatypes::compare_numbers(v, bound) };
+
         use std::cmp::Ordering::*;
-        if let Some(b) = &f.min_inclusive {
-            if !matches!(cmp(b), Some(Greater | Equal)) {
-                return Err(bound_error("minInclusive", v, &number(b), &tn));
+        let canonical = |v: &str| builtin.map_or_else(|| v.to_string(), |b| datatypes::canonical(b, v));
+        if let Some(values) = nearest(steps, |f| f.enumeration.as_ref()) {
+            let found = if builtin.is_some_and(Builtin::is_numeric) {
+                values.iter().any(|e| datatypes::compare_numbers(e, v) == Some(Equal))
+            } else {
+                values.iter().any(|e| e == v)
+            };
+            if !found {
+                return Err(format!(
+                    "cvc-enumeration-valid: Value '{v}' is not facet-valid with respect to enumeration '[{}]'. It must be a value from the enumeration.",
+                    values.iter().map(|e| canonical(e)).collect::<Vec<_>>().join(", ")
+                ));
             }
         }
-        if let Some(b) = &f.max_inclusive {
-            if !matches!(cmp(b), Some(Less | Equal)) {
-                return Err(bound_error("maxInclusive", v, &number(b), &tn));
+
+        let (most_total, most_fraction) = (nearest(steps, |f| f.total_digits), nearest(steps, |f| f.fraction_digits));
+        if most_total.is_some() || most_fraction.is_some() {
+            let (total, fraction) = datatypes::digits(v);
+            if let Some(most) = most_fraction.filter(|most| fraction > *most) {
+                return Err(format!(
+                    "cvc-fractionDigits-valid: Value '{v}' has {fraction} fraction digits, but the number of fraction digits has been limited to {most}."
+                ));
+            }
+            if let Some(most) = most_total.filter(|most| total > *most) {
+                return Err(format!("cvc-totalDigits-valid: Value '{v}' has {total} total digits, but the number of total digits has been limited to {most}."));
             }
         }
-        if let Some(b) = &f.min_exclusive {
-            if !matches!(cmp(b), Some(Greater)) {
-                return Err(bound_error("minExclusive", v, &number(b), &tn));
-            }
-        }
-        if let Some(b) = &f.max_exclusive {
-            if !matches!(cmp(b), Some(Less)) {
-                return Err(bound_error("maxExclusive", v, &number(b), &tn));
-            }
-        }
-        if f.total_digits.is_some() || f.fraction_digits.is_some() {
-            let (total, frac) = datatypes::digits(v);
-            if let Some(t) = f.total_digits {
-                if total > t {
-                    return Err(format!(
-                        "cvc-totalDigits-valid: Value '{v}' has {total} total digits, but the number of total digits has been limited to {t}."
-                    ));
-                }
-            }
-            if let Some(fd) = f.fraction_digits {
-                if frac > fd {
-                    return Err(format!(
-                        "cvc-fractionDigits-valid: Value '{v}' has {frac} fraction digits, but the number of fraction digits has been limited to {fd}."
-                    ));
-                }
+
+        let (least, greatest) = builtin.map_or((None, None), Builtin::bounds);
+        // A bound takes the place of any other on its side, the one of the built-in type included.
+        let inclusive = |bound: &'static str| (true, bound);
+        let upper = nearest(steps, |f| f.max_inclusive.as_deref().map(|b| (true, b)).or(f.max_exclusive.as_deref().map(|b| (false, b))));
+        let lower = nearest(steps, |f| f.min_inclusive.as_deref().map(|b| (true, b)).or(f.min_exclusive.as_deref().map(|b| (false, b))));
+        let bounds = [
+            (["maxInclusive", "maxExclusive"], upper.or(greatest.map(inclusive)), Less),
+            (["minInclusive", "minExclusive"], lower.or(least.map(inclusive)), Greater),
+        ];
+        for ([inclusive, exclusive], bound, right) in bounds {
+            let Some((with_bound, bound)) = bound else { continue };
+            let facet = if with_bound { inclusive } else { exclusive };
+            if !datatypes::compare(builtin, v, bound).is_some_and(|o| o == right || with_bound && o == Equal) {
+                return Err(format!("cvc-{facet}-valid: Value '{v}' is not facet-valid with respect to {facet} '{}' for type '{tn}'.", canonical(bound)));
             }
         }
         Ok(())
     }
-}
-
-fn bound_error(facet: &str, v: &str, bound: &str, tn: &str) -> String {
-    format!("cvc-{facet}-valid: Value '{v}' is not facet-valid with respect to {facet} '{bound}' for type '{tn}'.")
 }
 
 fn name_of(n: Node<'_, '_>) -> QName {

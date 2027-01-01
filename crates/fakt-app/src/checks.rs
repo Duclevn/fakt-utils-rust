@@ -79,9 +79,9 @@ impl Facts {
         self.analysis.as_ref().is_some_and(|a| a.cdar)
     }
 
-    /// Visualize from XML draws invoices, so not a CDAR message, and of ebInterface the versions it knows.
+    /// Visualize from XML draws invoices, so not a CDAR message, and of a national format the versions it knows.
     pub fn is_drawable(&self) -> bool {
-        !self.is_cdar() && self.analysis.as_ref().is_none_or(|a| a.unknown_ebinterface().is_none())
+        !self.is_cdar() && self.analysis.as_ref().is_none_or(|a| a.unknown_version().is_none())
     }
 
     /// Those it is checked by when the user chose none.

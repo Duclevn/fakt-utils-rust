@@ -5,6 +5,7 @@ use std::path::Path;
 
 use crate::document::{FacturxDocument, InvoiceSourceType, InvoiceSummary};
 use crate::identity::{self, HybridIdentity};
+use crate::national::NationalFormat;
 use crate::peppol::{self, EndpointCandidate, Party};
 use crate::xml::{self, XmlDocument};
 use crate::{Result, ValidationReport};
@@ -48,14 +49,14 @@ pub struct XmlInvoiceAnalysis {
 }
 
 impl XmlInvoiceAnalysis {
-    /// An Austrian ebInterface invoice, which the app validates and draws but never converts.
-    pub fn is_ebinterface(&self) -> bool {
-        self.summary.syntax_id == crate::ebinterface::SYNTAX
+    /// The national format of the invoice, which the app validates and draws but never converts.
+    pub fn national_format(&self) -> Option<NationalFormat> {
+        NationalFormat::of_syntax(&self.summary.syntax_id)
     }
 
-    /// The name of an ebInterface version that the app neither validates nor draws.
-    pub fn unknown_ebinterface(&self) -> Option<&str> {
-        (self.is_ebinterface() && self.summary.ves_id.is_empty()).then_some(&self.summary.profile_name)
+    /// The name of a version of a national format that the app neither validates nor draws.
+    pub fn unknown_version(&self) -> Option<&str> {
+        (self.national_format().is_some() && self.summary.ves_id.is_empty()).then_some(&self.summary.profile_name)
     }
 
     /// The details of one party; every value is empty when the invoice gives none.
@@ -71,8 +72,8 @@ fn first_text<'d>(doc: &'d roxmltree::Document<'d>, exprs: &[&str]) -> String {
 /// `FacturxXmlSupport.partyDetails`: the VAT identifier (schemeID VA in CII, the VAT tax scheme in
 /// UBL), another tax registration (CII FC, any other UBL tax scheme) and the country of one party.
 pub fn party_details<'d>(doc: &'d roxmltree::Document<'d>, party: Party) -> PartyDetails {
-    if crate::ebinterface::version(doc).is_some() {
-        return crate::ebinterface::party_details(doc, party);
+    if let Some(format) = NationalFormat::of(doc) {
+        return format.party_details(doc, party);
     }
     let seller = party == Party::Seller;
     let cii = format!("//*[local-name()='{}']", if seller { "SellerTradeParty" } else { "BuyerTradeParty" });

@@ -19,7 +19,7 @@ const root = 'tools/rule-parity/', work = 'target/rule-parity/';
 const cargoExe = findCargo(), bin = path.dirname(cargoExe);
 // `tools/upstream/upstream.mjs verify` gives the jars it built.
 const cli = javaCli();
-const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.5.4.jar';
+const desktop = process.env.PARITY_DESKTOP || java + '/facturx-desktop/target/fakt-utils-2.5.5.jar';
 const rules = 'port-java-to-rust/helger-phive-rules/';
 const read = p => fs.readFileSync(p,'utf8').replace(/^\uFEFF/,'').replaceAll('\r\n','\n');
 const sha = b => createHash('sha256').update(b).digest('hex');
@@ -97,7 +97,8 @@ for (const [tag,a,b,c,d,e,f] of scan) {
         refs.get(a).add(path.posix.join(path.posix.dirname(a),b));
     } else if(tag==='exec') {
         if(!registry.has(a)) registry.set(a,[]);
-        registry.get(a).push([b,c,d,e,f]);
+        // Java hands over the schema of XML signatures too, which no schema of KSeF names.
+        registry.get(a).push([b,c,d,e,a.startsWith('pl.ksef:')?f.replace('|schemas/xmldsig-core-schema.xsd',''):f]);
         used.add(clean(d));
         if(d.endsWith('.xsd')) for(const file of f.split('|')) if(file.endsWith('.xsd')) used.add(file);
     }

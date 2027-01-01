@@ -189,7 +189,7 @@ fn every_format_becomes_a_clean_facturx_pdf_from_both_syntaxes() {
     for day in [LAST_DAY_OF_2_5, FIRST_DAY_OF_2_6] {
         on_day(day, || {
             for &country in Country::ALL {
-                for &format in country.formats().iter().filter(|f| f.container() != Container::EbInterface) {
+                for &format in country.formats().iter().filter(|f| !matches!(f.container(), Container::EbInterface | Container::FatturaPa | Container::Ksef)) {
                     for credit in [false, true] {
                         let u = ubl(country, format, credit);
                         let c = cii_of(&u);

@@ -191,7 +191,7 @@ impl Builtin {
             Decimal => decimal_ok(v),
             Integer => integer_value(v).is_some(),
             NonNegativeInteger | PositiveInteger | NonPositiveInteger | NegativeInteger | Long | Int | Short | Byte | UnsignedLong | UnsignedInt
-            | UnsignedShort | UnsignedByte => integer_value(v).is_some() && self.beyond(v).is_none(),
+            | UnsignedShort | UnsignedByte => integer_value(v).is_some() && !self.beyond(v),
             Double | Float => double_ok(v),
             Date => dates::is_date(v),
             Time => dates::is_time(v),
@@ -208,7 +208,7 @@ impl Builtin {
     }
 
     /// The least and the greatest value of a kind of integer.
-    fn bounds(self) -> (Option<&'static str>, Option<&'static str>) {
+    pub fn bounds(self) -> (Option<&'static str>, Option<&'static str>) {
         use Builtin::*;
         match self {
             NonNegativeInteger => (Some("0"), None),
@@ -227,13 +227,12 @@ impl Builtin {
         }
     }
 
-    /// The facet and the bound that an integer is beyond.
-    pub fn beyond(self, v: &str) -> Option<(&'static str, &'static str)> {
+    /// Whether `v` is a whole number that this kind of integer does not reach.
+    pub fn beyond(self, v: &str) -> bool {
         use std::cmp::Ordering::{Greater, Less};
-        integer_value(v)?;
         let (least, greatest) = self.bounds();
-        let is = |bound: &Option<&str>, side| bound.is_some_and(|b| compare_numbers(v, b) == Some(side));
-        (greatest.filter(|_| is(&greatest, Greater)).map(|b| ("maxInclusive", b))).or(least.filter(|_| is(&least, Less)).map(|b| ("minInclusive", b)))
+        let is = |bound: Option<&str>, side| bound.is_some_and(|b| compare_numbers(v, b) == Some(side));
+        integer_value(v).is_some() && (is(least, Less) || is(greatest, Greater))
     }
 
     pub fn is_integer(self) -> bool {
@@ -262,6 +261,11 @@ impl Builtin {
                 | Double
                 | Float
         )
+    }
+
+    /// Whether ordering facets compare values of this type as points in time.
+    pub fn is_instant(self) -> bool {
+        matches!(self, Builtin::Date | Builtin::DateTime | Builtin::GYear)
     }
 
     /// Whether the length facets count octets (binary types) rather than characters.
@@ -429,6 +433,11 @@ pub fn compare_numbers(a: &str, b: &str) -> Option<std::cmp::Ordering> {
     let (other_neg, j, g) = parts(b);
     let magnitude = (i.len(), i, f).cmp(&(j.len(), j, g));
     Some(other_neg.cmp(&neg).then(if neg { magnitude.reverse() } else { magnitude }))
+}
+
+/// Compares two values of a type that has an order; of the dates and times those that `check_facets` lets through.
+pub fn compare(of: Option<Builtin>, a: &str, b: &str) -> Option<std::cmp::Ordering> {
+    if of.is_some_and(Builtin::is_instant) { dates::compare(a, b.trim_ascii()) } else { compare_numbers(a, b) }
 }
 
 /// A bound or a value of an enumeration as Xerces writes it in an error.

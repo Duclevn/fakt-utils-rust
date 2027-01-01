@@ -34,6 +34,11 @@ fn invoice(number: &str, lines: Vec<Line>, adjustments: Vec<Adjustment>) -> fakt
     TestInvoice::new(Country::France, Format::FacturxEn16931, Process::S1, false, number, day(), "", None, lines, adjustments)
 }
 
+/// ebInterface, FatturaPA and KSeF have neither a process nor an address in the Peppol network.
+fn is_national(format: Format) -> bool {
+    matches!(format, Format::EbInterface | Format::FatturaPa | Format::Ksef)
+}
+
 #[test]
 fn every_offered_document_can_be_made() {
     let mut count = 0;
@@ -57,7 +62,7 @@ fn every_offered_document_can_be_made() {
                         .unwrap();
                         let xml = String::from_utf8(invoice.to_xml()).unwrap();
                         let ubl = [invoice.process.value(), format.specification()];
-                        let ubl = ubl.into_iter().filter(|_| format != Format::EbInterface);
+                        let ubl = ubl.into_iter().filter(|_| !is_national(format));
                         for value in ubl.chain(["TEST-20261208-0631"]) {
                             assert!(xml.contains(&format!(">{value}<")), "{country:?} {format:?}: without {value}");
                         }
@@ -67,7 +72,7 @@ fn every_offered_document_can_be_made() {
             }
         }
     }
-    assert_eq!(218, count);
+    assert_eq!(226, count);
 }
 
 #[test]
@@ -177,7 +182,7 @@ fn refuses_what_no_invoice_can_hold() {
         TestInvoice::new(Country::Spain, Format::XrechnungUbl, Process::Billing, false, "A", day(), "", None, Country::Spain.sample_lines(), vec![]),
     );
     refused("not valid", TestInvoice::new(Country::France, Format::FacturxEn16931, Process::S2, true, "A", day(), "B", day(), sample, vec![]));
-    assert!(!is_valid_date(Date::new(1999, 12, 31)));
+    assert!(!is_valid_date(Format::PeppolBis, Date::new(1999, 12, 31)));
 }
 
 // --- Every offered document passes its own validation, on the last day of the 2.5 rules and the
@@ -245,27 +250,39 @@ fn check(invoice: &TestInvoice, name: &str, dir: &std::path::Path, problems_out:
     // The conversion must not lose or change what the form shows.
     let summary = fakt_core::document::summarize(&xml, &HybridIdentity::default()).unwrap();
     let totals = invoice.totals();
-    let due: Option<Decimal> = summary.due_payable.parse().ok();
+    // A correction of KSeF states what it takes away, and a credit note of FatturaPA has no amount that is due.
+    let signed = |amount: Decimal| if invoice.format == Format::Ksef && invoice.credit_note { amount.negate() } else { amount };
+    let payable = if summary.due_payable.is_empty() { &summary.grand_total } else { &summary.due_payable };
+    let due: Option<Decimal> = payable.parse().ok();
     let tax: Option<Decimal> = summary.tax_total.parse().ok();
-    if due != Some(totals.due)
-        || tax != Some(totals.tax)
+    if due != Some(signed(totals.due))
+        || tax != Some(signed(totals.tax))
         || summary.currency != invoice.country.currency()
         || !summary.type_code.starts_with(invoice.format.type_code(invoice.credit_note))
     {
         problems_out.push(format!("{name}: summary {} {} {} {}", summary.type_code, summary.currency, summary.tax_total, summary.due_payable));
     }
     let text = String::from_utf8_lossy(&xml);
-    let ebinterface = invoice.format == Format::EbInterface;
+    let national = is_national(invoice.format);
     let mut values = vec![invoice.number.clone()];
-    if !ebinterface {
+    if !national {
         values.extend([invoice.process.value().to_string(), invoice.format.specification().to_string()]);
     }
     if summary.guideline_id != invoice.format.specification() {
         problems_out.push(format!("{name}: specification {}", summary.guideline_id));
     }
     for company in [invoice.country.seller(), invoice.country.buyer()] {
-        values.extend([company.name, company.street, company.city, company.postal_code, company.vat_id].map(str::to_string));
-        if !ebinterface {
+        values.extend([company.name, company.street].map(str::to_string));
+        // KSeF has one line for the town and its postal code, and these formats write a number without its country.
+        if invoice.format == Format::Ksef {
+            values.push(format!("{} {}", company.postal_code, company.city));
+        } else {
+            values.extend([company.city, company.postal_code].map(str::to_string));
+        }
+        if !matches!(invoice.format, Format::FatturaPa | Format::Ksef) {
+            values.push(company.vat_id.to_string());
+        }
+        if !national {
             values.push(company.endpoint_id.to_string());
         }
         if !company.legal_id.is_empty() {
@@ -314,7 +331,7 @@ fn every_offered_document_is_valid() {
                     }
                 }
             }
-            assert_eq!(218, count);
+            assert_eq!(226, count);
         });
     }
     let _ = std::fs::remove_dir_all(&dir);

@@ -21,7 +21,7 @@ public class Probe {
                     var p = new Properties();
                     p.load(zip.getInputStream(entry));
                     String g = p.getProperty("groupId"), a = p.getProperty("artifactId"), v = p.getProperty("version");
-                    if (a.matches("phive-.*|ph-xsds-.*|ph-ubl.*|ph-cii-.*|ph-ebinterface|ddd.*|ph-schematron-.*|ph-sbdh|peppol-.*-datatypes")) {
+                    if (a.matches("phive-.*|ph-xsds-.*|ph-ubl.*|ph-cii-.*|ph-ebinterface|ph-fatturapa|ddd.*|ph-schematron-.*|ph-sbdh|peppol-.*-datatypes")) {
                         System.out.println("gav\t" + g + ":" + a + ":" + v);
                         scan(repo.resolve(g.replace('.','/')+"/"+a+"/"+v+"/"+a+"-"+v+".jar"), null);
                     }

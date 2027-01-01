@@ -12,9 +12,12 @@ use helger_phlox::pdf::{BlockStyle, Palette, RenderContext};
 use helger_phlox::reader::{ReadResult, read_document};
 use helger_phlox::template::PhloxTemplate;
 
+use crate::national::NationalFormat;
 use crate::xml::XmlDocument;
 
 mod ebinterface;
+mod fatturapa;
+mod ksef;
 mod labels;
 mod national;
 pub(crate) use labels::Labels;
@@ -168,16 +171,21 @@ fn leave_out_repeated_names(inv: &mut Obj) {
     }
 }
 
-/// Reads an invoice and substitutes it into the template.
-fn substitute(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<(Obj, String)> {
+/// Reads the invoice, or each one of a FatturaPA file, and substitutes it into the template.
+fn substitute(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<Vec<(Obj, String)>> {
     let fail = |m: String| facturx!(VISUALIZATION, "Could not visualize XML into PDF: {}", m);
     crate::document::require_xml_within_limit(xml)?;
     let doc = XmlDocument::parse(xml).map_err(|e| fail(e.to_string()))?;
     // A version without a rule set here is not understood well enough to draw it.
-    let eb_interface = crate::ebinterface::identity(doc.doc()).filter(|i| !i.ves_id.is_empty());
-    let (mut inv, labels) = if let Some(identity) = eb_interface {
-        let (inv, renamed) = ebinterface::read(doc.doc(), &identity.profile_name, locale);
-        (inv, Labels::new(locale, names_program, false).rename(renamed))
+    let national = NationalFormat::of(doc.doc()).map(|format| (format, format.identity(doc.doc()))).filter(|(_, identity)| !identity.ves_id.is_empty());
+    let invoices = if let Some((format, identity)) = national {
+        let (doc, name) = (doc.doc(), &identity.profile_name);
+        let invoices = match format {
+            NationalFormat::EbInterface => vec![ebinterface::read(doc, name, locale)],
+            NationalFormat::FatturaPa => fatturapa::read(doc, name, locale),
+            NationalFormat::Ksef => vec![ksef::read(doc, name, locale)],
+        };
+        invoices.into_iter().map(|(inv, renamed)| (inv, Labels::new(locale, names_program, false).rename(renamed))).collect()
     } else {
         let mut inv = match read_document(doc.doc()) {
             ReadResult::NoOutput => return Err(facturx!(NO_VISUALIZATION, NO_OUTPUT)),
@@ -189,26 +197,31 @@ fn substitute(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<
         if uae {
             crate::pint::add_uae_terms(doc.doc(), &mut inv, &labels);
         }
-        (inv, labels)
+        vec![(inv, labels)]
     };
-    leave_out_repeated_names(&mut inv);
-    let markdown = PhloxTemplate::with_names(TEMPLATE, locale, Some(&labels)).map_err(fail)?.render_substituted(&inv);
-    Ok((inv, markdown))
+    let substituted = invoices.into_iter().map(|(mut inv, labels)| {
+        leave_out_repeated_names(&mut inv);
+        let markdown = PhloxTemplate::with_names(TEMPLATE, locale, Some(&labels)).map_err(fail)?.render_substituted(&inv);
+        Ok((inv, markdown))
+    });
+    substituted.collect()
 }
 
 fn draw(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<Vec<u8>> {
-    let (inv, markdown) = substitute(xml, locale, names_program)?;
-    helger_phlox::pdf::render_pdf(&markdown, &render_context(), &FONTS, &doc_info(&inv, locale))
+    let invoices = substitute(xml, locale, names_program)?;
+    let documents: Vec<&str> = invoices.iter().map(|(_, markdown)| markdown.as_str()).collect();
+    helger_phlox::pdf::render_pdf(&documents, &render_context(), &FONTS, &doc_info(&invoices[0].0, locale))
         .map_err(|m| facturx!(VISUALIZATION, "Could not visualize XML into PDF: {}", m))
 }
 
-/// The Markdown of an invoice, as the Java oracle prints it.
+/// The Markdown of the invoices of a file, as the Java oracle prints it.
 pub fn markdown_for_oracle(xml: &[u8], locale: Locale) -> crate::Result<String> {
-    Ok(substitute(xml, locale, true)?.1)
+    Ok(substitute(xml, locale, true)?.into_iter().map(|(_, markdown)| markdown).collect::<Vec<_>>().join("\n=====\n"))
 }
 
 /// The tree of that Markdown, as the Java oracle prints it.
 pub fn ast_for_oracle(xml: &[u8], locale: Locale) -> crate::Result<String> {
-    let markdown = markdown_for_oracle(xml, locale)?;
-    helger_phlox::pdf::dump_ast(&markdown).map_err(|e| facturx!(VISUALIZATION, "{}", e))
+    let trees = substitute(xml, locale, true)?.into_iter().map(|(_, markdown)| helger_phlox::pdf::dump_ast(&markdown));
+    let trees: Result<Vec<String>, String> = trees.collect();
+    trees.map(|trees| trees.join("\n=====\n")).map_err(|e| facturx!(VISUALIZATION, "{}", e))
 }

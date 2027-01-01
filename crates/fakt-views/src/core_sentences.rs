@@ -5,7 +5,7 @@ use crate::Language;
 use std::borrow::Cow;
 
 /// The English texts of these keys are what the core writes.
-const SENTENCES: [&str; 54] = [
+const SENTENCES: [&str; 97] = [
     "compatibility.lookup.in.progress",
     "compatibility.unavailable",
     "compatibility.not.published",
@@ -60,6 +60,49 @@ const SENTENCES: [&str; 54] = [
     "notice.at.account",
     "notice.at.iban",
     "notice.at.direct.debit",
+    "notice.it.version",
+    "notice.it.scope",
+    "notice.it.lot",
+    "notice.it.format",
+    "notice.it.recipient",
+    "notice.it.recipient.abroad",
+    "notice.it.mailbox",
+    "notice.it.vat.number",
+    "notice.it.date",
+    "notice.it.number",
+    "notice.it.credit.note",
+    "notice.it.fund.withholding",
+    "notice.it.line.withholding",
+    "notice.it.buyer",
+    "notice.it.buyer.vat",
+    "notice.it.parties.differ",
+    "notice.it.parties.same",
+    "notice.it.seller.abroad",
+    "notice.it.seller.italian",
+    "notice.it.one.italian",
+    "notice.it.no.zero.rate",
+    "notice.it.line.total",
+    "notice.it.split.payment",
+    "notice.it.tax",
+    "notice.it.missing.rate",
+    "notice.it.missing.nature",
+    "notice.it.taxable",
+    "notice.it.rate",
+    "notice.it.nature",
+    "notice.it.nature.unexpected",
+    "notice.it.nature.retired",
+    "notice.it.adjustment",
+    "notice.it.duplicate",
+    "notice.pl.version",
+    "notice.pl.scope",
+    "notice.pl.encoding",
+    "notice.pl.size",
+    "notice.pl.old.structure",
+    "notice.pl.instruction",
+    "notice.pl.character",
+    "notice.pl.date",
+    "notice.pl.nip",
+    "notice.pl.nip.unit",
 ];
 
 pub fn text(lang: Language, said: &str) -> Cow<'_, str> {
@@ -154,7 +197,9 @@ mod tests {
     #[test]
     fn the_english_texts_are_those_of_the_core() {
         let core = [
-            include_str!("../../fakt-core/src/ebinterface.rs"),
+            include_str!("../../fakt-core/src/national/ebinterface.rs"),
+            include_str!("../../fakt-core/src/national/fatturapa.rs"),
+            include_str!("../../fakt-core/src/national/ksef.rs"),
             include_str!("../../fakt-core/src/pdf.rs"),
             include_str!("../../fakt-core/src/peppol.rs"),
             include_str!("../../fakt-core/src/peppol_network.rs"),

@@ -1,7 +1,7 @@
 # fakt-utils-rust
 
 Rust port of [Fakt-utils](https://github.com/Duclevn/Fakt-utils-release): open, validate, edit and convert
-e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC, ebInterface) offline.
+e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC, ebInterface, FatturaPA, KSeF) offline.
 
 Website: [fakt-utils.com](https://fakt-utils.com)
 
@@ -48,7 +48,7 @@ ZUGFeRD, XRechnung). Their JSON is byte-identical to the Java CLI's on 2178 XML 
 app.
 
 Visualizing an invoice as a PDF uses the template, the theme and the labels of the Java app, in five languages. The port of
-phlox and ph-pdf-layout puts the same words at the same places as Java 2.5.4 does. Converting to a Factur-X or ZUGFeRD
+phlox and ph-pdf-layout puts the same words at the same places as Java 2.5.5 does. Converting to a Factur-X or ZUGFeRD
 XRECHNUNG PDF gives the same attached XML, metadata and pages. [RULE-PARITY.md](RULE-PARITY.md)
 has the figures.
 

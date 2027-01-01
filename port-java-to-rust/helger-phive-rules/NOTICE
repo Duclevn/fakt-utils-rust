@@ -1,4 +1,5 @@
-Notices of the validation rule sets of phive-rules 5.1.4 and phive-rules-ebinterface 6.0.0, which this crate holds in a form made for Rust.
+Notices of the validation rule sets of phive-rules 5.1.4 and of phive-rules-ebinterface,
+phive-rules-fatturapa and phive-rules-ksef 6.0.0, which this crate holds in a form made for Rust.
 
 Changed for Fakt-utils: the rules are converted and packed; what they check is the same.
 
@@ -80,6 +81,17 @@ and is subject to the same web site statement.
 The XSLT files in external/schematron are generated from the upstream Schematron sources
 for performance reasons only; they are not hand-written.
 
+--- phive-rules-fatturapa
+
+=============================================================================
+= NOTICE file corresponding to section 4d of the Apache License Version 2.0 =
+=============================================================================
+This product includes Open Source Software developed by
+Philip Helger - https://www.helger.com/
+
+The contained FatturaPA schemas (Agenzia delle Entrate, https://www.fatturapa.gov.it) come with the library ph-fatturapa
+3.1.2, which has the same notice.
+
 --- phive-rules-france
 
 =============================================================================
@@ -105,6 +117,52 @@ The contained France Flux 1 XML Schemas include third-party schemas:
 
 The XSLT files are generated from the upstream Schematron sources by the
 ph-schematron-maven-plugin purely for performance reasons.
+
+--- phive-rules-ksef
+
+=============================================================================
+= NOTICE file corresponding to section 4d of the Apache License Version 2.0 =
+=============================================================================
+This product includes Open Source Software developed by
+Philip Helger - https://www.helger.com/
+
+The contained KSeF (Krajowy System e-Faktur) e-invoice XML schemas are originally from the
+Ministerstwo Finansow (Polish Ministry of Finance)
+(https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/struktura-logiczna-fa-3/):
+  Files:     schema.xsd (1.0.0 and 2.0.0), schemat.xsd (3.0.0), StrukturyDanych_*.xsd,
+             ElementarneTypyDanych_*.xsd, KodyKrajow_*.xsd
+  Versions:  1.0.0 (FA(1), namespace http://crd.gov.pl/wzor/2021/11/29/11089/),
+             2.0.0 (FA(2)) and 3.0.0 (FA(3), namespace http://crd.gov.pl/wzor/2025/06/25/13775/)
+  Copyright: No copyright line is contained in the files
+  License:   No license text is contained in the files; no license statement could be verified
+
+These XSD files are redistributed as provided by upstream. The only change is a minor local patch
+(marked with "[PH]") in 3.0.0/schemat.xsd, where a maxOccurs value of "50000" was changed to "unbounded".
+
+Licensing of this artefact is per file:
+  - The Java code and all other files of this module are licensed under the Apache License 2.0 (see LICENSE).
+  - The XSD files listed above are third-party content and are not covered by the Apache License 2.0.
+
+The Ministry publishes the schemas at https://github.com/CIRFMF/ksef-docs under this license:
+
+MIT License
+
+Copyright (c) 2025 Ministerstwo Finansow
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 --- phive-rules-peppol
 

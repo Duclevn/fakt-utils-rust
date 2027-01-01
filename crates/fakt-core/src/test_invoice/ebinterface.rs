@@ -1,32 +1,16 @@
 //! Writes a test invoice as ebInterface 6.1, with what e-Rechnung.gv.at asks for beyond the schema:
 //! `EbInterfaceWriter` of the Java core. Elements are appended in the order of the schema.
 
-use super::{Adjustment, Company, TestInvoice, Totals, WHOLE_INVOICE};
+use super::xml::{amount, group, text};
+use super::{Adjustment, Company, PAYMENT_DAYS, TestInvoice, Totals, WHOLE_INVOICE};
 use crate::decimal::Decimal;
 use crate::dom::{self, Document, Element};
 
-const PAYMENT_DAYS: i64 = 30;
 /// The form of a federal order reference: the purchasing group, a colon and the buyer's own reference.
 const ORDER_REFERENCE: &str = "Z01:TEST-REFERENCE";
 /// The example numbers of the portal's documentation and of the IBAN registry. They belong to nobody.
 const SUPPLIER_NUMBER: &str = "50012345";
 const EXAMPLE_IBAN: &str = "AT611904300234573201";
-
-/// An element in the namespace of its parent.
-fn group<'e>(parent: &'e mut Element, name: &str) -> &'e mut Element {
-    let element = Element::new(&parent.ns, name);
-    parent.append(element)
-}
-
-fn text<'e>(parent: &'e mut Element, name: &str, value: &str) -> &'e mut Element {
-    let element = group(parent, name);
-    element.set_text_content(value);
-    element
-}
-
-fn amount(parent: &mut Element, name: &str, value: &Decimal) {
-    text(parent, name, &value.to_plain_string());
-}
 
 fn tax_item<'e>(parent: &'e mut Element, taxable: &Decimal, rate: &Decimal) -> &'e mut Element {
     let item = group(parent, "TaxItem");

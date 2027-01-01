@@ -33,6 +33,9 @@ pub fn translate(pattern: &str, is_xpath: bool, dot_all: bool, extended: bool) -
                     let category: String = chars.by_ref().take_while(|c| *c != '}').collect();
                     match category.strip_prefix('{') {
                         Some(category) if (1..=2).contains(&category.len()) => out.push_str(&format!("\\{o}{{{category}}}")),
+                        // The blocks that FatturaPA names.
+                        Some("IsBasicLatin") => out.push_str(if o == 'p' { r"[\x00-\x7F]" } else { r"[^\x00-\x7F]" }),
+                        Some("IsLatin-1Supplement") => out.push_str(if o == 'p' { r"[\x80-\xFF]" } else { r"[^\x80-\xFF]" }),
                         _ => return Err(format!("\\{o}{category}}} is not supported")),
                     }
                 }

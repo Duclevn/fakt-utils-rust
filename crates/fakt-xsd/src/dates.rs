@@ -1,5 +1,7 @@
 //! The dates, times and durations of XML Schema, as the JDK's validator reads them.
 
+use std::cmp::Ordering;
+
 /// The digits of `text` as a number that fits Java's `int`.
 fn int(text: &str) -> Option<i64> {
     let is_int = !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
@@ -51,6 +53,52 @@ fn take_date(text: &str) -> Option<&str> {
     let (year, month, rest) = take_year_month(text)?;
     let (day, rest) = two(rest.strip_prefix('-')?)?;
     is_day(year, month, day).then_some(rest)
+}
+
+/// The seconds since a fixed day, the digits of their fraction, and whether the time zone is known. `text` is a date, a
+/// date with a time, or a year, and a right one.
+fn instant(text: &str) -> Option<(i64, &str, bool)> {
+    let (day, time) = text.split_once('T').unwrap_or((text, ""));
+    let whole = take_year_month(day).and_then(|(year, month, rest)| Some((year, month, two(rest.strip_prefix('-')?)?)));
+    let (year, month, day, zone) = match whole {
+        Some((year, month, (day, zone))) => (year, month, day, zone),
+        None => {
+            let end = 1 + day.get(1..)?.find(['Z', '+', '-']).unwrap_or(day.len() - 1);
+            (self::year(&day[..end])?, 1, 1, &day[end..])
+        }
+    };
+    let (mut seconds, mut fraction, mut zone) = (0, "", zone);
+    if !time.is_empty() {
+        let clock = |at: usize| int(time.get(at..at + 2)?);
+        seconds = clock(0)? * 3600 + clock(3)? * 60 + clock(6)?;
+        zone = &time[8..];
+        if let Some(after) = zone.strip_prefix('.') {
+            let digits;
+            (digits, zone) = after.split_at(after.find(|c: char| !c.is_ascii_digit()).unwrap_or(after.len()));
+            fraction = digits.trim_end_matches('0');
+        }
+    }
+    if zone.len() == 6 {
+        let difference = int(&zone[1..3])? * 3600 + int(&zone[4..])? * 60;
+        seconds -= if zone.starts_with('-') { -difference } else { difference };
+    }
+    // The days of a calendar whose year begins in March, so that a leap day is its last.
+    let (year, month) = if month > 2 { (year, month - 3) } else { (year - 1, month + 9) };
+    let days = year * 365 + year.div_euclid(4) - year.div_euclid(100) + year.div_euclid(400) + (month * 153 + 2) / 5 + day;
+    Some((days * 86_400 + seconds, fraction, !zone.is_empty()))
+}
+
+/// Which of two dates, dates with a time or years is the earlier one. When only one of them has a time zone, they can be
+/// compared where they are more than 14 hours apart.
+pub fn compare(a: &str, b: &str) -> Option<Ordering> {
+    const MARGIN: i64 = 14 * 3600;
+    let (a, fraction, has_zone) = instant(a)?;
+    let (b, other_fraction, other_has_zone) = instant(b)?;
+    let order = |shift: i64| (a + shift, fraction).cmp(&(b, other_fraction));
+    if has_zone == other_has_zone {
+        return Some(order(0));
+    }
+    Some(order(MARGIN)).filter(|o| o.is_lt()).or(Some(order(-MARGIN)).filter(|o| o.is_gt()))
 }
 
 pub fn is_date(text: &str) -> bool {

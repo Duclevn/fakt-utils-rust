@@ -2,6 +2,7 @@
 
 use fakt_core::analyze::{XmlInvoiceAnalysis, analyze_xml};
 use fakt_core::document::InvoiceSummary;
+use fakt_core::national::NationalFormat;
 use fakt_core::peppol::Party;
 use fakt_core::registry::RuleSetVersions;
 use fakt_core::test_invoice::{Country, Format, Process, TestInvoice};
@@ -50,7 +51,7 @@ fn reads_the_values_of_the_invoice() {
         ves_id: "at.ebinterface:invoice:6.1".into(),
     };
     assert_eq!(analysis.summary, expected);
-    assert!(analysis.is_ebinterface() && !analysis.cii && !analysis.ubl && !analysis.cdar);
+    assert!(analysis.national_format() == Some(NationalFormat::EbInterface) && !analysis.cii && !analysis.ubl && !analysis.cdar);
     for (party, vat_id) in [(Party::Seller, "ATU99999993"), (Party::Buyer, "ATU99999984")] {
         let details = analysis.party(party);
         assert_eq!((details.vat_id.as_str(), details.tax_registration_id.as_str(), details.country_code.as_str()), (vat_id, "", "AT"));

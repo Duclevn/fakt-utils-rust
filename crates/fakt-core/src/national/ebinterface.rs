@@ -3,27 +3,23 @@
 //! asks for beyond it is checked here, with warnings: an invoice to a company is valid without it.
 //! See <https://www.erechnung.gv.at/erb/en_GB/tec_formats_ebinterface>.
 
+use fakt_xpath::Atomic;
 use fakt_xpath::ast::ArithOp;
-use fakt_xpath::{Atomic, Decimal};
-use roxmltree::{Document, Node};
+use roxmltree::Node;
 
-use crate::Severity;
+use super::{Finding, Findings, attribute, child, children, decimal, number, text};
 use crate::analyze::PartyDetails;
 use crate::document::InvoiceSummary;
 use crate::identity::DocumentIdentity;
 use crate::peppol::Party;
-use crate::report::{ValidationLayer, ValidationReport};
-use crate::validate::{Positions, element_path};
 
-pub const SYNTAX: &str = "ebinterface";
+pub(super) const SYNTAX: &str = "ebinterface";
 /// The versions that the Austrian public sector accepts. The newer 6.2 is not among them.
-pub(crate) const VERSIONS: [&str; 4] = ["4.3", "5.0", "6.0", "6.1"];
+const VERSIONS: [&str; 4] = ["4.3", "5.0", "6.0", "6.1"];
 /// What the namespace of every version starts with.
-pub(crate) const NAMESPACE: &str = "http://www.ebinterface.at/schema/";
+pub(super) const NAMESPACE: &str = "http://www.ebinterface.at/schema/";
 
 const DOCUMENT_TYPES: [&str; 5] = ["Invoice", "InvoiceForAdvancePayment", "InvoiceForPartialDelivery", "FinalSettlement", "CreditMemo"];
-/// Longer numbers are not read: nobody invoices them, and adding them up could take very long.
-const MAX_NUMBER_LENGTH: usize = 40;
 const MAX_LINES: usize = 999;
 const MAX_DISCOUNTS: usize = 2;
 const MAX_DELIVERY_DESCRIPTION: usize = 500;
@@ -31,22 +27,30 @@ const MAX_DELIVERY_DESCRIPTION: usize = 500;
 const MAX_DECIMALS: &str = "10000";
 
 /// The ebInterface version of the document, such as `6.1`, or `None` for any other XML.
-pub fn version(doc: &Document<'_>) -> Option<String> {
-    let root = doc.root_element().tag_name();
-    let (major, minor) = root.namespace()?.strip_prefix(NAMESPACE)?.strip_suffix('/')?.split_once('p')?;
+pub(super) fn version(root: Node<'_, '_>) -> Option<String> {
+    let name = root.tag_name();
+    let (major, minor) = name.namespace()?.strip_prefix(NAMESPACE)?.strip_suffix('/')?.split_once('p')?;
     let number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    (root.name() == "Invoice" && number(major) && number(minor)).then(|| format!("{major}.{minor}"))
+    (name.name() == "Invoice" && number(major) && number(minor)).then(|| format!("{major}.{minor}"))
 }
 
-/// The document's identity, or `None` for any other XML. An old version has no rule set here, so no VESID.
-pub fn identity(doc: &Document<'_>) -> Option<DocumentIdentity> {
-    let version = version(doc)?;
-    let ves_id = if VERSIONS.contains(&version.as_str()) { format!("at.ebinterface:invoice:{version}") } else { String::new() };
-    Some(DocumentIdentity { syntax_id: SYNTAX.into(), profile_name: format!("ebInterface {version}"), ves_id })
+/// An old version has no rule set here, so no VESID.
+pub(super) fn ves_id(version: &str) -> String {
+    if VERSIONS.contains(&version) { format!("at.ebinterface:invoice:{version}") } else { String::new() }
 }
 
-pub(crate) fn summarize(doc: &Document<'_>, identity: DocumentIdentity) -> InvoiceSummary {
-    let root = Some(doc.root_element());
+pub(super) fn unsupported(profile_name: &str) -> Finding {
+    let message = format!("{profile_name} is not supported. e-Rechnung.gv.at accepts the versions {}.", VERSIONS.join(", "));
+    Finding { code: "EBINTERFACE-VERSION", message }
+}
+
+pub(super) fn scope(profile_name: &str) -> Finding {
+    let message = format!("Checked: the {profile_name} schema and the content rules of e-Rechnung.gv.at. The amounts were not recalculated.");
+    Finding { code: "EBINTERFACE-SCOPE", message }
+}
+
+pub(super) fn summarize(root: Node<'_, '_>, identity: DocumentIdentity) -> InvoiceSummary {
+    let root = Some(root);
     InvoiceSummary {
         invoice_id: text(root, &["InvoiceNumber"]),
         type_code: attribute(root, "DocumentType"),
@@ -54,19 +58,19 @@ pub(crate) fn summarize(doc: &Document<'_>, identity: DocumentIdentity) -> Invoi
         seller_name: text(root, &["Biller", "Address", "Name"]),
         buyer_name: text(root, &["InvoiceRecipient", "Address", "Name"]),
         currency: attribute(root, "InvoiceCurrency"),
-        line_count: lines(doc).len(),
+        line_count: lines(root).len(),
         tax_total: tax_total(root),
         grand_total: text(root, &["TotalGrossAmount"]),
         due_payable: text(root, &["PayableAmount"]),
-        guideline_id: doc.root_element().tag_name().namespace().unwrap_or_default().into(),
+        guideline_id: root.and_then(|r| r.tag_name().namespace()).unwrap_or_default().into(),
         syntax_id: identity.syntax_id,
         profile_name: identity.profile_name,
         ves_id: identity.ves_id,
     }
 }
 
-pub(crate) fn party_details(doc: &Document<'_>, party: Party) -> PartyDetails {
-    let element = child(Some(doc.root_element()), if party == Party::Seller { "Biller" } else { "InvoiceRecipient" });
+pub(super) fn party_details(root: Node<'_, '_>, party: Party) -> PartyDetails {
+    let element = child(Some(root), if party == Party::Seller { "Biller" } else { "InvoiceRecipient" });
     let country = child(child(element, "Address"), "Country");
     PartyDetails::new(party, &text(element, &["VATIdentificationNumber"]), "", &attribute(country, "CountryCode"))
 }
@@ -83,8 +87,8 @@ fn tax_total(root: Option<Node<'_, '_>>) -> String {
 }
 
 /// Adds a warning for each rule of e-Rechnung.gv.at that an invoice with a valid schema breaks.
-pub(crate) fn add_public_sector_rules(report: &mut ValidationReport, doc: &Document<'_>) {
-    let mut rules = Rules { report, positions: Positions::default(), root: doc.root_element(), lines: lines(doc) };
+pub(super) fn add_rules(findings: Findings<'_>, root: Node<'_, '_>) {
+    let mut rules = Rules { findings, root, lines: lines(Some(root)) };
     rules.header();
     rules.orders();
     rules.line_values();
@@ -92,16 +96,14 @@ pub(crate) fn add_public_sector_rules(report: &mut ValidationReport, doc: &Docum
 }
 
 struct Rules<'r, 'a, 'd> {
-    report: &'r mut ValidationReport,
-    positions: Positions,
+    findings: Findings<'r>,
     root: Node<'a, 'd>,
     lines: Vec<Node<'a, 'd>>,
 }
 
 impl<'a, 'd> Rules<'_, 'a, 'd> {
     fn warn(&mut self, code: &str, element: Option<Node<'a, 'd>>, message: &str) {
-        let location = element.map(|e| element_path(e, &mut self.positions)).unwrap_or_default();
-        self.report.add(Severity::Warning, ValidationLayer::AtGov, code, message, &location);
+        self.findings.warn(code, element, message);
     }
 
     fn header(&mut self) {
@@ -239,43 +241,6 @@ fn divides(value: &str, base: &str) -> bool {
     matches!(shifted.arithmetic(ArithOp::Mod, divisor), Ok(Atomic::Dec(rest)) if rest.is_zero())
 }
 
-fn lines<'a, 'd>(doc: &'a Document<'d>) -> Vec<Node<'a, 'd>> {
-    children(child(Some(doc.root_element()), "Details"), "ItemList").flat_map(|list| children(Some(list), "ListLineItem")).collect()
-}
-
-pub(crate) fn children<'a, 'd: 'a>(parent: Option<Node<'a, 'd>>, name: &str) -> impl Iterator<Item = Node<'a, 'd>> {
-    let namespace = parent.and_then(|p| p.tag_name().namespace());
-    let nodes = parent.into_iter().flat_map(|p| p.children());
-    nodes.filter(move |n| n.is_element() && n.tag_name().name() == name && n.tag_name().namespace() == namespace)
-}
-
-pub(crate) fn child<'a, 'd: 'a>(parent: Option<Node<'a, 'd>>, name: &str) -> Option<Node<'a, 'd>> {
-    children(parent, name).next()
-}
-
-pub(crate) fn text(parent: Option<Node<'_, '_>>, path: &[&str]) -> String {
-    crate::identity::text_content(path.iter().fold(parent, |element, name| child(element, name)))
-}
-
-/// Attributes are in the namespace of the format in version 4 and in none from version 5 on.
-pub(crate) fn attribute(element: Option<Node<'_, '_>>, name: &str) -> String {
-    let Some(element) = element else { return String::new() };
-    let plain = element.attributes().find(|a| a.namespace().is_none() && a.name() == name).map(|a| a.value()).filter(|v| !v.is_empty());
-    let own = || element.tag_name().namespace().and_then(|ns| element.attribute((ns, name)));
-    java_compat::strip(plain.or_else(own).unwrap_or_default()).to_string()
-}
-
-/// A plain number of the document, or `None`: an exponent or a very long number is no amount.
-fn decimal(value: &str) -> Option<Decimal> {
-    is_number(value).then(|| Decimal::parse(value))?
-}
-
-pub(crate) fn is_number(value: &str) -> bool {
-    let digits = value.strip_prefix(['+', '-']).unwrap_or(value);
-    let plain = digits.bytes().all(|b| b.is_ascii_digit() || b == b'.') && digits.bytes().filter(|b| *b == b'.').count() <= 1;
-    value.len() <= MAX_NUMBER_LENGTH && plain && !digits.trim_matches('.').is_empty()
-}
-
-fn number(value: &str) -> Decimal {
-    Decimal::parse(value).expect("a number")
+fn lines<'a, 'd>(root: Option<Node<'a, 'd>>) -> Vec<Node<'a, 'd>> {
+    children(child(root, "Details"), "ItemList").flat_map(|list| children(Some(list), "ListLineItem")).collect()
 }

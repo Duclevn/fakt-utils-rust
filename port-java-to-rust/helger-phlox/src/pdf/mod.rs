@@ -25,15 +25,21 @@ use helger_pdflayout::pdf::{DocInfo, PdfCanvas, write_pdf};
 
 pub use emitter::{BlockStyle, Palette, RenderContext};
 
-/// Lays the substituted Markdown out and writes the PDF (`PdfInvoiceWriter._build` and
+/// Lays the substituted Markdown of each document out, one after the other, and writes the PDF (`PdfInvoiceWriter._build` and
 /// `PageLayoutPDF.renderTo`).
-pub fn render_pdf(markdown: &str, ctx: &RenderContext, fonts: &[LoadedFont], info: &DocInfo) -> Result<Vec<u8>, String> {
-    let mut tree = ast::parse(markdown);
-    let post = postparse::process(&mut tree)?;
-    let (mut ps, images) = emitter::Emitter::new(ctx, &tree, &post).emit()?;
+pub fn render_pdf(documents: &[&str], ctx: &RenderContext, fonts: &[LoadedFont], info: &DocInfo) -> Result<Vec<u8>, String> {
     let f = Fonts { fonts, regular: ctx.family.regular };
-    let prepared = ps.prepare(&f);
-    let mut pages = Vec::new();
-    ps.render(&prepared, &f, |_| PdfCanvas::new(fonts), |c| pages.push(c.finish()));
+    let (mut pages, mut images) = (Vec::new(), Vec::new());
+    for markdown in documents {
+        let mut tree = ast::parse(markdown);
+        let post = postparse::process(&mut tree)?;
+        let mut emitter = emitter::Emitter::new(ctx, &tree, &post);
+        // A page names an image by its place among those of all documents.
+        emitter.images = images;
+        let (mut ps, all) = emitter.emit()?;
+        images = all;
+        let prepared = ps.prepare(&f);
+        ps.render(&prepared, &f, |_| PdfCanvas::new(fonts), |c| pages.push(c.finish()));
+    }
     Ok(write_pdf(pages, ctx.page_size.w, ctx.page_size.h, fonts, &images, info))
 }

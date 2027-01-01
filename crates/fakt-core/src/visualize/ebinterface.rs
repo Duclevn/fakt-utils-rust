@@ -7,7 +7,7 @@ use roxmltree::{Document, Node};
 
 use super::labels::Renamed;
 use super::national::*;
-use crate::ebinterface::{attribute, child, children, text};
+use crate::national::{attribute, child, children, text};
 
 const FLAGS: [&str; 6] = ["IsDuplicate", "ManualProcessing", "ConsolidatorPayable", "DiscountFlag", "SuppressZero", "NoPayment"];
 
@@ -15,7 +15,7 @@ const FLAGS: [&str; 6] = ["IsDuplicate", "ManualProcessing", "ConsolidatorPayabl
 pub(super) fn read(doc: &Document<'_>, profile_name: &str, locale: Locale) -> (Obj, Renamed) {
     let mut pages = Pages {
         root: Some(doc.root_element()),
-        xml: PageReader::new(PageTexts::new(locale, "at"), &FLAGS),
+        xml: PageReader::new(PageTexts::new(locale, "at"), &FLAGS, &[]),
         invoice: Obj::new_invoice(),
         labels: Renamed::new(),
     };
@@ -53,32 +53,20 @@ impl<'a> Pages<'a> {
         for description in ["HeaderDescription", "FooterDescription"] {
             note(&mut self.invoice, "", self.xml.text(child(root, "Details"), description));
         }
-        if let Some(root) = root {
-            self.xml.notes(&mut self.invoice, root);
-        }
+        self.xml.notes(&mut self.invoice, root);
     }
 
     fn document_type(&self, kind: String) -> String {
         self.xml.texts.meaning("DocumentType", &kind).map_or(kind, String::from)
     }
 
-    /// The rest of an element in one text.
-    fn rest(&mut self, element: Element<'_>) -> String {
-        listed(&self.xml.rest(element))
-    }
-
-    fn day(&mut self, parent: Element<'_>, name: &str) -> String {
-        let day = self.xml.date(parent, name);
-        self.xml.texts.date(day)
-    }
-
     fn earlier_documents(&mut self) {
         for name in ["CancelledOriginalDocument", "RelatedDocument"] {
             for document in children(self.root, name).map(Some) {
                 let number = self.xml.text(document, "InvoiceNumber");
-                let day = self.day(document, "InvoiceDate");
+                let day = self.xml.day(document, "InvoiceDate");
                 let kind = self.xml.text(document, "DocumentType");
-                let said = dotted([number, day, self.document_type(kind), self.rest(document)]);
+                let said = dotted([number, day, self.document_type(kind), self.xml.left(document)]);
                 terms(&mut self.invoice, vec![Entry { name: self.xml.texts.field(name), value: said }]);
             }
         }
@@ -148,7 +136,7 @@ impl<'a> Pages<'a> {
 
     /// The number of an order with its date and all else it says.
     fn order(&mut self, reference: Element<'_>) -> String {
-        dotted([self.xml.text(reference, "OrderID"), self.day(reference, "ReferenceDate"), self.rest(reference)])
+        dotted([self.xml.text(reference, "OrderID"), self.xml.day(reference, "ReferenceDate"), self.xml.left(reference)])
     }
 
     fn period(&mut self, delivery: Element<'_>) -> Option<Obj> {
@@ -308,7 +296,7 @@ impl<'a> Pages<'a> {
 
     /// Says why, with all that is left of the change, so it comes last.
     fn reason(&mut self, change: Element<'_>) -> Option<String> {
-        some(dotted([self.xml.text(change, "Comment"), self.rest(change)]))
+        some(dotted([self.xml.text(change, "Comment"), self.xml.left(change)]))
     }
 
     /// A tax that is charged like a surcharge, without its code and reason.
@@ -368,7 +356,7 @@ impl<'a> Pages<'a> {
                 self.invoice.obj_mut("documentTotals").set_opt("taxTotalAccountingCurrency", amount);
                 self.invoice.set("vatAccountingCurrency", self.xml.attribute(accounting, "Currency"));
             }
-            let reason = dotted([self.xml.text(item, "Comment"), self.xml.text(item, "TaxExemption"), self.rest(item)]);
+            let reason = dotted([self.xml.text(item, "Comment"), self.xml.text(item, "TaxExemption"), self.xml.left(item)]);
             breakdown.set_opt("exemptionReason", some(reason));
             self.invoice.push("vatBreakdowns", breakdown);
         }
@@ -409,7 +397,7 @@ impl<'a> Pages<'a> {
         let below = self.xml.texts.field("BelowTheLineItem");
         for item in children(child(root, "Details"), "BelowTheLineItem").map(Some) {
             let amount = self.xml.number(item, "LineItemAmount");
-            let said = dotted([self.xml.text(item, "Description"), self.xml.texts.money(amount.as_ref(), &currency), self.rest(item)]);
+            let said = dotted([self.xml.text(item, "Description"), self.xml.texts.money(amount.as_ref(), &currency), self.xml.left(item)]);
             note(&mut self.invoice, &below, said);
             let Some(amount) = amount.filter(|a| !a.is_zero()) else { continue };
             let has = |parent, name, label: String| if child(parent, name).is_some() { label } else { String::new() };
@@ -490,7 +478,8 @@ impl<'a> Pages<'a> {
             payment.set("paymentCard", paid_with);
         } else {
             for name in ["NoPayment", "DirectDebit", "OtherPayment"] {
-                if let Some(other) = child(method, name) {
+                let other = child(method, name);
+                if other.is_some() {
                     self.xml.leave_out(other);
                     payment.set("paymentMeansCode", self.xml.texts.field(name));
                 }

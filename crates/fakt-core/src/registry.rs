@@ -75,8 +75,9 @@ pub fn latest_ves_id(group: &str, artifact: &str) -> String {
     latest_ves(group, artifact).map(VesDef::id).unwrap_or_default()
 }
 
-/// The national rule sets: the invoices of the Netherlands, Romania, Croatia, Serbia and the United Arab Emirates.
-const NATIONAL: &[&str] = &["org.simplerinvoicing", "ro.gov.mfinante.cius-ro", "hr.gov.porezna.eracun", "rs.gov.mfin.srbdt", PINT_AE_GROUP];
+/// The national rule sets: the invoices of the Netherlands, Romania, Croatia, Serbia, the United Arab Emirates and Italy
+/// (FatturaPA).
+const NATIONAL: &[&str] = &["org.simplerinvoicing", "ro.gov.mfinante.cius-ro", "hr.gov.porezna.eracun", "rs.gov.mfin.srbdt", PINT_AE_GROUP, "it.fatturapa"];
 
 /// Every version of a rule set to choose from, newest first. A national rule set offers its coming, current and
 /// previous version only.

@@ -5,8 +5,8 @@ use helger_phive_rules::{Level, VesDef};
 use roxmltree::Document;
 
 use crate::Severity;
-use crate::ebinterface;
 use crate::identity::{self, HybridIdentity};
+use crate::national::NationalFormat;
 use crate::registry::{self, FRANCE_CTC_GROUP, RuleSetVersions, UNAVAILABLE_CODE};
 use crate::report::{BASE_RULES_ONLY_CODE, IssueDetails, RULES_NOT_RUN_CODE, ValidationLayer, ValidationReport, XSD_CODE};
 use crate::xml::{MAX_XML_BYTES, XmlDocument};
@@ -91,8 +91,8 @@ pub(crate) fn validate_checked(
     };
     identity::add_ddd_profile_info(&mut report, &identity, system_id);
 
-    if identity.syntax_id == ebinterface::SYNTAX {
-        add_ebinterface_validation(&mut report, doc, &identity, system_id, stop)?;
+    if let Some(format) = NationalFormat::of(doc) {
+        add_national_validation(&mut report, doc, xml_bytes, format, &identity, rule_set_version, system_id, stop)?;
         return Ok(report);
     }
 
@@ -133,30 +133,35 @@ pub(crate) fn validate_checked(
     Ok(report)
 }
 
-/// ebInterface has one rule set per version, its schema, under either profile. The content rules of the Austrian
-/// public sector follow when the schema is met, as warnings.
-fn add_ebinterface_validation<'d>(
+/// A format that is neither CII nor UBL has one rule set, its schema, under either profile. What the country's portal
+/// checks beyond it follows when the schema is met.
+#[allow(clippy::too_many_arguments)]
+fn add_national_validation<'d>(
     report: &mut ValidationReport,
     doc: &'d Document<'d>,
+    xml_bytes: &[u8],
+    format: NationalFormat,
     identity: &identity::DocumentIdentity,
+    rule_set_version: &str,
     system_id: &str,
     stop: &dyn Fn() -> bool,
 ) -> Result<(), Stopped> {
     let Some(ves) = registry::find_ves(&identity.ves_id) else {
-        let m = format!("{} is not supported. e-Rechnung.gv.at accepts the versions {}.", identity.profile_name, ebinterface::VERSIONS.join(", "));
-        report.add(Severity::Fatal, ValidationLayer::Phive, "EBINTERFACE-VERSION", &m, system_id);
+        let unsupported = format.unsupported(&identity.profile_name);
+        report.add(Severity::Fatal, ValidationLayer::Phive, unsupported.code, &unsupported.message, system_id);
         return Ok(());
     };
-    // The document names its version, so there is no other one to choose. The report still says which rules ran.
-    let Some(ves) = choose_rule_set_version(report, ves, Some(vec![ves]), "", system_id) else { return Ok(()) };
+    // Without releases the document names its one version: the others are not a choice for it.
+    let (versions, wanted) = if format.has_schema_releases() { (None, rule_set_version) } else { (Some(vec![ves]), "") };
+    let Some(ves) = choose_rule_set_version(report, ves, versions, wanted, system_id) else { return Ok(()) };
     if add_phive_validation(report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)? {
         let m = "The business rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.";
-        report.add(Severity::Info, ValidationLayer::AtGov, RULES_NOT_RUN_CODE, m, system_id);
+        report.add(Severity::Info, format.layer(), RULES_NOT_RUN_CODE, m, system_id);
         return Ok(());
     }
-    ebinterface::add_public_sector_rules(report, doc);
-    let m = format!("Checked: the {} schema and the content rules of e-Rechnung.gv.at. The amounts were not recalculated.", identity.profile_name);
-    report.add(Severity::Info, ValidationLayer::AtGov, "EBINTERFACE-SCOPE", &m, system_id);
+    format.add_rules(report, doc, xml_bytes);
+    let scope = format.scope(&identity.profile_name);
+    report.add(Severity::Info, format.layer(), scope.code, &scope.message, system_id);
     Ok(())
 }
 
@@ -432,9 +437,8 @@ pub fn normalize_location(location: &str) -> String {
         let tail = &rest[i..];
         match parse_namespace_step(tail) {
             Some((local, ns, len)) => {
-                // ebInterface has a namespace for each version.
                 let known = PREFIXES.iter().find(|(u, _)| *u == ns).map(|(_, p)| *p);
-                match known.or(ns.starts_with(ebinterface::NAMESPACE).then_some("eb")) {
+                match known.or_else(|| NationalFormat::prefix(ns)) {
                     Some(p) => {
                         out.push('/');
                         out.push_str(p);

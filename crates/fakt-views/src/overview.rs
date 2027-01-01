@@ -46,6 +46,15 @@ const TYPE_NAMES: &[(&str, &str)] = &[
     ("CreditMemo", "credit.note"),
     ("InvoiceForAdvancePayment", "prepayment.invoice"),
     ("InvoiceForPartialDelivery", "partial.invoice"),
+    // FatturaPA
+    ("TD01", "invoice"),
+    ("TD02", "prepayment.invoice"),
+    ("TD04", "credit.note"),
+    ("TD05", "debit.note"),
+    // KSeF
+    ("VAT", "invoice"),
+    ("KOR", "corrected.invoice"),
+    ("ZAL", "prepayment.invoice"),
 ];
 
 pub fn type_display(lang: Language, code: &str) -> String {
@@ -79,6 +88,8 @@ pub fn syntax_label(id: &str) -> String {
         "ubl" => "OASIS UBL".into(),
         "cdar" => "UN/CEFACT CDAR".into(),
         "ebinterface" => "ebInterface".into(),
+        "fatturapa" => "FatturaPA".into(),
+        "ksef" => "KSeF".into(),
         "—" => "—".into(),
         _ => id.to_string(),
     }
@@ -254,6 +265,8 @@ mod tests {
         assert_eq!("380 (Commercial invoice)", type_display(Language::En, " 380 "));
         assert_eq!("999", type_display(Language::En, "999"));
         assert_eq!("", type_display(Language::En, ""));
+        assert_eq!("TD01 (Rechnung)", type_display(Language::De, "TD01"));
+        assert!(TYPE_NAMES.iter().all(|(_, key)| Language::En.find(key).is_some()));
         assert_eq!("2018-03-05", iso_date("20180305"));
         assert_eq!("2018-03-05", iso_date("2018-03-05"));
         assert_eq!("UN/CEFACT CII", syntax_label("cii"));

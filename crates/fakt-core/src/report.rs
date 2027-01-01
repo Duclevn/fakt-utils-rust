@@ -17,6 +17,10 @@ pub enum ValidationLayer {
     FrRfeWarning,
     /// The content rules of e-Rechnung.gv.at, the Austrian public sector's portal, for ebInterface.
     AtGov,
+    /// The checks of the Sistema di Interscambio, for FatturaPA.
+    ItSdi,
+    /// The checks of KSeF, for the Polish structured invoice.
+    PlKsef,
     Kaltblut,
     Mustang,
     Xml,
@@ -36,6 +40,8 @@ impl ValidationLayer {
             ValidationLayer::FrRfeExtended => "FR_RFE_EXTENDED",
             ValidationLayer::FrRfeWarning => "FR_RFE_WARNING",
             ValidationLayer::AtGov => "AT_GOV",
+            ValidationLayer::ItSdi => "IT_SDI",
+            ValidationLayer::PlKsef => "PL_KSEF",
             ValidationLayer::Kaltblut => "KALTBLUT",
             ValidationLayer::Mustang => "MUSTANG",
             ValidationLayer::Xml => "XML",
@@ -52,6 +58,8 @@ impl ValidationLayer {
             ValidationLayer::FrRfeExtended => "FNFE EXTENDED profile",
             ValidationLayer::FrRfeWarning => "FNFE French reform warning",
             ValidationLayer::AtGov => "e-Rechnung.gv.at (Fakt-utils)",
+            ValidationLayer::ItSdi => "SdI (Fakt-utils)",
+            ValidationLayer::PlKsef => "KSeF (Fakt-utils)",
             ValidationLayer::Kaltblut => "Kaltblut",
             other => other.name(),
         }
@@ -133,6 +141,8 @@ impl ValidationIssue {
             ValidationLayer::FrRfeProfile | ValidationLayer::FrRfeExtended => "Official FNFE profile artefact",
             ValidationLayer::FrRfe | ValidationLayer::FrRfeWarning => "Official FNFE French reform artefact",
             ValidationLayer::AtGov => "Austrian public sector rule",
+            ValidationLayer::ItSdi => "SdI check",
+            ValidationLayer::PlKsef => "KSeF check",
             ValidationLayer::Kaltblut => "Hybrid PDF check",
             ValidationLayer::Mustang => "Mustang report",
             ValidationLayer::Save => "Save operation",

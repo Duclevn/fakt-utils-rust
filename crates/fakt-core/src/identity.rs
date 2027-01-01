@@ -125,8 +125,8 @@ fn identity_from_details(doc: &Document<'_>, hybrid: &HybridIdentity, details: O
     let profile_name = details.as_ref().and_then(|d| d.profile_name.clone()).unwrap_or_default();
     let ddd_ves_id = details.as_ref().and_then(|d| d.vesid.clone()).unwrap_or_default();
 
-    if let Some(eb_interface) = crate::ebinterface::identity(doc) {
-        return eb_interface;
+    if let Some(format) = crate::national::NationalFormat::of(doc) {
+        return format.identity(doc);
     }
     if let Some((syntax, profile, ves_id)) = france_flux_vesid(doc) {
         return DocumentIdentity { syntax_id: syntax.into(), profile_name: profile, ves_id };

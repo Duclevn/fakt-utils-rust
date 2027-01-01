@@ -1,3 +1,6 @@
+use fakt_core::date::Date;
+use fakt_core::test_invoice::{Country, Format, Process, TestInvoice};
+
 use super::{DAY, PEPPOL, XR};
 
 fn envelopes() -> Vec<(String, &'static helger_phive_rules::VesDef, String)> {
@@ -166,8 +169,176 @@ fn ebinterface(add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str
     }
 }
 
+fn made(country: Country, format: Format, credit_note: bool) -> String {
+    let day = Date::new(2026, 12, 20);
+    let invoice = TestInvoice::new(country, format, Process::None, credit_note, "T-1", day, "T-0", day, country.sample_lines(), vec![]).unwrap();
+    String::from_utf8(invoice.to_xml()).unwrap()
+}
+
+/// The invoices that `changes` makes of `xml`: every part that a pattern matches is replaced.
+fn changed<'a>(xml: &str, changes: &[(&'a str, &[(&str, &str)])]) -> Vec<(&'a str, String)> {
+    let change = |id: &str, xml: String, pattern: &str, new: &str| {
+        let result = regex::Regex::new(&format!("(?s){pattern}")).unwrap().replace_all(&xml, new).into_owned();
+        assert_ne!(result, xml, "{id}: {pattern}");
+        result
+    };
+    changes.iter().map(|(id, edits)| (*id, edits.iter().fold(xml.to_string(), |xml, (pattern, new)| change(id, xml, pattern, new)))).collect()
+}
+
+/// FatturaPA: each schema and check of the SdI.
+fn fatturapa(add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str)) {
+    const VAT: &str = r"(<CessionarioCommittente>\s*<DatiAnagrafici>\s*)<IdFiscaleIVA>.*?</IdFiscaleIVA>";
+    const FOREIGN: (&str, &str) = (r"(<CedentePrestatore>.*?<IdPaese>)IT(</IdPaese>\s*<IdCodice>)[0-9]+", "${1}DE${2}999999999");
+    const SAME: (&str, &str) = ("99999980156", "99999990585");
+    const FUND: &str =
+        "<DatiCassaPrevidenziale><TipoCassa>TC01</TipoCassa><AlCassa>4.00</AlCassa><ImportoContributoCassa>10.00</ImportoContributoCassa><AliquotaIVA>";
+    let (invoice, credit_note) = (made(Country::Italy, Format::FatturaPa, false), made(Country::Italy, Format::FatturaPa, true));
+    for (day, version) in
+        [(DAY, ""), ("2027-01-10", ""), ("2027-01-11", ""), (DAY, "1.2"), (DAY, "1.2.1"), (DAY, "1.2.2"), (DAY, "1.2.3"), (DAY, "1.2.4"), (DAY, "9")]
+    {
+        for french in [false, true] {
+            add(&format!("it-{}{version}-{day}", if french { "fr-" } else { "" }), &invoice, french, version, day);
+        }
+    }
+    add("it-credit-note", &credit_note, false, "", DAY);
+    add("it-credit-note-older", &credit_note.replacen("<Data>2026-12-20", "<Data>2026-12-19", 1), false, "", DAY);
+    add(
+        "it-simplified",
+        r#"<p:FatturaElettronicaSemplificata xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.0" versione="FSM10"/>"#,
+        false,
+        "",
+        DAY,
+    );
+    let fund = |end: &str| format!("{FUND}{end}</DatiCassaPrevidenziale><ImportoTotaleDocumento>");
+    let (good_fund, zero_fund) = (fund("22.00</AliquotaIVA>"), fund("0.00</AliquotaIVA>"));
+    let (withheld_fund, reason_fund) = (fund("22.00</AliquotaIVA><Ritenuta>SI</Ritenuta>"), fund("22.00</AliquotaIVA><Natura>N4</Natura>"));
+    let end = "</p:FatturaElettronica>";
+    let body = &invoice[invoice.find("<FatturaElettronicaBody>").unwrap()..invoice.find(end).unwrap()];
+    let (other, credit) = (body.replace(">T-1<", ">T-2<"), body.replace("TD01", "TD04"));
+    let (same_lot, other_lot, credit_lot) = (format!("{body}{end}"), format!("{other}{end}"), format!("{credit}{end}"));
+    let day_lot = format!("{}{end}", body.replace("2026-12-20", "2026-12-19"));
+    for (id, xml) in changed(
+        &invoice,
+        &[
+            ("v1.1", &[("http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2", "http://www.fatturapa.gov.it/sdi/fatturapa/v1.1")]),
+            ("v1.0", &[("http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2", "http://www.fatturapa.gov.it/sdi/fatturapa/v1.0")]),
+            ("person", &[("<Denominazione>Test Buyer S.r.l.</Denominazione>", "<Nome>Anna</Nome><Cognome>Esempio</Cognome>")]),
+            ("date-word", &[("<Data>2026-12-20<", "<Data>today<")]),
+            ("date-early", &[("<Data>2026-12-20<", "<Data>1969-12-31<")]),
+            ("date-zone", &[("<Data>2026-12-20<", "<Data>2026-12-20+01:00<")]),
+            ("00428", &[("versione=\"FPR12\"", "versione=\"FPA12\"")]),
+            ("00427", &[("0000000", "ABC123")]),
+            ("00427-office", &[("FPR12", "FPA12")]),
+            ("office", &[("FPR12", "FPA12"), ("0000000", "ABC123")]),
+            ("00313", &[("0000000", "XXXXXXX")]),
+            ("00330", &[("</CodiceDestinatario>", "</CodiceDestinatario><PECDestinatario>SDI01@pec.fatturapa.it</PECDestinatario>")]),
+            ("mailbox", &[("</CodiceDestinatario>", "</CodiceDestinatario><PECDestinatario>sdi@pec.fatturapa.it</PECDestinatario>")]),
+            ("00425", &[(">T-1<", ">ABC<")]),
+            ("number-long", &[(">T-1<", ">123456789012345678901<")]),
+            ("number-accent", &[(">T-1<", ">T\u{e9}1<")]),
+            ("00403", &[("<Data>2026-12-20<", "<Data>2099-12-20<")]),
+            ("00301", &[("<IdCodice>99999990585", "<IdCodice>99999990586")]),
+            ("00305", &[("<IdCodice>99999980156", "<IdCodice>123")]),
+            ("00437", &[("<ImportoTotaleDocumento>", "<ScontoMaggiorazione><Tipo>SC</Tipo></ScontoMaggiorazione><ImportoTotaleDocumento>")]),
+            ("00411", &[("(<PrezzoTotale>900.00</PrezzoTotale>\\s*<AliquotaIVA>22.00</AliquotaIVA>)", "${1}<Ritenuta>SI</Ritenuta>")]),
+            ("00413", &[("<ImportoTotaleDocumento>", &zero_fund)]),
+            ("00414", &[("<ImportoTotaleDocumento>", &reason_fund)]),
+            ("00415", &[("<ImportoTotaleDocumento>", &withheld_fund)]),
+            ("fund", &[("<ImportoTotaleDocumento>", &good_fund), ("<ImponibileImporto>900", "<ImponibileImporto>910"), ("<Imposta>198.00", "<Imposta>200.20")]),
+            ("00417", &[(VAT, "${1}"), ("<CodiceFiscale>99999980156</CodiceFiscale>", "")]),
+            ("no-vat-number", &[(VAT, "${1}")]),
+            ("00475", &[(VAT, "${1}"), ("TD01", "TD20")]),
+            ("00471", &[SAME, ("TD01", "TD20")]),
+            ("same", &[SAME, ("TD01", "TD21")]),
+            ("00472", &[("TD01", "TD21")]),
+            ("00473", &[("TD01", "TD17")]),
+            ("00473-foreign", &[FOREIGN, ("TD01", "TD29")]),
+            ("foreign", &[FOREIGN, ("TD01", "TD17")]),
+            ("00476", &[FOREIGN, ("(<CessionarioCommittente>.*?<IdPaese>)IT", "${1}FR")]),
+            ("00423", &[("<PrezzoTotale>900.00<", "<PrezzoTotale>900.02<")]),
+            ("price-cent", &[("<PrezzoTotale>900.00<", "<PrezzoTotale>900.01<")]),
+            ("00421", &[("<Imposta>198.00<", "<Imposta>198.02<")]),
+            ("tax-cent", &[("<Imposta>198.00<", "<Imposta>198.01<")]),
+            ("00422", &[("<ImponibileImporto>900.00<", "<ImponibileImporto>901.01<"), ("<Imposta>198.00<", "<Imposta>198.22<")]),
+            ("00438", &[("<PrezzoTotale>", "<ScontoMaggiorazione><Tipo>SC</Tipo></ScontoMaggiorazione><PrezzoTotale>")]),
+            ("00401", &[("<AliquotaIVA>4.00</AliquotaIVA>", "<AliquotaIVA>4.00</AliquotaIVA><Natura>N4</Natura>")]),
+            ("00400", &[("<AliquotaIVA>4.00</AliquotaIVA>", "<AliquotaIVA>0.00</AliquotaIVA>")]),
+            ("00445", &[("<AliquotaIVA>4.00</AliquotaIVA>", "<AliquotaIVA>0.00</AliquotaIVA><Natura>N3</Natura>")]),
+            (
+                "00420",
+                &[
+                    ("<AliquotaIVA>4.00</AliquotaIVA>", "<AliquotaIVA>0.00</AliquotaIVA><Natura>N6.1</Natura>"),
+                    ("(</Imposta>)", "${1}<EsigibilitaIVA>S</EsigibilitaIVA>"),
+                ],
+            ),
+            ("00474", &[SAME, ("TD01", "TD21"), ("<AliquotaIVA>4.00</AliquotaIVA>", "<AliquotaIVA>0.00</AliquotaIVA><Natura>N4</Natura>")]),
+            ("00424", &[("<AliquotaIVA>4.00", "<AliquotaIVA>0.04")]),
+            ("00443", &[("(<PrezzoTotale>900.00</PrezzoTotale>\\s*<AliquotaIVA>)22.00", "${1}21.00")]),
+            ("00444", &[("(<PrezzoTotale>900.00</PrezzoTotale>\\s*<AliquotaIVA>)22.00</AliquotaIVA>", "${1}0.00</AliquotaIVA><Natura>N1</Natura>")]),
+            ("00409", &[(end, &same_lot)]),
+            ("00409-day", &[(end, &day_lot)]),
+            ("lot", &[(end, &other_lot)]),
+            ("lot-credit", &[(end, &credit_lot)]),
+            ("lot-art73", &[(end, &day_lot), ("</ImportoTotaleDocumento>", "</ImportoTotaleDocumento><Art73>SI</Art73>")]),
+        ],
+    ) {
+        add(&format!("it-{id}"), &xml, false, "", DAY);
+    }
+}
+
+/// KSeF: each structure and check.
+fn ksef(add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str)) {
+    const FA2: &[(&str, &str)] = &[
+        ("http://crd.gov.pl/wzor/2025/06/25/13775/", "http://crd.gov.pl/wzor/2023/06/29/12648/"),
+        ("FA \\(3\\)", "FA (2)"),
+        ("<WariantFormularza>3", "<WariantFormularza>2"),
+        ("<(JST|GV)>2</(JST|GV)>", ""),
+    ];
+    let invoice = made(Country::Poland, Format::Ksef, false);
+    for (version, french) in [("", false), ("", true), ("3.0.0", false), ("2.0.0", false), ("9", false)] {
+        add(&format!("pl-{}{version}", if french { "fr-" } else { "" }), &invoice, french, version, DAY);
+    }
+    add("pl-correction", &made(Country::Poland, Format::Ksef, true), false, "", DAY);
+    let old = changed(&invoice, &[("old", FA2)]).remove(0).1;
+    add("pl-fa2", &old, false, "", DAY);
+    add("pl-fr-fa2", &old, true, "", DAY);
+    add("pl-byte-order-mark", &format!("\u{FEFF}{invoice}"), false, "", DAY);
+    add("pl-size", &invoice.replace("</Faktura>", &format!("<!--{}--></Faktura>", "x".repeat(1_000_000))), false, "", DAY);
+    for (id, xml) in changed(
+        &invoice,
+        &[
+            ("fa1", &[("http://crd.gov.pl/wzor/2025/06/25/13775/", "http://crd.gov.pl/wzor/2021/11/29/11089/")]),
+            ("fa-rr", &[("http://crd.gov.pl/wzor/2025/06/25/13775/", "http://crd.gov.pl/wzor/2026/03/06/14189/")]),
+            ("encoding-name", &[("encoding=\"UTF-8\"", "encoding=\"utf-8\"")]),
+            ("encoding-none", &[(" encoding=\"UTF-8\"", "")]),
+            ("instruction-first", &[("<Faktura", "<?xml-stylesheet href=\"a.xsl\"?><Faktura")]),
+            ("instruction", &[("<Fa>", "<Fa><?note?>")]),
+            ("character", &[("Consulting day", "Consulting\u{80}day")]),
+            ("character-comment", &[("<Fa>", "<Fa><!--\u{7f}-->")]),
+            ("letters", &[("Consulting day", "Za\u{17c}\u{f3}\u{142}\u{107} g\u{119}\u{15b}l\u{105} ja\u{17a}\u{144} \u{1f600}\u{85}")]),
+            ("nip-seller", &[("<NIP>9999999982", "<NIP>9999999983")]),
+            ("nip-buyer", &[("<NIP>9999999976", "<NIP>9999999977")]),
+            ("nip-short", &[("<NIP>9999999976", "<NIP>999999997")]),
+            ("date", &[("<P_1>2026", "<P_1>2049")]),
+            ("date-word", &[("<P_1>2026-12-20<", "<P_1>today<")]),
+            ("date-early", &[("<P_1>2026-12-20<", "<P_1>2005-12-31<")]),
+            ("date-late", &[("<P_1>2026-12-20<", "<P_1>2050-01-02<")]),
+            ("created-early", &[("<DataWytworzeniaFa>.*?<", "<DataWytworzeniaFa>2025-08-31T23:59:59Z<")]),
+            ("created-first", &[("<DataWytworzeniaFa>.*?<", "<DataWytworzeniaFa>2025-09-01T00:00:00Z<")]),
+            ("created-local", &[("<DataWytworzeniaFa>.*?<", "<DataWytworzeniaFa>2025-09-01T00:00:00<")]),
+            ("paid", &[("<Platnosc>.*</Platnosc>", "<Platnosc><Zaplacono>1</Zaplacono><DataZaplaty>2026-12-20</DataZaplaty></Platnosc>")]),
+            ("unknown-kind", &[("<RodzajFaktury>VAT<", "<RodzajFaktury>FV<")]),
+            ("unknown-currency", &[("<KodWaluty>PLN<", "<KodWaluty>PLZ<")]),
+        ],
+    ) {
+        add(&format!("pl-{id}"), &xml, false, "", DAY);
+    }
+}
+
 pub(super) fn extend(u: &str, c: &str, add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str)) {
     ebinterface(add);
+    fatturapa(add);
+    ksef(add);
     let mut check = |id: &str, xml: String| add(id, &xml, false, "", DAY);
     for (id, space) in [("em", "\u{2003}"), ("narrow", "\u{202f}"), ("tab", "\t")] {
         check(&format!("profile-{id}"), u.replace(PEPPOL, &format!("{space}{PEPPOL}")));

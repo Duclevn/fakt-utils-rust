@@ -1,7 +1,7 @@
 //! Reading XML: `XmlSupport` of the Java core. What the Java parser takes is in [`java_compat::xml`].
 
 use crate::{FaktError, Result};
-pub use java_compat::xml::{ByteOrderMark, EncodeError, declared_encoding_is_legal, decode, encode, encoding_name};
+pub use java_compat::xml::{ByteOrderMark, EncodeError, declared_encoding_is_legal, decode, encode, encoding_name, named_encoding};
 
 /// The most XML the app reads or writes.
 pub const MAX_XML_BYTES: usize = 10 * 1024 * 1024;

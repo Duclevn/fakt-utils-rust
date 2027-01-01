@@ -64,6 +64,11 @@ fn declared_encoding(head: &str) -> Option<&str> {
     declaration.split("encoding").nth(1)?.split(['"', '\'']).nth(1)
 }
 
+/// The encoding that the XML declaration of `text` names, in lower case.
+pub fn named_encoding(text: &str) -> Option<String> {
+    declared_encoding(&head(text)).map(String::from)
+}
+
 /// What follows "<?xml" in a declaration. "<?xml-stylesheet" and the like are not one.
 fn after_xml(text: &str) -> Option<&str> {
     text.strip_prefix("<?xml").filter(|rest| rest.starts_with([' ', '\t', '\r', '\n']))

@@ -15,14 +15,40 @@ use java_compat::Date;
 use roxmltree::{Node, NodeId};
 
 use super::labels::{self, Texts};
-use crate::ebinterface::{child, is_number};
 use crate::identity::text_content;
+use crate::national::{child, day, is_number};
 
 const MAX_VALUE_LENGTH: usize = 2_000;
 const TECHNICAL_NAMESPACES: [&str; 3] = ["http://www.w3.org/2000/xmlns/", "http://www.w3.org/2001/XMLSchema-instance", "http://www.w3.org/XML/1998/namespace"];
 const SIGNATURE_NAMESPACE: &str = "http://www.w3.org/2000/09/xmldsig#";
-/// How the fields end that hold a number to be written as in the language. Any other digits may be an identifier.
-const NUMBERS: [&str; 7] = ["Amount", "Percent", "Percentage", "Payment", "ExchangeRate", "Weight", "Size"];
+/// How the fields end that hold a number to be written as in the language, in ebInterface. Any other digits may be an
+/// identifier.
+const NUMBER_ENDS: [&str; 7] = ["Amount", "Percent", "Percentage", "Payment", "ExchangeRate", "Weight", "Size"];
+/// How they start in FatturaPA and KSeF.
+const NUMBER_STARTS: [&str; 22] = [
+    "Importo",
+    "Aliquota",
+    "Peso",
+    "Spese",
+    "Arrotondamento",
+    "Capitale",
+    "Sconto",
+    "Penalita",
+    "Kwota",
+    "Kurs",
+    "Suma",
+    "Wartosc",
+    "DoRozliczenia",
+    "DoZaplaty",
+    "Udzial",
+    "P_9",
+    "P_10",
+    "P_11",
+    "P_14",
+    "P_15",
+    "P_12_XII",
+    "P_12Z_XII",
+];
 
 /// What the pages call the fields and codes of a format in one language (`NationalPageTexts`). A field without a name
 /// there goes by its name in the XML, so every field can be shown, translated or not.
@@ -62,12 +88,17 @@ impl PageTexts {
         self.texts.get(format!("{}.{field}.{}", self.format, code.replace(' ', "_")).as_str()).map(String::as_str)
     }
 
+    /// What a code of that field means followed by the code, or the code alone.
+    pub fn value(&self, field: &str, code: &str) -> String {
+        self.meaning(field, code).map_or_else(|| code.into(), |meaning| format!("{meaning} ({code})"))
+    }
+
     pub fn date(&self, date: Option<Date>) -> String {
         date.map(|d| format::date(&d, DateStyle::Medium, self.locale)).unwrap_or_default()
     }
 
     /// With its own digits, save zeros after the second decimal, and the decimal sign of the language.
-    fn number(&self, number: &Decimal) -> String {
+    pub fn number(&self, number: &Decimal) -> String {
         format::plain_number(number, number.scale().min(2), self.locale)
     }
 
@@ -90,12 +121,11 @@ impl PageTexts {
         {
             return self.date(Some(day));
         }
-        if NUMBERS.iter().any(|end| name.ends_with(end))
-            && let Some(number) = decimal(value)
-        {
+        let is_number = NUMBER_ENDS.iter().any(|end| name.ends_with(end)) || NUMBER_STARTS.iter().any(|start| name.starts_with(start));
+        if is_number && let Some(number) = decimal(value) {
             return self.number(&number);
         }
-        self.meaning(name, value).map_or_else(|| value.into(), |meaning| format!("{meaning} ({value})"))
+        self.value(name, value)
     }
 }
 
@@ -118,14 +148,16 @@ pub(super) struct PageReader {
     pub texts: PageTexts,
     /// Yes and no fields. A no says nothing and is left out.
     flags: &'static [&'static str],
+    /// Elements that only group others: what is left in one goes by the names of its children.
+    groups: &'static [&'static str],
     elements: HashSet<NodeId>,
     /// By their element and their place in it.
     attributes: HashSet<(NodeId, usize)>,
 }
 
 impl PageReader {
-    pub fn new(texts: PageTexts, flags: &'static [&'static str]) -> PageReader {
-        PageReader { texts, flags, elements: HashSet::new(), attributes: HashSet::new() }
+    pub fn new(texts: PageTexts, flags: &'static [&'static str], groups: &'static [&'static str]) -> PageReader {
+        PageReader { texts, flags, groups, elements: HashSet::new(), attributes: HashSet::new() }
     }
 
     /// The text of a child that the page shows, or empty.
@@ -163,9 +195,15 @@ impl PageReader {
         Some(day)
     }
 
+    /// The day a child holds, written in the language.
+    pub fn day(&mut self, parent: Element<'_>, name: &str) -> String {
+        let day = self.date(parent, name);
+        self.texts.date(day)
+    }
+
     /// Leaves an element out of the pages on purpose, with all it holds.
-    pub fn leave_out(&mut self, element: Node<'_, '_>) {
-        for inner in element.descendants().filter(Node::is_element) {
+    pub fn leave_out(&mut self, element: Element<'_>) {
+        for inner in element.into_iter().flat_map(|e| e.descendants()).filter(Node::is_element) {
             self.elements.insert(inner.id());
             self.attributes.extend((0..inner.attributes().count()).map(|place| (inner.id(), place)));
         }
@@ -216,11 +254,22 @@ impl PageReader {
         Some(Entry { name: self.texts.field(name), value: said })
     }
 
-    /// Lists the rest of an element as notes: one for each group in it, and one for the values of the element itself.
-    pub fn notes(&mut self, invoice: &mut Obj, element: Node<'_, '_>) {
+    /// What is left of an element, in one text.
+    pub fn left(&mut self, element: Element<'_>) -> String {
+        listed(&self.rest(element))
+    }
+
+    /// Lists the rest of an element as notes: one for the values of the element itself, one for each group in it.
+    pub fn notes(&mut self, invoice: &mut Obj, element: Element<'_>) {
+        let Some(element) = element else { return };
         for group in element.children().filter(|c| c.children().any(|n| n.is_element())) {
-            let rest = listed(&self.rest(Some(group)));
-            note(invoice, &self.texts.field(group.tag_name().name()), rest);
+            let name = group.tag_name().name();
+            if self.groups.contains(&name) {
+                self.notes(invoice, Some(group));
+            } else {
+                let rest = self.left(Some(group));
+                note(invoice, &self.texts.field(name), rest);
+            }
         }
         let rest = listed(&self.rest(Some(element)));
         note(invoice, &self.texts.field(element.tag_name().name()), rest);
@@ -241,8 +290,14 @@ pub(super) fn note(invoice: &mut Obj, subject: &str, text: String) {
 }
 
 pub(super) fn terms(owner: &mut Obj, entries: Vec<Entry>) {
-    for entry in entries.into_iter().filter(|e| !e.value.is_empty()) {
-        owner.add_term(&entry.name, entry.value);
+    for entry in entries {
+        term(owner, &entry.name, entry.value);
+    }
+}
+
+pub(super) fn term(owner: &mut Obj, name: &str, value: String) {
+    if !value.is_empty() {
+        owner.add_term(name, value);
     }
 }
 
@@ -270,11 +325,6 @@ pub(super) fn some(text: String) -> Option<String> {
 
 pub(super) fn decimal(value: &str) -> Option<Decimal> {
     is_number(value).then(|| Decimal::parse(value))?
-}
-
-/// The day of an XML date, whose time zone does not count.
-fn day(value: &str) -> Option<Date> {
-    value.get(..10).filter(|day| day.bytes().all(|b| b.is_ascii_digit() || b == b'-')).and_then(Date::parse)
 }
 
 fn number(value: &Decimal) -> Number {
@@ -315,7 +365,16 @@ pub(super) fn zero() -> Decimal {
 
 /// The sum of the numbers that are there, or `None` when there is none.
 pub(super) fn sum(list: &[helger_phlox::model::Value], field: &str) -> Option<Decimal> {
-    list.iter().filter_map(|v| v.as_obj()?.dec(field).cloned()).reduce(|sum, n| plus(&sum, &n))
+    total(list.iter().filter_map(|v| v.as_obj()?.dec(field).cloned()))
+}
+
+pub(super) fn total(numbers: impl Iterator<Item = Decimal>) -> Option<Decimal> {
+    numbers.reduce(|sum, n| plus(&sum, &n))
+}
+
+/// As the checks count it.
+pub(super) fn counted(number: &Number) -> Decimal {
+    Decimal::parse(&number.to_plain_string()).expect("a number")
 }
 
 #[cfg(test)]

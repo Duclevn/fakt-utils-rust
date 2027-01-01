@@ -52,14 +52,14 @@ pub fn decimal(text: &str) -> Option<Decimal> {
     t.parse().ok()
 }
 
-/// `TestInvoicePage.date`: `YYYY-MM-DD` from 2000 to 2099.
-pub fn date(text: &str) -> Option<Date> {
+/// `TestInvoicePage.date`: `YYYY-MM-DD` within the years the format takes.
+pub fn date(format: Format, text: &str) -> Option<Date> {
     let text = text.trim();
     if !text.bytes().all(|b| b.is_ascii_digit() || b == b'-') {
         return None;
     }
     let d = Date::parse(text);
-    if ti::is_valid_date(d) { d } else { None }
+    if ti::is_valid_date(format, d) { d } else { None }
 }
 
 /// `TestInvoicePage.money`: `#,##0.00` with a minus sign.
@@ -227,18 +227,7 @@ pub fn country_defaults(lang: Language, country: Country) -> Defaults {
         .iter()
         .map(|&c| (c, if lang == Language::En { c.label() } else { crate::code_lists::country_name(lang, c.code()).unwrap_or(c.label()) }))
         .collect();
-    let note = if lang == Language::En || country.note().is_empty() {
-        country.note().into()
-    } else {
-        lang.format(
-            "domestic",
-            &[match country.code() {
-                "IT" => "FatturaPA",
-                "PL" => "KSeF FA(3)",
-                _ => "AEAT",
-            }],
-        )
-    };
+    let note = if lang == Language::En || country.note().is_empty() { country.note().into() } else { lang.format("domestic", &["AEAT"]) };
     Defaults {
         country,
         countries,
@@ -346,9 +335,9 @@ fn build(country: Country, format: Format, process: Process, form: &Form, read: 
         process,
         form.credit_note,
         &form.number,
-        date(&form.issue_date),
+        date(format, &form.issue_date),
         &form.preceding_number,
-        date(&form.preceding_date),
+        date(format, &form.preceding_date),
         read.lines.clone(),
         read.adjustments.clone(),
     )
@@ -388,7 +377,7 @@ pub struct View {
     pub adjustment_amounts: Vec<String>,
     pub invalid: Invalid,
     pub number_hint: &'static str,
-    pub date_hint: &'static str,
+    pub date_hint: String,
     pub totals: Vec<TotalRow>,
     pub message: Option<String>,
     pub go_to_field: bool,
@@ -447,37 +436,45 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
         match build(country, format, process, form, &read) {
             Ok(valid) => invoice = Some(valid),
             Err(e) => {
-                use fakt_core::MessageCode::TEST_DISCOUNT;
+                use fakt_core::MessageCode::{TEST_DISCOUNT, TEST_LATIN_DESCRIPTION};
                 problem = Some(match (e.code(), e.params()) {
                     (Some(TEST_DISCOUNT), []) => lang.text("test.invoice.discount.line").into(),
                     (Some(TEST_DISCOUNT), [rate]) => lang.format("test.invoice.discount.rate", &[rate]),
+                    (Some(TEST_LATIN_DESCRIPTION), _) => crate::core_messages::text(lang, "core.TEST_LATIN_DESCRIPTION").into(),
                     _ => crate::core_messages::detailed_error(lang, &e),
                 });
             }
         }
     }
     let invalid = Invalid {
-        number: !ti::is_valid_number(&form.number),
-        issue_date: date(&form.issue_date).is_none(),
-        preceding_number: form.credit_note && !ti::is_valid_number(&form.preceding_number),
-        preceding_date: form.credit_note && date(&form.preceding_date).is_none(),
+        number: !ti::is_valid_number(format, &form.number),
+        issue_date: date(format, &form.issue_date).is_none(),
+        preceding_number: form.credit_note && !ti::is_valid_number(format, &form.preceding_number),
+        preceding_date: form.credit_note && date(format, &form.preceding_date).is_none(),
         lines: read.invalid_lines,
         adjustments: read.invalid_adjustments,
     };
+    let fatturapa = format == Format::FatturaPa;
+    let (first, last) = ti::years(format);
+    let years = [&*first.to_string(), &*last.to_string()];
     for (bad, key) in [
-        (invalid.number, "invoice.number.1.to.35.letters.digits"),
+        (invalid.number, if fatturapa { "invoice.number.fatturapa" } else { "invoice.number.1.to.35.letters.digits" }),
         (invalid.issue_date, "issue.date.use.yyyy.mm.dd.from"),
-        (invalid.preceding_number, "preceding.invoice.1.to.35.letters.digits"),
+        (invalid.preceding_number, if fatturapa { "preceding.invoice.fatturapa" } else { "preceding.invoice.1.to.35.letters.digits" }),
         (invalid.preceding_date, "preceding.invoice.date.use.yyyy.mm.dd"),
     ] {
         if bad {
-            problem = Some(lang.text(key).into());
+            problem = Some(lang.format(key, &years));
             go_to_field = true;
             break;
         }
     }
-    let number_hint = if invalid.number { lang.text("1.35.letters.digits.or") } else { "" };
-    let date_hint = lang.text(if invalid.issue_date { "date.hint" } else { "date.format" });
+    let number_hint = match (invalid.number, fatturapa) {
+        (false, _) => "",
+        (true, false) => lang.text("1.35.letters.digits.or"),
+        (true, true) => lang.text("number.hint.fatturapa"),
+    };
+    let date_hint = if invalid.issue_date { lang.format("date.hint", &years) } else { lang.text("date.format").into() };
     let extension = format.container().extension();
     let process_name = |p: Process| {
         let name = lang.text(&format!("process.{}", p.java_name()));
@@ -535,7 +532,7 @@ pub fn create_if(lang: Language, form: &Form, target: &Path, open_files: &[PathB
     let format = state.format;
     let created = invoice.to_xml();
     let bytes = match format.container() {
-        ti::Container::Ubl | ti::Container::EbInterface => created,
+        ti::Container::Ubl | ti::Container::EbInterface | ti::Container::FatturaPa | ti::Container::Ksef => created,
         ti::Container::Cii => fakt_core::convert::convert_ubl_to_cii_content(Path::new("test-invoice.xml"), &created)?.xml,
         ti::Container::Pdf => fakt_core::facturx_pdf::convert_to_facturx_in(&created, lang.of_pages())?,
     };
@@ -589,9 +586,11 @@ mod tests {
         assert!(decimal("1234567").is_none());
         assert!(decimal(".5").is_none());
         assert!(decimal("1.").is_none());
-        assert!(date("2026-02-30").is_none());
-        assert!(date("1999-12-31").is_none());
-        assert!(date("2099-12-31").is_some());
+        let day = |text| date(Format::PeppolBis, text);
+        assert!(day("2026-02-30").is_none());
+        assert!(day("1999-12-31").is_none());
+        assert!(day("2099-12-31").is_some());
+        assert!(date(Format::Ksef, "2049-01-01").is_none());
     }
 
     #[test]
@@ -639,12 +638,38 @@ mod tests {
     }
 
     #[test]
+    fn tells_what_fatturapa_and_ksef_take() {
+        let problem = |form: &Form| view(En, form).message.unwrap();
+        let mut italian = form("ITALY");
+        assert_eq!((italian.format, view(En, &italian).message), (Format::FatturaPa, None));
+        italian.number = "TEST-20261208-1010101".into();
+        assert_eq!(problem(&italian), "Invoice number: 1 to 20 letters, digits or - + _ /, with at least one digit");
+        assert_eq!(view(En, &italian).number_hint, "1–20 letters, digits or - + _ /, with at least one digit");
+        italian.number = "TEST-1".into();
+        italian.lines[0].description = "Zażółć".into();
+        assert_eq!(problem(&italian), "FatturaPA takes the letters of Western Europe only, and no € sign.");
+        assert!(view(Language::De, &italian).message.unwrap().starts_with("FatturaPA akzeptiert nur"));
+        let mut polish = form("POLAND");
+        assert_eq!((polish.format, view(En, &polish).message), (Format::Ksef, None));
+        polish.issue_date = "2049-01-01".into();
+        assert_eq!(problem(&polish), "Issue date: use YYYY-MM-DD, from 2017 to 2048");
+        assert_eq!(view(En, &polish).date_hint, "Use YYYY-MM-DD (2017–2048)");
+        polish.format = Format::PeppolBis;
+        assert_eq!(view(En, &polish).message, None);
+    }
+
+    #[test]
     fn creates_each_container() {
         let dir = std::env::temp_dir().join(format!("fakt-test-invoice-view-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for (country, format, ext) in
-            [("FRANCE", "FACTURX_EN16931", "pdf"), ("GERMANY", "XRECHNUNG_CII", "xml"), ("BELGIUM", "PEPPOL_BIS", "xml"), ("AUSTRIA", "EBINTERFACE", "xml")]
-        {
+        for (country, format, ext) in [
+            ("FRANCE", "FACTURX_EN16931", "pdf"),
+            ("GERMANY", "XRECHNUNG_CII", "xml"),
+            ("BELGIUM", "PEPPOL_BIS", "xml"),
+            ("AUSTRIA", "EBINTERFACE", "xml"),
+            ("ITALY", "FATTURAPA", "xml"),
+            ("POLAND", "KSEF", "xml"),
+        ] {
             let mut f = form(country);
             f.format = Format::from_java_name(format).unwrap();
             let target = dir.join(format!("{country}.{ext}"));
@@ -660,7 +685,7 @@ mod tests {
     fn makes_numbers_from_the_local_time() {
         let n = new_number();
         assert!(n.starts_with("TEST-20") && n.len() == "TEST-20261208-101010".len(), "{n}");
-        assert!(ti::is_valid_number(&n));
+        assert!(ti::is_valid_number(Format::PeppolBis, &n));
     }
 
     #[test]
@@ -675,7 +700,7 @@ mod tests {
         assert_eq!(v.totals.len(), count);
         assert!(v.totals.iter().all(|r| r.value == "—"));
         assert_eq!(v.message.as_deref(), Some("Description: 1 to 100 characters"));
-        assert!(date("2026-+1-02").is_none());
+        assert!(date(Format::PeppolBis, "2026-+1-02").is_none());
     }
     #[test]
     fn choices_and_defaults_cover_all_countries_and_languages() {

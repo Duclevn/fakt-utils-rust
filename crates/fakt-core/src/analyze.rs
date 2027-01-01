@@ -48,9 +48,14 @@ pub struct XmlInvoiceAnalysis {
 }
 
 impl XmlInvoiceAnalysis {
-    /// An Austrian ebInterface invoice, which the app validates only.
+    /// An Austrian ebInterface invoice, which the app validates and draws but never converts.
     pub fn is_ebinterface(&self) -> bool {
         self.summary.syntax_id == crate::ebinterface::SYNTAX
+    }
+
+    /// The name of an ebInterface version that the app neither validates nor draws.
+    pub fn unknown_ebinterface(&self) -> Option<&str> {
+        (self.is_ebinterface() && self.summary.ves_id.is_empty()).then_some(&self.summary.profile_name)
     }
 
     /// The details of one party; every value is empty when the invoice gives none.

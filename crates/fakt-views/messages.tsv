@@ -171,7 +171,7 @@ no.endpoint.id.electronic.address.is.declared	No Endpoint ID (electronic address
 no.endpoint.metadata.was.returned.for.this	No endpoint metadata was returned for this document type.	Aucune métadonnée pour ce type.	Keine Endpunktdaten für diesen Typ.	Sin metadatos para este tipo.	Geen eindpuntgegevens voor dit type.
 not.available	Not available	Indisponible	Nicht verfügbar	No disponible	Niet beschikbaar
 not.available.for.a.cdar.message	Not available for a CDAR message	Indisponible pour un message CDAR	Für CDAR nicht verfügbar	No disponible para CDAR	Niet beschikbaar voor CDAR
-not.available.for.ebinterface	Not available for ebInterface	Indisponible pour ebInterface	Für ebInterface nicht verfügbar	No disponible para ebInterface	Niet beschikbaar voor ebInterface
+not.available.for.format	Not available for {0}	Indisponible pour {0}	Für {0} nicht verfügbar	No disponible para {0}	Niet beschikbaar voor {0}
 not.yet.active	Not yet active	Pas encore actif	Noch nicht aktiv	Aún no activo	Nog niet actief
 nothing.is.downloaded.until.you.choose.a.format	{0} Nothing is downloaded until you choose a file on the download page.	{0} Le téléchargement commence uniquement lorsque vous choisissez un fichier sur la page de téléchargement.	{0} Der Download beginnt erst, wenn Sie auf der Downloadseite eine Datei auswählen.	{0} La descarga solo comienza cuando elige un archivo en la página de descargas.	{0} De download begint pas als u op de downloadpagina een bestand kiest.
 open.the.download.page	Open the download page	Ouvrir la page de téléchargement	Downloadseite öffnen	Abrir página de descarga	Downloadpagina openen

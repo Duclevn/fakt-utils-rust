@@ -960,7 +960,7 @@ fn a_life_cycle_message_has_its_own_rules_and_no_picture() {
 }
 
 #[test]
-fn an_austrian_invoice_is_validated_and_has_no_picture() {
+fn an_austrian_invoice_is_validated_and_drawn() {
     use fakt_core::test_invoice::{Country, Format, Process, TestInvoice};
     let folder = Folder::new("ebinterface");
     let mut app = App::new();
@@ -968,16 +968,17 @@ fn an_austrian_invoice_is_validated_and_has_no_picture() {
     let day = fakt_core::date::Date::new(2027, 1, 1);
     let invoice = TestInvoice::new(country, format, Process::None, false, "AT-1", day, "", None, country.sample_lines(), vec![]).unwrap();
     app.open(&folder.file("in.xml", invoice.to_xml())).unwrap();
-    assert_eq!((app.d().showing, app.d().rules().profile, app.d().profile()), (Showing::Xml, ValidationProfile::Default, "ebInterface 6.1"));
-    assert!(!app.d().can_visualize());
+    assert_eq!((app.d().showing, app.d().rules().profile, app.d().profile()), (Showing::Visual, ValidationProfile::Default, "ebInterface 6.1"));
+    assert!(app.d().can_visualize());
     app.validate();
     let report = &app.d().findings().unwrap().report;
     assert!(!report.issues().iter().any(|i| i.blocking() || i.warning()), "{:?}", report.issues());
-    // Nor does one that an invoice on the page of the picture becomes.
+    // A version without rules has no picture, nor does one that an invoice on the page of the picture becomes.
+    let unknown = String::from_utf8(invoice.to_xml()).unwrap().replace("schema/6p1/", "schema/6p2/");
     app.open(&folder.file("2.xml", convertible_invoice_xml("EB"))).unwrap();
     assert_eq!(app.d().showing, Showing::Visual);
     app.command(Command::SelectAll);
-    app.write(&String::from_utf8(invoice.to_xml()).unwrap());
+    app.write(&unknown);
     app.s.analyze();
     assert!(matches!(app.next(), News::Analyzed(_)));
     assert_eq!((app.d().showing, app.d().can_visualize()), (Showing::Xml, false));

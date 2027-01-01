@@ -39,7 +39,7 @@ pub fn version(doc: &Document<'_>) -> Option<String> {
 }
 
 /// The document's identity, or `None` for any other XML. An old version has no rule set here, so no VESID.
-pub(crate) fn identity(doc: &Document<'_>) -> Option<DocumentIdentity> {
+pub fn identity(doc: &Document<'_>) -> Option<DocumentIdentity> {
     let version = version(doc)?;
     let ves_id = if VERSIONS.contains(&version.as_str()) { format!("at.ebinterface:invoice:{version}") } else { String::new() };
     Some(DocumentIdentity { syntax_id: SYNTAX.into(), profile_name: format!("ebInterface {version}"), ves_id })
@@ -243,22 +243,22 @@ fn lines<'a, 'd>(doc: &'a Document<'d>) -> Vec<Node<'a, 'd>> {
     children(child(Some(doc.root_element()), "Details"), "ItemList").flat_map(|list| children(Some(list), "ListLineItem")).collect()
 }
 
-fn children<'a, 'd: 'a>(parent: Option<Node<'a, 'd>>, name: &str) -> impl Iterator<Item = Node<'a, 'd>> {
+pub(crate) fn children<'a, 'd: 'a>(parent: Option<Node<'a, 'd>>, name: &str) -> impl Iterator<Item = Node<'a, 'd>> {
     let namespace = parent.and_then(|p| p.tag_name().namespace());
     let nodes = parent.into_iter().flat_map(|p| p.children());
     nodes.filter(move |n| n.is_element() && n.tag_name().name() == name && n.tag_name().namespace() == namespace)
 }
 
-fn child<'a, 'd: 'a>(parent: Option<Node<'a, 'd>>, name: &str) -> Option<Node<'a, 'd>> {
+pub(crate) fn child<'a, 'd: 'a>(parent: Option<Node<'a, 'd>>, name: &str) -> Option<Node<'a, 'd>> {
     children(parent, name).next()
 }
 
-fn text(parent: Option<Node<'_, '_>>, path: &[&str]) -> String {
+pub(crate) fn text(parent: Option<Node<'_, '_>>, path: &[&str]) -> String {
     crate::identity::text_content(path.iter().fold(parent, |element, name| child(element, name)))
 }
 
 /// Attributes are in the namespace of the format in version 4 and in none from version 5 on.
-fn attribute(element: Option<Node<'_, '_>>, name: &str) -> String {
+pub(crate) fn attribute(element: Option<Node<'_, '_>>, name: &str) -> String {
     let Some(element) = element else { return String::new() };
     let plain = element.attributes().find(|a| a.namespace().is_none() && a.name() == name).map(|a| a.value()).filter(|v| !v.is_empty());
     let own = || element.tag_name().namespace().and_then(|ns| element.attribute((ns, name)));
@@ -267,12 +267,13 @@ fn attribute(element: Option<Node<'_, '_>>, name: &str) -> String {
 
 /// A plain number of the document, or `None`: an exponent or a very long number is no amount.
 fn decimal(value: &str) -> Option<Decimal> {
+    is_number(value).then(|| Decimal::parse(value))?
+}
+
+pub(crate) fn is_number(value: &str) -> bool {
     let digits = value.strip_prefix(['+', '-']).unwrap_or(value);
     let plain = digits.bytes().all(|b| b.is_ascii_digit() || b == b'.') && digits.bytes().filter(|b| *b == b'.').count() <= 1;
-    if value.len() > MAX_NUMBER_LENGTH || !plain || digits.trim_matches('.').is_empty() {
-        return None;
-    }
-    Decimal::parse(value)
+    value.len() <= MAX_NUMBER_LENGTH && plain && !digits.trim_matches('.').is_empty()
 }
 
 fn number(value: &str) -> Decimal {

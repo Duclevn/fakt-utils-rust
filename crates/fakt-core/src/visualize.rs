@@ -14,7 +14,9 @@ use helger_phlox::template::PhloxTemplate;
 
 use crate::xml::XmlDocument;
 
+mod ebinterface;
 mod labels;
+mod national;
 pub(crate) use labels::Labels;
 
 /// The app's layout, a file of the Java app. It has no words of its own ([`Labels`]); its look is [`render_context`].
@@ -171,20 +173,27 @@ fn substitute(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<
     let fail = |m: String| facturx!(VISUALIZATION, "Could not visualize XML into PDF: {}", m);
     crate::document::require_xml_within_limit(xml)?;
     let doc = XmlDocument::parse(xml).map_err(|e| fail(e.to_string()))?;
-    match read_document(doc.doc()) {
-        ReadResult::NoOutput => Err(facturx!(NO_VISUALIZATION, NO_OUTPUT)),
-        ReadResult::Failed(e) => Err(fail(e.to_string())),
-        ReadResult::Invoice(mut inv, _) => {
-            let uae = crate::pint::is_united_arab_emirates(&crate::pint::specification(doc.doc()));
-            let labels = Labels::new(locale, names_program, uae);
-            leave_out_repeated_names(&mut inv);
-            if uae {
-                crate::pint::add_uae_terms(doc.doc(), &mut inv, &labels);
-            }
-            let markdown = PhloxTemplate::with_names(TEMPLATE, locale, Some(&labels)).map_err(fail)?.render_substituted(&inv);
-            Ok((inv, markdown))
+    // A version without a rule set here is not understood well enough to draw it.
+    let eb_interface = crate::ebinterface::identity(doc.doc()).filter(|i| !i.ves_id.is_empty());
+    let (mut inv, labels) = if let Some(identity) = eb_interface {
+        let (inv, renamed) = ebinterface::read(doc.doc(), &identity.profile_name, locale);
+        (inv, Labels::new(locale, names_program, false).rename(renamed))
+    } else {
+        let mut inv = match read_document(doc.doc()) {
+            ReadResult::NoOutput => return Err(facturx!(NO_VISUALIZATION, NO_OUTPUT)),
+            ReadResult::Failed(e) => return Err(fail(e.to_string())),
+            ReadResult::Invoice(inv, _) => inv,
+        };
+        let uae = crate::pint::is_united_arab_emirates(&crate::pint::specification(doc.doc()));
+        let labels = Labels::new(locale, names_program, uae);
+        if uae {
+            crate::pint::add_uae_terms(doc.doc(), &mut inv, &labels);
         }
-    }
+        (inv, labels)
+    };
+    leave_out_repeated_names(&mut inv);
+    let markdown = PhloxTemplate::with_names(TEMPLATE, locale, Some(&labels)).map_err(fail)?.render_substituted(&inv);
+    Ok((inv, markdown))
 }
 
 fn draw(xml: &[u8], locale: Locale, names_program: bool) -> crate::Result<Vec<u8>> {

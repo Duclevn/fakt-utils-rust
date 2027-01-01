@@ -141,7 +141,7 @@ pub fn date(date: &Date, style: DateStyle, locale: Locale) -> String {
         (Locale::De, Short) => format!("{d:02}.{m:02}.{yy:02}"),
         (Locale::Es, Short) => format!("{d}/{m}/{yy:02}"),
         (Locale::Nl, Short) => format!("{d:02}-{m:02}-{y:04}"),
-        (Locale::De, Medium) => format!("{d:02}.{m:02}.{y:04}"),
+        (Locale::De, Medium) => format!("{d:02}.{m:02}.{y}"),
         (_, Medium) => format!("{d} {short} {y}"),
         (Locale::EnGb | Locale::Fr | Locale::Nl, Long) => format!("{d} {long} {y}"),
         (Locale::De, Long) => format!("{d}. {long} {y}"),
@@ -171,6 +171,12 @@ fn number(d: &Decimal, min: u32, locale: Locale) -> (bool, String) {
         grouped.push_str(&frac);
     }
     (d.is_negative(), grouped)
+}
+
+/// A number that is no amount, with at least `min` fraction digits.
+pub fn plain_number(d: &Decimal, min: usize, locale: Locale) -> String {
+    let (is_negative, digits) = number(d, min as u32, locale);
+    if is_negative { format!("-{digits}") } else { digits }
 }
 
 fn is_currency_symbol(c: char) -> bool {

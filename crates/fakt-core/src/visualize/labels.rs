@@ -6,7 +6,7 @@ use std::sync::LazyLock;
 
 use helger_phlox::format::{Locale, Names};
 
-type Texts = HashMap<&'static str, String>;
+pub(super) type Texts = HashMap<&'static str, String>;
 
 /// The note in the footer that names the program.
 const MADE_WITH: &str = "app.made.with";
@@ -14,18 +14,21 @@ const MADE_WITH: &str = "app.made.with";
 const NUMBER: &str = "number";
 
 fn texts(locale: Locale) -> &'static Texts {
-    static EN: LazyLock<Texts> = LazyLock::new(|| read(include_str!("../../data/visualization-labels.properties")));
-    static FR: LazyLock<Texts> = LazyLock::new(|| read(include_str!("../../data/visualization-labels_fr.properties")));
-    static DE: LazyLock<Texts> = LazyLock::new(|| read(include_str!("../../data/visualization-labels_de.properties")));
-    static ES: LazyLock<Texts> = LazyLock::new(|| read(include_str!("../../data/visualization-labels_es.properties")));
-    static NL: LazyLock<Texts> = LazyLock::new(|| read(include_str!("../../data/visualization-labels_nl.properties")));
-    match locale {
-        Locale::EnGb => &EN,
-        Locale::Fr => &FR,
-        Locale::De => &DE,
-        Locale::Es => &ES,
-        Locale::Nl => &NL,
-    }
+    static TEXTS: LazyLock<[Texts; 5]> = LazyLock::new(|| {
+        read_all([
+            include_str!("../../data/visualization-labels.properties"),
+            include_str!("../../data/visualization-labels_fr.properties"),
+            include_str!("../../data/visualization-labels_de.properties"),
+            include_str!("../../data/visualization-labels_es.properties"),
+            include_str!("../../data/visualization-labels_nl.properties"),
+        ])
+    });
+    &TEXTS[locale as usize]
+}
+
+/// The files of the languages, in the order of [`Locale`].
+pub(super) fn read_all(files: [&'static str; 5]) -> [Texts; 5] {
+    files.map(read)
 }
 
 /// `Properties.load`, as far as these files use it: `key=value` lines, comments and `\uXXXX`.
@@ -45,15 +48,24 @@ fn read(file: &'static str) -> Texts {
     .collect()
 }
 
+pub(crate) type Renamed = HashMap<&'static str, String>;
+
 pub(crate) struct Labels {
     locale: Locale,
     names_program: bool,
     united_arab_emirates: bool,
+    /// What the layout calls something else for this invoice.
+    renamed: Renamed,
 }
 
 impl Labels {
     pub fn new(locale: Locale, names_program: bool, united_arab_emirates: bool) -> Labels {
-        Labels { locale, names_program, united_arab_emirates }
+        Labels { locale, names_program, united_arab_emirates, renamed: Renamed::new() }
+    }
+
+    pub fn rename(mut self, labels: Renamed) -> Labels {
+        self.renamed = labels;
+        self
     }
 
     /// A text of the app's own.
@@ -67,7 +79,7 @@ impl Names for Labels {
         if key == MADE_WITH && !self.names_program {
             return Some(String::new());
         }
-        self.text(key).map(str::to_string)
+        self.renamed.get(key).cloned().or_else(|| self.text(key).map(str::to_string))
     }
 
     fn code(&self, list: &str, code: &str) -> Option<String> {

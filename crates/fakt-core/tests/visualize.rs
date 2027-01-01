@@ -209,3 +209,83 @@ fn a_trading_name_that_is_the_name_is_shown_once() {
         assert_eq!(same.matches(&name).count(), shown(ubl).matches(&name).count(), "{same}");
     }
 }
+
+// ebInterface, as `NationalPagesTest` of the Java core.
+
+const LANGUAGES: [Locale; 5] = [Locale::EnGb, Locale::De, Locale::Fr, Locale::Es, Locale::Nl];
+
+fn austrian_invoice(credit_note: bool) -> String {
+    use fakt_core::test_invoice::{Country, Format, Process, TestInvoice};
+    let day = fakt_core::date::Date::new(2026, 12, 20);
+    let (country, format) = (Country::Austria, Format::EbInterface);
+    let made = TestInvoice::new(country, format, Process::None, credit_note, "T-1", day, "T-0", day, country.sample_lines(), vec![]);
+    String::from_utf8(made.unwrap().to_xml()).unwrap()
+}
+
+/// Its pages in that language, without any white space.
+fn flat_pages(xml: &str, locale: Locale) -> String {
+    text_of(&visualize::visualize_in(xml.as_bytes(), locale).unwrap()).split_whitespace().collect()
+}
+
+fn says(xml: &str, locale: Locale, expected: &[&str]) {
+    let pages = flat_pages(xml, locale);
+    for words in expected {
+        assert!(pages.contains(&words.replace(' ', "")), "{words} in {pages}");
+    }
+}
+
+/// The fixture holds every field of the schema once: each value must be on the pages, in every language.
+#[test]
+fn leaves_no_value_of_an_ebinterface_invoice_out() {
+    let xml = include_str!("data/ebinterface-complete.xml");
+    let doc = roxmltree::Document::parse(xml).unwrap();
+    let mut values = Vec::new();
+    for element in doc.descendants().filter(|n| n.is_element()) {
+        values.extend(element.attributes().map(|a| (a.name(), a.value())));
+        // The page writes the name of a country beside its code in its own language.
+        if !element.children().any(|n| n.is_element()) && element.tag_name().name() != "Country" {
+            values.push((element.tag_name().name(), element.text().unwrap_or_default().trim()));
+        }
+    }
+    let mut checked = 0;
+    for locale in LANGUAGES {
+        let in_english = locale == Locale::EnGb;
+        // Amounts are compared in English only, without the separators of thousands.
+        let compared = regex::Regex::new(if in_english { r"^(v\d{3}x|\d+\.\d+|\d{4})$" } else { r"^v\d{3}x$" }).unwrap();
+        let pages = flat_pages(xml, locale);
+        let pages = if in_english { pages.replace(',', "") } else { pages };
+        for (name, value) in values.iter().filter(|(_, v)| compared.is_match(v)) {
+            checked += 1;
+            assert!(pages.contains(value), "{locale:?} {name} {value}");
+        }
+    }
+    assert!(checked > 1000, "{checked}");
+}
+
+#[test]
+fn draws_an_ebinterface_invoice_in_the_language_of_the_pages() {
+    let invoice = austrian_invoice(false);
+    says(&invoice, Locale::EnGb, &["INVOICE", "BILL TO", "€ 1,216.95", "Supplier number", "Visualized with"]);
+    says(&invoice, Locale::De, &["RECHNUNG", "1.216,95 €", "Lieferantennummer", "20.12.2026"]);
+    says(&invoice, Locale::Fr, &["FACTURE", "N° fournisseur"]);
+    says(&invoice, Locale::Es, &["FACTURA", "N.º de proveedor"]);
+    says(&invoice, Locale::Nl, &["FACTUUR", "Leveranciersnummer"]);
+    says(&austrian_invoice(true), Locale::EnGb, &["CREDIT NOTE", "Related document T-0"]);
+}
+
+#[test]
+fn draws_an_ebinterface_invoice_that_is_not_valid() {
+    let invoice = austrian_invoice(false);
+    says(&invoice.replace(">2026-12-20<", ">20 foo<"), Locale::EnGb, &["T-1", "20 foo"]);
+    says(&regex::Regex::new(r">[\d.]+<").unwrap().replace_all(&invoice, "><"), Locale::EnGb, &["T-1"]);
+    says(&invoice.replace("Consulting day", "&lt;b> **x** {{BT-1}}"), Locale::EnGb, &["T-1", "<b>"]);
+}
+
+#[test]
+fn draws_only_the_ebinterface_versions_it_has_rules_for() {
+    for version in ["4p0", "6p2"] {
+        let xml = austrian_invoice(false).replace("schema/6p1/", &format!("schema/{version}/"));
+        let error = visualize_xml_into_pdf(xml.as_bytes()).unwrap_err();
+        assert!(error.to_string().contains("no output"), "{error}");
+    }
+}

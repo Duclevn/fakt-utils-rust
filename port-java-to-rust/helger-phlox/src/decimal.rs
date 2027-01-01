@@ -33,6 +33,11 @@ impl Decimal {
         self.negative
     }
 
+    /// The digits after the point.
+    pub fn scale(&self) -> usize {
+        self.fraction.len()
+    }
+
     /// The digits after the point without the zeros at their end.
     pub fn needed_scale(&self) -> usize {
         self.fraction.trim_end_matches('0').len()

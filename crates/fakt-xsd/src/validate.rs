@@ -44,6 +44,9 @@ struct Validator<'s, 'd> {
     ids: HashSet<String>,
     /// What refers to an ID, which can follow.
     id_refs: Vec<String>,
+    /// The text of the element that began last, if it holds a value. Xerces takes it for the value of every element
+    /// around that one.
+    last_text: String,
 }
 
 impl SchemaSet {
@@ -54,7 +57,17 @@ impl SchemaSet {
 
     /// [`SchemaSet::validate`] that gives up, without a result, soon after `stop` says so.
     pub fn validate_until(&self, doc: &roxmltree::Document<'_>, stop: &dyn Fn() -> bool) -> Option<Vec<XsdError>> {
-        let mut v = Validator { set: self, doc, errors: Vec::new(), last: (0, 1, 1), stop, stopped: false, ids: HashSet::new(), id_refs: Vec::new() };
+        let mut v = Validator {
+            set: self,
+            doc,
+            errors: Vec::new(),
+            last: (0, 1, 1),
+            stop,
+            stopped: false,
+            ids: HashSet::new(),
+            id_refs: Vec::new(),
+            last_text: String::new(),
+        };
         let root = doc.root_element();
         let decl = v.global(root);
         if decl.is_none() && root.attribute((XSI, "type")).is_none() {
@@ -91,6 +104,13 @@ fn raw_name(doc: &roxmltree::Document<'_>, n: Node<'_, '_>) -> String {
 
 fn xerces_qname(ns: &str, local: &str) -> String {
     if ns.is_empty() { local.to_string() } else { format!("\"{ns}\":{local}") }
+}
+
+/// In the order of their names as written, in which Xerces finds them in a DOM.
+fn attributes<'a, 'd: 'a>(n: Node<'a, 'd>) -> Vec<roxmltree::Attribute<'a, 'd>> {
+    let mut all: Vec<_> = n.attributes().collect();
+    all.sort_by_key(|a| &n.document().input_text()[a.range_qname()]);
+    all
 }
 
 /// The name as it is written, prefix and all.
@@ -178,7 +198,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                 }
             }
         }
-        for a in n.attributes().filter(|a| a.namespace() == Some(XSI)) {
+        for a in attributes(n).iter().filter(|a| a.namespace() == Some(XSI)) {
             let valid = match a.name() {
                 "nil" => Builtin::Boolean.lexical_ok(a.value().trim_ascii()),
                 "schemaLocation" => a.value().split_ascii_whitespace().all(|v| Builtin::AnyUri.lexical_ok(v)),
@@ -192,7 +212,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                     format!(
                         "cvc-attribute.3: The value '{}' of attribute '{}' on element '{}' is not valid with respect to its type.",
                         a.value(),
-                        attr_display(&a, n),
+                        attr_display(a, n),
                         display(n)
                     ),
                 );
@@ -201,11 +221,16 @@ impl<'s, 'd> Validator<'s, 'd> {
         // What an empty element stands for.
         let value = decl.and_then(|d| d.fixed.as_deref().or(d.default.as_deref()));
         let is_empty = !n.children().any(|c| c.is_element() || !text(c).is_empty());
-        let content = match value {
+        let has_elements = n.children().any(|c| c.is_element());
+        let holds_value = decl.is_some_and(|d| d.fixed.is_some())
+            || match def {
+                TypeDef::Simple(_) => true,
+                TypeDef::Complex(_) => matches!(self.effective(&type_ref).2, Content::Simple(_)),
+            };
+        self.last_text = if holds_value && !has_elements { text_of(n) } else { String::new() };
+        let mut content = match value {
             Some(value) if is_empty && !nil => value.to_string(),
-            // Xerces forgets the text of a value with an element in it.
-            _ if n.children().any(|c| c.is_element()) => String::new(),
-            _ => text_of(n),
+            _ => self.last_text.clone(),
         };
         if nil && !is_empty {
             self.error(n, format!("cvc-elt.3.2.1: Element '{}' cannot have character or element information item [children], because 'http://www.w3.org/2001/XMLSchema-instance,nil' is specified.", display(n)));
@@ -213,15 +238,16 @@ impl<'s, 'd> Validator<'s, 'd> {
         let mut is_valid = false;
         match def {
             TypeDef::Simple(_) => {
-                for a in n.attributes().filter(|a| !is_xsi(a)) {
-                    self.error(n, format!("cvc-type.3.1.1: Element '{}' is a simple type, so it cannot have attributes, excepting those whose namespace name is identical to 'http://www.w3.org/2001/XMLSchema-instance' and whose [local name] is one of 'type', 'nil', 'schemaLocation' or 'noNamespaceSchemaLocation'. However, the attribute, '{}' was found.", display(n), attr_display(&a, n)));
+                for a in attributes(n).iter().filter(|a| !is_xsi(a)) {
+                    self.error(n, format!("cvc-type.3.1.1: Element '{}' is a simple type, so it cannot have attributes, excepting those whose namespace name is identical to 'http://www.w3.org/2001/XMLSchema-instance' and whose [local name] is one of 'type', 'nil', 'schemaLocation' or 'noNamespaceSchemaLocation'. However, the attribute, '{}' was found.", display(n), attr_display(a, n)));
                 }
-                if n.children().any(|c| c.is_element()) {
+                if has_elements {
+                    self.lax_children(n);
+                    content.clone_from(&self.last_text);
                     self.error(
                         n,
                         format!("cvc-type.3.1.2: Element '{}' is a simple type, so it must have no element information item [children].", display(n)),
                     );
-                    self.lax_children(n);
                 }
                 if !nil {
                     match self.check_value(n, &content, &type_ref) {
@@ -330,7 +356,7 @@ impl<'s, 'd> Validator<'s, 'd> {
     fn complex(&mut self, n: Node<'d, 'd>, r: &TypeRef, nil: bool, text: &str) -> bool {
         let (attrs, any_attr, content) = self.effective(r);
         // Attributes.
-        for a in n.attributes() {
+        for a in attributes(n) {
             let ns = a.namespace().unwrap_or("");
             if is_xsi(&a) {
                 continue;
@@ -340,17 +366,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                 Some(u) => {
                     if let Some(t) = &u.type_ref {
                         if let Err(e) = self.check_value(n, a.value(), t) {
-                            self.error(n, e);
-                            let tn = self.type_name(t);
-                            self.error(
-                                n,
-                                format!(
-                                    "cvc-attribute.3: The value '{}' of attribute '{}' on element '{}' is not valid with respect to its type, '{tn}'.",
-                                    a.value(),
-                                    attr_display(&a, n),
-                                    display(n)
-                                ),
-                            );
+                            self.bad_attribute(n, &a, t, e);
                             continue;
                         }
                     }
@@ -377,7 +393,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                                 if let Some(t) = &g.type_ref
                                     && let Err(e) = self.check_value(n, a.value(), t)
                                 {
-                                    self.error(n, e);
+                                    self.bad_attribute(n, &a, t, e);
                                 }
                             }
                             None if *process == Process::Strict => {
@@ -411,16 +427,19 @@ impl<'s, 'd> Validator<'s, 'd> {
             Content::Empty => {
                 // Xerces counts any character data here, white space included.
                 if n.children().any(|c| c.is_element() || !self::text(c).is_empty()) {
+                    self.lax_children(n);
                     self.error(n, format!("cvc-complex-type.2.1: Element '{}' must have no character or element information item [children], because the type's content type is empty.", display(n)));
                 }
             }
             Content::Simple(st) => {
                 let has_elements = n.children().any(|c| c.is_element());
+                let mut text = text.to_string();
                 if has_elements {
-                    self.error(n, format!("cvc-complex-type.2.2: Element '{}' must have no element [children], and the value must be valid.", display(n)));
                     self.lax_children(n);
+                    text.clone_from(&self.last_text);
+                    self.error(n, format!("cvc-complex-type.2.2: Element '{}' must have no element [children], and the value must be valid.", display(n)));
                 }
-                let result = st.map_or(Ok(()), |st| self.check_value(n, text, &st));
+                let result = st.map_or(Ok(()), |st| self.check_value(n, &text, &st));
                 if let Err(e) = result {
                     self.error(n, e);
                     self.error(n, format!("cvc-complex-type.2.2: Element '{}' must have no element [children], and the value must be valid.", display(n)));
@@ -429,18 +448,6 @@ impl<'s, 'd> Validator<'s, 'd> {
                 return !has_elements;
             }
             Content::Elements(p, mixed) => {
-                if !mixed {
-                    if let Some(t) = n.children().find(|c| c.is_text() && !c.text().unwrap_or("").trim_ascii().is_empty()) {
-                        let _ = t;
-                        self.error(
-                            n,
-                            format!(
-                                "cvc-complex-type.2.3: Element '{}' cannot have character [children], because the type's content type is element-only.",
-                                display(n)
-                            ),
-                        );
-                    }
-                }
                 let kids: Vec<Node<'d, 'd>> = n.children().filter(|c| c.is_element()).collect();
                 let mut matched: Vec<(usize, Matched)> = Vec::new();
                 let mut frontier = Failure { pos: 0, expected: Vec::new(), matched: Vec::new() };
@@ -454,6 +461,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                     for (i, m) in matched {
                         self.matched_child(kids[i], m);
                     }
+                    self.stray_text(n, mixed);
                     return false;
                 }
                 let at = if end.is_none() { frontier.pos } else { pos.max(frontier.pos) };
@@ -499,7 +507,9 @@ impl<'s, 'd> Validator<'s, 'd> {
                             None => self.lax(*k),
                         }
                     }
+                    self.stray_text(n, mixed);
                 } else {
+                    self.stray_text(n, mixed);
                     self.error(
                         n,
                         format!(
@@ -512,6 +522,28 @@ impl<'s, 'd> Validator<'s, 'd> {
             }
         }
         false
+    }
+
+    fn bad_attribute(&mut self, n: Node<'_, '_>, a: &roxmltree::Attribute<'_, '_>, r: &TypeRef, why: String) {
+        self.error(n, why);
+        let (value, name, type_name) = (a.value(), attr_display(a, n), self.type_name(r));
+        self.error(
+            n,
+            format!(
+                "cvc-attribute.3: The value '{value}' of attribute '{name}' on element '{}' is not valid with respect to its type, '{type_name}'.",
+                display(n)
+            ),
+        );
+    }
+
+    /// Xerces reports it after the children.
+    fn stray_text(&mut self, n: Node<'_, '_>, mixed: bool) {
+        if !mixed && n.children().any(|c| !text(c).trim_ascii().is_empty()) {
+            self.error(
+                n,
+                format!("cvc-complex-type.2.3: Element '{}' cannot have character [children], because the type's content type is element-only.", display(n)),
+            );
+        }
     }
 
     fn matched_child(&mut self, k: Node<'d, 'd>, m: Matched) {

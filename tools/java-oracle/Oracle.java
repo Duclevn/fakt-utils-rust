@@ -84,7 +84,9 @@ public final class Oracle {
         String root = document.getDocumentElement().getLocalName();
         boolean ubl = ("urn:oasis:names:specification:ubl:schema:xsd:" + root + "-2").equals(document.getDocumentElement().getNamespaceURI())
             && ("Invoice".equals(root) || "CreditNote".equals(root));
-        if (!"CrossIndustryInvoice".equals(root) && !ubl)
+        // ebInterface is drawn by the app's own reader, since Java 2.5.5.
+        Object national = nationalPage(document, language);
+        if (national == null && !"CrossIndustryInvoice".equals(root) && !ubl)
             return "NO-OUTPUT";
         com.helger.phlox.api.watermark.PhloxProgramWatermark.setInstance(null);
         com.helger.phlox.theme.PhloxTheme theme;
@@ -106,7 +108,14 @@ public final class Oracle {
         m.setAccessible(true);
         com.helger.phlox.api.model.PhloxInvoice invoice;
         try {
-            invoice = (com.helger.phlox.api.model.PhloxInvoice) m.invoke(null, document, root, errors);
+            if (national == null) {
+                invoice = (com.helger.phlox.api.model.PhloxInvoice) m.invoke(null, document, root, errors);
+            } else {
+                invoice = (com.helger.phlox.api.model.PhloxInvoice) call(national, "invoice");
+                var rename = type.getDeclaredMethod("rename", java.util.Map.class);
+                rename.setAccessible(true);
+                rename.invoke(labels, call(national, "labels"));
+            }
         } catch (java.lang.reflect.InvocationTargetException e) {
             return "READ-FAILED: " + e.getCause();
         }
@@ -124,6 +133,33 @@ public final class Oracle {
             terms.invoke(null, document, invoice, labels);
         }
         return then.apply(invoice, ctx);
+    }
+
+    /** The NationalPage of a document in a version that the app knows, or null. */
+    static Object nationalPage(org.w3c.dom.Document document, Locale language) throws Exception {
+        Class<?> formats;
+        try {
+            formats = Class.forName("com.facturxutils.core.NationalFormat");
+        } catch (ClassNotFoundException e) {
+            return null;
+        }
+        var of = formats.getDeclaredMethod("of", org.w3c.dom.Document.class);
+        of.setAccessible(true);
+        Object format = of.invoke(null, document);
+        if (format == null) return null;
+        var root = document.getDocumentElement();
+        var vesId = formats.getDeclaredMethod("vesId", org.w3c.dom.Element.class);
+        vesId.setAccessible(true);
+        if (((String) vesId.invoke(format, root)).isEmpty()) return null;
+        var pages = formats.getDeclaredMethod("pages", org.w3c.dom.Element.class, Locale.class);
+        pages.setAccessible(true);
+        return ((java.util.List<?>) pages.invoke(format, root, language)).getFirst();
+    }
+
+    static Object call(Object record, String component) throws Exception {
+        var method = record.getClass().getDeclaredMethod(component);
+        method.setAccessible(true);
+        return method.invoke(record);
     }
 
     static String specification(org.w3c.dom.Document document) {

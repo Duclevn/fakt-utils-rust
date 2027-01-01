@@ -200,6 +200,22 @@ Java 2.5.4 adds ebInterface, the Austrian invoice format: the schemas of 4.3, 5.
 - **Words of schema errors.** The first run of the JSON comparison found errors that Rust wrote in other words: kinds of integer, the bounds of numbers, blank values, values with an element in them, and missing attributes that have a namespace. The verdicts were the same. They are Java's words now, in UBL and CII too.
 - **Very small quantities** are no difference any more. Java writes `0.0000001` in full, as Rust did.
 
+## Java 2.5.5 in development on 1 January 2027
+
+Two things of the coming Java 2.5.5 are in Rust already: Visualize from XML for ebInterface, and the name of the rule set in every ebInterface result. Its new formats, FatturaPA and KSeF, are not. The reference is a build of commit `55b3110`.
+
+| Comparison with Java `55b3110` | Cases | Different |
+|---|---:|---:|
+| Visualize from XML of ebInterface invoices, whole and damaged at random, in five languages: the text of the page; both refuse 10 | 8,070 | 0 |
+| The same: the tree of the page; both refuse 1 | 861 | 0 |
+| The same, 12 whole invoices in five languages: every word and its position, and the page images | 60 | 0 |
+| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv), recorded again with this build) | 864 | 0 |
+| The JSON of `validate`, 1,200 damaged ebInterface invoices and 1,000 damaged CII and UBL ones, byte for byte | 2,200 | 2 |
+
+- **The record of the verdicts** changed in 82 lines. Each now names its ebInterface rule set, and nothing else changed. The other records are still those of Java 2.5.4, so `audit.mjs` against 2.5.4 reports these lines.
+- **The 2** are UBL invoices where Java's rule set stops halfway with an error. Rust names the rule, and both refuse.
+- **Order and number of schema errors.** The first run found errors of the schema in another order, and values with an element in them that had too many. The verdicts were the same. Rust now reports attributes in the order of their names and children before their parent, and judges such a value by the text that the JDK takes for it.
+
 ## Differences that are intended or known
 
 In some of the 33,522 cases above, Java's own rule set stops halfway with an error. Rust names the rule that is violated, and both refuse. The tool lists them apart as `java gave up`.

@@ -3,6 +3,7 @@
 use fakt_core::analyze::{XmlInvoiceAnalysis, analyze_xml};
 use fakt_core::document::InvoiceSummary;
 use fakt_core::peppol::Party;
+use fakt_core::registry::RuleSetVersions;
 use fakt_core::test_invoice::{Country, Format, Process, TestInvoice};
 use fakt_core::{ValidationLayer, ValidationProfile, ValidationReport, validate_xml};
 use regex::Regex;
@@ -174,10 +175,9 @@ fn a_credit_note_needs_no_payment() {
 }
 
 #[test]
-fn is_never_converted_drawn_or_anonymized() {
+fn is_never_converted_or_anonymized() {
     let xml = invoice(false).into_bytes();
     let path = std::path::Path::new("a.xml");
-    assert!(fakt_core::visualize::visualize_xml_into_pdf(&xml).is_err());
     assert!(fakt_core::anonymize::anonymize_xml(&xml).is_err());
     assert!(fakt_core::facturx_pdf::convert_to_facturx(&xml).is_err());
     assert!(fakt_core::convert::convert_ubl_to_cii_content(path, &xml).is_err());
@@ -187,4 +187,14 @@ fn is_never_converted_drawn_or_anonymized() {
 #[test]
 fn offers_the_rate_for_staple_foods() {
     assert!(Country::Austria.vat_rates().contains(&"4.9".parse().unwrap()));
+}
+
+#[test]
+fn a_report_says_by_which_rules() {
+    for (xml, name) in [(RICH_43, "ebInterface 4.3"), (RICH_61, "ebInterface 6.1"), (&RICH_61.replace("<InvoiceDate>", "<InvoiceDate>x"), "ebInterface 6.1")] {
+        let rules = RuleSetVersions::of(&validate(xml)).expect("the rule set");
+        // The invoice names its version: there is no other to choose.
+        assert_eq!((rules.used_name().as_str(), rules.versions.len()), (name, 1));
+    }
+    assert!(RuleSetVersions::of(&validate(&RICH_61.replace("schema/6p1/", "schema/4p2/"))).is_none());
 }

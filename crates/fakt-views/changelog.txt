@@ -1,5 +1,7 @@
 2.5.4
-Austrian ebInterface invoices :: Fakt-utils opens ebInterface 4.3, 5.0, 6.0 and 6.1 and checks the schema and what e-Rechnung.gv.at asks for beyond it. Before, validation stopped with an error. Conversion and Visualize from XML are not available for this format.
+Austrian ebInterface invoices :: Fakt-utils opens ebInterface 4.3, 5.0, 6.0 and 6.1 and checks the schema and what e-Rechnung.gv.at asks for beyond it. Before, validation stopped with an error. Conversion and the anonymized copy are not available for this format.
+Visualize from XML for Austria :: ebInterface invoices are drawn as readable pages in the language of the app. Fields of this format that have no place in the layout are listed by name.
+Rule set always shown :: The validation results name the rule set that was checked, also when it has only one version, as for ebInterface. A passed invoice thus says which rules it meets.
 Austrian test invoices :: New test invoice offers ebInterface 6.1 for Austria, and Austria's reduced VAT rate of 4.9%.
 Corrected translations :: The unit C62 is called Stück in German, no longer Eins. About 50 other texts in German, French, Spanish and Dutch were corrected, among them the title of the UAE tax credit note and the results of a failed validation.
 Invoice pages :: Very small quantities and prices appear in full, such as 0.0000001. Before, they could appear as 1E-7.

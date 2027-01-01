@@ -147,6 +147,8 @@ fn add_ebinterface_validation<'d>(
         report.add(Severity::Fatal, ValidationLayer::Phive, "EBINTERFACE-VERSION", &m, system_id);
         return Ok(());
     };
+    // The document names its version, so there is no other one to choose. The report still says which rules ran.
+    let Some(ves) = choose_rule_set_version(report, ves, Some(vec![ves]), "", system_id) else { return Ok(()) };
     if add_phive_validation(report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)? {
         let m = "The business rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.";
         report.add(Severity::Info, ValidationLayer::AtGov, RULES_NOT_RUN_CODE, m, system_id);

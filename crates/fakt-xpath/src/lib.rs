@@ -5,7 +5,7 @@
 
 pub mod ast;
 mod decimal;
-pub use decimal::Decimal;
+pub use decimal::{Decimal, Round};
 pub mod eval;
 pub mod functions;
 pub mod lexer;

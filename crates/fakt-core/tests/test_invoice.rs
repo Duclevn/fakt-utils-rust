@@ -236,6 +236,9 @@ fn check(invoice: &TestInvoice, name: &str, dir: &std::path::Path, problems_out:
         let report = fakt_core::validate_xml(&xml, "test.xml", profile, "");
         (xml, report, None)
     };
+    if fakt_core::registry::RuleSetVersions::of(&report).is_none() {
+        problems_out.push(format!("{name}: the report does not say by which rules"));
+    }
     for p in problems(&report, checked_pdf.as_deref()) {
         problems_out.push(format!("{name}: {p}"));
     }

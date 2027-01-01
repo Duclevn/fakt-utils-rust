@@ -109,7 +109,7 @@ export component FindingsDrawer inherits Rectangle {
     property <length> foot: 16px;
     property <bool> has-list: root.findings.length > 0;
     property <bool> has-result: root.check == CheckState.current || root.check == CheckState.out-of-date;
-    property <bool> with-tools: root.open || (root.check == CheckState.current && root.versions.length > 0);
+    property <bool> with-tools: root.open || (root.check == CheckState.current && root.rules != "");
     // The rule set goes to a line of its own where the bar has no room for it.
     property <bool> two-lines: root.with-tools && root.versions.length > 0 && root.check != CheckState.failed && 10px + lead.preferred-width + 6px + root.picker-width + 6px + root.actions-width + 8px > root.width;
     // 8px: Java keeps room for an arrow in the "⋯" button, and breaks the line that much earlier.
@@ -221,14 +221,22 @@ export component FindingsDrawer inherits Rectangle {
                     }
                 }
                 Text {
-                    text: root.check == CheckState.never ? (root.open ? "" : @tr("Validate checks this invoice with the selected rule set"))
-                        : root.has-result && root.versions.length == 0 && root.rules != "" ? root.rules-caption + ": " + root.rules : "";
+                    text: root.check == CheckState.never && !root.open ? @tr("Validate checks this invoice with the selected rule set") : "";
                     color: Theme.text-soft;
                     vertical-alignment: center;
-                    horizontal-alignment: root.check == CheckState.never ? left : right;
                     horizontal-stretch: 1;
                     min-width: 0px;
                     overflow: elide;
+                }
+                // A rule set of one version has nothing to choose, but it is named all the same.
+                if root.has-result && root.versions.length == 0 && root.rules != "" : HorizontalLayout {
+                    spacing: 5px;
+                    horizontal-stretch: 0;
+                    accessible-role: text;
+                    accessible-label: root.rules-caption + ": " + root.rules;
+                    Text { horizontal-stretch: 0; text: root.rules-caption; font-weight: 700; color: Theme.text; vertical-alignment: center; accessible-role: none; }
+                    Text { text: root.rules; color: Theme.text; vertical-alignment: center; min-width: 0px; overflow: elide; accessible-role: none; }
+                    Rectangle { width: 3px; }
                 }
                 if root.with-tools && !root.two-lines && root.versions.length > 0 && root.check != CheckState.failed : HorizontalLayout {
                     spacing: 5px;

@@ -17,10 +17,11 @@ pub fn syntax_of(xml: &[u8]) -> Option<Syntax> {
 }
 
 /// Nothing of it can be converted or drawn.
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum ReadOnly {
     Cdar,
-    EbInterface,
+    /// The name of a version that Visualize from XML does not know.
+    EbInterface(Option<String>),
 }
 
 fn classify(xml: &[u8]) -> (Option<Syntax>, Option<ReadOnly>) {
@@ -33,8 +34,8 @@ fn classify(xml: &[u8]) -> (Option<Syntax>, Option<ReadOnly>) {
     if fakt_core::identity::is_cdar(doc, id) {
         return (None, Some(ReadOnly::Cdar));
     }
-    if fakt_core::ebinterface::version(doc).is_some() {
-        return (None, Some(ReadOnly::EbInterface));
+    if let Some(identity) = fakt_core::ebinterface::identity(doc) {
+        return (None, Some(ReadOnly::EbInterface(identity.ves_id.is_empty().then_some(identity.profile_name))));
     }
     let syntax = if fakt_core::identity::is_cii(doc, id) {
         Some(Syntax::Cii)
@@ -74,7 +75,8 @@ pub fn reasons_for(lang: Language, analysis: &fakt_core::analyze::XmlInvoiceAnal
     } else {
         None
     };
-    let kind = if analysis.cdar { Some(ReadOnly::Cdar) } else { analysis.is_ebinterface().then_some(ReadOnly::EbInterface) };
+    let eb_interface = || ReadOnly::EbInterface(analysis.unknown_ebinterface().map(String::from));
+    let kind = if analysis.cdar { Some(ReadOnly::Cdar) } else { analysis.is_ebinterface().then(eb_interface) };
     reasons(lang, syntax, kind.filter(|_| !output), output, pdf_source)
 }
 
@@ -119,12 +121,9 @@ fn reasons(lang: Language, syntax: Option<Syntax>, kind: Option<ReadOnly>, outpu
         to_facturx: facturx_reason.clone(),
         to_xrechnung: facturx_reason,
         anonymize: syntax.is_none().then(|| lang.text("available.for.a.cii.or.ubl.invoice").into()),
-        visualize: kind.map(|kind| {
-            let key = match kind {
-                ReadOnly::Cdar => "not.available.for.a.cdar.message",
-                ReadOnly::EbInterface => "not.available.for.ebinterface",
-            };
-            lang.text(key).into()
+        visualize: kind.and_then(|kind| match kind {
+            ReadOnly::Cdar => Some(lang.text("not.available.for.a.cdar.message").into()),
+            ReadOnly::EbInterface(unknown) => unknown.map(|name| lang.format("not.available.for.format", &[&name])),
         }),
     }
 }
@@ -596,16 +595,21 @@ mod tests {
         assert_eq!(state.syntax, None);
     }
     #[test]
-    fn an_ebinterface_invoice_is_only_validated() {
+    fn an_ebinterface_invoice_is_never_converted() {
         let xml = br#"<Invoice xmlns="http://www.ebinterface.at/schema/6p1/"/>"#;
         let state = conversion_reasons(En, xml, false, false);
         assert!(!state.cdar && state.syntax.is_none());
-        assert_eq!(state.visualize.as_deref(), Some("Not available for ebInterface"));
+        assert_eq!(state.visualize, None);
         assert_eq!(state.ubl_to_cii.as_deref(), Some("available when the XML is UBL"));
         assert_eq!(state.to_facturx.as_deref(), Some("available when the XML is CII or UBL"));
         assert!(state.cii_to_ubl.is_some() && state.to_xrechnung.is_some() && state.anonymize.is_some());
         let analysis = fakt_core::analyze::analyze_xml(xml).unwrap();
-        assert_eq!(reasons_for(En, &analysis, false, false).visualize, state.visualize);
+        assert_eq!(reasons_for(En, &analysis, false, false).visualize, None);
+        let unknown = br#"<Invoice xmlns="http://www.ebinterface.at/schema/6p2/"/>"#;
+        let analysis = fakt_core::analyze::analyze_xml(unknown).unwrap();
+        for state in [conversion_reasons(En, unknown, false, false), reasons_for(En, &analysis, false, false)] {
+            assert_eq!(state.visualize.as_deref(), Some("Not available for ebInterface 6.2"));
+        }
     }
     #[test]
     fn conversion_reasons_follow_the_selected_syntax() {

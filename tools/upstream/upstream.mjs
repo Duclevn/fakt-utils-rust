@@ -333,6 +333,8 @@ function data(check) {
     for (const f of ['ws-addr.xsd', 'xmldsig-core-schema.xsd']) made.set(PORT + 'helger-peppol/schemas/' + f, jar + '/schemas/' + f);
     for (const f of files(jar + '/fonts').filter(f => /^SourceSansPro-.*\.ttf$/.test(f))) made.set('crates/fakt-core/data/fonts/' + f, jar + '/fonts/' + f);
     for (const f of ['visualization-template.ptpl', 'visualization-theme.json', ...['', '_fr', '_de', '_es', '_nl'].map(l => `visualization-labels${l}.properties`)]) made.set('crates/fakt-core/data/' + f, jar + '/com/facturxutils/core/internal/' + f);
+    // The names of the fields of ebInterface, since Java 2.5.5.
+    for (const f of files(jar + '/com/facturxutils/core').filter(f => /^national-labels.*\.properties$/.test(f))) made.set('crates/fakt-core/data/' + f, jar + '/com/facturxutils/core/' + f);
     const desktop = ORACLE + '/app/facturx-desktop/src/main/resources/com/facturxutils/desktop/';
     for (const f of files(desktop + 'codelists')) made.set('crates/fakt-views/codelists/' + f, desktop + 'codelists/' + f);
     made.set('crates/fakt-views/en16931-bt-paths.json', desktop + 'en16931-bt-paths.json');

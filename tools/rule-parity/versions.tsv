@@ -1,13 +1,14 @@
-pom.xml	b1ae62d6ef47fe6bd89b908e01d9441c46aeba99d0183cbf7199e5512ea804e9
-facturx-core/pom.xml	dbece531d9f4c9426c1cca958088f364c73cedabf2eacc674a8db6097d2798b4
-facturx-cli/pom.xml	80be61ecb49f8c1fe6c048c0f8ca789834389c0b567d6622ce32dbe86569d9c8
-facturx-desktop/pom.xml	c70040c67e3a176e4d0d28efe019d078c7d61ce52d90fe5d36460265bedd125e
+pom.xml	e2d9e83735a9345cbab3bf11b905c6ce39f0e35020e773ac62b3e352880b34ca
+facturx-core/pom.xml	3dd8a663aa68459f19dee8b26e5d1ec323075dc8d61110549566232334be2efa
+facturx-cli/pom.xml	4bccd926dda4ed34bc8cd240f3443da17f3e522550a1858347f627325d619ef2
+facturx-desktop/pom.xml	ce92fb0e9797afc4f1e601ee7e4d7eb5a06c70e3344f1312e617f5cfa3ba9541
 gav	com.helger.cii:ph-cii-d16b:4.1.4
 gav	com.helger.cii:ph-cii-d22b:4.1.4
 gav	com.helger.cii:ph-cii-d25a:4.1.4
 gav	com.helger.peppol:peppol-id-datatypes:13.4.1
 gav	com.helger.peppol:peppol-smp-datatypes:13.4.1
 gav	com.helger.phive.rules:phive-rules-cius-ro:5.1.4
+gav	com.helger.phive.rules:phive-rules-ebinterface:6.0.0
 gav	com.helger.phive.rules:phive-rules-en16931:5.1.4
 gav	com.helger.phive.rules:phive-rules-eracun:5.1.4
 gav	com.helger.phive.rules:phive-rules-france:5.1.4
@@ -45,5 +46,6 @@ gav	com.helger.xsd:ph-xsds-xmldsig11:4.1.2
 gav	com.helger.xsd:ph-xsds-xmldsig:4.1.2
 gav	com.helger:ddd-model:1.0.0
 gav	com.helger:ddd:1.0.0
+gav	com.helger:ph-ebinterface:8.1.1
 gav	com.helger:ph-sbdh:6.1.0
 gav	net.sf.saxon:Saxon-HE:13.1

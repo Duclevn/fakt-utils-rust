@@ -144,7 +144,7 @@ fn validate(invoice: &Path, rule_set_version: &str, out: &mut String) -> Result<
         let xml = fakt_core::xml::read_xml_file(invoice).map_err(message)?;
         fakt_core::validate_xml(&xml, &name, ValidationProfile::Default, rule_set_version)
     } else {
-        return Err("Open a Factur-X .pdf file or a standalone .xml invoice using CII or UBL syntax.".into());
+        return Err("Open a Factur-X .pdf file or a standalone .xml invoice using CII, UBL or ebInterface syntax.".into());
     };
     // A version the rule set does not register is a mistake in the command line, not a finding.
     if let Some(issue) = report.issues().iter().find(|i| i.code == UNAVAILABLE_CODE) {

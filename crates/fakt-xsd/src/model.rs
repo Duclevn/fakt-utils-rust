@@ -23,7 +23,7 @@ pub fn qn(ns: &str, local: &str) -> QName {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TypeId(pub usize);
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TypeRef {
     Named(QName),
     Id(TypeId),

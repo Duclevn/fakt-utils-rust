@@ -179,8 +179,26 @@ Java 2.5.3 changes no library and no rule. It draws the invoice pages with a new
 | The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv)) | 757 | 0 |
 
 - **The 1,074 invoices** are 210 test files of phlox 0.7.0, 104 of PINT AE, 571 collected and generated ones, 8 of this repository's own, and 181 made to hold every code that has a name in phlox: units, currencies, countries, kinds of document, reasons, means of payment and others. Fr, es and nl take their code names from another source than de, so all five languages are compared.
-- The 15 are 3 invoices in each language. Two are not well-formed: both programs refuse them, and their XML parsers put the reason in other words. The third has very small quantities, see below. Both refuse 9 more with the same message.
+- The 15 are 3 invoices in each language. Two are not well-formed: both programs refuse them, and their XML parsers put the reason in other words. The third has very small quantities, which Java wrote as `1E-7` until 2.5.4. Both refuse 9 more with the same message.
 - **Anonymized Factur-X PDFs** are not in the table. Rust replaces more than Java, such as comments and article numbers, as [FEATURE-PARITY.md](FEATURE-PARITY.md) tells.
+
+## Java 2.5.4 on 1 January 2027
+
+Java 2.5.4 adds ebInterface, the Austrian invoice format: the schemas of 4.3, 5.0, 6.0 and 6.1, and 18 rules of its own for what e-Rechnung.gv.at asks for beyond them. No other rule set changes. The reference is a build of the tag `v2.5.4`, commit `62057b6`.
+
+| Comparison with Java 2.5.4 | Cases | Different |
+|---|---:|---:|
+| The whole validation: verdict, route, version and codes ([java.tsv](tools/rule-parity/java.tsv)) | 864 | 0 |
+| Six ebInterface invoices of four versions, broken in every way that `mutations.mjs` knows: the same | 15,006 | 0 |
+| A fifth of these, the ebInterface test invoices and the samples of e-Rechnung.gv.at: the JSON of `validate` and `inspect`, byte for byte | 6,082 | 0 |
+| The XML of the test invoices, byte for byte | 327 | 0 |
+| The errors of the JDK's schema validator, word for word ([schemas.tsv](tools/rule-parity/schemas.tsv)) | 170 | 0 |
+| Visualize from XML of 718 invoices in five languages: the tree of the page; both refuse 12 of them | 3,590 | 0 |
+| The same, one language each: every word and its position; both refuse 12 | 718 | 0 |
+
+- The five ebInterface samples and the two UBL samples that [e-Rechnung.gv.at](https://www.erechnung.gv.at/erb/en_GB/tec_formats_ebinterface) publishes have no error and no warning in both programs. They are not in this repository, because their terms do not allow it.
+- **Words of schema errors.** The first run of the JSON comparison found errors that Rust wrote in other words: kinds of integer, the bounds of numbers, blank values, values with an element in them, and missing attributes that have a namespace. The verdicts were the same. They are Java's words now, in UBL and CII too.
+- **Very small quantities** are no difference any more. Java writes `0.0000001` in full, as Rust did.
 
 ## Differences that are intended or known
 
@@ -191,7 +209,6 @@ Where Java is wrong by the standard, Rust is not made to be wrong too. Of the fo
 - **Negative zero.** `-0.00` equals `0`: [positive zero and negative zero compare equal](https://www.w3.org/TR/xpath-functions-31/#func-numeric-equal). Saxon does not hold to that when it compares an element with a number. So Java refuses invoices whose sums are right, with `BR-CO-10` or `BR-CO-11` in old CII rule sets. Helger's own `CII-BR-CO-10-RoundingIssue.xml` is refused by EN 16931 CII 1.3 and accepted by 1.3.4, although both have the same rule. A receiver that uses such an old rule set with Saxon may refuse the invoice.
 - **Dates in the French rules 1.4.0.04.** Once Saxon has read a variable more than 40 times it may compute it early. A date that is not one then ends the rule set with `Transformation error`, depending on what was validated before. Rust always names the rule, such as `BR-FR-03`. Both refuse. The tool asks a fresh Java again before it counts a difference.
 - **`Transformation warning`** in the old XRechnung UBL rules 2.x: Java adds this warning, without an explanation, where the condition of a rule cannot be computed, for example for a payment code that is not a number. Neither applies the rule, and Rust says nothing.
-- **Very small quantities on the invoice pages.** Java writes `0.0000001` as `1E-7` and `0.00000000` as `0E-8`, since the library phlox uses Java's `BigDecimal.toString`. Rust writes the digits of the invoice.
 - **An empty date in a conversion.** JAXB in Java drops the rest of the group that holds the empty date. Rust drops only the date.
 - **Encrypted PDFs.** Rust reports only `VERAPDF-6.1.3-2`. Java decrypts and reports more errors, or reports `VERAPDF-FLAVOUR`. Both refuse.
 - **XMP with an element named `xml:…`** is refused by Rust.

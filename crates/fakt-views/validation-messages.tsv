@@ -3,10 +3,10 @@ christmas	Christmas	Noël	Weihnachten	Navidad	Kerstmis
 rule.set	Rule set	Jeu de règles	Regelwerk	Conjunto de reglas	Regelset
 falling.snow	Falling snow	Chute de neige	Schneefall	Nevada	Sneeuwval
 all.sets	All sets	Tous les domaines	Alle Prüfbereiche	Todos los conjuntos	Alle sets
-rule.set.older	Rule set (older)	Jeu de règles (ancien)	Regelwerk (älter)	Conjunto de reglas (anterior)	Regelset (ouder)
-rule.set.newer	Rule set (newer)	Jeu de règles (récent)	Regelwerk (neuer)	Conjunto de reglas (posterior)	Regelset (nieuwer)
-older	 (older)	 (ancien)	 (älter)	 (anterior)	 (ouder)
-newer	 (newer)	 (récent)	 (neuer)	 (posterior)	 (nieuwer)
+rule.set.older	Rule set (older)	Jeu de règles (plus ancien)	Regelwerk (älter)	Conjunto de reglas (anterior)	Regelset (ouder)
+rule.set.newer	Rule set (newer)	Jeu de règles (plus récent)	Regelwerk (neuer)	Conjunto de reglas (posterior)	Regelset (nieuwer)
+older	 (older)	 (plus ancienne)	 (älter)	 (anterior)	 (ouder)
+newer	 (newer)	 (plus récente)	 (neuer)	 (posterior)	 (nieuwer)
 core.PDF_LIMIT	PDF exceeds the size limit.	Le PDF dépasse la taille autorisée.	PDF überschreitet das Größenlimit.	El PDF supera el límite de tamaño.	Pdf overschrijdt de maximale grootte.
 core.SAVE_CII	Could not save the XML file.	Enregistrement du XML impossible.	XML-Datei konnte nicht gespeichert werden.	No se pudo guardar el XML.	XML-bestand kon niet worden opgeslagen.
 core.SAVE_UBL	Could not save the XML file.	Enregistrement du XML impossible.	XML-Datei konnte nicht gespeichert werden.	No se pudo guardar el XML.	XML-bestand kon niet worden opgeslagen.

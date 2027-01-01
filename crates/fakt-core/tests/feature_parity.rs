@@ -1,4 +1,4 @@
-//! Java 2.5.3 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
+//! Java 2.5.4 differential tests. Run tools/feature-parity/audit.mjs for the full corpus.
 use fakt_core::{Severity, ValidationProfile, date::Date, pdf, test_invoice::*};
 use helger_kaltblut::pdf::{embedded_files_root, name_tree_node};
 use lopdf::Document;
@@ -18,7 +18,7 @@ fn sample(credit: bool) -> Vec<u8> {
     let format = Format::PeppolBis;
     TestInvoice::new(country, format, processes(country, format, credit)[0], credit, "TEST-1", date, "TEST-0", date, country.sample_lines(), vec![])
         .unwrap()
-        .to_ubl()
+        .to_xml()
 }
 
 fn mutants(base: &[u8], mut emit: impl FnMut(&str, Vec<u8>)) {
@@ -275,7 +275,7 @@ fn export_business() {
     fs::create_dir_all(&dir).unwrap();
     let date = Date::new(2026, 12, 8);
     for &country in Country::ALL {
-        for &format in country.formats() {
+        for &format in country.formats().iter().filter(|f| f.container() != Container::EbInterface) {
             for credit in [false, true] {
                 let invoice = TestInvoice::new(
                     country,
@@ -290,7 +290,7 @@ fn export_business() {
                     vec![],
                 )
                 .unwrap();
-                fs::write(dir.join(format!("sample-{country:?}-{format:?}-{credit}.xml")), invoice.to_ubl()).unwrap();
+                fs::write(dir.join(format!("sample-{country:?}-{format:?}-{credit}.xml")), invoice.to_xml()).unwrap();
             }
         }
     }

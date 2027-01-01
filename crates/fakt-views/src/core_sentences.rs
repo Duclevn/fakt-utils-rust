@@ -5,7 +5,7 @@ use crate::Language;
 use std::borrow::Cow;
 
 /// The English texts of these keys are what the core writes.
-const SENTENCES: [&str; 34] = [
+const SENTENCES: [&str; 54] = [
     "compatibility.lookup.in.progress",
     "compatibility.unavailable",
     "compatibility.not.published",
@@ -40,6 +40,26 @@ const SENTENCES: [&str; 34] = [
     "notice.no.version",
     "notice.pdf.not.validated",
     "notice.xml.not.validated",
+    "notice.at.version",
+    "notice.at.scope",
+    "notice.at.document.type",
+    "notice.at.supplier",
+    "notice.at.email",
+    "notice.at.delivery",
+    "notice.at.delivery.text",
+    "notice.at.order",
+    "notice.at.order.position",
+    "notice.at.one.order",
+    "notice.at.lines",
+    "notice.at.base.quantity",
+    "notice.at.discount",
+    "notice.at.discounts",
+    "notice.at.payment",
+    "notice.at.no.payment",
+    "notice.at.payment.method",
+    "notice.at.account",
+    "notice.at.iban",
+    "notice.at.direct.debit",
 ];
 
 pub fn text(lang: Language, said: &str) -> Cow<'_, str> {
@@ -134,6 +154,7 @@ mod tests {
     #[test]
     fn the_english_texts_are_those_of_the_core() {
         let core = [
+            include_str!("../../fakt-core/src/ebinterface.rs"),
             include_str!("../../fakt-core/src/pdf.rs"),
             include_str!("../../fakt-core/src/peppol.rs"),
             include_str!("../../fakt-core/src/peppol_network.rs"),

@@ -125,6 +125,9 @@ fn identity_from_details(doc: &Document<'_>, hybrid: &HybridIdentity, details: O
     let profile_name = details.as_ref().and_then(|d| d.profile_name.clone()).unwrap_or_default();
     let ddd_ves_id = details.as_ref().and_then(|d| d.vesid.clone()).unwrap_or_default();
 
+    if let Some(eb_interface) = crate::ebinterface::identity(doc) {
+        return eb_interface;
+    }
     if let Some((syntax, profile, ves_id)) = france_flux_vesid(doc) {
         return DocumentIdentity { syntax_id: syntax.into(), profile_name: profile, ves_id };
     }
@@ -225,7 +228,7 @@ fn first_direct_child<'a, 'd>(parent: Option<Node<'a, 'd>>, ns: &str, local: &st
     parent?.children().find(|c| c.is_element() && c.tag_name().name() == local && c.tag_name().namespace().unwrap_or("") == ns)
 }
 
-fn text_content(n: Option<Node<'_, '_>>) -> String {
+pub(crate) fn text_content(n: Option<Node<'_, '_>>) -> String {
     n.map(|n| n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect::<String>().trim_matches(java_compat::is_whitespace).to_string())
         .unwrap_or_default()
 }

@@ -5,6 +5,7 @@ use helger_phive_rules::{Level, VesDef};
 use roxmltree::Document;
 
 use crate::Severity;
+use crate::ebinterface;
 use crate::identity::{self, HybridIdentity};
 use crate::registry::{self, FRANCE_CTC_GROUP, RuleSetVersions, UNAVAILABLE_CODE};
 use crate::report::{BASE_RULES_ONLY_CODE, IssueDetails, RULES_NOT_RUN_CODE, ValidationLayer, ValidationReport, XSD_CODE};
@@ -90,6 +91,11 @@ pub(crate) fn validate_checked(
     };
     identity::add_ddd_profile_info(&mut report, &identity, system_id);
 
+    if identity.syntax_id == ebinterface::SYNTAX {
+        add_ebinterface_validation(&mut report, doc, &identity, system_id, stop)?;
+        return Ok(report);
+    }
+
     // DDD does not identify the France PPF Flux 1 or Flux 10 formats; they run one rule set
     // under either profile.
     if identity::is_france_flux_ves_id(&identity.ves_id) {
@@ -125,6 +131,31 @@ pub(crate) fn validate_checked(
     add_phive_validation(&mut report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)?;
     report.add_ok_if_empty();
     Ok(report)
+}
+
+/// ebInterface has one rule set per version, its schema, under either profile. The content rules of the Austrian
+/// public sector follow when the schema is met, as warnings.
+fn add_ebinterface_validation<'d>(
+    report: &mut ValidationReport,
+    doc: &'d Document<'d>,
+    identity: &identity::DocumentIdentity,
+    system_id: &str,
+    stop: &dyn Fn() -> bool,
+) -> Result<(), Stopped> {
+    let Some(ves) = registry::find_ves(&identity.ves_id) else {
+        let m = format!("{} is not supported. e-Rechnung.gv.at accepts the versions {}.", identity.profile_name, ebinterface::VERSIONS.join(", "));
+        report.add(Severity::Fatal, ValidationLayer::Phive, "EBINTERFACE-VERSION", &m, system_id);
+        return Ok(());
+    };
+    if add_phive_validation(report, doc, system_id, ves, ValidationLayer::Phive, false, false, true, stop)? {
+        let m = "The business rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.";
+        report.add(Severity::Info, ValidationLayer::AtGov, RULES_NOT_RUN_CODE, m, system_id);
+        return Ok(());
+    }
+    ebinterface::add_public_sector_rules(report, doc);
+    let m = format!("Checked: the {} schema and the content rules of e-Rechnung.gv.at. The amounts were not recalculated.", identity.profile_name);
+    report.add(Severity::Info, ValidationLayer::AtGov, "EBINTERFACE-SCOPE", &m, system_id);
+    Ok(())
 }
 
 /// The EN 16931 rules for a national or sector specification that has no rule set here. A warning says that the
@@ -297,7 +328,7 @@ fn add_phive_validation<'d>(
                 return Err(Stopped);
             }
             let location =
-                if schema { error.node.and_then(|n| doc.get_node(n)).map(|n| schema_error_path(n, &mut positions)).unwrap_or_default() } else { String::new() };
+                if schema { error.node.and_then(|n| doc.get_node(n)).map(|n| element_path(n, &mut positions)).unwrap_or_default() } else { String::new() };
             let location = if location.is_empty() { normalize_location(error.field.as_deref().unwrap_or(system_id)) } else { location };
             let unnamed = if schema {
                 XSD_CODE
@@ -345,7 +376,7 @@ fn level_name(level: Level) -> &'static str {
 
 /// Which element of its name each child of a parent is, from 1; worked out for all children at once.
 #[derive(Default)]
-struct Positions {
+pub(crate) struct Positions {
     known: std::collections::HashMap<roxmltree::NodeId, usize>,
 }
 
@@ -364,7 +395,7 @@ impl Positions {
 }
 
 /// The element's path as the Schematron findings write it: `/ubl:Invoice[1]/cbc:ID[1]`.
-fn schema_error_path(n: roxmltree::Node<'_, '_>, positions: &mut Positions) -> String {
+pub(crate) fn element_path(n: roxmltree::Node<'_, '_>, positions: &mut Positions) -> String {
     let mut steps = Vec::new();
     for e in n.ancestors().filter(|a| a.is_element()) {
         let local = e.tag_name().name();
@@ -399,8 +430,10 @@ pub fn normalize_location(location: &str) -> String {
         let tail = &rest[i..];
         match parse_namespace_step(tail) {
             Some((local, ns, len)) => {
-                match PREFIXES.iter().find(|(u, _)| *u == ns) {
-                    Some((_, p)) => {
+                // ebInterface has a namespace for each version.
+                let known = PREFIXES.iter().find(|(u, _)| *u == ns).map(|(_, p)| *p);
+                match known.or(ns.starts_with(ebinterface::NAMESPACE).then_some("eb")) {
+                    Some(p) => {
                         out.push('/');
                         out.push_str(p);
                         out.push(':');
@@ -478,7 +511,7 @@ mod tests {
         let xml = "<Invoice xmlns='urn:oasis:names:specification:ubl:schema:xsd:Invoice-2' xmlns:a='urn:a' xmlns:b='urn:b'><a:x/><b:x/><a:x><y/><z/><y/></a:x></Invoice>";
         let doc = roxmltree::Document::parse(xml).unwrap();
         let mut positions = Positions::default();
-        let paths: Vec<_> = doc.root_element().descendants().map(|n| schema_error_path(n, &mut positions)).collect();
+        let paths: Vec<_> = doc.root_element().descendants().map(|n| element_path(n, &mut positions)).collect();
         let x = "/ubl:Invoice[1]/*:x[namespace-uri()='urn:a']";
         assert_eq!(paths[1], format!("{x}[1]"));
         assert_eq!(paths[2], "/ubl:Invoice[1]/*:x[namespace-uri()='urn:b'][1]");

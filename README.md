@@ -1,7 +1,7 @@
 # fakt-utils-rust
 
 Rust port of [Fakt-utils](https://github.com/Duclevn/Fakt-utils-release): open, validate, edit and convert
-e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC) offline.
+e-invoices (Factur-X / ZUGFeRD, CII, UBL, XRechnung, Peppol, France CTC, ebInterface) offline.
 
 Website: [fakt-utils.com](https://fakt-utils.com)
 

@@ -64,7 +64,13 @@ fn schemas_and_documents() {
                 continue;
             }
         };
-        if valid(&set, &row[2]) != (row[3] == "valid") {
+        if row[0].starts_with("words-") {
+            let errors: Vec<String> = set.validate(&roxmltree::Document::parse(&row[2]).unwrap()).into_iter().map(|e| e.message).collect();
+            let errors = if errors.is_empty() { "valid".into() } else { errors.join("\n") };
+            if errors != row[3] {
+                wrong.push(format!("{}: Java\n{}\nRust\n{errors}", row[0], row[3]));
+            }
+        } else if valid(&set, &row[2]) != (row[3] == "valid") {
             wrong.push(format!("{}: Java {}\t{}", row[0], row[3], row[2]));
         }
     }

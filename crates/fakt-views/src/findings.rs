@@ -21,7 +21,7 @@ impl From<ValidationLayer> for ValidationSet {
         match layer {
             Input | Xml => Self::InputXml,
             Ddd => Self::Profile,
-            Phive => Self::InvoiceRules,
+            Phive | AtGov => Self::InvoiceRules,
             FrCtc | FrRfeXsd | FrRfeProfile | FrRfe | FrRfeExtended | FrRfeWarning => Self::FranceCtc,
             Kaltblut | Mustang => Self::PdfContainer,
             Save => Self::Save,

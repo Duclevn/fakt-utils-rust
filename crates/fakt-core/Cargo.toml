@@ -2,7 +2,7 @@
 name = "fakt-core"
 description = "Core logic of fakt-utils: open, summarize, validate, convert and save e-invoices."
 # The product version: the Java app's number, shown with an R in front (R2.4.9).
-version = "2.5.3-Beta1"
+version = "2.5.4-Beta1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

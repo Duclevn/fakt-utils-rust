@@ -48,6 +48,11 @@ pub struct XmlInvoiceAnalysis {
 }
 
 impl XmlInvoiceAnalysis {
+    /// An Austrian ebInterface invoice, which the app validates only.
+    pub fn is_ebinterface(&self) -> bool {
+        self.summary.syntax_id == crate::ebinterface::SYNTAX
+    }
+
     /// The details of one party; every value is empty when the invoice gives none.
     pub fn party(&self, party: Party) -> PartyDetails {
         self.parties.iter().find(|d| d.party == party).cloned().unwrap_or_else(|| PartyDetails::empty(party))
@@ -61,6 +66,9 @@ fn first_text<'d>(doc: &'d roxmltree::Document<'d>, exprs: &[&str]) -> String {
 /// `FacturxXmlSupport.partyDetails`: the VAT identifier (schemeID VA in CII, the VAT tax scheme in
 /// UBL), another tax registration (CII FC, any other UBL tax scheme) and the country of one party.
 pub fn party_details<'d>(doc: &'d roxmltree::Document<'d>, party: Party) -> PartyDetails {
+    if crate::ebinterface::version(doc).is_some() {
+        return crate::ebinterface::party_details(doc, party);
+    }
     let seller = party == Party::Seller;
     let cii = format!("//*[local-name()='{}']", if seller { "SellerTradeParty" } else { "BuyerTradeParty" });
     let ubl = format!(

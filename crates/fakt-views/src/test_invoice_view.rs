@@ -479,7 +479,11 @@ fn evaluate(lang: Language, form: &Form) -> (View, Option<TestInvoice>) {
     let number_hint = if invalid.number { lang.text("1.35.letters.digits.or") } else { "" };
     let date_hint = lang.text(if invalid.issue_date { "date.hint" } else { "date.format" });
     let extension = format.container().extension();
-    let processes = offered.into_iter().map(|p| (p, format!("{} · {}", lang.text(&format!("process.{}", p.java_name())), p.value()))).collect();
+    let process_name = |p: Process| {
+        let name = lang.text(&format!("process.{}", p.java_name()));
+        if p.value().is_empty() { name.to_string() } else { format!("{name} · {}", p.value()) }
+    };
+    let processes = offered.into_iter().map(|p| (p, process_name(p))).collect();
     (
         View {
             country,
@@ -529,11 +533,11 @@ pub fn create_if(lang: Language, form: &Form, target: &Path, open_files: &[PathB
     let place = actions::Place::of(lang, target, state.extension, open_files)?;
     let invoice = invoice.expect("a complete form has a validated invoice");
     let format = state.format;
-    let ubl = invoice.to_ubl();
+    let created = invoice.to_xml();
     let bytes = match format.container() {
-        ti::Container::Ubl => ubl,
-        ti::Container::Cii => fakt_core::convert::convert_ubl_to_cii_content(Path::new("test-invoice.xml"), &ubl)?.xml,
-        ti::Container::Pdf => fakt_core::facturx_pdf::convert_to_facturx_in(&ubl, lang.of_pages())?,
+        ti::Container::Ubl | ti::Container::EbInterface => created,
+        ti::Container::Cii => fakt_core::convert::convert_ubl_to_cii_content(Path::new("test-invoice.xml"), &created)?.xml,
+        ti::Container::Pdf => fakt_core::facturx_pdf::convert_to_facturx_in(&created, lang.of_pages())?,
     };
 
     let file = place.staged(lang, &bytes)?;
@@ -638,7 +642,9 @@ mod tests {
     fn creates_each_container() {
         let dir = std::env::temp_dir().join(format!("fakt-test-invoice-view-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for (country, format, ext) in [("FRANCE", "FACTURX_EN16931", "pdf"), ("GERMANY", "XRECHNUNG_CII", "xml"), ("BELGIUM", "PEPPOL_BIS", "xml")] {
+        for (country, format, ext) in
+            [("FRANCE", "FACTURX_EN16931", "pdf"), ("GERMANY", "XRECHNUNG_CII", "xml"), ("BELGIUM", "PEPPOL_BIS", "xml"), ("AUSTRIA", "EBINTERFACE", "xml")]
+        {
             let mut f = form(country);
             f.format = Format::from_java_name(format).unwrap();
             let target = dir.join(format!("{country}.{ext}"));

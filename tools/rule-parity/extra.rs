@@ -104,7 +104,70 @@ fn envelope_verdicts() {
     }
 }
 
+/// ebInterface: each version and rule, and the signs and numbers that decide them.
+fn ebinterface(add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str)) {
+    let (v4, v6) =
+        (include_str!("../../crates/fakt-core/tests/data/ebinterface-4p3.xml"), include_str!("../../crates/fakt-core/tests/data/ebinterface-6p1.xml"));
+    let (v4, v6) = (v4.replace("\r\n", "\n"), v6.replace("\r\n", "\n"));
+    for version in ["3p0", "4p2", "4p3", "5p0", "6p0", "6p1", "6p2", "10p0", "6p", "6p01"] {
+        for (syntax, xml) in
+            [("v4", v4.replace("schema/4p3/", &format!("schema/{version}/"))), ("v6", v6.replace("schema/6p1/", &format!("schema/{version}/")))]
+        {
+            add(&format!("eb-{syntax}-{version}"), &xml, false, "", DAY);
+            add(&format!("fr-eb-{syntax}-{version}"), &xml, true, "", DAY);
+        }
+    }
+    add("eb-other-root", &v6.replace("<Invoice ", "<CreditNote ").replace("</Invoice>", "</CreditNote>"), false, "", DAY);
+    add("eb-rule-set-version", &v6, false, "6.0", DAY);
+    for kind in ["Invoice", "CreditMemo", "SelfBilling", "SubsequentCredit", "Other"] {
+        for (sign, amount) in [("plus", "123.50"), ("zero", "0.00"), ("minus", "-123.50"), ("long", "1234567890123456789012345678901234567890.1")] {
+            for (way, method) in [("none", ""), ("no-payment", "<PaymentMethod><NoPayment/></PaymentMethod>")] {
+                let (head, rest) = v6.split_once("<PaymentMethod>").unwrap();
+                let (_, tail) = rest.split_once("</PaymentMethod>").unwrap();
+                let xml = format!("{head}{method}{tail}").replace("FinalSettlement", kind).replace(">123.50<", &format!(">{amount}<"));
+                add(&format!("eb-{kind}-{sign}-{way}"), &xml, false, "", DAY);
+            }
+        }
+    }
+    for (id, from, to) in [
+        ("discount-zero", "<Percentage>2.5<", "<Percentage>0<"),
+        ("discount-hundred", "<Percentage>2.5<", "<Percentage>100<"),
+        ("discount-hundred-decimals", "<Percentage>2.5<", "<Percentage>100.00<"),
+        ("discount-below", "<Percentage>2.5<", "<Percentage>99.99<"),
+        ("base-zero", "BaseQuantity=\"7\"", "BaseQuantity=\"0\""),
+        ("base-negative", "BaseQuantity=\"7\"", "BaseQuantity=\"-4\""),
+        ("base-plus", "BaseQuantity=\"7\"", "BaseQuantity=\" +2.5000 \""),
+        ("base-small", "BaseQuantity=\"7\"", "BaseQuantity=\".0003\""),
+        ("base-point", "BaseQuantity=\"7\"", "BaseQuantity=\"8.\""),
+        ("base-empty", "BaseQuantity=\"7\"", "BaseQuantity=\"\""),
+        ("order-space", "<OrderID>4700000001</OrderID>\n      <Desc", "<OrderID> 4700000001&#160;</OrderID>\n      <Desc"),
+        ("order-letters", "<OrderPositionNumber>10<", "<OrderPositionNumber>10a<"),
+        ("order-arabic", "<OrderPositionNumber>10<", "<OrderPositionNumber>\u{661}<"),
+        ("order-comment", "<OrderPositionNumber>10<", "<OrderPositionNumber>1<!-- x -->0<"),
+        ("order-other", "<OrderID>4700000001</OrderID>\n          <OrderPositionNumber>20", "<OrderID>47</OrderID>\n          <OrderPositionNumber>20"),
+        ("email-blank", "<Email>test@example.com</Email>", "<Email> </Email>"),
+        ("account-none", "<SEPADirectDebit>", "<UniversalBankTransaction/></PaymentMethod><PaymentMethod><SEPADirectDebit>"),
+        ("mandate", "<MandateReference>M-1</MandateReference>", ""),
+        ("foreign-attribute", "DocumentType=\"FinalSettlement\"", "DocumentType=\"FinalSettlement\" x:DocumentType=\"Other\" xmlns:x=\"urn:x\""),
+        ("doubled-number", "<InvoiceNumber>T-61</InvoiceNumber>", "<InvoiceNumber>T-61</InvoiceNumber><InvoiceNumber/>"),
+    ] {
+        assert!(v6.contains(from), "{id}");
+        add(&format!("eb-{id}"), &v6.replacen(from, to, 1), false, "", DAY);
+    }
+    for (id, from, to) in [
+        ("plain-attribute", "eb:BaseQuantity=\"100\"", "BaseQuantity=\"100\""),
+        ("currency-long", "eb:InvoiceCurrency=\"EUR\"", "eb:InvoiceCurrency=\"EURO\""),
+        ("accounts", "<eb:BeneficiaryAccount>", "<eb:BeneficiaryAccount/><eb:BeneficiaryAccount>"),
+        ("vat-text", "<eb:Amount>162.00<", "<eb:Amount>162,00<"),
+        ("signature", "<eb:InvoiceNumber>T-43", "<d:Signature xmlns:d=\"http://www.w3.org/2000/09/xmldsig#\"/><eb:InvoiceNumber>T-43"),
+    ] {
+        assert!(v4.contains(from), "{id}");
+        add(&format!("eb-v4-{id}"), &v4.replacen(from, to, 1), false, "", DAY);
+    }
+}
+
 pub(super) fn extend(u: &str, c: &str, add: &mut impl FnMut(&str, &str, bool, &'static str, &'static str)) {
+    ebinterface(add);
     let mut check = |id: &str, xml: String| add(id, &xml, false, "", DAY);
     for (id, space) in [("em", "\u{2003}"), ("narrow", "\u{202f}"), ("tab", "\t")] {
         check(&format!("profile-{id}"), u.replace(PEPPOL, &format!("{space}{PEPPOL}")));

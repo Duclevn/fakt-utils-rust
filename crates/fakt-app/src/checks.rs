@@ -79,6 +79,11 @@ impl Facts {
         self.analysis.as_ref().is_some_and(|a| a.cdar)
     }
 
+    /// Visualize from XML knows the terms of CII and UBL, so not those of a CDAR message or of ebInterface.
+    pub fn is_drawable(&self) -> bool {
+        !self.is_cdar() && !self.analysis.as_ref().is_some_and(XmlInvoiceAnalysis::is_ebinterface)
+    }
+
     /// Those it is checked by when the user chose none.
     pub fn rules(&self) -> Rules {
         let profile = if self.is_cdar() { ValidationProfile::FranceCtc } else { ValidationProfile::Default };

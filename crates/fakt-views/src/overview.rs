@@ -42,6 +42,10 @@ const TYPE_NAMES: &[(&str, &str)] = &[
     ("532", "forwarder.s.credit.note"),
     ("261", "self.billed.credit.note"),
     ("527", "self.billed.debit.note"),
+    // The words of ebInterface that do not explain themselves.
+    ("CreditMemo", "credit.note"),
+    ("InvoiceForAdvancePayment", "prepayment.invoice"),
+    ("InvoiceForPartialDelivery", "partial.invoice"),
 ];
 
 pub fn type_display(lang: Language, code: &str) -> String {
@@ -74,6 +78,7 @@ pub fn syntax_label(id: &str) -> String {
         "cii" => "UN/CEFACT CII".into(),
         "ubl" => "OASIS UBL".into(),
         "cdar" => "UN/CEFACT CDAR".into(),
+        "ebinterface" => "ebInterface".into(),
         "—" => "—".into(),
         _ => id.to_string(),
     }

@@ -82,7 +82,9 @@ public final class Oracle {
         java.util.function.BiFunction<com.helger.phlox.api.model.PhloxInvoice, com.helger.phlox.pdf.PdfRenderContext, String> then) throws Exception {
         org.w3c.dom.Document document = XmlSupport.parse(xml);
         String root = document.getDocumentElement().getLocalName();
-        if (!"CrossIndustryInvoice".equals(root) && !"Invoice".equals(root) && !"CreditNote".equals(root))
+        boolean ubl = ("urn:oasis:names:specification:ubl:schema:xsd:" + root + "-2").equals(document.getDocumentElement().getNamespaceURI())
+            && ("Invoice".equals(root) || "CreditNote".equals(root));
+        if (!"CrossIndustryInvoice".equals(root) && !ubl)
             return "NO-OUTPUT";
         com.helger.phlox.api.watermark.PhloxProgramWatermark.setInstance(null);
         com.helger.phlox.theme.PhloxTheme theme;

@@ -16,15 +16,25 @@ pub fn syntax_of(xml: &[u8]) -> Option<Syntax> {
     classify(xml).0
 }
 
-fn classify(xml: &[u8]) -> (Option<Syntax>, bool) {
+/// Nothing of it can be converted or drawn.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+enum ReadOnly {
+    Cdar,
+    EbInterface,
+}
+
+fn classify(xml: &[u8]) -> (Option<Syntax>, Option<ReadOnly>) {
     let Ok(parsed) = fakt_core::xml::XmlDocument::parse(xml) else {
-        return (None, false);
+        return (None, None);
     };
     let doc = parsed.doc();
     let details = fakt_core::identity::determine_document_details(doc);
     let id = details.as_ref().map_or("", |d| d.syntax_id.as_str());
     if fakt_core::identity::is_cdar(doc, id) {
-        return (None, true);
+        return (None, Some(ReadOnly::Cdar));
+    }
+    if fakt_core::ebinterface::version(doc).is_some() {
+        return (None, Some(ReadOnly::EbInterface));
     }
     let syntax = if fakt_core::identity::is_cii(doc, id) {
         Some(Syntax::Cii)
@@ -33,7 +43,7 @@ fn classify(xml: &[u8]) -> (Option<Syntax>, bool) {
     } else {
         None
     };
-    (syntax, false)
+    (syntax, None)
 }
 
 #[derive(Debug, Clone)]
@@ -51,8 +61,8 @@ pub struct ConversionReasons {
 /// `refreshConversionNotes`: why each Convert item is not available now (`None`: available).
 /// `output`: an output tab is selected; `pdf_source`: the opened invoice is a PDF.
 pub fn conversion_reasons(lang: Language, xml: &[u8], output: bool, pdf_source: bool) -> ConversionReasons {
-    let (syntax, cdar) = classify(xml);
-    reasons(lang, syntax, !output && cdar, output, pdf_source)
+    let (syntax, kind) = classify(xml);
+    reasons(lang, syntax, kind.filter(|_| !output), output, pdf_source)
 }
 
 /// Avoid parsing again when the invoice has already been analyzed.
@@ -64,10 +74,12 @@ pub fn reasons_for(lang: Language, analysis: &fakt_core::analyze::XmlInvoiceAnal
     } else {
         None
     };
-    reasons(lang, syntax, !output && analysis.cdar, output, pdf_source)
+    let kind = if analysis.cdar { Some(ReadOnly::Cdar) } else { analysis.is_ebinterface().then_some(ReadOnly::EbInterface) };
+    reasons(lang, syntax, kind.filter(|_| !output), output, pdf_source)
 }
 
-fn reasons(lang: Language, syntax: Option<Syntax>, cdar: bool, output: bool, pdf_source: bool) -> ConversionReasons {
+fn reasons(lang: Language, syntax: Option<Syntax>, kind: Option<ReadOnly>, output: bool, pdf_source: bool) -> ConversionReasons {
+    let cdar = kind == Some(ReadOnly::Cdar);
     let (ubl, cii) = (syntax == Some(Syntax::Ubl), syntax == Some(Syntax::Cii));
     let shown = lang.text(if output { "this.output" } else { "the.open.xml" });
     let cdar_note = cdar.then_some(lang.text("convert.cdar"));
@@ -107,7 +119,13 @@ fn reasons(lang: Language, syntax: Option<Syntax>, cdar: bool, output: bool, pdf
         to_facturx: facturx_reason.clone(),
         to_xrechnung: facturx_reason,
         anonymize: syntax.is_none().then(|| lang.text("available.for.a.cii.or.ubl.invoice").into()),
-        visualize: cdar.then(|| lang.text("not.available.for.a.cdar.message").into()),
+        visualize: kind.map(|kind| {
+            let key = match kind {
+                ReadOnly::Cdar => "not.available.for.a.cdar.message",
+                ReadOnly::EbInterface => "not.available.for.ebinterface",
+            };
+            lang.text(key).into()
+        }),
     }
 }
 
@@ -578,6 +596,18 @@ mod tests {
         assert_eq!(state.syntax, None);
     }
     #[test]
+    fn an_ebinterface_invoice_is_only_validated() {
+        let xml = br#"<Invoice xmlns="http://www.ebinterface.at/schema/6p1/"/>"#;
+        let state = conversion_reasons(En, xml, false, false);
+        assert!(!state.cdar && state.syntax.is_none());
+        assert_eq!(state.visualize.as_deref(), Some("Not available for ebInterface"));
+        assert_eq!(state.ubl_to_cii.as_deref(), Some("available when the XML is UBL"));
+        assert_eq!(state.to_facturx.as_deref(), Some("available when the XML is CII or UBL"));
+        assert!(state.cii_to_ubl.is_some() && state.to_xrechnung.is_some() && state.anonymize.is_some());
+        let analysis = fakt_core::analyze::analyze_xml(xml).unwrap();
+        assert_eq!(reasons_for(En, &analysis, false, false).visualize, state.visualize);
+    }
+    #[test]
     fn conversion_reasons_follow_the_selected_syntax() {
         let cii = br#"<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"/>"#;
         let r = conversion_reasons(En, cii, false, true);
@@ -598,7 +628,7 @@ mod tests {
         let date = fakt_core::date::Date::new(2026, 12, 8);
         TestInvoice::new(country, format, processes(country, format, false)[0], false, "TEST-1", date, "TEST-0", date, country.sample_lines(), vec![])
             .unwrap()
-            .to_ubl()
+            .to_xml()
     }
 
     fn folder(name: &str) -> PathBuf {

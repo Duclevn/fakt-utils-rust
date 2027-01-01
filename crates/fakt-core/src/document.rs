@@ -73,7 +73,7 @@ impl FacturxDocument {
     }
 }
 
-pub(crate) const OPEN_HINT: &str = "Open a Factur-X .pdf file or a standalone .xml invoice using CII or UBL syntax.";
+pub(crate) const OPEN_HINT: &str = "Open a Factur-X .pdf file or a standalone .xml invoice using CII, UBL or ebInterface syntax.";
 
 pub(crate) fn has_extension(p: &Path, ext: &str) -> bool {
     p.file_name().map(|n| n.to_string_lossy().to_lowercase().ends_with(ext)).unwrap_or(false)
@@ -126,7 +126,7 @@ pub fn open(invoice: &Path, validate: bool) -> Result<FacturxDocument> {
     })
 }
 
-/// The key facts of invoice XML (CII or UBL).
+/// The key facts of invoice XML (CII, UBL or ebInterface).
 pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary> {
     if bytes.len() > MAX_XML_BYTES {
         return Err(facturx!(XML_LIMIT, "XML content exceeds the {} MiB limit.", MAX_XML_BYTES / (1024 * 1024)));
@@ -138,6 +138,9 @@ pub fn summarize(bytes: &[u8], hybrid: &HybridIdentity) -> Result<InvoiceSummary
 /// [`summarize`] of a parsed document.
 pub fn summarize_doc<'d>(doc: &'d roxmltree::Document<'d>, hybrid: &HybridIdentity) -> InvoiceSummary {
     let id = identity::document_identity(doc, hybrid);
+    if id.syntax_id == crate::ebinterface::SYNTAX {
+        return crate::ebinterface::summarize(doc, id);
+    }
     let first = |exprs: &[&str]| -> String { exprs.iter().map(|e| xml::text(doc, e)).find(|v| !v.chars().all(java_compat::is_whitespace)).unwrap_or_default() };
     InvoiceSummary {
         invoice_id: first(&[

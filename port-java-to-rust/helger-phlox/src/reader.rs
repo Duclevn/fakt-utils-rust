@@ -95,8 +95,9 @@ pub fn read_document(doc: &Document) -> ReadResult {
     let mut w = Warnings::default();
     let r = match local {
         "CrossIndustryInvoice" => cii::read(root, edition2026, &mut w),
-        "Invoice" => ubl::read(root, false, edition2026, &mut w),
-        "CreditNote" => ubl::read(root, true, edition2026, &mut w),
+        // ebInterface names its root Invoice too, and its values would be missing from an empty page.
+        "Invoice" if root.tag_name().namespace() == Some(UBL_INVOICE_NS) => ubl::read(root, false, edition2026, &mut w),
+        "CreditNote" if root.tag_name().namespace() == Some(UBL_CREDIT_NOTE_NS) => ubl::read(root, true, edition2026, &mut w),
         _ => return ReadResult::NoOutput,
     };
     match r {

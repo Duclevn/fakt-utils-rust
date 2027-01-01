@@ -186,6 +186,12 @@ used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B.xsd	ph-cii-d22b-4.1
 used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B_urn_un_unece_uncefact_data_standard_QualifiedDataType_100.xsd	ph-cii-d22b-4.1.4.jar	f65a6da160632dbe52af53fe89d4e32df35e2eda217d115a03e6f065e068893a	=	=	=	=
 used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B_urn_un_unece_uncefact_data_standard_ReusableAggregateBusinessInformationEntity_100.xsd	ph-cii-d22b-4.1.4.jar	59c731cb82195e637e6104cb80650842478c0842073f2d6028d0804f76f1cc01	=	=	=	=
 used	external/schemas/d22b/cii/CrossIndustryInvoice_100pD22B_urn_un_unece_uncefact_data_standard_UnqualifiedDataType_100.xsd	ph-cii-d22b-4.1.4.jar	631ee3c895c0f80086e4a00b467653c9122dc85ee629e86ad6dd1e487d2abdb2	=	=	=	=
+used	external/schemas/ebinterface/ebInterfaceExtension-4.3.xsd	ph-ebinterface-8.1.1.jar	eec072b28ed74a8a20ceb79b6e051a40729894bbca2f69b60140bc2812b616da	=	=	=	=
+used	external/schemas/ebinterface/ebinterface-4.3.xsd	ph-ebinterface-8.1.1.jar	8a541b47af2275f152f8e5f194ceddee1b33185b8c011a6d808c9605c2ecc4f1	=	=	=	=
+used	external/schemas/ebinterface/ebinterface-5.0.xsd	ph-ebinterface-8.1.1.jar	91ed6bf954e5c47c10fb4518f7b6b65a810e410b64fb44df5acede92e70a0a12	=	=	=	=
+used	external/schemas/ebinterface/ebinterface-6.0.xsd	ph-ebinterface-8.1.1.jar	e6a0fdefc38206c8cb47b7d734996cce0aaeee3b4e628dacae6532a80257d293	=	=	=	=
+used	external/schemas/ebinterface/ebinterface-6.1.xsd	ph-ebinterface-8.1.1.jar	8c736ca0953c5b0128210bc75dfa1b8b96e9743e856b5d339eaf825c137fab7c	=	=	=	=
+used	external/schemas/ebinterface/ext43/ebInterfaceExtension_SV.xsd	ph-ebinterface-8.1.1.jar	eb7ad75f8a6297280a6c5cabcdbbeba58551e7086371b2468682b91499b42bfc	=	=	=	=
 outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/EDIFICAS-EU_AccountingAccountType_D11A.xsd	phive-rules-france-5.1.4.jar	b361d255f47705f6b9f561fc907428858e14653473fc9e75b0f75b2b9e8e48b5	=	=	-	-
 outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/EDIFICAS-EU_AccountingAmountType_D11A.xsd	phive-rules-france-5.1.4.jar	92d067ba81b986972258e468ffbe7b22d2a1e4e6199d7f537e179204ff7bdbc5	=	=	-	-
 outside VES	external/schemas/flux1/1.0/cii-cible/uncefact/codelist/standard/ISO_ISO3AlphaCurrencyCode_2012-08-31.xsd	phive-rules-france-5.1.4.jar	aa9cbc3e4ba0def75255b66a260fc442fccea054d308e8fbb8ca70ae715e21e2	=	=	-	-

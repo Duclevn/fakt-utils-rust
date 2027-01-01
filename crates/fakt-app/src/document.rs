@@ -247,7 +247,7 @@ impl Document {
     }
     /// Whether the app can draw such a document.
     pub fn can_visualize(&self) -> bool {
-        !self.facts.is_cdar()
+        self.facts.is_drawable()
     }
     pub fn rules(&self) -> &Rules {
         &self.rules

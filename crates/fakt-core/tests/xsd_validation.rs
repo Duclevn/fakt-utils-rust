@@ -31,7 +31,7 @@ fn ubl(country: Country, format: Format) -> String {
         vec![],
     )
     .unwrap();
-    String::from_utf8(invoice.to_ubl()).unwrap()
+    String::from_utf8(invoice.to_xml()).unwrap()
 }
 
 fn cii(country: Country, format: Format) -> String {

@@ -43,7 +43,7 @@ fn test_inv_all(dir: &str) -> Result<String, String> {
                         let name = format!("{}_{}_{}_{}_{}", c.java_name(), f.java_name(), p.java_name(), if cn { "CN" } else { "INV" }, variant);
                         match r {
                             Ok(t) => {
-                                std::fs::write(format!("{dir}/{name}.xml"), t.to_ubl()).map_err(|e| e.to_string())?;
+                                std::fs::write(format!("{dir}/{name}.xml"), t.to_xml()).map_err(|e| e.to_string())?;
                                 log.push_str(&format!("{name} ok\n"));
                             }
                             Err(e) => log.push_str(&format!("{name} ERROR: {e}\n")),

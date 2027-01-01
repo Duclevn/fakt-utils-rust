@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="http://www.ebinterface.at/schema/6p1/" GeneratingSystem="Fakt-utils" DocumentType="FinalSettlement" InvoiceCurrency="EUR" DocumentTitle="Final invoice" Language="de">
+  <InvoiceNumber>T-61</InvoiceNumber>
+  <InvoiceDate>2027-01-01</InvoiceDate>
+  <RelatedDocument>
+    <InvoiceNumber>T-60</InvoiceNumber>
+    <InvoiceDate>2026-12-01</InvoiceDate>
+    <DocumentType>InvoiceForAdvancePayment</DocumentType>
+  </RelatedDocument>
+  <AdditionalInformation Key="Project">P-9</AdditionalInformation>
+  <CurrencyExchangeInformation>
+    <Currency>CHF</Currency>
+    <ExchangeRate>0.94</ExchangeRate>
+    <ExchangeRateDate>2026-12-31</ExchangeRateDate>
+  </CurrencyExchangeInformation>
+  <Biller>
+    <VATIdentificationNumber>ATU99999993</VATIdentificationNumber>
+    <Address>
+      <Name>Musterlieferant Test GmbH</Name>
+      <TradingName>Muster</TradingName>
+      <Town>Wien</Town>
+      <ZIP>1040</ZIP>
+      <Country CountryCode="AT">Austria</Country>
+    </Address>
+    <Contact>
+      <Salutation>Dr.</Salutation>
+      <Name>Erika Mustermann</Name>
+      <Phone>+43 1 0000000</Phone>
+      <Email>test@example.com</Email>
+    </Contact>
+    <InvoiceRecipientsBillerID>50012345</InvoiceRecipientsBillerID>
+  </Biller>
+  <InvoiceRecipient>
+    <VATIdentificationNumber>00000000</VATIdentificationNumber>
+    <OrderReference>
+      <OrderID>4700000001</OrderID>
+      <Description>Frame contract</Description>
+    </OrderReference>
+    <Address>
+      <Name>Mustereinkauf Test GmbH</Name>
+      <Town>Graz</Town>
+      <ZIP>8010</ZIP>
+      <Country CountryCode="AT">Austria</Country>
+    </Address>
+    <SubOrganizationID>S-3</SubOrganizationID>
+  </InvoiceRecipient>
+  <OrderingParty>
+    <VATIdentificationNumber>ATU99999984</VATIdentificationNumber>
+    <BillersOrderingPartyID>O-1</BillersOrderingPartyID>
+  </OrderingParty>
+  <Details>
+    <ItemList>
+      <HeaderDescription>December</HeaderDescription>
+      <ListLineItem>
+        <PositionNumber>1</PositionNumber>
+        <Description>Consulting day</Description>
+        <Quantity Unit="DAY">2.5</Quantity>
+        <UnitPrice BaseQuantity="7">450.0000</UnitPrice>
+        <ReductionAndSurchargeListLineItemDetails>
+          <SurchargeListLineItem>
+            <BaseAmount>160.71</BaseAmount>
+            <Amount>9.29</Amount>
+            <Comment>Travel</Comment>
+            <Classification ClassificationSchema="UNCL7161">FC</Classification>
+          </SurchargeListLineItem>
+        </ReductionAndSurchargeListLineItemDetails>
+        <Delivery>
+          <Date>2026-12-15</Date>
+          <Description>On site</Description>
+        </Delivery>
+        <InvoiceRecipientsOrderReference>
+          <OrderID>4700000001</OrderID>
+          <OrderPositionNumber>10</OrderPositionNumber>
+        </InvoiceRecipientsOrderReference>
+        <Classification ClassificationSchema="CPV">79411000-8</Classification>
+        <TaxItem>
+          <TaxableAmount>170.00</TaxableAmount>
+          <TaxPercent TaxCategoryCode="S">20</TaxPercent>
+          <TaxAmount>34.00</TaxAmount>
+        </TaxItem>
+        <LineItemAmount>170.00</LineItemAmount>
+      </ListLineItem>
+    </ItemList>
+    <ItemList>
+      <ListLineItem>
+        <Description>Bread</Description>
+        <Quantity Unit="C62">10</Quantity>
+        <UnitPrice>3</UnitPrice>
+        <Delivery>
+          <Period>
+            <FromDate>2026-12-01</FromDate>
+            <ToDate>2026-12-31</ToDate>
+          </Period>
+        </Delivery>
+        <InvoiceRecipientsOrderReference>
+          <OrderID>4700000001</OrderID>
+          <OrderPositionNumber>20</OrderPositionNumber>
+        </InvoiceRecipientsOrderReference>
+        <TaxItem>
+          <TaxableAmount>30.00</TaxableAmount>
+          <TaxPercent TaxCategoryCode="AA">4.9</TaxPercent>
+        </TaxItem>
+        <LineItemAmount>30.00</LineItemAmount>
+      </ListLineItem>
+    </ItemList>
+  </Details>
+  <ReductionAndSurchargeDetails>
+    <Reduction>
+      <BaseAmount>200.00</BaseAmount>
+      <Percentage>5</Percentage>
+      <TaxItem>
+        <TaxableAmount>10.00</TaxableAmount>
+        <TaxPercent TaxCategoryCode="S">20</TaxPercent>
+      </TaxItem>
+    </Reduction>
+  </ReductionAndSurchargeDetails>
+  <Tax>
+    <TaxItem>
+      <TaxableAmount>160.00</TaxableAmount>
+      <TaxPercent TaxCategoryCode="S">20</TaxPercent>
+      <TaxAmount>32</TaxAmount>
+    </TaxItem>
+    <TaxItem>
+      <TaxableAmount>30.00</TaxableAmount>
+      <TaxPercent TaxCategoryCode="AA">4.9</TaxPercent>
+      <TaxAmount>1.47</TaxAmount>
+    </TaxItem>
+  </Tax>
+  <TotalGrossAmount>223.47</TotalGrossAmount>
+  <PrepaidAmount>100.00</PrepaidAmount>
+  <RoundingAmount>0.03</RoundingAmount>
+  <PayableAmount>123.50</PayableAmount>
+  <PaymentMethod>
+    <SEPADirectDebit>
+      <Type>B2B</Type>
+      <IBAN>AT611904300234573201</IBAN>
+      <BankAccountOwner>Mustereinkauf Test GmbH</BankAccountOwner>
+      <CreditorID>AT00ZZZ00000000001</CreditorID>
+      <MandateReference>M-1</MandateReference>
+      <DebitCollectionDate>2027-01-20</DebitCollectionDate>
+    </SEPADirectDebit>
+  </PaymentMethod>
+  <PaymentConditions>
+    <DueDate>2027-01-20</DueDate>
+    <Discount>
+      <PaymentDate>2027-01-10</PaymentDate>
+      <Percentage>2.5</Percentage>
+      <Comment>Skonto</Comment>
+    </Discount>
+    <MinimumPayment>50.00</MinimumPayment>
+  </PaymentConditions>
+</Invoice>

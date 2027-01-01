@@ -15,6 +15,7 @@ pub mod date;
 pub mod decimal;
 pub mod document;
 pub mod dom;
+pub mod ebinterface;
 pub mod facturx_pdf;
 pub mod identity;
 pub mod pdf;

@@ -93,14 +93,9 @@ fn xerces_qname(ns: &str, local: &str) -> String {
     if ns.is_empty() { local.to_string() } else { format!("\"{ns}\":{local}") }
 }
 
+/// The name as it is written, prefix and all.
 fn attr_display(a: &roxmltree::Attribute<'_, '_>, owner: Node<'_, '_>) -> String {
-    match a.namespace() {
-        Some(ns) => match owner.lookup_prefix(ns) {
-            Some(p) if !p.is_empty() => format!("{p}:{}", a.name()),
-            _ => a.name().to_string(),
-        },
-        None => a.name().to_string(),
-    }
+    owner.document().input_text()[a.range_qname()].to_string()
 }
 
 impl<'s, 'd> Validator<'s, 'd> {
@@ -208,6 +203,8 @@ impl<'s, 'd> Validator<'s, 'd> {
         let is_empty = !n.children().any(|c| c.is_element() || !text(c).is_empty());
         let content = match value {
             Some(value) if is_empty && !nil => value.to_string(),
+            // Xerces forgets the text of a value with an element in it.
+            _ if n.children().any(|c| c.is_element()) => String::new(),
             _ => text_of(n),
         };
         if nil && !is_empty {
@@ -231,8 +228,7 @@ impl<'s, 'd> Validator<'s, 'd> {
                         Ok(()) => is_valid = true,
                         Err(e) => {
                             self.error(n, e);
-                            let shown = self.normalized_for(&content, &type_ref);
-                            self.error(n, format!("cvc-type.3.1.3: The value '{shown}' of element '{}' is not valid.", display(n)));
+                            self.error(n, format!("cvc-type.3.1.3: The value '{content}' of element '{}' is not valid.", display(n)));
                         }
                     }
                 }
@@ -345,12 +341,12 @@ impl<'s, 'd> Validator<'s, 'd> {
                     if let Some(t) = &u.type_ref {
                         if let Err(e) = self.check_value(n, a.value(), t) {
                             self.error(n, e);
-                            let shown = self.normalized_for(a.value(), t);
                             let tn = self.type_name(t);
                             self.error(
                                 n,
                                 format!(
-                                    "cvc-attribute.3: The value '{shown}' of attribute '{}' on element '{}' is not valid with respect to its type, '{tn}'.",
+                                    "cvc-attribute.3: The value '{}' of attribute '{}' on element '{}' is not valid with respect to its type, '{tn}'.",
+                                    a.value(),
                                     attr_display(&a, n),
                                     display(n)
                                 ),
@@ -402,7 +398,9 @@ impl<'s, 'd> Validator<'s, 'd> {
         }
         for u in attrs.iter().filter(|u| u.required) {
             if n.attribute((&*u.name.0, &*u.name.1)).is_none() && !(u.name.0.is_empty() && n.attribute(&*u.name.1).is_some()) {
-                self.error(n, format!("cvc-complex-type.4: Attribute '{}' must appear on element '{}'.", u.name.1, display(n)));
+                let (ns, name) = (&u.name.0, &u.name.1);
+                let space = if ns.is_empty() { String::new() } else { format!(" belonging to namespace '{ns}',") };
+                self.error(n, format!("cvc-complex-type.4: Attribute '{name}'{space} must appear on element '{}'.", display(n)));
             }
         }
         if nil {
@@ -776,12 +774,18 @@ impl<'s, 'd> Validator<'s, 'd> {
 
     /// Checks a value against a simple type: the base first, then this type's own facets.
     fn check_simple(&self, raw: &str, r: &TypeRef) -> Result<(), String> {
+        self.check_step(raw, r, r, raw.trim_matches([' ', '\t', '\n', '\r']))
+    }
+
+    /// [`Self::check_simple`] for `r`, the type `of` or one that it restricts. The errors name `of`, and the value as it
+    /// is `shown`.
+    fn check_step(&self, raw: &str, r: &TypeRef, of: &TypeRef, shown: &str) -> Result<(), String> {
         let Some((_, def)) = self.set.lookup(r) else { return Err(format!("src-resolve: Cannot resolve type {r:?}.")) };
         let st = match def {
             TypeDef::Simple(st) => st,
             TypeDef::Complex(_) => {
                 return match self.effective(r).2 {
-                    Content::Simple(Some(s)) => self.check_simple(raw, &s),
+                    Content::Simple(Some(s)) => self.check_step(raw, &s, if r == of { &s } else { of }, shown),
                     _ => Ok(()),
                 };
             }
@@ -791,7 +795,16 @@ impl<'s, 'd> Validator<'s, 'd> {
         match &st.variety {
             Some(Variety::Atomic(b)) => {
                 if !b.lexical_ok(&v) {
-                    return Err(format!("cvc-datatype-valid.1.2.1: '{v}' is not a valid value for '{}'.", b.name()));
+                    let tn = self.type_name(of);
+                    // The kinds of integer are one type to Xerces, with bounds.
+                    return Err(match b.beyond(&v) {
+                        Some((facet, bound)) => bound_error(facet, &v, bound, &tn),
+                        None if b.is_integer() => format!("cvc-datatype-valid.1.2.1: '{shown}' is not a valid value for 'integer'."),
+                        None if b.white_space() == WhiteSpace::Collapse => {
+                            format!("cvc-datatype-valid.1.2.1: '{shown}' is not a valid value for '{}'.", b.name())
+                        }
+                        None => format!("cvc-datatype-valid.1.2.1: '{v}' is not a valid value for '{}'.", b.name()),
+                    });
                 }
             }
             Some(Variety::List(item)) => {
@@ -808,17 +821,18 @@ impl<'s, 'd> Validator<'s, 'd> {
             }
             None => {
                 if let Some(b) = &st.base {
-                    self.check_simple(&v, b)?;
+                    self.check_step(&v, b, of, shown)?;
                 }
             }
         }
-        self.check_facets(&v, st, r)
+        self.check_facets(&v, st, r, of)
     }
 
-    fn check_facets(&self, v: &str, st: &SimpleType, r: &TypeRef) -> Result<(), String> {
+    fn check_facets(&self, v: &str, st: &SimpleType, r: &TypeRef, of: &TypeRef) -> Result<(), String> {
         let f = &st.facets;
-        let tn = self.type_name(r);
+        let tn = self.type_name(of);
         let prim = self.primitive(r);
+        let number = |v: &str| prim.map_or_else(|| v.to_string(), |p| datatypes::canonical(p, v));
         if let Some(en) = &f.enumeration {
             let ok = if prim.is_some_and(Builtin::is_numeric) {
                 en.iter().any(|e| datatypes::compare_numbers(e, v) == Some(std::cmp::Ordering::Equal))
@@ -828,7 +842,7 @@ impl<'s, 'd> Validator<'s, 'd> {
             if !ok {
                 return Err(format!(
                     "cvc-enumeration-valid: Value '{v}' is not facet-valid with respect to enumeration '[{}]'. It must be a value from the enumeration.",
-                    en.join(", ")
+                    en.iter().map(|e| number(e)).collect::<Vec<_>>().join(", ")
                 ));
             }
         }
@@ -868,22 +882,22 @@ impl<'s, 'd> Validator<'s, 'd> {
         use std::cmp::Ordering::*;
         if let Some(b) = &f.min_inclusive {
             if !matches!(cmp(b), Some(Greater | Equal)) {
-                return Err(format!("cvc-minInclusive-valid: Value '{v}' is not facet-valid with respect to minInclusive '{b}' for type '{tn}'."));
+                return Err(bound_error("minInclusive", v, &number(b), &tn));
             }
         }
         if let Some(b) = &f.max_inclusive {
             if !matches!(cmp(b), Some(Less | Equal)) {
-                return Err(format!("cvc-maxInclusive-valid: Value '{v}' is not facet-valid with respect to maxInclusive '{b}' for type '{tn}'."));
+                return Err(bound_error("maxInclusive", v, &number(b), &tn));
             }
         }
         if let Some(b) = &f.min_exclusive {
             if !matches!(cmp(b), Some(Greater)) {
-                return Err(format!("cvc-minExclusive-valid: Value '{v}' is not facet-valid with respect to minExclusive '{b}' for type '{tn}'."));
+                return Err(bound_error("minExclusive", v, &number(b), &tn));
             }
         }
         if let Some(b) = &f.max_exclusive {
             if !matches!(cmp(b), Some(Less)) {
-                return Err(format!("cvc-maxExclusive-valid: Value '{v}' is not facet-valid with respect to maxExclusive '{b}' for type '{tn}'."));
+                return Err(bound_error("maxExclusive", v, &number(b), &tn));
             }
         }
         if f.total_digits.is_some() || f.fraction_digits.is_some() {
@@ -905,6 +919,10 @@ impl<'s, 'd> Validator<'s, 'd> {
         }
         Ok(())
     }
+}
+
+fn bound_error(facet: &str, v: &str, bound: &str, tn: &str) -> String {
+    format!("cvc-{facet}-valid: Value '{v}' is not facet-valid with respect to {facet} '{bound}' for type '{tn}'.")
 }
 
 fn name_of(n: Node<'_, '_>) -> QName {

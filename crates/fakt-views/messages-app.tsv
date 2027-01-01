@@ -160,7 +160,7 @@ count.results.zero	0 results	0 résultat	0 Treffer	0 resultados	0 resultaten
 count.seconds.many	in {0} seconds	dans {0} secondes	in {0} Sekunden	en {0} segundos	over {0} seconden
 count.seconds.one	in 1 second	dans 1 seconde	in 1 Sekunde	en 1 segundo	over 1 seconde
 count.seconds.zero	in 0 seconds	dans 0 seconde	in 0 Sekunden	en 0 segundos	over 0 seconden
-country.filter	\sin {0}	\sen {0}	\sin {0}	\sen {0}	\sin {0}
+country.filter	\sin {0}	\s(pays : {0})	\s(Land: {0})	\sen {0}	\s(land: {0})
 creating.the.test.invoice	Creating the test invoice...	Création de la facture de test…	Testrechnung wird erstellt…	Creando factura de prueba…	Testfactuur maken…
 dark	Dark	Sombre	Dunkel	Oscuro	Donker
 date.expires	expires {0}	expire le {0}	läuft ab am {0}	caduca el {0}	verloopt op {0}
@@ -259,7 +259,7 @@ look.up.format	Look up {0} live on Production and Test	Vérifier {0} en direct e
 looking.up.format	Looking up {0} live in Production and Test…	Recherche de {0} en production et en test…	Live-Suche nach {0} in Produktion und Test…	Consultando {0} en producción y pruebas…	Zoeken naar {0} in productie en test…
 lookup.failed	Lookup failed	Échec de la vérification	Abfrage fehlgeschlagen	Error de consulta	Opzoeken mislukt
 lookup.in.peppol	Look up {0} in Peppol	Vérifier {0} sur Peppol	Live-Suche nach {0} in Peppol	Consultar {0} en Peppol	{0} opzoeken in Peppol
-lookup.party.command	Peppol lookup: {0}	Recherche Peppol : {0}	Peppol-Suche: {0}	Búsqueda Peppol: {0}	Peppol opzoeken: {0}
+lookup.party.command	Peppol lookup: {0}	Recherche Peppol : {0}	Peppol-Suche: {0}	Búsqueda Peppol: {0}	Opzoeken in Peppol: {0}
 lookup.selection	Peppol lookup {0}	Recherche Peppol {0}	Peppol-Suche {0}	Búsqueda Peppol: {0}	{0} opzoeken in Peppol
 lookup.summary	{0} environment, {1}, Document type {2}, {3}	Environnement {0}, {1}, type de document {2}, {3}	Umgebung {0}, {1}, Dokumenttyp {2}, {3}	Entorno {0}, {1}, tipo de documento {2}, {3}	Omgeving {0}, {1}, documenttype {2}, {3}
 matched.registration	Matched registration	Inscription trouvée	Passende Registrierung	Registro coincidente	Gevonden registratie
@@ -279,7 +279,7 @@ no.document.type.details.returned	No document type details returned.	Aucun déta
 no.element.reported	No element reported	Aucun élément indiqué	Kein Element gemeldet	Sin elemento indicado	Geen element gemeld
 no.errors.or.warnings	No errors or warnings.	Aucune erreur ni avertissement.	Keine Fehler oder Warnungen.	Sin errores ni advertencias.	Geen fouten of waarschuwingen.
 no.matches	No matches	Aucune occurrence	Keine Treffer	Sin coincidencias	Geen treffers
-no.matching.active.endpoint	No matching active endpoint	Aucun point actif correspondant	Kein passender aktiver Endpunkt	Sin punto final activo coincidente	Geen passend actief eindpunt
+no.matching.active.endpoint	No matching active endpoint	Aucun point de terminaison actif correspondant	Kein passender aktiver Endpunkt	Sin punto final activo coincidente	Geen passend actief eindpunt
 no.name.published	No name published	Aucun nom publié	Kein Name veröffentlicht	Sin nombre publicado	Geen naam gepubliceerd
 no.place.in.the.xml.format	No place in the XML: {0}	Aucun emplacement XML : {0}	Keine XML-Position: {0}	Sin ubicación XML: {0}	Geen XML-locatie: {0}
 no.result.tab.is.selected	No result tab is selected	Aucun onglet de résultat sélectionné	Kein Ergebnistab ausgewählt	Ninguna pestaña de resultado seleccionada	Geen resultaattabblad geselecteerd
@@ -313,7 +313,7 @@ paste	Paste	Coller	Einfügen	Pegar	Plakken
 peppol.code.lists	Peppol code lists	Listes de codes Peppol	Peppol-Codelisten	Listas de códigos Peppol	Peppol-codelijsten
 peppol.code.lists.are.open.esc.closes	Peppol code lists are open. Esc closes them.	Listes ouvertes. Échap pour fermer.	Codelisten geöffnet. Esc zum Schließen.	Listas de códigos Peppol abiertas. Esc para cerrar.	Codelijsten geopend. Esc om te sluiten.
 peppol.directory.search.for.format	Peppol Directory search for {0} finished: {1} (Directory data, not checked live).	Recherche dans l’annuaire Peppol terminée pour {0} : {1} (données de l’annuaire, non vérifiées en direct).	Peppol-Verzeichnissuche nach {0}: {1} (Verzeichnis, keine Live-Prüfung).	Directorio Peppol, {0}: {1} (sin consulta en directo).	Zoeken in de Peppol-gids naar {0}: {1} (gids, niet live gecontroleerd).
-peppol.lookup	Peppol lookup	Recherche Peppol	Peppol-Suche	Búsqueda Peppol	Peppol opzoeken
+peppol.lookup	Peppol lookup	Recherche Peppol	Peppol-Suche	Búsqueda Peppol	Opzoeken in Peppol
 peppol.lookup.is.open.beside.the.invoice.format	Peppol lookup is open beside the invoice. {0}	Recherche Peppol ouverte à côté de la facture. {0}	Peppol-Suche neben der Rechnung. {0}	Búsqueda Peppol abierta junto a la factura. {0}	Peppol-zoekvenster naast de factuur. {0}
 peppol.lookup.is.open.in.place.of.format	Peppol lookup is open in place of the Document card. {0}	La recherche Peppol remplace le document. {0}	Peppol-Suche ersetzt das Dokument. {0}	La búsqueda Peppol sustituye al documento. {0}	Peppol-zoekvenster vervangt het document. {0}
 peppol.lookup.select.one.line.up.to.format	Peppol lookup (select one line, up to {0} characters)	Recherche Peppol (une ligne, maximum {0} caractères)	Peppol-Suche (eine Zeile, maximal {0} Zeichen)	Búsqueda Peppol (una línea, máximo {0} caracteres)	Peppol-zoekactie (één regel, maximaal {0} tekens)
@@ -346,8 +346,8 @@ replace.the.original.invoice	Replace the original invoice?	Remplacer la facture 
 requested.process	Requested process	Processus demandé	Angeforderter Prozess	Proceso solicitado	Aangevraagd proces
 reset.zoom	Reset zoom	Réinitialiser le zoom	Zoom zurücksetzen	Restablecer zoom	Zoom herstellen
 result	Result	Résultat	Ergebnis	Resultado	Resultaat
-result.failed	failed ({0})	échoué ({0})	nicht bestanden ({0})	no superada ({0})	mislukt ({0})
-result.failed.skipped	failed ({0}, rules not run)	échoué ({0}, règles non exécutées)	nicht bestanden ({0}, Regeln nicht ausgeführt)	no superada ({0}, reglas no ejecutadas)	mislukt ({0}, regels niet uitgevoerd)
+result.failed	failed ({0})	échoué ({0})	nicht bestanden ({0})	no superada ({0})	niet geslaagd ({0})
+result.failed.skipped	failed ({0}, rules not run)	échoué ({0}, règles non exécutées)	nicht bestanden ({0}, Regeln nicht ausgeführt)	no superada ({0}, reglas no ejecutadas)	niet geslaagd ({0}, regels niet uitgevoerd)
 result.pass	passed	réussi	bestanden	superada	geslaagd
 review.findings	Review findings	Examiner les anomalies	Meldungen prüfen	Revisar incidencias	Meldingen bekijken
 review.the.technical.details.if.you.need	Review the technical details if you need them, then try again.	Consultez les détails techniques, puis réessayez.	Technische Details prüfen und erneut versuchen.	Revise los detalles técnicos y vuelva a intentarlo.	Bekijk de technische details en probeer opnieuw.
@@ -355,8 +355,8 @@ rows	{0} rows	{0} lignes	{0} Zeilen	{0} filas	{0} rijen
 rows.filtered	{0} of {1} rows	{0} lignes sur {1}	{0} von {1} Zeilen	{0} de {1} filas	{0} van {1} rijen
 rule.set	Rule set	Jeu de règles	Regelwerk	Conjunto de reglas	Regelset
 rule.set.clean	Rule set: {0}. No validation set reported findings	Jeu de règles : {0}. Aucune anomalie signalée	Regelwerk: {0}. Keine Meldungen	Conjunto de reglas: {0}. Sin incidencias	Regelset: {0}. Geen meldingen
-rule.set.newer	Rule set (newer)	Jeu de règles (récent)	Regelwerk (neuer)	Conjunto de reglas (posterior)	Regelset (nieuwer)
-rule.set.older	Rule set (older)	Jeu de règles (ancien)	Regelwerk (älter)	Conjunto de reglas (anterior)	Regelset (ouder)
+rule.set.newer	Rule set (newer)	Jeu de règles (plus récent)	Regelwerk (neuer)	Conjunto de reglas (posterior)	Regelset (nieuwer)
+rule.set.older	Rule set (older)	Jeu de règles (plus ancien)	Regelwerk (älter)	Conjunto de reglas (anterior)	Regelset (ouder)
 rules.not.run.business	The business rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.	Les règles métier n’ont pas été exécutées, car le XML n’est pas conforme au schéma. Corrigez les erreurs XSD et validez à nouveau.	Die Geschäftsregeln wurden nicht ausgeführt, weil das XML nicht dem Schema entspricht. XSD-Fehler beheben und erneut validieren.	Las reglas de negocio no se han ejecutado porque el XML no cumple el esquema. Corrija los errores XSD y vuelva a validar.	De bedrijfsregels zijn niet uitgevoerd omdat de XML niet aan het schema voldoet. Corrigeer de XSD-fouten en valideer opnieuw.
 rules.not.run.ctc	The France CTC rules were not run because the XML does not match the schema. Correct the XSD errors and validate again.	Les règles France CTC n’ont pas été exécutées, car le XML n’est pas conforme au schéma. Corrigez les erreurs XSD et validez à nouveau.	Die France-CTC-Regeln wurden nicht ausgeführt, weil das XML nicht dem Schema entspricht. XSD-Fehler beheben und erneut validieren.	Las reglas France CTC no se han ejecutado porque el XML no cumple el esquema. Corrija los errores XSD y vuelva a validar.	De France CTC-regels zijn niet uitgevoerd omdat de XML niet aan het schema voldoet. Corrigeer de XSD-fouten en valideer opnieuw.
 rules.skipped	rules not run	règles non exécutées	Regeln nicht ausgeführt	reglas no ejecutadas	regels niet uitgevoerd
@@ -452,7 +452,7 @@ validate	Validate ·\s	Valider ·\s	Validieren ·\s	Validar ·\s	Valideren ·\s
 validate.an.invoice.with.several.rule.versions	Validate an invoice with several rule versions available	Validez une facture avec plusieurs versions des règles	Rechnung mit mehreren Regelversionen validieren	Valide una factura con varias versiones de reglas	Valideer een factuur met meerdere regelversies
 validate.format	Validate · {0}	Valider · {0}	Validieren · {0}	Validar · {0}	Valideren · {0}
 validate.the.current.xml.with.the.format	Validate the current XML with the {0} rules	Valider le XML actuel avec {0}	Aktuelles XML mit den Regeln von {0} validieren	Validar el XML actual con {0}	Huidige XML valideren met {0}
-validation.failed.count	Failed, {0}	Échec, {0}	Fehlgeschlagen, {0}	No superada, {0}	Mislukt, {0}
+validation.failed.count	Failed, {0}	Échec, {0}	Nicht bestanden, {0}	No superada, {0}	Niet geslaagd, {0}
 validation.failure	Validation could not run: {0}	Validation impossible : {0}	Validierung nicht möglich: {0}	No se pudo validar: {0}	Validatie niet mogelijk: {0}
 validation.finished.format	{0} validation finished: {1}.	Validation {0} terminée : {1}.	Validierung ({0}) abgeschlossen: {1}.	Validación {0} finalizada: {1}.	Validatie ({0}) voltooid: {1}.
 validation.found.format	Validation found {0}.	Résultat de validation : {0}.	Validierung ergab {0}.	Validación: {0}.	Validatieresultaat: {0}.

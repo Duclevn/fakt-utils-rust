@@ -51,7 +51,7 @@ fn ubl(country: Country, format: Format, credit: bool) -> Vec<u8> {
     let adjustment = Adjustment::new(false, 0, "50.00".parse::<Decimal>().unwrap(), None).unwrap();
     TestInvoice::new(country, format, processes(country, format, credit)[0], credit, "TEST-1", date, "TEST-0", date, country.sample_lines(), vec![adjustment])
         .unwrap()
-        .to_ubl()
+        .to_xml()
 }
 
 fn cii_of(ubl: &[u8]) -> Vec<u8> {
@@ -189,7 +189,7 @@ fn every_format_becomes_a_clean_facturx_pdf_from_both_syntaxes() {
     for day in [LAST_DAY_OF_2_5, FIRST_DAY_OF_2_6] {
         on_day(day, || {
             for &country in Country::ALL {
-                for &format in country.formats() {
+                for &format in country.formats().iter().filter(|f| f.container() != Container::EbInterface) {
                     for credit in [false, true] {
                         let u = ubl(country, format, credit);
                         let c = cii_of(&u);

@@ -1,4 +1,8 @@
 VESID	step	validFrom	deprecated	Java resource	stopOnError	Java XSD sources / levels / conditions	Rust (= or actual)
+at.ebinterface:invoice:4.3	1	null	false	external/schemas/ebinterface/ebinterface-4.3.xsd	true	external/schemas/ebinterface/ebInterfaceExtension-4.3.xsd|external/schemas/ebinterface/ebinterface-4.3.xsd|external/schemas/ebinterface/ext43/ebInterfaceExtension_SV.xsd|schemas/xmldsig-core-schema.xsd	=
+at.ebinterface:invoice:5	1	null	false	external/schemas/ebinterface/ebinterface-5.0.xsd	true	external/schemas/ebinterface/ebinterface-5.0.xsd	=
+at.ebinterface:invoice:6	1	null	false	external/schemas/ebinterface/ebinterface-6.0.xsd	true	external/schemas/ebinterface/ebinterface-6.0.xsd	=
+at.ebinterface:invoice:6.1	1	null	false	external/schemas/ebinterface/ebinterface-6.1.xsd	true	external/schemas/ebinterface/ebinterface-6.1.xsd	=
 de.xrechnung.extension:cii:2.2	1	null	true	external/schemas/d16b/data/standard/CrossIndustryInvoice_100pD16B.xsd	true	external/schemas/d16b/data/standard/CrossIndustryInvoice_100pD16B.xsd|external/schemas/d16b/data/standard/CrossIndustryInvoice_QualifiedDataType_100pD16B.xsd|external/schemas/d16b/data/standard/CrossIndustryInvoice_ReusableAggregateBusinessInformationEntity_100pD16B.xsd|external/schemas/d16b/data/standard/CrossIndustryInvoice_UnqualifiedDataType_100pD16B.xsd	=
 de.xrechnung.extension:cii:2.2	2	null	true	/external/schematron/1.3.7/cii/EN16931-CII-validation.xslt	false	BR-CL-01=info|BR-CL-10=info|BR-CL-11=info|BR-CL-21=info|BR-CL-23=warn|BR-CL-25=info|BR-CL-26=info	=
 de.xrechnung.extension:cii:2.2	3	null	true	/external/schematron/2.2.0/XRechnung-CII-validation.xslt	false		=

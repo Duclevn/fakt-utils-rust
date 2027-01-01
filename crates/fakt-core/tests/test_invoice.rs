@@ -55,8 +55,10 @@ fn every_offered_document_can_be_made() {
                             adjustments,
                         )
                         .unwrap();
-                        let xml = String::from_utf8(invoice.to_ubl()).unwrap();
-                        for value in [invoice.process.value(), format.specification(), "TEST-20261208-0631"] {
+                        let xml = String::from_utf8(invoice.to_xml()).unwrap();
+                        let ubl = [invoice.process.value(), format.specification()];
+                        let ubl = ubl.into_iter().filter(|_| format != Format::EbInterface);
+                        for value in ubl.chain(["TEST-20261208-0631"]) {
                             assert!(xml.contains(&format!(">{value}<")), "{country:?} {format:?}: without {value}");
                         }
                         count += 1;
@@ -65,7 +67,7 @@ fn every_offered_document_can_be_made() {
             }
         }
     }
-    assert_eq!(214, count);
+    assert_eq!(218, count);
 }
 
 #[test]
@@ -211,7 +213,7 @@ fn problems(report: &fakt_core::ValidationReport, pdf: Option<&std::path::Path>)
 
 fn check(invoice: &TestInvoice, name: &str, dir: &std::path::Path, problems_out: &mut Vec<String>) {
     use fakt_core::identity::HybridIdentity;
-    let ubl = invoice.to_ubl();
+    let ubl = invoice.to_xml();
     let profile = invoice.format.validation_profile();
     let (xml, report, checked_pdf) = if invoice.format.container() == Container::Pdf {
         let pdf = dir.join("test.pdf");
@@ -250,9 +252,19 @@ fn check(invoice: &TestInvoice, name: &str, dir: &std::path::Path, problems_out:
         problems_out.push(format!("{name}: summary {} {} {} {}", summary.type_code, summary.currency, summary.tax_total, summary.due_payable));
     }
     let text = String::from_utf8_lossy(&xml);
-    let mut values = vec![invoice.process.value().to_string(), invoice.format.specification().to_string(), invoice.number.clone()];
+    let ebinterface = invoice.format == Format::EbInterface;
+    let mut values = vec![invoice.number.clone()];
+    if !ebinterface {
+        values.extend([invoice.process.value().to_string(), invoice.format.specification().to_string()]);
+    }
+    if summary.guideline_id != invoice.format.specification() {
+        problems_out.push(format!("{name}: specification {}", summary.guideline_id));
+    }
     for company in [invoice.country.seller(), invoice.country.buyer()] {
-        values.extend([company.name, company.street, company.city, company.postal_code, company.vat_id, company.endpoint_id].map(str::to_string));
+        values.extend([company.name, company.street, company.city, company.postal_code, company.vat_id].map(str::to_string));
+        if !ebinterface {
+            values.push(company.endpoint_id.to_string());
+        }
         if !company.legal_id.is_empty() {
             values.push(company.legal_id.to_string());
         }
@@ -299,7 +311,7 @@ fn every_offered_document_is_valid() {
                     }
                 }
             }
-            assert_eq!(214, count);
+            assert_eq!(218, count);
         });
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -326,7 +338,7 @@ fn text_survives_into_xml_and_page() {
     let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("{}-text-survives", env!("CARGO_CRATE_NAME")));
     std::fs::create_dir_all(&dir).unwrap();
     let pdf = dir.join("text.pdf");
-    std::fs::write(&pdf, fakt_core::facturx_pdf::convert_to_facturx(&invoice.to_ubl()).unwrap()).unwrap();
+    std::fs::write(&pdf, fakt_core::facturx_pdf::convert_to_facturx(&invoice.to_xml()).unwrap()).unwrap();
 
     let xml = fakt_core::pdf::extract_primary_xml(&pdf).unwrap();
     let text = String::from_utf8(xml).unwrap();

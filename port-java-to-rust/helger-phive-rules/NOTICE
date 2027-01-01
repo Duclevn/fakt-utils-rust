@@ -1,4 +1,4 @@
-Notices of the validation rule sets of phive-rules 5.1.4, which this crate holds in a form made for Rust.
+Notices of the validation rule sets of phive-rules 5.1.4 and phive-rules-ebinterface 6.0.0, which this crate holds in a form made for Rust.
 
 Changed for Fakt-utils: the rules are converted and packed; what they check is the same.
 
@@ -17,6 +17,24 @@ The contained CIUS-RO validation rules (module versions 1.0.3, 1.0.4, 1.0.8 and 
 https://mfinante.gov.ro/web/efactura/informatii-tehnice
 License: European Union Public Licence (EUPL) version 1.2 (SPDX: EUPL-1.2), as stated in the headers of the upstream Schematron files.
 The XSLT files in this module are generated from the upstream Schematron sources for performance reasons only.
+
+--- phive-rules-ebinterface
+
+=============================================================================
+= NOTICE file corresponding to section 4d of the Apache License Version 2.0 =
+=============================================================================
+This product includes Open Source Software developed by
+Philip Helger - https://www.helger.com/
+
+The contained ebInterface schemas (AUSTRIAPRO) come with the library ph-ebinterface 8.1.1, which has this notice:
+
+=============================================================================
+= NOTICE file corresponding to section 4d of the Apache License Version 2.0 =
+=============================================================================
+This product includes Open Source Software developed by
+Philip Helger - https://www.helger.com/
+
+This product includes Open Source Software developed by phloc systems (http://www.phloc.com/)
 
 --- phive-rules-en16931
 

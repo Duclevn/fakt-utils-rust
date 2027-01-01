@@ -61,7 +61,7 @@ fn reports_a_lost_value_also_when_the_same_text_was_kept_elsewhere() {
 fn reports_nothing_for_the_test_invoices() {
     let date = Date::new(2026, 12, 8);
     for &country in Country::ALL {
-        for &format in country.formats() {
+        for &format in country.formats().iter().filter(|f| f.container() != Container::EbInterface) {
             for credit in [false, true] {
                 let process = processes(country, format, credit)[0];
                 let invoice = TestInvoice::new(
@@ -77,7 +77,7 @@ fn reports_nothing_for_the_test_invoices() {
                     vec![Adjustment::new(false, 0, "50.00".parse().unwrap(), None).unwrap()],
                 )
                 .unwrap();
-                let ubl = invoice.to_ubl();
+                let ubl = invoice.to_xml();
                 let cii = to_cii(&ubl);
                 let name = format!("{country:?} {format:?} {credit}");
                 assert_eq!(Vec::<String>::new(), lost(&ubl, &cii), "{name}");

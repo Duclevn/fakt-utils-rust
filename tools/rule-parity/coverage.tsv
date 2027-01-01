@@ -1,4 +1,8 @@
 VESID	desktop	selected	static IDs	Java error IDs	Java warning IDs	Rust observed same level	error IDs	warning IDs
+at.ebinterface:invoice:4.3	true	0	0	0	0	0	-	-
+at.ebinterface:invoice:5	true	0	0	0	0	0	-	-
+at.ebinterface:invoice:6	true	0	0	0	0	0	-	-
+at.ebinterface:invoice:6.1	true	0	0	0	0	0	-	-
 de.xrechnung.extension:cii:2.2	true	0	796	0	0	0	-	-
 de.xrechnung.extension:cii:2.3.1	true	0	800	0	0	0	-	-
 de.xrechnung.extension:cii:3	true	0	822	0	0	0	-	-
@@ -303,7 +307,7 @@ fr.ctc:ubl-invoice:1.3	false	0	1147	0	0	0	-	-
 fr.ctc:ubl-invoice:1.3.1	true	0	1147	0	0	0	-	-
 fr.ctc:ubl-invoice:1.4	false	0	1154	0	0	0	-	-
 fr.ctc:ubl-invoice:1.4-03	false	0	1154	0	0	0	-	-
-fr.ctc:ubl-invoice:1.4-04	true	12	1154	24	0	24	BR-FR-04_BT-3,BR-FR-05_BT-22-1,BR-FR-05_BT-22-2,BR-FR-05_BT-22-3,BR-FR-08_BT-23,BR-FR-10_BT-30,BR-FR-15_BT-118-1,BR-FR-15_BT-151-1,BR-FR-16_BT-119,BR-FR-16_BT-152,BR-FR-16_BT-96,BR-FR-17_BT-123,BR-FR-32-LEGALID,BR-FR-CO-10_BT-29-1,BR-FR-CO-12_BT-5,BR-FR-DEC-01_BT-106,BR-FR-DEC-01_BT-109,BR-FR-DEC-01_BT-110,BR-FR-DEC-01_BT-112,BR-FR-DEC-01_BT-115,BR-FR-DEC-01_BT-116,BR-FR-DEC-01_BT-117,BR-FR-DEC-01_BT-131,BR-FR-DEC-03_BT-146	-
+fr.ctc:ubl-invoice:1.4-04	true	14	1154	24	0	24	BR-FR-04_BT-3,BR-FR-05_BT-22-1,BR-FR-05_BT-22-2,BR-FR-05_BT-22-3,BR-FR-08_BT-23,BR-FR-10_BT-30,BR-FR-15_BT-118-1,BR-FR-15_BT-151-1,BR-FR-16_BT-119,BR-FR-16_BT-152,BR-FR-16_BT-96,BR-FR-17_BT-123,BR-FR-32-LEGALID,BR-FR-CO-10_BT-29-1,BR-FR-CO-12_BT-5,BR-FR-DEC-01_BT-106,BR-FR-DEC-01_BT-109,BR-FR-DEC-01_BT-110,BR-FR-DEC-01_BT-112,BR-FR-DEC-01_BT-115,BR-FR-DEC-01_BT-116,BR-FR-DEC-01_BT-117,BR-FR-DEC-01_BT-131,BR-FR-DEC-03_BT-146	-
 fr.factur-x:basic:1.0.3	false	0	0	0	0	0	-	-
 fr.factur-x:basic:1.0.5	false	0	0	0	0	0	-	-
 fr.factur-x:basic:1.0.6	false	0	0	0	0	0	-	-

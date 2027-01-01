@@ -183,7 +183,7 @@ impl App {
         );
         add(text("show.the.original.pdf"), "view tab page", "", because(!has_pdf, "only.a.factur.x.file.has.one"), go(Action::ShowPdf));
         add(text("show.the.xml"), "view tab editor source", "", invoice(), go(Action::ShowXml));
-        add(text("visualize.from.xml"), "view tab render preview pdf", "", because(is_cdar, "not.available.for.a.cdar.message"), go(Action::ShowVisual));
+        add(text("visualize.from.xml"), "view tab render preview pdf", "", self.why_not(|r| &r.visualize), go(Action::ShowVisual));
         add(text("next.tab"), "switch", "Ctrl+Tab", invoice(), go(Action::NextView));
         add(text("find.in.xml"), "search", "Ctrl+F", invoice(), go(Action::Find));
         add(text("replace.in.xml"), "search", "Ctrl+H", invoice(), go(Action::Replace));

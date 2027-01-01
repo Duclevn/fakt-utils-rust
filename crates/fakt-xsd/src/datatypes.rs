@@ -190,18 +190,8 @@ impl Builtin {
             Boolean => matches!(v, "true" | "false" | "1" | "0"),
             Decimal => decimal_ok(v),
             Integer => integer_value(v).is_some(),
-            NonNegativeInteger => integer_value(v).is_some_and(|i| i >= 0),
-            PositiveInteger => integer_value(v).is_some_and(|i| i > 0),
-            NonPositiveInteger => integer_value(v).is_some_and(|i| i <= 0),
-            NegativeInteger => integer_value(v).is_some_and(|i| i < 0),
-            Long => integer_value(v).is_some_and(|i| i >= i64::MIN as i128 && i <= i64::MAX as i128),
-            Int => integer_value(v).is_some_and(|i| i >= i32::MIN as i128 && i <= i32::MAX as i128),
-            Short => integer_value(v).is_some_and(|i| i >= i16::MIN as i128 && i <= i16::MAX as i128),
-            Byte => integer_value(v).is_some_and(|i| i >= i8::MIN as i128 && i <= i8::MAX as i128),
-            UnsignedLong => integer_value(v).is_some_and(|i| i >= 0 && i <= u64::MAX as i128),
-            UnsignedInt => integer_value(v).is_some_and(|i| i >= 0 && i <= u32::MAX as i128),
-            UnsignedShort => integer_value(v).is_some_and(|i| i >= 0 && i <= u16::MAX as i128),
-            UnsignedByte => integer_value(v).is_some_and(|i| i >= 0 && i <= u8::MAX as i128),
+            NonNegativeInteger | PositiveInteger | NonPositiveInteger | NegativeInteger | Long | Int | Short | Byte | UnsignedLong | UnsignedInt
+            | UnsignedShort | UnsignedByte => integer_value(v).is_some() && self.beyond(v).is_none(),
             Double | Float => double_ok(v),
             Date => dates::is_date(v),
             Time => dates::is_time(v),
@@ -215,6 +205,39 @@ impl Builtin {
             Base64Binary => base64_ok(v),
             HexBinary => v.len().is_multiple_of(2) && v.chars().all(|c| c.is_ascii_hexdigit()),
         }
+    }
+
+    /// The least and the greatest value of a kind of integer.
+    fn bounds(self) -> (Option<&'static str>, Option<&'static str>) {
+        use Builtin::*;
+        match self {
+            NonNegativeInteger => (Some("0"), None),
+            PositiveInteger => (Some("1"), None),
+            NonPositiveInteger => (None, Some("0")),
+            NegativeInteger => (None, Some("-1")),
+            Long => (Some("-9223372036854775808"), Some("9223372036854775807")),
+            Int => (Some("-2147483648"), Some("2147483647")),
+            Short => (Some("-32768"), Some("32767")),
+            Byte => (Some("-128"), Some("127")),
+            UnsignedLong => (Some("0"), Some("18446744073709551615")),
+            UnsignedInt => (Some("0"), Some("4294967295")),
+            UnsignedShort => (Some("0"), Some("65535")),
+            UnsignedByte => (Some("0"), Some("255")),
+            _ => (None, None),
+        }
+    }
+
+    /// The facet and the bound that an integer is beyond.
+    pub fn beyond(self, v: &str) -> Option<(&'static str, &'static str)> {
+        use std::cmp::Ordering::{Greater, Less};
+        integer_value(v)?;
+        let (least, greatest) = self.bounds();
+        let is = |bound: &Option<&str>, side| bound.is_some_and(|b| compare_numbers(v, b) == Some(side));
+        (greatest.filter(|_| is(&greatest, Greater)).map(|b| ("maxInclusive", b))).or(least.filter(|_| is(&least, Less)).map(|b| ("minInclusive", b)))
+    }
+
+    pub fn is_integer(self) -> bool {
+        self == Builtin::Integer || self.bounds() != (None, None)
     }
 
     /// Whether ordering facets compare values of this type as numbers.
@@ -406,6 +429,20 @@ pub fn compare_numbers(a: &str, b: &str) -> Option<std::cmp::Ordering> {
     let (other_neg, j, g) = parts(b);
     let magnitude = (i.len(), i, f).cmp(&(j.len(), j, g));
     Some(other_neg.cmp(&neg).then(if neg { magnitude.reverse() } else { magnitude }))
+}
+
+/// A bound or a value of an enumeration as Xerces writes it in an error.
+pub fn canonical(b: Builtin, v: &str) -> String {
+    let v = v.trim_ascii();
+    if !(b == Builtin::Decimal || b.is_integer()) || !decimal_ok(v) {
+        return v.to_string();
+    }
+    let unsigned = v.trim_start_matches(['+', '-']);
+    let (int, frac) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+    let (int, frac) = (int.trim_start_matches('0'), frac.trim_end_matches('0'));
+    let sign = if v.starts_with('-') && !(int.is_empty() && frac.is_empty()) { "-" } else { "" };
+    let or_zero = |s: &str| if s.is_empty() { "0".to_string() } else { s.to_string() };
+    if b.is_integer() { format!("{sign}{}", or_zero(int)) } else { format!("{sign}{}.{}", or_zero(int), or_zero(frac)) }
 }
 
 pub fn digits(v: &str) -> (usize, usize) {

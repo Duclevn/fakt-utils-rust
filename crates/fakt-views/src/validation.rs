@@ -15,7 +15,7 @@ pub fn validation_set_label(lang: Language, layer: ValidationLayer) -> &'static 
     lang.text(match layer {
         Input | Xml => "input.xml.structure",
         Ddd => "invoice.profile.detection",
-        Phive => "invoice.profile.rules",
+        Phive | AtGov => "invoice.profile.rules",
         FrCtc | FrRfeXsd | FrRfeProfile | FrRfe | FrRfeExtended | FrRfeWarning => return "FR CTC",
         Kaltblut | Mustang => "factur.x.pdf.container",
         Save => "save.operation",

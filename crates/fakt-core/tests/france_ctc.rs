@@ -149,7 +149,7 @@ fn test_xml(format: Format) -> Vec<u8> {
         vec![Adjustment::new(false, 0, "50.00".parse().unwrap(), None).unwrap()],
     )
     .unwrap();
-    let ubl = invoice.to_ubl();
+    let ubl = invoice.to_xml();
     if format.container() == Container::Ubl {
         ubl
     } else {

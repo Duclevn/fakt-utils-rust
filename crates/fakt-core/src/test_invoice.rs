@@ -9,6 +9,8 @@ use crate::dom::{self, Document, Element};
 use crate::validate::ValidationProfile;
 use crate::{FaktError, Result};
 
+mod ebinterface;
+
 pub const MAX_LINES: usize = 5;
 pub const MAX_ADJUSTMENTS: usize = 5;
 const MAX_DESCRIPTION: usize = 100;
@@ -31,6 +33,7 @@ pub fn max_amount() -> Decimal {
 pub enum Container {
     Ubl,
     Cii,
+    EbInterface,
     /// A PDF that carries the CII XML.
     Pdf,
 }
@@ -64,6 +67,7 @@ enum_with_names!(Format {
     XrechnungCii = "XRECHNUNG_CII",
     ZugferdEn16931 = "ZUGFERD_EN16931",
     ZugferdXrechnung = "ZUGFERD_XRECHNUNG",
+    EbInterface = "EBINTERFACE",
 });
 
 impl Format {
@@ -78,6 +82,7 @@ impl Format {
             Format::XrechnungCii => "XRechnung 3.0 (CII XML)",
             Format::ZugferdEn16931 => "ZUGFeRD EN 16931 (PDF)",
             Format::ZugferdXrechnung => "ZUGFeRD XRECHNUNG (PDF)",
+            Format::EbInterface => "ebInterface 6.1 (XML)",
         }
     }
 
@@ -85,11 +90,12 @@ impl Format {
         match self {
             Format::PeppolBis | Format::PeppolSelfBilling | Format::XrechnungUbl => Container::Ubl,
             Format::ExtendedCtcFr | Format::XrechnungCii => Container::Cii,
+            Format::EbInterface => Container::EbInterface,
             _ => Container::Pdf,
         }
     }
 
-    /// The specification identifier (BT-24).
+    /// The specification identifier (BT-24). That of ebInterface is the namespace of the version.
     pub fn specification(self) -> &'static str {
         match self {
             Format::PeppolBis => "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
@@ -98,14 +104,17 @@ impl Format {
             Format::FacturxExtended => "urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended",
             Format::ExtendedCtcFr => "urn:cen.eu:en16931:2017#conformant#urn.cpro.gouv.fr:1p0:extended-ctc-fr",
             Format::XrechnungUbl | Format::XrechnungCii | Format::ZugferdXrechnung => "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
+            Format::EbInterface => "http://www.ebinterface.at/schema/6p1/",
         }
     }
 
-    /// The type code (BT-3).
+    /// The type code (BT-3), a word in ebInterface.
     pub fn type_code(self, credit_note: bool) -> &'static str {
         match (self, credit_note) {
             (Format::PeppolSelfBilling, false) => "389",
             (Format::PeppolSelfBilling, true) => "261",
+            (Format::EbInterface, false) => "Invoice",
+            (Format::EbInterface, true) => "CreditMemo",
             (_, false) => "380",
             (_, true) => "381",
         }
@@ -132,10 +141,11 @@ enum_with_names!(Process {
     S2 = "S2",
     B2 = "B2",
     M2 = "M2",
+    None = "NONE",
 });
 
 impl Process {
-    /// The business process identifier (BT-23).
+    /// The business process identifier (BT-23); ebInterface states none.
     pub fn value(self) -> &'static str {
         match self {
             Process::Billing => "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
@@ -143,6 +153,7 @@ impl Process {
             Process::BillingWithResponse => "urn:peppol:bis:billing_with_response",
             Process::FranceRegulated => "urn:peppol:france:billing:regulated",
             Process::FranceNonRegulated => "urn:peppol:france:billing:non-regulated",
+            Process::None => "",
             other => other.java_name(),
         }
     }
@@ -160,6 +171,7 @@ impl Process {
             Process::S2 => "Services, already paid",
             Process::B2 => "Goods, already paid",
             Process::M2 => "Goods and services, already paid",
+            Process::None => "None",
         }
     }
 
@@ -243,10 +255,10 @@ impl Country {
                 code: "AT",
                 label: "Austria",
                 currency: "EUR",
-                vat_rates: "20 13 10 0",
+                vat_rates: "20 13 10 4.9 0",
                 lower_rate: "10",
                 note: "",
-                formats: &[PeppolBis, PeppolSelfBilling],
+                formats: &[EbInterface, PeppolBis, PeppolSelfBilling],
                 seller: company("Musterlieferant Test GmbH", "Beispielgasse 10", "1040", "Wien", "", "ATU99999993", "", "", "9914", "ATU99999993"),
                 buyer: company("Mustereinkauf Test GmbH", "Musterweg 25", "8010", "Graz", "", "ATU99999984", "", "", "9914", "ATU99999984"),
             },
@@ -586,6 +598,7 @@ pub fn processes(country: Country, format: Format, credit_note: bool) -> Vec<Pro
                 vec![S1, B1, M1, S2, B2, M2]
             }
         }
+        Format::EbInterface => vec![Process::None],
         _ => vec![Billing],
     }
 }
@@ -673,8 +686,12 @@ impl TestInvoice {
         Totals::of(&self.lines, &self.adjustments, self.process.already_paid())
     }
 
-    /// The invoice as UBL 2.1 XML (`FacturxService.createTestInvoice`).
-    pub fn to_ubl(&self) -> Vec<u8> {
+    /// The invoice as ebInterface when that is its format, and otherwise as UBL 2.1, of which the other formats are
+    /// made (`FacturxService.createTestInvoice`).
+    pub fn to_xml(&self) -> Vec<u8> {
+        if self.format.container() == Container::EbInterface {
+            return ebinterface::write(self).into_bytes();
+        }
         Writer { invoice: self, currency: self.country.currency() }.write().into_bytes()
     }
 }

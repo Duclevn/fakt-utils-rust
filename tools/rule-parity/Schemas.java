@@ -9,7 +9,7 @@ import javax.xml.validation.*;
 /**
  * What the JDK's schema validator, which phive runs, takes as a value of each built-in type, for audit.mjs.
  * Argument: the folder to write to. datatypes.tsv: value (\XX is a byte), the types that take it.
- * schemas.tsv: case, schema, document, and whether it is valid.
+ * schemas.tsv: case, schema, document, and whether it is valid; the cases named words-… have what is said of it.
  */
 public class Schemas {
     static final List<String> TYPES = List.of("string", "normalizedString", "token", "language", "Name", "NCName", "ID", "IDREF", "IDREFS", "ENTITY", "NMTOKEN", "NMTOKENS", "QName",
@@ -20,22 +20,24 @@ public class Schemas {
 
     static void add(String... all) { values.addAll(List.of(all)); }
 
-    static boolean valid(String schema, String xml) throws Exception {
+    static String verdict(String id, String schema, String xml) throws Exception {
         Validator v = SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI).newSchema(new StreamSource(new StringReader(schema))).newValidator();
-        return valid(v, xml);
+        List<String> errors = errors(v, xml);
+        return errors.isEmpty() ? "valid" : id.startsWith("words") ? escape(String.join("\n", errors)) : "invalid";
     }
-    static boolean valid(Validator v, String xml) throws Exception {
-        boolean[] ok = {true};
+    static boolean valid(Validator v, String xml) throws Exception { return errors(v, xml).isEmpty(); }
+    static List<String> errors(Validator v, String xml) throws Exception {
+        List<String> errors = new ArrayList<>();
         v.setErrorHandler(new org.xml.sax.ErrorHandler() {
             public void warning(org.xml.sax.SAXParseException e) { }
-            public void error(org.xml.sax.SAXParseException e) { ok[0] = false; if (System.getenv("SHOW") != null) System.err.println("  " + e.getMessage()); }
+            public void error(org.xml.sax.SAXParseException e) { errors.add(e.getMessage()); if (System.getenv("SHOW") != null) System.err.println("  " + e.getMessage()); }
             public void fatalError(org.xml.sax.SAXParseException e) { throw new RuntimeException(e.getMessage() + "\n" + xml); }
         });
         // As phive does: a tree, and not the text.
         var f = javax.xml.parsers.DocumentBuilderFactory.newInstance();
         f.setNamespaceAware(true);
         v.validate(new javax.xml.transform.dom.DOMSource(f.newDocumentBuilder().parse(new org.xml.sax.InputSource(new StringReader(xml)))));
-        return ok[0];
+        return errors;
     }
     static String quote(String s) {
         var out = new StringBuilder();
@@ -79,7 +81,7 @@ public class Schemas {
         for (String d : documents) {
             String xml = d.replaceFirst("(/?>)", " xmlns='urn:t' xmlns:t='urn:t' xmlns:z='urn:z' xmlns:xs='http://www.w3.org/2001/XMLSchema' xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'$1");
             if (System.getenv("SHOW") != null) System.err.println(id + " " + d);
-            schemas.append(id).append('-').append(++i).append('\t').append(escape(schema)).append('\t').append(escape(xml)).append('\t').append(valid(schema, xml) ? "valid" : "invalid").append('\n');
+            schemas.append(id).append('-').append(++i).append('\t').append(escape(schema)).append('\t').append(escape(xml)).append('\t').append(verdict(id, schema, xml)).append('\n');
         }
     }
 
@@ -93,6 +95,21 @@ public class Schemas {
                 "<r><z:u t:g='bad'/></r>", "<r><z:u t:g='1'/></r>", "<r><z:u t:h='1'/></r>", "<r><z:u><z:v t:g='bad'/></z:u></r>", "<r t:g='bad'/>", "<r t:g='1'/>", "<r a='1'/>", "<r z:a='1'/>", "<r t:h='1'/>", "<r xml:lang='en'/>", "<r xsi:nil='false'/>", "<r xsi:other='1'/>", "<r xsi:type='t:none'/>", "<r><z:u><z:v xsi:type='xs:int'>x</z:v></z:u></r>",
                 "<r><z:u xsi:type='xs:ID'>a</z:u><z:u xsi:type='xs:ID'>a</z:u></r>", "<r><z:u xsi:type='xs:ID'>a</z:u><z:u xsi:type='xs:ID'>b</z:u></r>", "<r><z:u xsi:type='xs:IDREF'>a</z:u><z:u xsi:type='xs:ID'>a</z:u></r>", "<r><z:u xsi:type='xs:IDREF'>a</z:u></r>", "<r><z:u xsi:type='xs:IDREFS'>a b</z:u><z:u xsi:type='xs:ID'>a</z:u></r>", "<r><z:u xsi:type='xs:IDREFS'>a a</z:u><z:u xsi:type='xs:ID'> a </z:u></r>", "<r><z:u xsi:type='xs:ENTITY'>a</z:u></r>");
         }
+        String simple = "<xs:element name='r' type='t:T'/><xs:simpleType name='T'><xs:restriction base='xs:%s'>%s</xs:restriction></xs:simpleType>";
+        for (String type : List.of("date", "string", "normalizedString", "token"))
+            schema("words-" + type, simple.formatted(type, type.equals("date") ? "" : "<xs:minLength value='9'/>"), "<r> </r>", "<r>  \n </r>", "<r> x </r>", "<r>\n  x  y </r>", "<r></r>", "<r> <!--c-->  </r>", "<r>1<u/>2</r>", "<r><u/>2</r>");
+        for (String type : TYPES.subList(TYPES.indexOf("integer"), TYPES.indexOf("double")))
+            schema("words-" + type, simple.formatted(type, ""), "<r>x</r>", "<r>0</r>", "<r>-1</r>", "<r>1</r>", "<r>99999999999999999999</r>", "<r>-99999999999999999999</r>", "<r>+0200</r>", "<r> </r>");
+        for (String bound : List.of("100", "100.50", "-0", "0.10", "007", "+5", "1000000000000", "0.0001", ".5", "-2.50"))
+            for (String facet : List.of("minInclusive", "minExclusive"))
+                schema("words-" + facet + bound, simple.formatted("decimal", "<xs:" + facet + " value='" + bound + "'/>"), "<r>-9999999</r>");
+        schema("words-max", simple.formatted("decimal", "<xs:maxInclusive value='100'/>"), "<r>200</r>");
+        schema("words-less", simple.formatted("decimal", "<xs:maxExclusive value='100'/>"), "<r>200</r>");
+        schema("words-of-integer", simple.formatted("positiveInteger", "<xs:maxInclusive value='+0100'/>"), "<r>200</r>", "<r>0</r>");
+        schema("words-values", simple.formatted("decimal", "<xs:enumeration value='1.0'/><xs:enumeration value='2'/>"), "<r>3</r>");
+        schema("words-integers", simple.formatted("integer", "<xs:enumeration value='1'/><xs:enumeration value='+2'/>"), "<r>3</r>");
+        schema("words-complex", "<xs:element name='r'><xs:complexType><xs:simpleContent><xs:extension base='xs:positiveInteger'><xs:attribute name='a' form='qualified' type='xs:positiveInteger' use='required'/></xs:extension></xs:simpleContent></xs:complexType></xs:element>",
+            "<r> </r>", "<r>0</r>", "<r t:a=' '>1</r>", "<r t:a='0'>1</r>", "<r t:a=' x '>1</r>", "<r a='1'>1</r>", "<r t:a='1'>1<u/></r>", "<r t:a='1'>1</r>");
         String ids = "<xs:element name='r'><xs:complexType mixed='true'><xs:sequence><xs:element ref='t:r' minOccurs='0' maxOccurs='unbounded'/></xs:sequence><xs:attribute name='id' type='t:id'/><xs:attribute name='to' type='xs:IDREF'/><xs:attribute name='all' type='xs:IDREFS'/></xs:complexType></xs:element>"
             + "<xs:simpleType name='id'><xs:restriction base='xs:ID'><xs:maxLength value='3'/></xs:restriction></xs:simpleType>";
         schema("ids", ids, "<r id='a'/>", "<r id='a'><r id='a'/></r>", "<r id='a'><r id=' a '/></r>", "<r id='a'><r id='b'/><r id='a'/></r>", "<r to='a' id='a'/>", "<r to='a'><r id='a'/></r>", "<r to='a'/>", "<r all='a b'><r id='a'/><r id='b'/></r>", "<r all='a b'><r id='a'/></r>", "<r all=''/>", "<r id='abcd'/>", "<r id='abcd' to='abcd'/>", "<r id='1'/>", "<r id='1' to='1'/>", "<r id='A' to='a'/>");
